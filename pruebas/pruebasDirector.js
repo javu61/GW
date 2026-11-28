@@ -38,10 +38,11 @@
 //       el Editor); la ficha trae los selectores de Destino (Mega/ESP) y Etapa
 //       (Prueba/Completa) y el botón Generar de la barra, que con combinaciones
 //       sin contenido avisa «Nada que generar en este momento» (F6-I04).
-//   D13 (F6-I04) Generación Mega + Prueba: descarga el .h con el GWC (sin
-//       bloque de fondo) y el .ino de la prueba; el GWC del .h se revalida
-//       con leerGWC (cabecera, CRC y código «#HHHH#») y el .ino trae la
-//       Secuencia constante, la pausa, las tiras y el motor de marcas.
+//   D13 (F6-I03, corrección de rumbo) Generación Mega + Prueba: descarga UN
+//       paquete ZIP (plantilla plantillas/mega_prueba + include/gwc.h con el
+//       GWC sin bloque de fondo + include/config.h + manifiesto); el GWC del
+//       gwc.h se revalida con leerGWC (cabecera, CRC y código «#HHHH#») y
+//       config.h trae la Secuencia, los ticks, la pausa y la pantalla.
 //
 // FUNCIONES
 //   _estado              Lo que ve el usuario: tipo y nombre del cartucho, botones y pestañas.
@@ -507,17 +508,28 @@
       baseGenerador.estado().destino === 'esp' && baseGenerador.estado().etapa === 'completa',
       JSON.stringify(baseGenerador.estado()));
     document.getElementById('btnGeneradorGenerar').click();
-    ok('D12: ESP + Completa avisa «Nada que generar en este momento» (F6-I04)',
-      /Nada que generar en este momento/.test(document.getElementById('genNota').textContent),
+    await U.esperar(500);                    // el manifiesto se lee por fetch (async)
+    ok('D12: ESP + Completa avisa «Nada que generar en este momento: ESP + Completa»',
+      /Nada que generar en este momento: ESP \+ Completa/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genEtapa').value = 'prueba';
     document.getElementById('btnGeneradorGenerar').click();
-    ok('D12: ESP + Prueba también avisa «Nada que generar en este momento»',
-      /Nada que generar en este momento/.test(document.getElementById('genNota').textContent),
+    await U.esperar(500);
+    ok('D12: ESP + Prueba también avisa «Nada que generar: ESP + Prueba»',
+      /Nada que generar en este momento: ESP \+ Prueba/.test(document.getElementById('genNota').textContent),
+      document.getElementById('genNota').textContent);
+    document.getElementById('genDestino').value = 'mega';
+    document.getElementById('genEtapa').value = 'completa';
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.esperar(500);
+    ok('D12: Mega + Completa avisa «Nada que generar: Mega + Completa»',
+      /Nada que generar en este momento: Mega \+ Completa/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     return out;
   }
 
+  // F6-I03: el Generador EMPAQUETA. D13 (Mega + Prueba): el paquete ZIP con
+  // la plantilla y los datos del cartucho (gwc.h y config.h).
   async function _pruebaD13() {
     const out = [];
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
@@ -527,57 +539,78 @@
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genEtapa').value = 'prueba';
     const descargas = [];
-    const dlReal = basePack.descargarBlob;
-    basePack.descargarBlob = function (blob, nombre) {
-      const fr = new FileReader();
-      fr.onload = () => { descargas.push({ nombre: String(nombre), texto: String(fr.result) }); };
-      fr.readAsText(blob);
+    // guardarPACK llama a descargarBlob con su referencia interna, de modo que
+    // un espia sobre basePack.descargarBlob NO la intercepta: el espia se pone
+    // sobre guardarPACK, construye el paquete real y captura el Blob.
+    const gpReal = basePack.guardarPACK;
+    basePack.guardarPACK = async function (entradas, nombreBase) {
+      const construido = await basePack.construirPACK(entradas);
+      const bytes = await new Promise((resolver, rechazar) => {
+        const fr = new FileReader();
+        fr.onload = () => resolver(new Uint8Array(fr.result));
+        fr.onerror = () => rechazar(fr.error);
+        fr.readAsArrayBuffer(construido.blob);
+      });
+      descargas.push({ nombre: basePack.nombreFichero(nombreBase), bytes: bytes });
+      return construido;
     };
     try {
       document.getElementById('btnGeneradorGenerar').click();
-      await U.esperar(3000);
+      await U.esperar(4000);                 // manifiesto + ficheros + ZIP (todo async)
     } finally {
-      basePack.descargarBlob = dlReal;
+      basePack.guardarPACK = gpReal;
     }
-    const cab = descargas.find(d => /_gwc\.h$/.test(d.nombre));
-    const ino = descargas.find(d => /_prueba_mega\.ino$/.test(d.nombre));
-    ok('D13: Mega + Prueba descarga DOS ficheros (.h e .ino)',
-      descargas.length === 2 && !!cab && !!ino,
+    ok('D13: Mega + Prueba descarga UN paquete ZIP con el nombre del cartucho',
+      descargas.length === 1 && /_mega_prueba\.zip$/.test(descargas[0] ? descargas[0].nombre : ''),
       descargas.map(d => d.nombre).join(', '));
-    ok('D13: el .h trae el array PROGMEM y su tamaño',
-      !!cab && /const uint8_t GWC\[\] PROGMEM = \{/.test(cab.texto) && /#define GWC_TAM \d+/.test(cab.texto),
-      cab ? cab.nombre : 'sin descarga');
-    // El GWC del .h, reconstruido, se revalida con el lector (cabecera, CRC y código).
+    if (descargas.length !== 1) return out;
+    const zip = await JSZip.loadAsync(descargas[0].bytes);
+    ok('D13: el ZIP trae la plantilla, los datos y el manifiesto',
+      ['include/config.h', 'include/gwc.h', 'manifest.json', 'platformio.ini', 'src/main.cpp']
+        .every(n => !!zip.files[n]), Object.keys(zip.files).sort().join(', '));
+    // El gwc.h del paquete, reconstruido, se revalida con el lector del GWC.
+    const cab = zip.files['include/gwc.h'] ? await zip.files['include/gwc.h'].async('string') : '';
     let leido = null, tam = 0;
     if (cab) {
-      const trozo = cab.texto.split('= {')[1] || '';
-      const cuerpo = (trozo.split('};')[0] || '');
+      const cuerpo = (cab.split('= {')[1] || '').split('};')[0] || '';
       const hexs = cuerpo.match(/0x[0-9A-Fa-f]{2}/g) || [];
       const bytes = new Uint8Array(hexs.map(h => parseInt(h.slice(2), 16)));
       tam = bytes.length;
       try { leido = baseCartucho.leerGWC(bytes); } catch (e) { leido = null; }
     }
-    ok('D13: el GWC del .h se revalida con leerGWC y su código «#HHHH#»',
+    ok('D13: el gwc.h del paquete se revalida con leerGWC y su código «#HHHH#»',
       !!leido && /^#[0-9A-F]{4}#$/.test(leido.codigo),
       leido ? leido.codigo + ' (' + tam + ' bytes)' : 'no se revalida');
-    if (leido && cab) {
-      const crcDelComentario = (cab.texto.match(/CRC (#[0-9A-F]{4}#)/) || [])[1];
-      ok('D13: el CRC declarado en el .h coincide con el del GWC',
+    if (leido) {
+      const crcDelComentario = (cab.match(/CRC (#[0-9A-F]{4}#)/) || [])[1];
+      ok('D13: el CRC declarado en el gwc.h coincide con el del GWC',
         crcDelComentario === leido.codigo, crcDelComentario || 'sin CRC en el comentario');
+      ok('D13: el gwc.h NO lleva bloque de fondo (fondoImagen nula)',
+        leido.fondoImagen === null, String(leido.fondoImagen));
     }
-    ok('D13: el GWC del .h NO lleva bloque de fondo (fondoImagen nula)',
-      !!leido && leido.fondoImagen === null, leido ? String(leido.fondoImagen) : 'sin lectura');
-    ok('D13: el .ino incluye su .h, la Secuencia constante y la pausa',
-      !!ino && ino.texto.indexOf('#include "') >= 0 && /const uint8_t SECUENCIA\[\]/.test(ino.texto) &&
-      /const uint16_t PAUSA_MS/.test(ino.texto) && /SECUENCIA_N/.test(ino.texto),
-      ino ? ino.nombre : 'sin descarga');
-    ok('D13: el .ino pinta con tiras horizontales y motor de marcas',
-      !!ino && /pantallaTira/.test(ino.texto) && /mgFijarSegmento/.test(ino.texto) &&
-      /mgPresentar/.test(ino.texto) && /freeRam/.test(ino.texto) && /micros\(\)/.test(ino.texto),
-      ino ? ino.nombre : 'sin descarga');
-    ok('D13: la nota de la ficha apunta a los dos ficheros',
-      /_gwc\.h/.test(document.getElementById('genNota').textContent) &&
-      /_prueba_mega\.ino/.test(document.getElementById('genNota').textContent),
+    const config = zip.files['include/config.h'] ? await zip.files['include/config.h'].async('string') : '';
+    ok('D13: el config.h trae Secuencia, ticks, pausa e ID de pantalla',
+      /const uint8_t SECUENCIA\[\]/.test(config) && /const uint8_t SECUENCIA_N/.test(config) &&
+      /const uint8_t TICKS/.test(config) && /const uint16_t PAUSA_MS/.test(config) &&
+      /const uint16_t ID_PANTALLA = 0x1602;/.test(config) && /const uint8_t ROTACION/.test(config),
+      config ? config.split('\n').filter(l => l.indexOf('const ') >= 0).join(' | ') : 'sin config.h');
+    const cpp = zip.files['src/main.cpp'] ? await zip.files['src/main.cpp'].async('string') : '';
+    ok('D13: el main.cpp de la plantilla incluye Arduino.h y los datos, y trae la prueba',
+      /#include <Arduino\.h>/.test(cpp) && /#include <gwc\.h>/.test(cpp) &&
+      /#include <config\.h>/.test(cpp) &&
+      /pantallaTira/.test(cpp) && /mgPresentar/.test(cpp) && /freeRam/.test(cpp) && /micros\(\)/.test(cpp),
+      cpp ? 'main.cpp' : 'sin main.cpp');
+    const pio = zip.files['platformio.ini'] ? await zip.files['platformio.ini'].async('string') : '';
+    ok('D13: el platformio.ini trae el entorno del Mega y sus bibliotecas',
+      /megaatmega2560/.test(pio) && /MCUFRIEND_kbv/.test(pio) && /monitor_speed = 115200/.test(pio),
+      pio ? 'platformio.ini' : 'sin platformio.ini');
+    const man = zip.files['manifest.json'] ? JSON.parse(await zip.files['manifest.json'].async('string')) : null;
+    ok('D13: el manifiesto del paquete declara Mega + Prueba y el formato GWC1',
+      !!man && man.destino === 'mega' && man.etapa === 'prueba' && man.formatoGWC === 'GWC1',
+      man ? 'formatoGWC ' + man.formatoGWC : 'sin manifiesto');
+    ok('D13: la nota de la ficha apunta al ZIP y a cómo compilarlo',
+      /_mega_prueba\.zip/.test(document.getElementById('genNota').textContent) &&
+      /pio run/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     return out;
   }

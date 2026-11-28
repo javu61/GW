@@ -2,6 +2,84 @@
 *********************************************************************\\
 *********************************************************************\\
 
+Orden de los siguientes temas:
+
+\begin{enumerate}
+	\item \textbf{Cerrar la prueba del Mega con medidas}
+	\begin{itemize}
+		\item Confirmar que el paracaidista cae de verdad en el shield.
+		\item Anotar tiempos por iteración y RAM libre (el resumen del \texttt{.ino} ya los saca) en una iteración corta de resultados.
+		\item Es el dato que decide si la Etapa Completa cabe en 8~KB.
+		\item Alinear la pausa: el LaTeX dice 200~ms y el \texttt{.ino} usa 500~ms.
+	\end{itemize}
+	
+	\item \textbf{Decidir qué genera el Generador en la Etapa Completa}
+	\begin{itemize}
+		\item Idea inicial: El motor vive como código fuente en GWme, en módulos (director, motor de estados, lector del GWC, motor gráfico), y el Generador produce solo el cartucho (\texttt{.h} y una configuración pequeña).
+		\item El \texttt{.ino} monolítico de la prueba es un andamiaje y se queda como tal.
+		\item Para la Etapa Completa y el ESP32 conviene pasar a \texttt{.cpp} con módulos. Es lo que permite el código común y las pruebas en el PC; hoy la razón de no convertirlo (que funciona tal cual) vale solo para la prueba.
+	\end{itemize}
+	
+	\item \textbf{Revisar el \texttt{platformio.ini} de GWme} 
+	\begin{itemize}
+		\item Fijar versiones de las bibliotecas (\texttt{lib\_deps} sin versión puede cambiar solo).
+		\item Un \texttt{monitor\_speed} por entorno. Plantear 115200 también en el Mega.
+		\item \texttt{build\_src\_filter} cuando haya carpetas de plataforma.
+		\item \texttt{board\_build.partitions} para el ESP32 en cuanto haya partición de cartucho.
+		\item Un entorno \texttt{native} para las pruebas en el PC.
+		\item Puertos COM fuera del fichero versionado.
+		\item \texttt{.pio} en \texttt{.gitignore}.
+		\item Antes de ejecutar nada, confirmar que la plataforma de pioarduino está fijada a la versión exacta que se usa.
+	\end{itemize}
+	
+	\item \textbf{Etapa Completa en el Mega, en iteraciones pequeñas} (espejo de la Fase 3)
+	\begin{itemize}
+		\item \textbf{Orden propuesto:}
+		\begin{enumerate}
+			\item Botones y estados A/B/R.
+			\item Segmentos de jugador movidos por teclado.
+			\item Rutas y secuencias.
+			\item Aleatorios (la tabla en PROGMEM).
+			\item Colisiones.
+			\item Contadores y fin de juego.
+		\end{enumerate}
+		\item Cada una se prueba sola.
+		\item \textbf{Trazas contra el simulador:} el simulador de JavaScript es determinista (el azar es una tabla fija). Se exporta una traza (entradas por iteración y segmentos visibles en cada una) y el motor en C++ la reproduce en el PC y se comparan. Es la forma más barata de garantizar que se comporta igual.
+		\item \textbf{Punto a verificar antes de empezar:} el Bloque 4 del GWC lleva «solo 5 segmentos» por secuencia, y la prueba actual saca la secuencia completa del GWI. Si las rutas reales del Parachute son más largas, el GWC no contiene lo mismo que el GWI y habría que ampliar el formato (principio de F5-I13). Conviene comprobarlo ya.
+		\item Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM. Es lo que protege los 8~KB.
+	\end{itemize}
+	
+	\item \textbf{En paralelo, sin esperar a la pantalla del ESP32}
+	\begin{itemize}
+		\item \textbf{Designer:} generar el Bloque 5 definitivo (RGB565 o paleta, F6-I90), con su lector en el simulador y la prueba de equivalencia. Hoy es un PNG provisional que el ESP32 no puede usar sin descomprimir.
+		\item \textbf{ESP32 sin pantalla:} un programa que lea el GWC de una partición, valide el CRC y escriba por serie lo que lee. Prueba el mapeo de la flash y la tabla de particiones antes de que llegue el hardware.
+	\end{itemize}
+	
+	\item \textbf{Cuando llegue la pantalla} 
+	\begin{itemize}
+		\item El SPI con la ILI9341, el fondo y el compositor (F6-I90).
+		\item La prueba del segmento móvil (F6-I91), reducida: con las posiciones discretas ya decididas en F6-I92 no hace falta mover por píxeles.
+	\end{itemize}
+	
+	\item \textbf{Pendientes menores, en huecos}
+	\begin{itemize}
+		\item \textbf{A03 (botón Aplicar):} se puede aplazar. No bloquea nada y conviene decidirlo con calma, aunque cuanto más tarde, más pruebas dependen del botón.
+		\item \textbf{Cosmético de \texttt{basePack.js}:} línea 3
+		\item \textbf{ESP-PROG:} no ahora. Con la serie y las trazas en el PC debería bastar; si aparece un fallo de concurrencia en el ESP32, son unos 10~euros..
+	\end{itemize}
+\end{enumerate}
+
+
+Qué haría hoy mismo
+
+El punto 1 (medidas) y el punto 3 (el platformio.ini), porque son rápidos y desbloquean el resto. Si me pegas el platformio.ini te lo reviso.
+El estado del repositorio GWme no lo puedo ver desde esta sesión, solo el de GW.
+
+
+*********************************************************************\\
+*********************************************************************\\
+*********************************************************************\\
+
 \section*{Temas pendientes}
 \begin{itemize}
 	

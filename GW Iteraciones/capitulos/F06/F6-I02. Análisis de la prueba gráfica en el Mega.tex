@@ -31,7 +31,7 @@ Queda fuera: los botones y el teclado, las reglas del juego, el azar, las colisi
 
 \begin{itemize}
 	\item El GWC del Parachute generado por el Designer con la \textbf{resolución del Setup igual a la de la pantalla del Mega} (el cartucho debe coincidir con ella). Sin imagen de fondo, o con ella pero sin que viaje (el Bloque~5 va vacío hasta la etapa 2), de modo que el fondo es \texttt{ColorFondo}.
-	\item Se vuelca a un fichero de cabecera (\texttt{.h}) con un guion (tipo \texttt{xxd -i}), que define un array \texttt{const uint8\_t GWC[] PROGMEM}. En el futuro un botón del Designer podría generar ese fichero directamente.
+	\item Se vuelca a un fichero de cabecera (\texttt{.h}) con un guion (tipo \texttt{xxd -i}), que define un array \texttt{const uint8\_t GWC\lbrack\rbrack PROGMEM}. En el futuro un botón del Designer podría generar ese fichero directamente.
 	\item La secuencia de segmentos del paracaidista se toma de un cartucho real y se anota en el código como una constante (hay que identificar en el editor los índices de los segmentos de una columna de paracaidista y, si se quiere, el barco).
 \end{itemize}
 

@@ -1,8 +1,8 @@
 \section{Tercera iteración de la Fase 6: La pestaña Generador}\label{sec:F6I03}
 
-Hasta ahora el Designer genera sus cartuchos con los botones del Editor: Guardar GWI, Guardar GWB y Generar GWI+GWC (el GWC). Ese camino sirve para el simulador, pero la Fase 6 trae un destino nuevo, el sistema externo, y con él necesidades nuevas: el Bloque 5 del fondo en su formato definitivo (véase la sección~\ref{sec:F6I91}) va en el generador del GWC, pero ahora hay que generar datos para los sistemas externos que no tiene que ver con los cartuchos realmente, los ficheros de cabecera con datos del cartucho de pruebas con variantes según lo que se quiera probar en cada momento, y los programas en C/C++ en sí. Meter todo eso en los botones que ya tiene el Editor los convertiría en una lista más confusade botones.
+Hasta ahora el Designer genera sus cartuchos con los botones del Editor: Guardar GWI, Guardar GWB y Generar GWI+GWC (el GWC). Ese camino sirve para el simulador, pero la Fase 6 trae un destino nuevo, el sistema externo, y con él necesidades nuevas: el Bloque 5 del fondo en su formato definitivo (véase la sección~\ref{sec:F6I91}) va en el generador del GWC, pero ahora hay que preparar para los sistemas externos lo que no tiene que ver con los cartuchos realmente: los ficheros de cabecera con los datos del cartucho de pruebas, con variantes según lo que se quiera probar en cada momento, y el programa en C/C++ que los ejecuta. Meter todo eso en los botones que ya tiene el Editor los convertiría en una lista más confusa de botones.
 
-Esta iteración crea el lugar adecuado donde vive todo eso: una pestaña nueva, \textbf{Generador}, con los selectores de \textbf{Destino} (Mega o ESP) y \textbf{Etapa} (Prueba o Completa) y un botón \textbf{Generar}. Es una iteración donde solo se crea la pantalla: la pestaña existe, se activa como las demás y los selectores guardan la elección, pero el botón todavía no genera nada; lo que hace se define en las iteraciones siguientes según se avanza.
+Esta iteración crea el lugar adecuado donde vive todo eso: una pestaña nueva, \textbf{Generador}, con los selectores de \textbf{Destino} (Mega o ESP) y \textbf{Etapa} (Prueba o Completa) y un botón \textbf{Generar}. La parte de pantalla (la pestaña, su activación y los selectores) se creó como estaba previsto. Lo que hace el botón se abordó primero de una forma que se ha revisado al probarla en el hardware (apartado~\ref{sec:F6I03Rumbo}): \textbf{el Generador no escribe código, empaqueta} el cartucho con un programa que ya existe. Como esta iteración todavía no estaba cerrada, el cambio se recoge aquí y no como una iteración nueva.
 
 \subsection{La pestaña y cuándo está activa}
 \label{sec:F6I03Pestanna}
@@ -25,9 +25,79 @@ La pestaña muestra una ficha pequeña, construida por un módulo nuevo (\texttt
 
 \begin{itemize}
 	\item \textbf{Destino:} selector con dos valores, \emph{Mega} y \emph{ESP}. Es el sistema al que va lo generado en la Fase 6: el Arduino Mega o el ESP32. Cada destino tiene su propio formato de entrega (por ahora solo se decide a quién va dirigido el resultado).
-	\item \textbf{Etapa:} selector con actualmente dos valores, \emph{Prueba} y \emph{Completa}. Prueba genera los cartuchos y el programa de la prueba inicial gráfica (el cartucho de fondo y segmento móvil de la sección~\ref{sec:F6I92}); Completa genera el juego entero para el aparato destino.
-	\item \textbf{Generar:} No hay un botón por destino ni por etapa: lo que genera lo deciden los dos selectores, de modo que la pestaña puede crece por dentro (nuevos destinos o etapas en los selectores, o incluso nuevos selectores) sin crecer por fuera.
+	\item \textbf{Etapa:} selector con actualmente dos valores, \emph{Prueba} y \emph{Completa}. Prueba prepara el paquete de la prueba inicial gráfica en el Mega (sección~\ref{sec:F6I02}); Completa, el del juego entero para el aparato destino.
+	\item \textbf{Generar:} prepara y descarga un paquete (apartado~\ref{sec:F6I03Rumbo}). No hay un botón por destino ni por etapa: lo que genera lo deciden los dos selectores, de modo que la pestaña puede crece por dentro (nuevos destinos o etapas en los selectores, o incluso nuevos selectores) sin crecer por fuera.
 	\item \textbf{Nota informativa:} En este momento solo aparece una línea bajo el botón explica qué prepara la ficha y avisa de que, en esta iteración, el botón aún no genera nada. Al pulsarlo, la nota lo recuerda: su trabajo llega en F6-I04. No hay mensajes de error ni en la barra de estado, porque no hay nada que falle.
+\end{itemize}
+
+\subsection{Corrección de rumbo: el Generador empaqueta, no escribe código}
+\label{sec:F6I03Rumbo}
+
+\subsubsection{Lo que se hizo primero y por qué se cambia}
+
+La primera versión del botón generaba desde el Designer los dos ficheros de la prueba del Mega: los datos del cartucho (un \texttt{.h}) y \textbf{el programa completo (un \texttt{.ino}) escrito como texto dentro del código JavaScript}, con los valores del cartucho incrustados (la secuencia, la pausa, etc.). Pero nada mas hacerlo me di cuenta de que era el enfoque equivocado:
+
+\begin{itemize}
+	\item \textbf{No es flexible:} Cambiar una solo caracter del código que se genera representa tocar código en JavaScript, generar el .ini, pasarlo al compilador adecuado, descargarlos ene l sistema externo y probarlo, oro cambio requere volver a hacer lo mismo.
+	\item \textbf{El programa es código y debe vivir como código:} como ficheros reales, compilados y probados en PlatformIO, con control de versiones y sin plantillas de texto dentro de otro lenguaje. Un programa que existe solo como cadena de texto en el Designer no se puede compilar, ni depurar, ni probar por separado.
+	\item \textbf{No escala a la etapa Completa:} el motor completo serán varios ficheros (director, motor de estados, lector del GWC, motor gráfico), no un solo sketch que se pueda emitir como cadena.
+	\item \textbf{Lo que cambia entre cartuchos son datos, no código:} el cartucho y unos pocos valores de configuración.
+	\item \textbf{Varias plataformas y etapas:} Mega y ESP32, Prueba y Completa, son programas distintos que conviene mantener como proyectos distintos, no como ramas de un generador de texto.
+\end{itemize}
+
+\subsubsection{El sistema nuevo}
+
+Tras generar el primer sketch de pruebas con el sistema, se vió el error y se hizo el cambio:
+
+\begin{itemize}
+	\item \textbf{El Generador empaqueta:} toma la \textbf{plantilla} elegida con Destino y Etapa (un programa que ya existe, escrito y probado aparte) y le añade los \textbf{datos del cartucho}. El resultado se descarga como un único \textbf{ZIP}, que \texttt{basePack} ya sabe construir, y se sube al sistema externo sin más. Un navegador no puede escribir carpetas libremente, por eso el ZIP.
+	
+	\item \textbf{Cada plantilla es una carpeta,} y es en si un proyecto completo de PlatformIO: su \texttt{platformio.ini} (la placa y las bibliotecas), su código y un hueco para los datos. Con \texttt{pio run -t upload} desde esa carpeta se compila y se sube, sin tocar el repositorio del firmware. Como el motor de la etapa Completa serán varios ficheros, la plantilla es desde el principio un árbol de carpetas y no un solo fichero.
+	
+	\item \textbf{Un paquete lleva un solo programa:} cada programa tiene su propia \texttt{setup()} y \texttt{loop()}, así que no pueden ir varios en un fichero. Los distintos motores son carpetas distintas del repositorio de plantillas, y cada paquete contiene únicamente la que se eligió con los selectores.
+	
+	\item \textbf{Solo datos generados,} con nombres fijos para que el programa no cambie de un cartucho a otro:
+	\begin{itemize}
+		\item \texttt{gwc.h}: el GWC como datos en la memoria de programa (\texttt{const uint8\_t GWC\lbrack\rbrack\ PROGMEM} y \texttt{GWC\_TAM}), con el CRC, los contadores y el tamaño comentados en la cabecera.
+		
+
+		\item \texttt{config.h}: lo que antes salía incrustado en el código (la secuencia de la prueba y sus ticks, la pausa y los datos de la pantalla: identificador del controlador y rotación). El identificador del cartucho va en el nombre del ZIP.
+	\end{itemize}
+	
+	\item \textbf{Cómo elige la plantilla el Designer:} una carpeta \texttt{plantillas/} en el repositorio del Designer con una subcarpeta por combinación:
+\end{itemize}
+
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{lll}
+		\toprule
+		Destino & Etapa & Carpeta de la plantilla \\
+		\midrule
+		Mega & Prueba & \texttt{plantillas/mega\_prueba/} \\
+		Mega & Completa & \texttt{plantillas/mega\_completa/} \\
+		ESP & Prueba & \texttt{plantillas/esp32\_prueba/} \\
+		ESP & Completa & \texttt{plantillas/esp32\_completa/} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Plantillas del Generador por Destino y Etapa}
+	\label{tab:F6I03Plantillas}
+\end{table}
+
+\begin{itemize}
+	\item \textbf{Cada plantilla lleva un \texttt{manifest.json}} con la lista de sus ficheros, el destino, la etapa y su versión. El navegador no puede listar el contenido de una carpeta, y así el Designer sabe qué ficheros pedir y qué incluir en el ZIP. Una combinación sin plantilla sigue avisando \emph{«Nada que generar en este momento»}.
+	\item \textbf{Compatibilidad de versiones:} el manifiesto declara con qué formato del GWC trabaja la plantilla; el Designer se niega a empaquetar si no coincide con el que genera.
+	\item \textbf{Dónde está el código fuente:} las plantillas son copias dentro del repositorio del Designer, sincronizadas a mano con el repositorio del firmware, con su versión anotada en el manifiesto. Se descarta de momento tener un solo repositorio con dos submódulos de git, no solo añade complejidad, es un pequeño jaleo para el resaltado de código o el intelisense..
+	\item \textbf{Servidor:} como las pruebas, el Designer ya se abre a través de un servidor local, de modo que puede pedir los ficheros de las plantillas.
+\end{itemize}
+
+\subsubsection{Qué se aprovecha de lo hecho}
+
+\begin{itemize}
+	\item \textbf{La pestaña y la ficha} (Destino, Etapa, botón y nota) no cambian.
+	\item \textbf{\texttt{prepararGWC}} de \texttt{baseDescomponer}, que monta el GWC reutilizando las comprobaciones del Editor, sigue siendo la fuente de los datos del cartucho.
+	\item \textbf{El programa de la prueba del Mega} (F6-I04) deja de ser texto del Designer y pasa a ser la primera plantilla, \texttt{mega\_prueba}, como fichero \texttt{main.cpp} con \texttt{\#include <Arduino.h>}. Lo que tenía incrustado (secuencia, pausa, identificador de pantalla) sale de \texttt{config.h}.
+	\item \textbf{Las pruebas D12 y D13} se rehacen: D12 no cambia en lo que comprueba (los selectores y los avisos); D13 deja de mirar el contenido del programa y comprueba el paquete: el ZIP, su estructura, el manifiesto, el \texttt{gwc.h} revalidado con el lector del GWC y el \texttt{config.h}.
 \end{itemize}
 
 \subsection{Decisiones}
@@ -39,14 +109,17 @@ La pestaña muestra una ficha pequeña, construida por un módulo nuevo (\texttt
 	\item \textbf{Los valores son texto simple:} \texttt{mega}/\texttt{esp} y \texttt{prueba}/\texttt{completa} como valores internos, con el texto visible en español. F6-I04 los usa para elegir el generador que toque.
 	\item \textbf{Sin persistencia:} la selección vive solo en la página. Si más adelante conviene recordarla entre sesiones, se estudiaría la forma de hacerlo.
 	\item \textbf{Módulo independiente:} \texttt{baseGenerador.js} no conoce ni al director ni a los generadores de cartuchos; cuando tenga contenido, recibirá los datos que necesite, como hacen las fichas.
+	\item \textbf{El Generador no escribe código:} empaqueta una plantilla escrita y probada aparte con los datos del cartucho. El código vive como ficheros reales y los datos como ficheros de datos (apartado~\ref{sec:F6I03Rumbo}).
+	\item \textbf{Un paquete, un programa:} varios motores son varias carpetas de plantillas, no varios programas en un mismo fichero.
+	\item \textbf{Nombres fijos de los ficheros de datos} (\texttt{gwc.h} y \texttt{config.h}) para que la plantilla no dependa del cartucho.
 \end{itemize}
 
 \subsection{Pruebas}
 \label{sec:F6I03Pruebas}
 
-La prueba D12 del grupo \texttt{director} cubre la iteración: con solo el setup cargado la pestaña está deshabilitada; con un GWI editable se habilita; al entrar, la vista queda delante y la ficha trae los dos selectores y el botón; los valores por defecto son Mega y Prueba; los selectores aceptan sus valores (ESP, Completa); y pulsar Generar no genera nada y deja el aviso de que el contenido llega en F6-I04. Las demás suites no cambian: la pestaña nueva no toca datos ni cartuchos.
+La prueba D12 del grupo \texttt{director} cubre la parte de pantalla de la iteración: con solo el setup cargado la pestaña está deshabilitada; con un GWI editable se habilita; al entrar, la vista queda delante y la ficha trae los dos selectores y el botón; los valores por defecto son Mega y Prueba; los selectores aceptan sus valores (ESP, Completa); y pulsar Generar no genera nada y deja el aviso de que el contenido llega en F6-I04. Las demás suites no cambian: la pestaña nueva no toca datos ni cartuchos. Con el nuevo sistema de paquetes, la prueba del botón (D13) se rehace como se describe en el apartado~\ref{sec:F6I03Rumbo}.
 
 \subsection{Lo que traerán las siguientes iteraciones}
 \label{sec:F6I03Siguiente}
 
-El contenido que genera el botón se define en las siguientes iteraciones, según lo que se necesita en cada momento.
+El contenido que genera el botón se define en las siguientes iteraciones, según lo que se necesita en cada momento. Lo inmediato es construir el sistema de paquetes de este apartado: la plantilla \texttt{mega\_prueba} (a partir del programa de F6-I04), su \texttt{manifest.json}, el empaquetado en ZIP con \texttt{gwc.h} y \texttt{config.h}, y las pruebas.

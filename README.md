@@ -76,3 +76,61 @@ Directorio  pruebas           : Pruebas (ver PRUEBAS más abajo)
   <script src="designer/juegoMotorEstados.js"></script>
   <script src="designer/juegoMotorGrafico.js"></script>
   <script src="designer/juegoDirector.js"></script>
+
+# Resumen del estado al 28/11/2026, tras las pruebnas de que Mega y ESP funcionan con un main.cpp mínimo
+# Proyectos GW (github/javu61/GW) y GWme (github/javu61/GWme)
+
+## 1. Objetivos y Prioridades del Usuario
+
+El usuario desarrolla dos repositorios, TODA la comunicación en español:
+
+- **GW** (`javu61/GW`): el Designer/simulador web (JavaScript vanilla, sin framework) de máquinas ESP32/Mega con cartuchos GWI/GWB/GWC/GWS, + los LaTeX de la memoria (directorios `designer/`, `pruebas/`, `GW Iteraciones/capitulos/`, `GW Memoria/capitulos/`). 
+- **GWme** (`javu61/GWme`): el repositorio del firmware Arduino (Mega 2560 + ESP32) creado en otro ordenador para NO mezclar proyectos. Tiene `platformio.ini` con dos entornos (`megaatmega2560`, `esp32dev`).
+
+Se usa VSC en ambos proyectos
+
+## 2. Estado actual
+
+### GW
+
+- **F6-I03**: completado. Pestaña «Generador» nueva (tras Simulador), con selectores Destino (Mega/ESP) y Etapa (Prueba/Completa) y botón **Generar** (`btnGeneradorGenerar` en `index.html`, dentro de `#vistaGenerador` en un `div.barraBotones`; la ficha `#fichaGenerador` solo trae selectores + nota `#genNota`).
+- **F6-I04**: incluye el contenido del botón Generar:
+  - **Mega + Prueba**: descarga `<id>_gwc.h` (GWC completo como `const uint8_t GWC[] PROGMEM` + `#define GWC_TAM`, 12 bytes/línea, SIN Bloque 5 — la prueba va con fondo liso) y `<id>_prueba_mega.ino` (programa de la prueba F6-I02: valida cabecera GWC1/CRC/tamaño, parsea bloques 0/2/3, `pantallaTira` = `fillRect(...,1,color)`, pintado por tiras de la máscara, `visible[]`/`cambio[]` + `mgFijarSegmento`/`mgPresentar`, `SECUENCIA[]` constante + `TICKS`, director con `micros()`/`freeRam()`/resumen cada 20 iter/`delay(PAUSA_MS=500)`, MCUFRIEND_kbv, `readID()` con fallback 0x9486, rotación según ancho>alto, `Serial.begin(9600)`).
+  - **Otras combinaciones**: producen ya "Nada que generar en este momento: solo Mega + Prueba tiene contenido"
+  - `baseDescomponer.prepararGWC({conFondo:false})` reutiliza TODAS las comprobaciones del par del Editor (cambios sin aplicar, ficha, verificarCartucho, topes, pantallaDeSetup) pero NO estampa nada (ni codigoGWC, ni ultimoGWC, ni memoria). La Secuencia del .ino sale del GWI completo (viajanEnGWC → mapa id→índice; el Bloque 4 del GWC solo lleva 5). `baseCartucho.viajanEnGWC` exportada.
+  - `baseDirector._actualizarPestanas`: `btnGeneradorGenerar.disabled = enJuego || !setupGWS || !editable || soloSimulador`; id en `_comprobarSalud`.
+  - Pruebas: **D12 ajustada** (ESP+Completa y ESP+Prueba → aviso "Nada que generar", sin clic en Mega+Prueba) y **D13 nueva** (espía sobre `basePack.descargarBlob`, 2 descargas, .h reconstruido y revalidado con `baseCartucho.leerGWC` → código `#HHHH#`, CRC del comentario coincide, `fondoImagen === null`, contenido del .ino). Todas las 6 suites OK.
+  - LaTeX: `F6-I04. La primera prueba del Mega.tex` NUEVO (labels `sec:F6I04*`), `\input` en `F6.tex` tras I03. El cambio de posición del botón NO se comenta en LaTeX (acordado).
+- **Fase 5 cerrada y validada** a falta de algún ajuste menor que se deja para mas adelante y que no afecta al sistema (modelo simple: GWI mantiene origen sin escalar; GWC guarda datos+fondo escalados; emulador reescala al vuelo). Fondo en el GWC = PNG provisional en Bloque 5 (A02), se cambiará en F6.
+
+### GWme
+- El `platformio.ini` de main con:
+  - `[env:esp32dev]`: `platform = https://github.com/pioarduino/platform-espressif32/releases/download/54.03.20/platform-espressif32.zip` (core Arduino-ESP32 3.x; la plataforma clásica está descontinuada para v3).
+  - `[env:megaatmega2560]` `lib_deps`: `adafruit/Adafruit GFX Library`, `adafruit/Adafruit BusIO`, `prenticedavid/MCUFRIEND_kbv` (las del .ino del Generador).
+
+## 3. Contexto de Hardware y Entorno del Usuario (2ª máquina, ya operativa)
+
+- **Mega 2560** + **ESP32 DevKit clásico**: módulo `ESP32-WROOM-32` (NO S3/C3 → sin USB-JTAG; debug por breakpoints requeriría ESP-PROG ~10 €, decidir más adelante), 2 botones (EN+BOOT). 
+- VSC + **PlatformIO** instalado; test de LED+serie OK en ambas placas. Decisión: **PlatformIO clásico para el Mega** (`atmelavr`) y **pioarduino para el ESP32** (core 3.x), como ya dice la Memoria C4.
+- El `.ino` del Generador funciona en PlatformIO tal cual (copiar .ino y .h a `src/`); NO convertirlo a .cpp. Monitor serie: Mega 9600 (lo que trae el sketch), ESP32 115200. El COM depende del chip USB-serial de cada placa, no del conector.
+
+## 4. Decisiones Técnicas Clave (vigentes)
+
+- **Formato GWC**: cabecera 14 bytes = "GWC" + '1' + `#HHHH#` (CRC-16/CCITT-FALSE del cuerpo, hex MAYÚSCULAS en bytes 5-8) + u32 LE del tamaño total. Bloques tipo(1)+u32 LE tamaño+contenido. Tipos: 0 Datos Generales (36 bytes: estilo u8@0, ancho u16@1, alto u16@3, nSprites u8@5, nSegmentos u8@6, tieneSecuencia u8@7, RGB ColorFondo@8-10, reglas u8@11, dirs u32 LE bloques 0-5 @12/16/20/24/28/32), 1 Configuración (16 = 8×u16), 2 Sprites (tabla de direcciones + ancho/alto/filas de bits MSB-first), 3 Segmentos (registros fijos de 32 bytes), 4 Secuencias (registro 6 bytes, SOLO 5 segmentos), 5 Fondo (PNG provisional). NULO = 0xFF/0xFFFF/0xFFFFFFFF. Todo LE.
+- **Memoria/informativos (F5 final)**: GWB sin memoria; GWS solo RAM/FLASH (helper `memoriaSinUltimos`); GWI memoria + `ultimoGWC`/`ultimoGWCimg` (informativos; 0 explícito si no hay fondo); GWC sin memoria; Setup memoria editable + ocupación; ficha de Cartucho: «Último GWC» con CRC + tamaños datos/fondo.
+- **El GWC debe guardar datos y fondo YA ESCALADOS** (evitar trabajo en el ESP32); el GWI mantiene el origen sin escalar; el emulador reescala al vuelo. La img_s NO se reescala nunca (es mayor, para marcar sprites con ratón).
+- **F6-I92 (LaTeX reescrito)**: movimiento por POSICIÓN DISCRETA (no píxeles): columna de segmentos, sprite «F» 20×30 cada 10px, `mgFijarSegmento(i, visible)` sin x/y, `meIniciar(const Cartucho*, secuencia, largo)`, PAUSA_MS 200ms en el LaTeX (el .ino del Generador usa 500ms).
+- **Pendiente F6**: ESP del Generador (Bloque 5 formato definitivo RGB565/paleta, F6-I91) y Etapa Completa, iteraciones siguientes; la prueba del Mega NO lleva imagen de fondo.
+
+## 5. Temas Pendientes
+
+1. **GWme: revisar el platformio.ini final** (pioarduino + librerías Mega) 
+2. **A03 (F5, aparcado)**: análisis del uso del botón **Aplicar** de las pestañas Setup y Cartucho, pues parece que "ya no tiene mucho sentido".
+3. **F6 siguientes iteraciones**: ESP del Generador (formato Bloque 5 RGB565/paleta, F6-I91) y Etapa Completa; el diseñador tendrá que generar el Bloque 5 del ESP.
+4. Cosmético: `designer/basePack.js` línea 3 dice `// basePACK.js`.
+5. Fase 7: notas de mejoras ya subidas por el usuario en LaTeX — NO tocarlas de momento.
+6. Debug del ESP32: sin USB-JTAG (WROOM-32); si hace falta, ESP-PROG (~10 €) — decisión futura.
+
+## 7. Siguiente Paso Inmediato
+
+1. Confirmar el estado de ambos mains (GW y GWme).

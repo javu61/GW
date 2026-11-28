@@ -69,7 +69,7 @@ Cada una de estas fases maestras se pueden subdividir en fases mas pequeñas par
 
 		\item \textbf{HTML}: aunque solo es necesario un pequeño \texttt{index.html} para cargar el JavaScript, VS Code permite editarlo con las mismas comodidades.
 
-		\item \textbf{Firmware para el ESP32}: se empleará VS Code junto con \textbf{pioarduino} (un \textit{fork} mantenido de PlatformIO; la extensión PlatformIO clásica está descontinuada para el \textit{core} Arduino-ESP32 v3). Esta combinación permite no solo desarrollar y cargar el firmware en el ESP32, sino también depurarlo, lo cual resulta especialmente importante. Como alternativa, puede emplearse la extensión oficial de Arduino para VS Code (que utiliza \texttt{arduino-cli} internamente).
+		\item \textbf{Firmware para el ESP32}: se empleará Visual Studio Code junto con \textbf{PlatformIO} o \textbf{pioarduino} (un \textit{fork} mantenido de PlatformIO; la extensión PlatformIO clásica está descontinuada para el \textit{core} Arduino-ESP32 v3). Esta combinación permite no solo desarrollar y cargar el firmware en el ESP32, sino también depurarlo, lo cual resulta especialmente importante. Como alternativa, puede emplearse la extensión oficial de Arduino para VS Code (que utiliza \texttt{arduino-cli} internamente).
 	\end{itemize}
 
 	Se contempla además la posibilidad de establecer \textit{pipelines} de integración continua independientes en GitHub Actions: uno para el Diseñador (JavaScript, sin proceso de \textit{build} real) y otro para el firmware (compilación en modo \textit{headless}).

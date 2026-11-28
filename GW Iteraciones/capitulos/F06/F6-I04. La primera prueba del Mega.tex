@@ -9,7 +9,7 @@ Pulsar Generar con Mega y Prueba descarga dos ficheros, nombrados con el nombre 
 
 \begin{itemize}
 	\item \texttt{<cartucho>\_gwc.h}: el GWC completo como datos de un fichero de cabecera, \texttt{const uint8_t GWC[] PROGMEM}, con \texttt{\#define GWC\_TAM} y el array a doce bytes por línea en hexadecimal. La cabecera del fichero comenta el CRC, el número de sprites y de segmentos y el tamaño total. La vía del .h es la recomendada para el Mega (sección~\ref{sec:F6I02}): evita tarjetas SD y lecturas lentas, y el compilador coloca los datos en la flash de 256~KB del ATmega2560, donde caben los cartuchos de prueba.
-	\item \texttt{<cartucho>\_prueba\_mega.ino}: el programa de la prueba, listo para compilar en el IDE de Arduino.
+	\item \texttt{<cartucho>\_prueba\_mega.ino}: el programa de la prueba, listo para compilar para Arduino.
 \end{itemize}
 
 El GWC del .h no lleva el bloque del fondo: la prueba del Mega va con fondo liso (el \texttt{ColorFondo} del Bloque~0), como decidió la sección~\ref{sec:F6I02}.

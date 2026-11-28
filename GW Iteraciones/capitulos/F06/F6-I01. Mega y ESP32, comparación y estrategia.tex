@@ -62,7 +62,7 @@ Al disponer de ambos sistemas para el desarrollo en el sistema externo, en esta 
 \label{sec:F6I01Estrategia}
 
 \begin{itemize}
-	\item \textbf{Un solo código con compilación condicional.} El programa se escribe una sola vez en C/C++ con el entorno de Arduino (el mismo proyecto, p.~ej. con PlatformIO) y se compila expresamente para cada aparato. Las diferencias se aíslan con \texttt{\#if defined(ARDUINO)} y \texttt{\#if defined(ESP32)} en una pequeña capa de plataforma.
+	\item \textbf{Un solo código con compilación condicional.} El programa se escribe una sola vez en C/C++ con el entorno de Arduino/ESP (el mismo proyecto, p.~ej. con PlatformIO) y se compila expresamente para cada aparato. Las diferencias se aíslan con \texttt{\#if defined(ARDUINO)} y \texttt{\#if defined(ESP32)} en una pequeña capa de plataforma.
 	\item \textbf{Lo común}: casi todo, el director, el motor de estados, el lector del GWC y la lógica del juego.
 	\item \textbf{Lo que cambia}: la capa de plataforma y el motor gráfico (aunque solo la parte que muestra y borra los sprites, el núcleo base es común)
 \end{itemize}
@@ -142,7 +142,7 @@ El orden adecuado de desarrollor será MP1, EP1, MP2, EP2, ya que se comparte en
 	\item \textbf{Velocidad de dibujo:} depende de la pantalla y de la biblioteca. Si la de serie fuera lenta, se sustituye por escritura directa a puertos solo en \texttt{basePantalla}.
 	\item \textbf{Modelo de la pantalla del Mega y biblioteca:} controlador, resolución, orientación y pines. Se comprueba en el paso 2.
 	\item \textbf{No optimizar de más para el Mega:} que el código quepa en 8\,KB es una ventaja, pero el destino es el ESP32. La única exigencia propia del Mega es no usar memoria dinámica.
-	\item \textbf{Entorno:} Arduino IDE o PlatformIO; para dos plataformas con un mismo código es más cómodo PlatformIO (un entorno por plataforma). Se decide tras pruebas antes de comenzar.
+	\item \textbf{Entorno:} Aunque es posible usar el entorno \texttt{Arduino IDE}, es mas cómodo utilizar \texttt{PlatformIO} bajo \texttt{Visual Studio Code} para manejar a la vez las dos plataformas con un mismo código.
 	\item \textbf{Cartucho en el Mega:} se vuelca el GWC a un fichero de cabecera (\texttt{.h}) con un guion (tipo \texttt{xxd -i}); a medio plazo, un botón del Designer podría generarlo.
 \end{itemize}
 

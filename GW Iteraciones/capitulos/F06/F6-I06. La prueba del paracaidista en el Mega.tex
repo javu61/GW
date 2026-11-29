@@ -17,7 +17,7 @@ La ejecución de la prueba es la primera vuelta completa al circuito que cierran
 
 \begin{enumerate}
 	\item \textbf{En el Designer:} se carga el GWI del Parachute y se comprueba la secuencia en el simulador (es la referencia con la que se comparará el hardware).
-	\item \textbf{En la pestaña Generador} (Mega + Prueba, GWC \texttt{h}): se elige la carpeta \texttt{plantillas/mega\_prueba\_h} y se descarga un \textbf{único ZIP} con la plantilla, \texttt{include/gwc.h} (el GWC completo como \texttt{const uint8\_t GWC[] PROGMEM}, sin bloque de fondo) e \texttt{include/config.h} (la \texttt{SECUENCIA}, \texttt{TICKS}, \texttt{PAUSA\_MS}, \texttt{ID\_PANTALLA} y \texttt{ROTACION}).
+	\item \textbf{En la pestaña Generador} (Para el Arduino Mega, programa de tipo Prueba, con GWC de tipo \texttt{h}): se elige la carpeta \texttt{plantillas/mega\_prueba\_h} y se descarga un \textbf{único ZIP} con la plantilla, \texttt{include/gwc.h} (el GWC completo como \texttt{const uint8\_t GWC[] PROGMEM}, sin bloque de fondo) e \texttt{include/config.h} (la \texttt{SECUENCIA}, \texttt{TICKS}, \texttt{PAUSA\_MS}, \texttt{ID\_PANTALLA} y \texttt{ROTACION}).
 	\item \textbf{En el sistema externo:} se descomprime el ZIP y desde esa carpeta se compila y sube con \texttt{pio run -t upload -e megaatmega2560} (sección~\ref{sec:F6I04Ini}); el serie queda a 115200 baudios.
 \end{enumerate}
 
@@ -47,6 +47,7 @@ Los del análisis (sección~\ref{sec:F6I02Criterios}), ahora sobre el hardware: 
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I06Siguiente}
 
-Si la prueba cumple, el andamiaje del Mega queda cerrado y el siguiente paso es el ESP32: el Bloque~5 del fondo en su formato definitivo (sección~\ref{sec:F6I91}) y la prueba del segmento móvil con fondo escalado (sección~\ref{sec:F6I92}), para llegar después a la etapa Completa con el juego entero.
+Esta prueba decide si se sigue adelante con el Mega o se abandona el intento de usarlo para los juegos. La siguiente fase es intentar ya el juego completo en el Arduino, siempre sin fondo. Si no funciona, como segunda opción se cambia el juego, a uno mas sencillo, el Ball.
+%Si la prueba cumple, el andamiaje del Mega queda cerrado y el siguiente paso es el ESP32: el Bloque~5 del fondo en su formato definitivo (sección~\ref{sec:F6I91}) y la prueba del segmento móvil con fondo escalado (sección~\ref{sec:F6I92}), para llegar después a la etapa Completa con el juego entero.
 
 \clearpage

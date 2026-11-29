@@ -1,25 +1,23 @@
-\section{Cuarta iteración de la Fase 6: La primera prueba del Mega}\label{sec:F6I04}
+\section{Quinta iteración de la Fase 6: Primera prueba del Mega}\label{sec:F6I05}
 
-La pestaña Generador existía desde la iteración anterior con el botón sin contenido; esta iteración le pone trabajo. La combinación \textbf{Mega + Prueba} genera ya los dos ficheros de la primera prueba del Mega (la de la sección~\ref{sec:F6I92}): el cartucho de prueba y el programa que lo ejecuta. Cualquier otra combinación de los selectores todavía no tiene contenido: el botón avisa \emph{«Nada que generar en este momento»} y no genera nada.
+La pestaña Generador existía desde la iteración F6-I03 con el botón sin contenido, y el entorno de desarrollo ya estaba instalado y probado con las dos placas (sección~\ref{sec:F6I04}). Esta iteración prepara la primera prueba en el hardware, la del Mega (sección~\ref{sec:F6I02}), y la deja a medias: se identifica y se prueba la pantalla del Mega, y se pone trabajo al botón del Generador para la combinación \textbf{Mega + Prueba}, que genera los dos ficheros de la prueba, el cartucho y el programa que lo ejecuta. Cualquier otra combinación de los selectores todavía no tiene contenido: el botón avisa \emph{«Nada que generar en este momento»} y no genera nada.
 
-Además, esta iteración se cierra con lo que se ha hecho para ejecutar la prueba de verdad: el \textbf{entorno de desarrollo} instalado para programar el Mega y el ESP32 (apartado~\ref{sec:F6I04Entorno}) y las \textbf{pruebas efectuadas en el hardware} (apartado~\ref{sec:F6I04Hardware}), que han dado datos que cambian parte del diseño. En particular, la forma de generar el programa que se describe a continuación se ha revisado: en F6-I03 (apartado~\ref{sec:F6I03Rumbo}) el Generador pasa a empaquetar una plantilla en lugar de escribir el código. Lo que se cuenta del programa sigue siendo válido como contenido de esa primera plantilla.
+Las pruebas en el hardware han dado datos que cambian parte del diseño. En particular, la forma de generar el programa que se describe a continuación se ha revisado: en F6-I03 (apartado~\ref{sec:F6I03Rumbo}) el Generador pasa a empaquetar una plantilla en lugar de escribir el código. Lo que se cuenta del programa sigue siendo válido como contenido de esa primera plantilla. Lo que queda por cerrar es la ejecución de la prueba completa del paracaidista cayendo, con las medidas de tiempo y de RAM libre.
 
 \subsection{Los dos ficheros de la prueba}
-\label{sec:F6I04Ficheros}
+\label{sec:F6I05Ficheros}
 
 Pulsar Generar con Mega y Prueba descarga dos ficheros, nombrados con el nombre del cartucho saneado como identificador C (letras, dígitos y subrayado):
 
 \begin{itemize}
-	\item \texttt{\textless cartucho\textgreater\_gwc.h}: el GWC completo como datos de un fichero de cabecera, \texttt{const uint8\_t GWC\lbrack\rbrack\ PROGMEM}, con \texttt{\#define GWC\_TAM} y el array a doce bytes por línea en hexadecimal. La cabecera del fichero comenta el CRC, el número de sprites y de segmentos y el tamaño total. La vía del \texttt{.h} es la recomendada para el Mega (sección~\ref{sec:F6I02}): evita tarjetas SD y lecturas lentas, y el compilador coloca los datos en la flash de 256~KB del ATmega2560, donde caben los cartuchos de prueba.
-	
-	\item \texttt{\textless cartucho\textgreater\_prueba\_mega.ino}: el programa de la prueba, listo para compilar para Arduino (\textbf{superado en F6-I03:} el programa pasa a ser una plantilla del repositorio y el Generador solo produce los datos).
+	\item \texttt{<cartucho>\_gwc.h}: el GWC completo como datos de un fichero de cabecera, \texttt{const uint8_t GWC[] PROGMEM}, con \texttt{\#define GWC\_TAM} y el array a doce bytes por línea en hexadecimal. La cabecera del fichero comenta el CRC, el número de sprites y de segmentos y el tamaño total. La vía del .h es la recomendada para el Mega (sección~\ref{sec:F6I02}): evita tarjetas SD y lecturas lentas, y el compilador coloca los datos en la flash de 256~KB del ATmega2560, donde caben los cartuchos de prueba.
+	\item \texttt{<cartucho>\_prueba\_mega.ino}: el programa de la prueba, listo para compilar para Arduino (\textbf{superado en F6-I03:} el programa pasa a ser una plantilla del repositorio y el Generador solo produce los datos).
 \end{itemize}
-
 
 El GWC del .h no lleva el bloque del fondo: la prueba del Mega va con fondo liso (el \texttt{ColorFondo} del Bloque~0), como decidió la sección~\ref{sec:F6I02}.
 
 \subsection{El programa de la prueba}
-\label{sec:F6I04Ino}
+\label{sec:F6I05Ino}
 
 El .ino implementa, sobre las bibliotecas de F6-I01 (\texttt{Adafruit\_GFX} y \texttt{MCUFRIEND\_kbv}), la prueba completa de la sección~\ref{sec:F6I92}:
 
@@ -30,18 +28,18 @@ El .ino implementa, sobre las bibliotecas de F6-I01 (\texttt{Adafruit\_GFX} y \t
 	\item \textbf{Motor gráfico de fondo liso}: \texttt{pantallaTira} es un \texttt{fillRect} de un píxel de alto; pintar un segmento recorre la máscara de su sprite por filas y pinta cada tira de unos consecutivos con una sola orden. Los cambios se marcan (\texttt{mgFijarSegmento}) y se presentan juntos (\texttt{mgPresentar}), como en el simulador.
 	\item \textbf{Motor de juego mínimo}: la Secuencia viaja como constante \texttt{SECUENCIA[]} (los índices de segmento, en el orden del GWI) con su \texttt{TICKS}; un cursor la recorre en bucle, apagando el segmento que sale y encendiendo el que entra.
 	\item \textbf{Director}: el \texttt{loop()} mide cada iteración con \texttt{micros()} (mínimo, medio y máximo cada 20 iteraciones) y la RAM libre, y hace la pausa de 500~ms entre iteraciones. Sin Secuencia en el cartucho, avisa por el serie y se queda en el fondo.
-	\item \textbf{Pantalla}: el identificador del controlador se lee con \texttt{readID()} (con el fallback del shield de solo escritura) y la rotación se fija según la resolución declarada (apaisada si el ancho supera el alto). \textbf{Con el shield real este camino no funciona:} el controlador devuelve un identificador que la biblioteca no reconoce y hay que fijarlo a mano (apartado~\ref{sec:F6I04Hardware}); en la plantilla ese dato pasa a la configuración.
+	\item \textbf{Pantalla}: el identificador del controlador se lee con \texttt{readID()} (con el fallback del shield de solo escritura) y la rotación se fija según la resolución declarada (apaisada si el ancho supera el alto). \textbf{Con el shield real este camino no funciona:} el controlador devuelve un identificador que la biblioteca no reconoce y hay que fijarlo a mano (apartado~\ref{sec:F6I05Hardware}); en la plantilla ese dato pasa a la configuración.
 \end{itemize}
 
 \subsection{Las comprobaciones, reutilizadas}
-\label{sec:F6I04Comprobaciones}
+\label{sec:F6I05Comprobaciones}
 
 El GWC de la prueba lo monta un generador nuevo en \texttt{baseDescomponer} (\texttt{prepararGWC}) que reutiliza TODAS las comprobaciones del par del Editor: los cambios sin aplicar (avisan y abortan), la verificación de la ficha del Cartucho, la verificación de la definición, los topes de 255 y la pantalla declarada por el setup (que es a la que se escalan datos y, más adelante, el fondo). Lo único que no hace es estampar nada: no toca el código del par, ni los informativos de último GWC, ni la memoria; es un build para un destino, no el cartucho del Editor.
 
 La Secuencia del programa sale del GWI completo y no del Bloque~4 del GWC, que solo transporta los primeros cinco segmentos; así el programa recibe la Secuencia entera tal y como la guarda el cartucho de autoría.
 
 \subsection{Lo que NO hace}
-\label{sec:F6I04Limites}
+\label{sec:F6I05Limites}
 
 \begin{itemize}
 	\item \textbf{Otras combinaciones:} ESP (ambas etapas) y Mega + Completa avisan \emph{«Nada que generar en este momento»} en la nota de la ficha y no generan nada. El ESP necesita antes el formato definitivo del Bloque~5 (sección~\ref{sec:F6I91}); la etapa Completa, los botones y el resto del juego en el destino.
@@ -50,35 +48,24 @@ La Secuencia del programa sale del GWI completo y no del Bloque~4 del GWC, que s
 \end{itemize}
 
 \subsection{Pruebas}
-\label{sec:F6I04Pruebas}
+\label{sec:F6I05Pruebas}
 
 La D12 del grupo \texttt{director} se ajusta: con ESP + Completa y con ESP + Prueba, el botón deja el aviso de \emph{«Nada que generar en este momento»} y no descarga nada. La D13 nueva cubre la generación: con un GWI editable, Mega + Prueba descarga exactamente dos ficheros (.h e .ino); el .h trae el array PROGMEM y su tamaño; los bytes del array, reconstruidos, se revalidan con el lector del GWC (cabecera, CRC y código \texttt{\#HHHH\#}, que coincide con el comentado en la cabecera del .h) y no traen bloque de fondo; el .ino incluye su .h y trae la Secuencia constante, la pausa, las tiras horizontales, el motor de marcas y las medidas; y la nota de la ficha apunta a los dos ficheros.
 
-\subsection{El entorno de desarrollo instalado}
-\label{sec:F6I04Entorno}
+\subsection{Pruebas efectuadas en el hardware}
+\label{sec:F6I05Hardware}
 
-Para programar las dos placas con un mismo código se ha montado un entorno aparte del Designer:
+Sobre el entorno de la sección~\ref{sec:F6I04}, la primera prueba del Mega empieza por la pantalla. Se añade al \texttt{platformio.ini} un tercer entorno, \texttt{pantalla\_id}, que hereda del Mega y compila solo el programa de la carpeta \texttt{src/pantalla\_id/}; los otros dos entornos excluyen esa carpeta para que cada programa tenga su propio \texttt{setup()} y \texttt{loop()}.
+
+\subsubsection{El programa de prueba de la pantalla}
 
 \begin{itemize}
-	\item \textbf{Repositorio propio del firmware (GWme),} separado del Designer y de la memoria, para no mezclar proyectos. El Designer se mantiene en GW; las plantillas del Generador (F6-I03) son copias de lo que se escribe en GWme.
-	\item \textbf{Visual Studio Code con la extensión PlatformIO,} el mismo editor que se usa para el resto del proyecto. Un solo proyecto con un entorno por placa, y \texttt{framework = arduino} en todos.
-	\item \textbf{Equipo:} un Arduino Mega 2560 R3 con el shield TFT de 2,4 pulgadas de MCUFRIEND, y un ESP32 DevKit V2 con el módulo ESP32-WROOM-32 (no es un S3 ni un C3, por lo que no tiene depuración por USB; depurar con puntos de parada requeriría una sonda externa, que se decide más adelante). Todo el desarrollo se apoya en el puerto serie.
-	\item \textbf{\texttt{platformio.ini}} con una sección común (marco \emph{arduino} y monitor serie a 115200 baudios) y tres entornos:
-	\begin{itemize}
-		\item \texttt{megaatmega2560}: plataforma \texttt{atmelavr}, con las bibliotecas \texttt{Adafruit GFX}, \texttt{Adafruit BusIO} y \texttt{MCUFRIEND\_kbv}.
-		\item \texttt{esp32dev}: plataforma \emph{pioarduino} fijada a una versión concreta (con el núcleo Arduino-ESP32 3.x, porque la plataforma clásica está descontinuada para esa versión) y carga a 921600 baudios.
-		\item \texttt{pantalla\_id}: hereda del Mega y compila solo el programa de la carpeta \texttt{src/pantalla\_id/}, usado para identificar y probar la pantalla.
-	\end{itemize}
-	\item \textbf{Un programa de prueba común} (\texttt{src/main.cpp}) que detecta la arquitectura con \texttt{ARDUINO\_ARCH\_AVR} y \texttt{ARDUINO\_ARCH\_ESP32}, hace parpadear el led de la placa y escribe un mensaje por el serie. Es el primer uso real de la compilación condicional que se planteó en F6-I01.
-	\item \textbf{Comandos desde la terminal} de PlatformIO: \texttt{pio run -e <entorno>} para compilar, \texttt{-t upload} para cargar y \texttt{pio device monitor -e <entorno>} para el monitor serie.
+	\item \textbf{Identificación:} lee el identificador del controlador con \texttt{readID()} y lo escribe por el serie, con un diagnóstico si la lectura es inválida (el shield mal encastrado) y el caso de pantalla de solo escritura.
+	\item \textbf{Inicio con identificador forzado:} una constante permite iniciar la biblioteca con un identificador distinto del leído, imprescindible con este shield (más abajo).
+	\item \textbf{Las cuatro rotaciones:} para cada una escribe el ancho y el alto y dibuja una pantalla asimétrica: una letra F (que delata espejos y giros), un marco, un cuadro de color en cada esquina (rojo arriba a la izquierda, verde arriba a la derecha, azul abajo a la izquierda y blanco abajo a la derecha) y el número de rotación.
+	\item \textbf{Colores:} rellena la pantalla de rojo, verde, azul, negro y blanco para comprobar el orden de los colores.
+	\item \textbf{Velocidad:} mide el tiempo de rellenar la pantalla entera, de una línea de 320 píxeles con \texttt{drawFastHLine} y de un rectángulo de 20$\times$30 con \texttt{fillRect}, que son las operaciones del motor gráfico de fondo liso.
 \end{itemize}
-
-\subsection{Pruebas efectuadas en el hardware}
-\label{sec:F6I04Hardware}
-
-\subsubsection{Las dos placas con el programa mínimo}
-
-El programa de parpadeo y mensaje por el serie compila, se carga y funciona en el Mega y en el ESP32, cada uno con su puerto y su velocidad de monitor. Queda comprobado que el entorno es operativo para las dos placas con un mismo código.
 
 \subsubsection{Identificación de la pantalla del Mega}
 
@@ -103,7 +90,7 @@ El programa de \texttt{pantalla\_id} lee el identificador del controlador con \t
 		\bottomrule
 	\end{tabular}
 	\caption{Resolución de la pantalla del Mega según la rotación}
-	\label{tab:F6I04Rotaciones}
+	\label{tab:F6I05Rotaciones}
 \end{table}
 
 \begin{itemize}
@@ -124,22 +111,21 @@ El programa de \texttt{pantalla\_id} lee el identificador del controlador con \t
 		\bottomrule
 	\end{tabular}
 	\caption{Velocidad de la pantalla del Mega}
-	\label{tab:F6I04Velocidad}
+	\label{tab:F6I05Velocidad}
 \end{table}
 
 El coste resulta casi constante, \textbf{unos 4'8 $\mu$s por píxel} (unos 208\,000 píxeles por segundo). La pantalla no es rápida, pero es suficiente para la prueba y para un juego sin fondo como el Ball: con pausas de 200 a 500\,ms y pocos segmentos cambiando por iteración (por ejemplo entre 2 y 6, de 6 a 30\,ms), sobra tiempo. El fondo liso completo (348\,ms) solo se pinta al arrancar. Queda por medir el coste fijo de cada orden (el de una ventana nueva), que decide cuánto cuesta un sprite con muchas tiras cortas.
 
 \subsection{Problemas encontrados y decisiones}
-\label{sec:F6I04Problemas}
+\label{sec:F6I05Problemas}
 
 \begin{itemize}
-	\item \textbf{Identificador de pantalla desconocido:} el programa generado usaba \texttt{readID()} con un fallback a otro controlador, que con este shield no funcionaría. Decisión: el identificador y la rotación son datos de configuración (\texttt{config.h} en F6-I03), con \texttt{0x1602} para este shield.
-	\item \textbf{Botón \emph{Build} de PlatformIO:} en VS Code, el botón de compilar de la barra de estado da el error \emph{«Cannot read properties of undefined (reading 'id')»} en un popup, también con el entorno del Mega, sin hacer nada. Desde la terminal, \texttt{pio run -e <entorno>} compila y carga sin errores, por lo que el proyecto y el compilador están bien y el fallo es de la interfaz de la extensión. Queda sin resolver; se trabaja con los comandos de la terminal. Alternativas estudiadas: definir \texttt{default\_envs} en el \texttt{platformio.ini}, y un fichero de tareas de VS Code que lancen esos mismos comandos.
+	\item \textbf{Identificador de pantalla desconocido:} el programa generado usaba \texttt{readID()} con un fallback a otro controlador, que con este shield no funcionaría. Decisión: el identificador y la rotación son datos de configuración (\texttt{config.h} en F6-I03), con \texttt{0x1602} para este shield. En la prueba de pantalla ya es una constante.
 	\item \textbf{Velocidad del serie:} el programa generado abre el serie a 9600 baudios y el \texttt{platformio.ini} fija 115200. Decisión: unificar en 115200 en la configuración de la plantilla.
 	\item \textbf{Entrada del juego:} para la prueba de un juego de dos botones (el Ball) se barajaron pulsadores sueltos, un bloque de pulsadores en matriz de 4$\times$4 y el táctil del shield. El táctil se deja de momento: comparte pines con el bus de la pantalla y necesita calibración. Los pines libres del Mega para botones son del 22 al 49 (los de la pantalla son los digitales 2 a 9 y los analógicos de A0 a A4). El director solo debe ver <<botón $N$ pulsado>>, y la fuente de la señal se elige en la capa de plataforma.
 \end{itemize}
 
 \subsection{Lo que traerá la iteración siguiente}
-\label{sec:F6I04Siguiente}
+\label{sec:F6I05Siguiente}
 
 Primero, el sistema de paquetes del Generador (F6-I03): la plantilla del Mega con la configuración de esta pantalla, y la prueba del paracaidista cayendo en el hardware con las medidas de tiempo y de RAM libre. Después, el resto de combinaciones: el ESP con el Bloque~5 en su formato definitivo, y la etapa Completa con el juego entero.

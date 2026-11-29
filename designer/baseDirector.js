@@ -2246,7 +2246,7 @@ var baseDirector = (function () {
       'estado', 'pantalla', 'maquina',
       'panelEstado', 'infoMaquina', 'infoDiseno',
       'listaSegmentos', 'zonaMapa', 'mapaSegmentos',
-      'panelSegmento', 'ficheroCartucho', 'carpetaCartucho',
+      'panelSegmento', 'ficheroCartucho', 'carpetaCartucho', 'carpetaGenerador',
       'panelCarga',
       'pesCarga', 'pesSetup', 'pesSimulador', 'pesEditor',
       'pesSprites', 'pesCartucho', 'pesGenerador', 'pesPruebas',

@@ -2,6 +2,7 @@
   "nombre": "Prueba grafica del Mega (F6-I02)",
   "destino": "mega",
   "etapa": "prueba",
+  "gwc": "h",
   "version": "1",
   "formatoGWC": "GWC1",
   "ficheros": [

@@ -1,6 +1,7 @@
 {
   "destino": "esp32",
   "etapa": "prueba",
+  "gwc": "h",
   "version": "0",
   "formatoGWC": "GWC1",
   "sinContenido": true,

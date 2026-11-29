@@ -1,6 +1,7 @@
 {
   "destino": "mega",
   "etapa": "prueba",
+  "gwc": "GWC",
   "version": "0",
   "formatoGWC": "GWC1",
   "sinContenido": true,

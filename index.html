@@ -13,12 +13,13 @@
 <body data-vista="vistaCarga">
   <h1>Simulador Game &amp; Watch</h1>
 
-  <!-- Línea de estado (F5-I12): aquí solo quedan los DOS inputs de la
-       carga unificada (F5-I19: los comparten ficheros sueltos y carpeta)
+  <!-- Línea de estado (F5-I12): aquí quedan los inputs ocultos (los DOS de
+       la carga unificada, F5-I19, y el de la carpeta del Generador, F6-I03)
        y la línea de estado, siempre visible. -->
   <div id="controles">
     <input type="file" id="ficheroCartucho" accept=".json,.gws,.zip,.gwc,application/json,application/zip" multiple class="oculto">
     <input type="file" id="carpetaCartucho" webkitdirectory class="oculto">
+    <input type="file" id="carpetaGenerador" webkitdirectory class="oculto">
     <span id="estado">Sin setup cargado.</span>
   </div>
 

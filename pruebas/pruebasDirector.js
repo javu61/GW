@@ -39,11 +39,14 @@
 //       (Prueba/Completa) y GWC (GWC/h; fijo en GWC con la etapa Completa) y el
 //       botón Generar de la barra, que con combinaciones sin plantilla avisa
 //       «Nada que generar en este momento».
-//   D13 (F6-I03, corrección de rumbo) Generación Mega + Prueba + h: descarga UN
-//       paquete ZIP (plantilla plantillas/mega_prueba_h + include/gwc.h con el
-//       GWC sin bloque de fondo + include/config.h + manifiesto); el GWC del
-//       gwc.h se revalida con leerGWC (cabecera, CRC y código «#HHHH#») y
-//       config.h trae la Secuencia, los ticks, la pausa y la pantalla.
+//   D13 (F6-I03, la plantilla la entrega el usuario) Generación Mega + Prueba
+//       + h: Generar abre el selector de CARPETA (webkitdirectory, el de los
+//       cartuchos); una carpeta sin manifest.json, con un manifiesto que no
+//       cuadra con los selectores o al que le falta un fichero listado da
+//       ERROR y no genera; la carpeta buena (plantillas/mega_prueba_h) baja
+//       UN paquete ZIP con SOLO los ficheros del manifiesto + include/gwc.h
+//       (el GWC sin bloque de fondo, revalidado con leerGWC) +
+//       include/config.h (Secuencia, ticks, pausa y pantalla).
 //
 // FUNCIONES
 //   _estado              Lo que ve el usuario: tipo y nombre del cartucho, botones y pestañas.
@@ -508,6 +511,9 @@
       document.getElementById('genGWC').options[0].value === 'GWC' &&
       document.getElementById('genGWC').options[1].value === 'h',
       JSON.stringify(baseGenerador.estado()));
+    ok('D12: la nota indica la carpeta de la plantilla que corresponde (plantillas/mega_prueba_h)',
+      /plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
+      document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genEtapa').value = 'completa';
     document.getElementById('genEtapa').dispatchEvent(new Event('change'));
@@ -553,8 +559,18 @@
     return out;
   }
 
-  // F6-I03: el Generador EMPAQUETA. D13 (Mega + Prueba): el paquete ZIP con
-  // la plantilla y los datos del cartucho (gwc.h y config.h).
+  // F6-I03: el Generador EMPAQUETA y la plantilla la ENTREGA EL USUARIO.
+  // D13 (Mega + Prueba + h): Generar abre el selector de carpeta
+  // (webkitdirectory); el manifiesto de su raiz manda y el paquete ZIP
+  // lleva el manifiesto, SOLO los ficheros que lista y los datos del
+  // cartucho. Todos los casos de error del LaTeX, con las plantillas
+  // reales del repositorio.
+  function _ficheroDeCarpeta(ruta, bytes, tipo) {
+    const f = U.fichero(ruta.split('/').pop(), bytes, tipo);
+    Object.defineProperty(f, 'webkitRelativePath', { value: ruta });
+    return f;
+  }
+
   async function _pruebaD13() {
     const out = [];
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
@@ -564,6 +580,70 @@
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genEtapa').value = 'prueba';
     document.getElementById('genGWC').value = 'h';
+    const estado = () => document.getElementById('estado');
+    const nota = () => document.getElementById('genNota');
+    // Los ficheros REALES de las plantillas del repositorio, como los
+    // entregaría el navegador: webkitRelativePath = <carpeta>/<ruta>.
+    const CARPETA = 'mega_prueba_h';
+    const bytesReales = {};
+    for (const ruta of ['manifest.json', 'platformio.ini', 'src/main.cpp'])
+      bytesReales[ruta] = await U.traerBytes('plantillas/' + CARPETA + '/' + ruta);
+    const carpetaCon = (rutas) => rutas.map(r => _ficheroDeCarpeta(CARPETA + '/' + r, bytesReales[r]));
+    const conManifiesto = (man, rutas) => [
+      _ficheroDeCarpeta(CARPETA + '/manifest.json',
+        new TextEncoder().encode(JSON.stringify(man)), 'application/json')
+    ].concat(rutas.map(r => _ficheroDeCarpeta(CARPETA + '/' + r, bytesReales[r])));
+    // 1) Se cancela el selector (no llega change): no ocurre nada.
+    document.getElementById('btnGeneradorGenerar').click();
+    ok('D13: al cancelar el selector no ocurre nada (la nota pide la carpeta)',
+      /Elige la carpeta de la plantilla plantillas\/mega_prueba_h/.test(nota().textContent) &&
+      !estado().classList.contains('error'),
+      nota().textContent);
+    // 2) Carpeta sin manifest.json en su raíz: ERROR, no genera nada.
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.cargarEn('carpetaGenerador', carpetaCon(['platformio.ini', 'src/main.cpp']), 500);
+    ok('D13: una carpeta sin manifest.json en su raíz da error y no genera',
+      /no lleva manifest\.json/.test(estado().textContent) && estado().classList.contains('error'),
+      estado().textContent);
+    // 3) Carpeta de OTRO destino (esp32_prueba_h con Mega elegido): ERROR.
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.cargarEn('carpetaGenerador',
+      [_ficheroDeCarpeta('esp32_prueba_h/manifest.json',
+        await U.traerBytes('plantillas/esp32_prueba_h/manifest.json'), 'application/json')], 500);
+    ok('D13: la carpeta de otro destino da error (la plantilla no coincide)',
+      /la plantilla no coincide/.test(estado().textContent) &&
+      /ESP \+ Prueba \(h\)/.test(estado().textContent),
+      estado().textContent);
+    // 4) Plantilla marcada SIN CONTENIDO (mega_prueba_GWC): ERROR con motivo.
+    document.getElementById('genGWC').value = 'GWC';
+    await U.cargarEn('carpetaGenerador',
+      [_ficheroDeCarpeta('mega_prueba_GWC/manifest.json',
+        await U.traerBytes('plantillas/mega_prueba_GWC/manifest.json'), 'application/json')], 500);
+    ok('D13: una plantilla sin contenido da error y explica el motivo del manifiesto',
+      /todavía no tiene contenido/.test(estado().textContent) &&
+      estado().textContent.indexOf('falta el programa que lee el GWC') >= 0,
+      estado().textContent);
+    document.getElementById('genGWC').value = 'h';
+    // 5) Manifiesto que lista un fichero que no viene en la carpeta: ERROR.
+    const manFalso = JSON.parse(new TextDecoder().decode(bytesReales['manifest.json']));
+    manFalso.ficheros = ['platformio.ini', 'src/main.cpp', 'lib/leeme.h'];
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.cargarEn('carpetaGenerador',
+      conManifiesto(manFalso, ['platformio.ini', 'src/main.cpp']), 500);
+    ok('D13: si falta un fichero que lista el manifiesto, error y no genera',
+      /le falta el fichero «lib\/leeme\.h»/.test(estado().textContent),
+      estado().textContent);
+    // 6) La plantilla trabaja con OTRO formato de GWC: ERROR.
+    const manOtro = JSON.parse(new TextDecoder().decode(bytesReales['manifest.json']));
+    manOtro.formatoGWC = 'GWC2';
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.cargarEn('carpetaGenerador',
+      conManifiesto(manOtro, ['platformio.ini', 'src/main.cpp']), 500);
+    ok('D13: otro formato de GWC en el manifiesto da error (GWC2 frente a GWC1)',
+      /formato de GWC GWC2/.test(estado().textContent),
+      estado().textContent);
+    // 7) La carpeta buena, tal cual vive en plantillas/: UN ZIP con el
+    // manifiesto, SOLO los ficheros que lista y los datos del cartucho.
     const descargas = [];
     // guardarPACK llama a descargarBlob con su referencia interna, de modo que
     // un espia sobre basePack.descargarBlob NO la intercepta: el espia se pone
@@ -582,7 +662,8 @@
     };
     try {
       document.getElementById('btnGeneradorGenerar').click();
-      await U.esperar(4000);                 // manifiesto + ficheros + ZIP (todo async)
+      await U.cargarEn('carpetaGenerador',
+        carpetaCon(['manifest.json', 'platformio.ini', 'src/main.cpp']), 4000);
     } finally {
       basePack.guardarPACK = gpReal;
     }
@@ -591,9 +672,11 @@
       descargas.map(d => d.nombre).join(', '));
     if (descargas.length !== 1) return out;
     const zip = await JSZip.loadAsync(descargas[0].bytes);
-    ok('D13: el ZIP trae la plantilla, los datos y el manifiesto',
-      ['include/config.h', 'include/gwc.h', 'manifest.json', 'platformio.ini', 'src/main.cpp']
-        .every(n => !!zip.files[n]), Object.keys(zip.files).sort().join(', '));
+    const esperados = ['include/config.h', 'include/gwc.h', 'manifest.json', 'platformio.ini', 'src/main.cpp'];
+    const ficherosDelZip = Object.keys(zip.files).filter(n => !zip.files[n].dir);
+    ok('D13: el ZIP trae el manifiesto, SOLO los ficheros de la lista y los datos',
+      esperados.every(n => !!zip.files[n]) && ficherosDelZip.length === esperados.length,
+      ficherosDelZip.sort().join(', '));
     // El gwc.h del paquete, reconstruido, se revalida con el lector del GWC.
     const cab = zip.files['include/gwc.h'] ? await zip.files['include/gwc.h'].async('string') : '';
     let leido = null, tam = 0;
@@ -630,14 +713,9 @@
     ok('D13: el platformio.ini trae el entorno del Mega y sus bibliotecas',
       /megaatmega2560/.test(pio) && /MCUFRIEND_kbv/.test(pio) && /monitor_speed = 115200/.test(pio),
       pio ? 'platformio.ini' : 'sin platformio.ini');
-    const man = zip.files['manifest.json'] ? JSON.parse(await zip.files['manifest.json'].async('string')) : null;
-    ok('D13: el manifiesto del paquete declara Mega + Prueba y el formato GWC1',
-      !!man && man.destino === 'mega' && man.etapa === 'prueba' && man.formatoGWC === 'GWC1',
-      man ? 'formatoGWC ' + man.formatoGWC : 'sin manifiesto');
     ok('D13: la nota de la ficha apunta al ZIP y a cómo compilarlo',
-      /_mega_prueba_h\.zip/.test(document.getElementById('genNota').textContent) &&
-      /pio run/.test(document.getElementById('genNota').textContent),
-      document.getElementById('genNota').textContent);
+      /_mega_prueba_h\.zip/.test(nota().textContent) && /pio run/.test(nota().textContent),
+      nota().textContent);
     return out;
   }
 
@@ -655,7 +733,7 @@
     { id: 'd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
     { id: 'd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
     { id: 'd12', grupo: 'director', nombre: 'D12 la pestaña Generador (F6-I03)', destructiva: true, ejecutar: () => _pruebaD12() },
-    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h (F6-I05)', destructiva: true, ejecutar: () => _pruebaD13() }
+    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con la carpeta elegida (F6-I03)', destructiva: true, ejecutar: () => _pruebaD13() }
   ]);
 })();
 

@@ -5,27 +5,48 @@
 // PROPÓSITO
 //   La pestaña «Generador» (F6-I03): prepara la generación de lo que necesita
 //   cada sistema de destino. La ficha trae los selectores de Destino (Mega /
-//   ESP) y Etapa (Prueba / Completa); el botón «Generar» vive en la barra
-//   superior, como en el resto de pestañas.
+//   ESP), Etapa (Prueba / Completa) y GWC (GWC / h, solo editable con la
+//   etapa Prueba; con Completa queda fijo en GWC); el botón «Generar» vive
+//   en la barra superior, como en el resto de pestañas.
 //
-// QUÉ GENERA (F6-I04)
-//   Mega + Prueba: la primera prueba del Mega (F6-I02), en DOS ficheros:
-//     - <cartucho>_gwc.h: el GWC completo como array const uint8_t GWC[]
-//       PROGMEM (la vía recomendada para cargarlo en el Mega, F6-I02),
-//       SIN el bloque del fondo (la prueba va con fondo liso).
-//     - <cartucho>_prueba_mega.ino: el programa de la prueba: valida el
-//       GWC (cabecera y CRC), lo parsea (bloques 0, 2 y 3), pinta el
-//       fondo liso (ColorFondo) y los segmentos como tiras horizontales
-//       de la máscara, y recorre la Secuencia del cartucho como constante
-//       (F6-I02), con las medidas del director (micros() y RAM libre).
-//   Cualquier otra combinación todavía no tiene contenido: el botón avisa
-//   «Nada que generar en este momento» y no genera nada.
+// EL GENERADOR EMPAQUETA (F6-I03, corrección de rumbo)
+//   Mega + Prueba: la primera prueba del Mega (F6-I02) como UN ÚNICO ZIP.
+//   El selector GWC decide cómo viajan los datos del cartucho (F6-I03):
+//   'h' los genera como include/gwc.h (la vía recomendada para el Mega) y
+//   'GWC' incluye el GWC completo como fichero binario data/gwc.gwc.
+//   El Generador NO escribe código: EMPAQUETA la plantilla elegida con los
+//   selectores (un proyecto PlatformIO que vive en la carpeta plantillas/
+//   del repositorio, escrito y probado aparte) y le añade los DATOS del
+//   cartucho, con nombres fijos para que el programa no cambie:
+//     - include/gwc.h: el GWC completo como const uint8_t GWC[] PROGMEM
+//       (la vía recomendada para el Mega, F6-I02), SIN el bloque del fondo
+//       (la prueba va con fondo liso).
+//     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
+//       como constante, sus ticks, la pausa y la pantalla (ID y rotación).
+//   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
+//   <cartucho>_<carpeta de la plantilla>.zip (p. ej. <cartucho>_mega_prueba_h);
+//   el identificador del cartucho solo va en el nombre del paquete.
+//
+// LAS PLANTILLAS (carpetas de plantillas/, tabla de F6-I03)
+//   plantillas/mega_prueba_h    plantillas/mega_prueba_GWC
+//   plantillas/mega_completa
+//   plantillas/esp32_prueba_h   plantillas/esp32_prueba_GWC
+//   plantillas/esp32_completa
+//   Cada una declara en un manifest.json sus ficheros, su destino, etapa,
+//   versión y el formato del GWC con el que trabaja. El navegador no puede
+//   listar carpetas: el manifiesto dice qué ficheros pedir y meter en el
+//   ZIP. Una combinación sin plantilla (o con la plantilla aún sin
+//   contenido) avisa «Nada que generar en este momento: <Destino> +
+//   <Etapa>.» y no genera nada; el Designer se niega a empaquetar si el
+//   formato del GWC que pide la plantilla no coincide con el que genera.
 //
 // SEPARACIÓN
 //   El GWC lo monta baseDescomponer.prepararGWC (las mismas comprobaciones
 //   que «Generar GWI+GWC», sin estampar nada en el par del Editor); aquí
-//   solo se da forma de texto C y se descarga (basePack.descargarBlob).
-//   La ficha se construye UNA vez y conserva la selección entre visitas.
+//   solo se le da forma de ficheros de datos C y se empaqueta con
+//   basePack. La ficha se construye UNA vez y conserva la selección entre
+//   visitas. Como las plantillas se leen por URL, index.html ha de abrirse
+//   por servidor local (http), igual que para las pruebas.
 //
 // FUNCIONES
 //  Pantalla
@@ -33,10 +54,11 @@
 //  Lectura
 //    estado     La selección vigente { destino, etapa } (null sin ficha).
 //  Generación
-//    (el botón) Mega + Prueba: .h con el GWC + .ino con la prueba.
+//    (el botón) Empaqueta la plantilla + los datos del cartucho en un ZIP.
 //  Internas
-//    _crearElemento   _campo   _lleno   _identificador   _textoH
-//    _textoIno        _alGenerar
+//    _crearElemento   _campo     _lleno    _identificador  _combinacion
+//    _ajustaGWC       _carpetaDe _manifest _textoH         _textoConfig
+//    _alGenerar
 // ====================================================================================================
 
 const baseGenerador = (function () {
@@ -44,10 +66,15 @@ const baseGenerador = (function () {
   let raiz = null;          // la ficha, construida una vez
   let selDestino = null;    // el select de destino
   let selEtapa = null;      // el select de etapa
+  let selGWC = null;        // el select del formato de los datos (GWC / h)
   let nota = null;          // la línea informativa de la ficha
 
   const DESTINOS = [['mega', 'Mega'], ['esp', 'ESP']];
   const ETAPAS = [['prueba', 'Prueba'], ['completa', 'Completa']];
+  // El formato de los datos del cartucho (F6-I03): con la etapa Prueba se
+  // elige entre el GWC completo (binario) y el .h para su carga directa;
+  // con la etapa Completa el valor es fijo GWC.
+  const FORMATOS = [['GWC', 'GWC'], ['h', 'h']];
 
   /**
    * Crea un elemento con clase y texto opcionales.
@@ -107,14 +134,17 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El GWC como fichero de cabecera: array PROGMEM + su tamaño (F6-I02).
-   * @param {Object} gwc - El resultado de baseCartucho.generarGWC.
-   * @param {string} base - Identificador C del cartucho.
-   * @returns {string} El texto del .h.
+   * El GWC como include/gwc.h: array PROGMEM + su tamaño (F6-I02). Nombre
+   * FIJO (F6-I03): el cartucho solo se menciona en los comentarios.
+   * @param {Object} p - Lo que devuelve baseDescomponer.prepararGWC.
+   * @param {string} id - Identificador C del cartucho.
+   * @returns {string} El texto del gwc.h.
    */
-  function _textoH(gwc, base) {
+  function _textoH(p, id) {
+    const gwc = p.gwc;
     const lineas = [];
-    lineas.push('// ' + base + ' - GWC de prueba para el Mega (F6-I04), generado por el Designer.');
+    lineas.push('// GWC de prueba para el Mega (F6-I02), generado por el Designer (F6-I03).');
+    lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
     lineas.push('// CRC ' + gwc.codigo + ' - ' + gwc.nSprites + ' sprite(s) - ' +
       gwc.nSegmentos + ' segmento(s) - ' + gwc.bytes.length + ' bytes.');
     lineas.push('// Sin el bloque del fondo: la prueba del Mega va con fondo liso (F6-I02).');
@@ -137,273 +167,125 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El programa de la prueba del Mega (F6-I02): fondo liso, segmentos como
-   * tiras horizontales y la Secuencia como constante.
+   * Los datos que cambian de un cartucho a otro, como include/config.h:
+   * la Secuencia (constante), sus ticks, la pausa y la pantalla (F6-I03).
    * @param {Object} p - Lo que devuelve baseDescomponer.prepararGWC.
-   * @param {string} base - Identificador C del cartucho.
-   * @returns {string} El texto del .ino.
+   * @param {string} id - Identificador C del cartucho.
+   * @returns {string} El texto del config.h.
    */
-  function _textoIno(p, base) {
+  function _textoConfig(p, id) {
     const secuencia = (p.secuencia.length > 0) ? p.secuencia : [0];
     const lineas = [];
-    lineas.push('// Prueba del Mega (F6-I04) - cartucho: ' + (p.json.nombre || base));
-    lineas.push('// Generado por el Designer: pestaña Generador, Destino Mega + Etapa Prueba.');
-    lineas.push('// Es la prueba de F6-I02: fondo liso (ColorFondo), segmentos pintados como');
-    lineas.push('// tiras horizontales de la máscara y la Secuencia del cartucho como constante.');
-    lineas.push('// El GWC viaja en ' + base + '_gwc.h y se valida (cabecera y CRC) al arrancar.');
-    lineas.push('// Bibliotecas: Adafruit_GFX y MCUFRIEND_kbv (el shield TFT del Mega, F6-I01).');
-    lineas.push('');
-    lineas.push('#include <Adafruit_GFX.h>');
-    lineas.push('#include <MCUFRIEND_kbv.h>');
-    lineas.push('#include "' + base + '_gwc.h"');
-    lineas.push('');
-    lineas.push('MCUFRIEND_kbv tft;');
-    lineas.push('');
-    lineas.push('// ---------- Constantes de la prueba ----------');
-    lineas.push('const uint16_t PAUSA_MS = 500;      // pausa entre iteraciones (F6-I02)');
-    lineas.push('const uint8_t  TICKS = ' + Math.max(1, Math.min(255, p.ticks)) + ';            // iteraciones por paso de la Secuencia');
+    lineas.push('// Configuracion de la prueba del Mega (F6-I02), generada por el Designer (F6-I03).');
+    lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
     lineas.push('');
     lineas.push('// ---------- La Secuencia del cartucho (F6-I02: constante) ----------');
-    lineas.push('// Índices de SEGMENTO del GWC, en el orden de la Secuencia.');
+    lineas.push('// Indices de SEGMENTO del GWC, en el orden de la Secuencia.');
     lineas.push('const uint8_t SECUENCIA[] = { ' + secuencia.join(', ') + ' };');
     lineas.push('const uint8_t SECUENCIA_N = ' + p.secuencia.length + ';');
+    lineas.push('const uint8_t TICKS = ' + Math.max(1, Math.min(255, p.ticks)) + ';            // iteraciones por paso de la Secuencia');
+    lineas.push('const uint16_t PAUSA_MS = 500;    // pausa entre iteraciones (F6-I02)');
     lineas.push('');
-    lineas.push('// ---------- Colores (RGB565) ----------');
-    lineas.push('const uint16_t NEGRO = 0x0000;');
-    lineas.push('uint16_t colorFondo = 0xFFFF;');
-    lineas.push('');
-    lineas.push('// ---------- Lectura del GWC en la flash del Mega (PROGMEM) ----------');
-    lineas.push('uint8_t byteEn(unsigned int i) { return pgm_read_byte(&GWC[i]); }');
-    lineas.push('uint16_t u16En(unsigned int i) { return byteEn(i) | ((uint16_t)byteEn(i + 1) << 8); }');
-    lineas.push('uint32_t u32En(unsigned int i) { return u16En(i) | ((uint32_t)u16En(i + 2) << 16); }');
-    lineas.push('');
-    lineas.push('const unsigned int TAM_CABECERA = 14;         // "GWC1" + CRC "#HHHH#" + tamaño');
-    lineas.push('const unsigned int TAM_CABECERA_BLOQUE = 5;   // tipo (1) + tamaño del contenido (4)');
-    lineas.push('');
-    lineas.push('// CRC-16/CCITT-FALSE sobre el cuerpo (desde el byte TAM_CABECERA)');
-    lineas.push('uint16_t crcCuerpo() {');
-    lineas.push('  uint16_t crc = 0xFFFF;');
-    lineas.push('  for (unsigned int i = TAM_CABECERA; i < GWC_TAM; i++) {');
-    lineas.push('    crc ^= (uint16_t)byteEn(i) << 8;');
-    lineas.push('    for (uint8_t b = 0; b < 8; b++)');
-    lineas.push('      crc = (crc & 0x8000) ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);');
-    lineas.push('  }');
-    lineas.push('  return crc;');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// ---------- El GWC parseado (solo va a RAM lo imprescindible) ----------');
-    lineas.push('struct Sprite   { uint16_t ancho, alto; unsigned int registro; };');
-    lineas.push('struct Segmento { uint8_t tipo; uint16_t x, y; uint8_t sprite; };');
-    lineas.push('');
-    lineas.push('#define MAX_ELEMENTOS 255');
-    lineas.push('Sprite sprites[MAX_ELEMENTOS];');
-    lineas.push('Segmento segmentos[MAX_ELEMENTOS];');
-    lineas.push('uint8_t nSprites = 0, nSegmentos = 0;');
-    lineas.push('uint16_t anchoPantalla = 320, altoPantalla = 240;');
-    lineas.push('');
-    lineas.push('// La cabecera "GWC1", el CRC del cuerpo y el tamaño declarado.');
-    lineas.push('bool validarCartucho() {');
-    lineas.push('  if (GWC_TAM < TAM_CABECERA + TAM_CABECERA_BLOQUE) return false;');
-    lineas.push('  if (byteEn(0) != \'G\' || byteEn(1) != \'W\' || byteEn(2) != \'C\' || byteEn(3) != \'1\') return false;');
-    lineas.push('  const char *hex = "0123456789ABCDEF";');
-    lineas.push('  uint16_t crc = crcCuerpo();');
-    lineas.push('  for (uint8_t i = 0; i < 4; i++) {          // los 4 dígitos de "#HHHH#"');
-    lineas.push('    if ((char)byteEn(5 + i) != hex[(crc >> (12 - 4 * i)) & 0xF]) return false;');
-    lineas.push('  }');
-    lineas.push('  return u32En(10) == GWC_TAM;');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// Recorre los bloques y rellena las tablas (el Bloque 5, si existiera, se ignora).');
-    lineas.push('bool parsearCartucho() {');
-    lineas.push('  uint8_t r = 255, g = 255, b = 255;');
-    lineas.push('  unsigned int dirSprites = 0, dirSegmentos = 0;');
-    lineas.push('  unsigned int posicion = TAM_CABECERA;');
-    lineas.push('  while (posicion + TAM_CABECERA_BLOQUE <= GWC_TAM) {');
-    lineas.push('    uint8_t tipo = byteEn(posicion);');
-    lineas.push('    uint32_t tam = u32En(posicion + 1);');
-    lineas.push('    unsigned int contenido = posicion + TAM_CABECERA_BLOQUE;');
-    lineas.push('    if (contenido + tam > GWC_TAM) return false;');
-    lineas.push('    if (tipo == 0) {                         // Datos Generales');
-    lineas.push('      anchoPantalla = u16En(contenido + 1);');
-    lineas.push('      altoPantalla = u16En(contenido + 3);');
-    lineas.push('      nSprites = byteEn(contenido + 5);');
-    lineas.push('      nSegmentos = byteEn(contenido + 6);');
-    lineas.push('      r = byteEn(contenido + 8); g = byteEn(contenido + 9); b = byteEn(contenido + 10);');
-    lineas.push('      dirSprites = u32En(contenido + 20);    // direcciones absolutas (Bloque 0)');
-    lineas.push('      dirSegmentos = u32En(contenido + 24);');
-    lineas.push('    }');
-    lineas.push('    posicion = contenido + tam;');
-    lineas.push('  }');
-    lineas.push('  colorFondo = tft.color565(r, g, b);');
-    lineas.push('  if (dirSprites == 0 || dirSegmentos == 0) return false;');
-    lineas.push('  unsigned int contenidoSprites = dirSprites + TAM_CABECERA_BLOQUE;');
-    lineas.push('  for (uint8_t i = 0; i < nSprites; i++) {   // tabla de direcciones + máscaras');
-    lineas.push('    unsigned int registro = contenidoSprites + u32En(contenidoSprites + 4 * i);');
-    lineas.push('    sprites[i].ancho = u16En(registro);');
-    lineas.push('    sprites[i].alto = u16En(registro + 2);');
-    lineas.push('    sprites[i].registro = registro;');
-    lineas.push('  }');
-    lineas.push('  unsigned int contenidoSegmentos = dirSegmentos + TAM_CABECERA_BLOQUE;');
-    lineas.push('  for (uint8_t i = 0; i < nSegmentos; i++) { // registros fijos de 32 bytes');
-    lineas.push('    unsigned int registro = contenidoSegmentos + 32 * i;');
-    lineas.push('    segmentos[i].tipo = byteEn(registro);');
-    lineas.push('    segmentos[i].x = u16En(registro + 1);');
-    lineas.push('    segmentos[i].y = u16En(registro + 3);');
-    lineas.push('    segmentos[i].sprite = byteEn(registro + 5);');
-    lineas.push('  }');
-    lineas.push('  return true;');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// ---------- Motor gráfico de fondo liso (F6-I02) ----------');
-    lineas.push('void pantallaTira(int16_t x, int16_t y, int16_t longitud, uint16_t color) {');
-    lineas.push('  tft.fillRect(x, y, longitud, 1, color);');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('void pintarFondo() { tft.fillScreen(colorFondo); }');
-    lineas.push('');
-    lineas.push('// Pinta (o borra) un segmento: recorre la máscara de su sprite por filas y');
-    lineas.push('// pinta cada tira de unos consecutivos con UNA sola orden (F6-I02).');
-    lineas.push('void pintarSegmento(uint8_t i, uint16_t color) {');
-    lineas.push('  if (i >= nSegmentos) return;');
-    lineas.push('  uint8_t s = segmentos[i].sprite;');
-    lineas.push('  if (s >= nSprites) return;');
-    lineas.push('  unsigned int registro = sprites[s].registro;');
-    lineas.push('  uint16_t ancho = u16En(registro), alto = u16En(registro + 2);');
-    lineas.push('  unsigned int datos = registro + 4;');
-    lineas.push('  uint16_t filaBytes = (ancho + 7) / 8;');
-    lineas.push('  int16_t x0 = segmentos[i].x, y0 = segmentos[i].y;');
-    lineas.push('  for (uint16_t fy = 0; fy < alto; fy++) {');
-    lineas.push('    int16_t run = -1;');
-    lineas.push('    for (uint16_t fx = 0; fx <= ancho; fx++) {');
-    lineas.push('      bool uno = false;');
-    lineas.push('      if (fx < ancho) {');
-    lineas.push('        uno = byteEn(datos + (unsigned int)fy * filaBytes + fx / 8) & (0x80 >> (fx & 7));');
-    lineas.push('      }');
-    lineas.push('      if (uno && run < 0) run = fx;');
-    lineas.push('      else if (!uno && run >= 0) {');
-    lineas.push('        pantallaTira(x0 + run, y0 + fy, fx - run, color);');
-    lineas.push('        run = -1;');
-    lineas.push('      }');
-    lineas.push('    }');
-    lineas.push('  }');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// ---------- Estado y marcas (como el simulador) ----------');
-    lineas.push('bool visible[MAX_ELEMENTOS];');
-    lineas.push('bool cambio[MAX_ELEMENTOS];');
-    lineas.push('');
-    lineas.push('void mgFijarSegmento(uint8_t i, bool v) { visible[i] = v; cambio[i] = true; }');
-    lineas.push('');
-    lineas.push('void mgPresentar() {');
-    lineas.push('  for (uint8_t i = 0; i < nSegmentos; i++) {');
-    lineas.push('    if (!cambio[i]) continue;');
-    lineas.push('    pintarSegmento(i, visible[i] ? NEGRO : colorFondo);');
-    lineas.push('    cambio[i] = false;');
-    lineas.push('  }');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// ---------- Motor de juego mínimo (andamiaje de F6-I02) ----------');
-    lineas.push('uint8_t cursor = 0;');
-    lineas.push('uint8_t esperando = 0;');
-    lineas.push('');
-    lineas.push('void meIniciar() {');
-    lineas.push('  pintarFondo();');
-    lineas.push('  cursor = 0;');
-    lineas.push('  esperando = 0;');
-    lineas.push('  if (SECUENCIA_N == 0) {');
-    lineas.push('    Serial.println(F("Sin Secuencia en el cartucho: no hay recorrido."));');
-    lineas.push('    return;');
-    lineas.push('  }');
-    lineas.push('  mgFijarSegmento(SECUENCIA[0], true);');
-    lineas.push('  mgPresentar();');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('void meTick() {');
-    lineas.push('  if (SECUENCIA_N < 2) return;');
-    lineas.push('  if (++esperando < TICKS) return;           // TICKS iteraciones por paso');
-    lineas.push('  esperando = 0;');
-    lineas.push('  mgFijarSegmento(SECUENCIA[cursor], false);');
-    lineas.push('  cursor = (cursor + 1) % SECUENCIA_N;       // al llegar al final, vuelve a empezar');
-    lineas.push('  mgFijarSegmento(SECUENCIA[cursor], true);');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('// ---------- Director: bucle, medidas y pausa (F6-I02) ----------');
-    lineas.push('unsigned long minimo = 0, acumulado = 0, maximo = 0;');
-    lineas.push('unsigned long iteraciones = 0;');
-    lineas.push('');
-    lineas.push('unsigned long freeRam() {');
-    lineas.push('  extern int __heap_start, *__brkval;');
-    lineas.push('  int v;');
-    lineas.push('  return (unsigned long)&v - (__brkval ? (unsigned long)__brkval : (unsigned long)&__heap_start);');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('void setup() {');
-    lineas.push('  Serial.begin(9600);');
-    lineas.push('  uint16_t id = tft.readID();');
-    lineas.push('  if (id == 0xD3D3) id = 0x9486;             // shield de solo escritura: ID fijo');
-    lineas.push('  tft.begin(id);');
-    lineas.push('  // La resolución del GWC es la del setup: debe coincidir con la pantalla (F6-I02).');
-    lineas.push('  tft.setRotation(anchoPantalla > altoPantalla ? 1 : 0);');
-    lineas.push('  if (!validarCartucho()) {');
-    lineas.push('    Serial.println(F("GWC no valido: revisa el .h"));');
-    lineas.push('    while (1) {}');
-    lineas.push('  }');
-    lineas.push('  if (!parsearCartucho()) {');
-    lineas.push('    Serial.println(F("GWC no se interpreta"));');
-    lineas.push('    while (1) {}');
-    lineas.push('  }');
-    lineas.push('  Serial.print(F("Cartucho: "));');
-    lineas.push('  Serial.print(nSprites);');
-    lineas.push('  Serial.print(F(" sprites, "));');
-    lineas.push('  Serial.print(nSegmentos);');
-    lineas.push('  Serial.print(F(" segmentos, pantalla "));');
-    lineas.push('  Serial.print(anchoPantalla);');
-    lineas.push('  Serial.print(F("x"));');
-    lineas.push('  Serial.println(altoPantalla);');
-    lineas.push('  minimo = ~0L;');
-    lineas.push('  meIniciar();');
-    lineas.push('}');
-    lineas.push('');
-    lineas.push('void loop() {');
-    lineas.push('  unsigned long t0 = micros();');
-    lineas.push('  meTick();');
-    lineas.push('  mgPresentar();');
-    lineas.push('  unsigned long t = micros() - t0;');
-    lineas.push('  if (t < minimo) minimo = t;');
-    lineas.push('  acumulado += t;');
-    lineas.push('  if (t > maximo) maximo = t;');
-    lineas.push('  iteraciones++;');
-    lineas.push('  if (iteraciones % 20 == 0) {               // resumen cada 20 iteraciones (F6-I02)');
-    lineas.push('    Serial.print(F("iter "));');
-    lineas.push('    Serial.print(iteraciones);');
-    lineas.push('    Serial.print(F("  us min/med/max: "));');
-    lineas.push('    Serial.print(minimo);');
-    lineas.push('    Serial.print(F("/"));');
-    lineas.push('    Serial.print(acumulado / 20);');
-    lineas.push('    Serial.print(F("/"));');
-    lineas.push('    Serial.print(maximo);');
-    lineas.push('    Serial.print(F("  RAM libre: "));');
-    lineas.push('    Serial.println(freeRam());');
-    lineas.push('    acumulado = 0;');
-    lineas.push('    minimo = ~0L;');
-    lineas.push('    maximo = 0;');
-    lineas.push('  }');
-    lineas.push('  delay(PAUSA_MS);');
-    lineas.push('}');
+    lineas.push('// ---------- La pantalla del Mega (F6-I04) ----------');
+    lineas.push('// El shield de la prueba devuelve 0x1601, que la biblioteca no soporta, y se usa');
+    lineas.push('// 0x1602, el de su familia con init (probado en el sketch pantalla_id). Con otro');
+    lineas.push('// shield, pon aqui su ID (0 = usar el que devuelva readID()).');
+    lineas.push('const uint16_t ID_PANTALLA = 0x1602;');
+    lineas.push('const uint8_t ROTACION = ' + (p.pantalla.ancho > p.pantalla.alto ? 1 : 0) +
+      ';        // apaisada (1/3) o vertical (0/2)');
     return lineas.join('\n') + '\n';
   }
 
   /**
-   * El clic del botón «Generar»: Mega + Prueba genera los DOS ficheros de
-   * la prueba (F6-I04); cualquier otra combinación avisa y no genera nada.
-   * @returns {void}
+   * Los textos de los selectores para una combinación (p. ej. «ESP + Completa»).
+   * @param {string} destino - Valor del selector de destino ('mega'/'esp').
+   * @param {string} etapa - Valor del selector de etapa ('prueba'/'completa').
+   * @returns {string} La combinación con SUS textos.
    */
-  function _alGenerar() {
+  function _combinacion(destino, etapa, formato) {
+    const d = DESTINOS.find(par => par[0] === destino);
+    const e = ETAPAS.find(par => par[0] === etapa);
+    return (d ? d[1] : String(destino)) + ' + ' + (e ? e[1] : String(etapa)) +
+      (formato ? ' (' + formato + ')' : '');
+  }
+
+  // El formato del GWC que genera baseCartucho (F6-I03): las plantillas lo
+  // declaran en su manifiesto y hay que coincidir para empaquetar.
+  const FORMATO_GWC = 'GWC1';
+
+  /**
+   * La carpeta de la plantilla para una combinación (tabla de F6-I03); el
+   * valor interno del destino (esp) mapea a su nombre de carpeta (esp32).
+   * Con la etapa Prueba el formato de los datos va en la carpeta (_h o
+   * _GWC); con la etapa Completa el formato es fijo GWC y no aparece.
+   * @param {string} destino - Valor del selector de destino.
+   * @param {string} etapa - Valor del selector de etapa.
+   * @param {string} formato - Valor del selector de GWC ('GWC'/'h').
+   * @returns {string} La ruta de la carpeta, p. ej. 'plantillas/mega_prueba_h'.
+   */
+  function _carpetaDe(destino, etapa, formato) {
+    const base = (destino === 'esp' ? 'esp32' : destino);
+    if (etapa === 'completa') return 'plantillas/' + base + '_completa';
+    return 'plantillas/' + base + '_prueba' + (formato === 'GWC' ? '_GWC' : '_h');
+  }
+
+  /**
+   * Lee el manifiesto de una plantilla (F6-I03).
+   * @param {string} carpeta - La carpeta de la plantilla.
+   * @returns {Promise<Object|null>} El manifiesto, o null si no hay plantilla
+   *          para la combinación (HTTP 404).
+   * @throws {Error} Si no se puede leer (sin servidor http) o hay otro fallo.
+   */
+  async function _manifest(carpeta) {
+    let r;
+    try {
+      r = await fetch(carpeta + '/manifest.json');
+    } catch (e) {
+      throw new Error('no se pudo leer ' + carpeta + '/manifest.json (' +
+        (e && e.message ? e.message : 'sin respuesta') +
+        '): index.html debe abrirse por servidor local (http).');
+    }
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' leyendo ' + carpeta + '/manifest.json.');
+    return await r.json();
+  }
+
+  /**
+   * El clic del botón «Generar» (F6-I03): el Generador EMPAQUETA, no escribe
+   * código. Lee el manifiesto de la plantilla de la combinación; si no hay
+   * plantilla o aún no tiene contenido, avisa y no genera nada; si la hay,
+   * monta el GWC (prepararGWC), lee los ficheros de la plantilla, añade los
+   * datos del cartucho (include/gwc.h e include/config.h) y descarga todo
+   * como un único ZIP (basePack.guardarPACK).
+   * @returns {Promise<void>}
+   */
+  async function _alGenerar() {
     if (!nota) return;
     const destino = selDestino ? selDestino.value : null;
     const etapa = selEtapa ? selEtapa.value : null;
-    if (destino !== 'mega' || etapa !== 'prueba') {
-      nota.textContent = 'Nada que generar en este momento: solo Mega + Prueba tiene contenido (F6-I04).';
+    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+    const carpeta = _carpetaDe(destino, etapa, formato);
+    let manifest;
+    try {
+      manifest = await _manifest(carpeta);
+    } catch (e) {
+      console.error(e);
+      baseDirector.avisarError('Generador: ' + e.message);
+      return;
+    }
+    // Sin plantilla para la combinación, o plantilla aún sin contenido:
+    // aviso en la nota de la ficha y NO se genera nada (F6-I03).
+    if (!manifest || manifest.sinContenido) {
+      nota.textContent = 'Nada que generar en este momento: ' +
+        _combinacion(destino, etapa, etapa === 'completa' ? null : formato) +
+        (manifest && manifest.motivo ? ' (' + manifest.motivo + ')' : '') + '.';
+      return;
+    }
+    // Compatibilidad de versiones (F6-I03): el formato del GWC que pide la
+    // plantilla ha de coincidir con el que genera el Designer.
+    if (manifest.formatoGWC !== FORMATO_GWC) {
+      baseDirector.avisarError('Generador: la plantilla ' + carpeta + ' pide el formato ' +
+        manifest.formatoGWC + ' y el Designer genera ' + FORMATO_GWC + '.');
       return;
     }
     let p;
@@ -416,14 +298,51 @@ const baseGenerador = (function () {
     }
     if (!p) return;                          // cambios sin aplicar: ya se avisó
     const id = _identificador(p.json.nombre || 'cartucho');
-    const nombreH = id + '_gwc.h';
-    const nombreIno = id + '_prueba_mega.ino';
-    basePack.descargarBlob(new Blob([_textoH(p.gwc, id)], { type: 'text/plain' }), nombreH);
-    basePack.descargarBlob(new Blob([_textoIno(p, id)], { type: 'text/plain' }), nombreIno);
-    baseDirector.avisar('Generados ' + nombreH + ' y ' + nombreIno +
-      ' (prueba del Mega): ' + baseCartucho.estadistica(p.gwc));
-    nota.textContent = 'Generados ' + nombreH + ' y ' + nombreIno +
-      ': el .ino en una carpeta con SU MISMO nombre y el .h a su lado.';
+    // Los ficheros de la plantilla, tal cual (los lista su manifiesto).
+    const entradas = [];
+    try {
+      for (const ruta of (manifest.ficheros || [])) {
+        const r = await fetch(carpeta + '/' + ruta);
+        if (!r.ok) throw new Error('HTTP ' + r.status + ' leyendo ' + carpeta + '/' + ruta);
+        entradas.push({ nombre: ruta, contenido: new Blob([await r.text()], { type: 'text/plain' }) });
+      }
+    } catch (e) {
+      console.error(e);
+      baseDirector.avisarError('Generador: ' + e.message);
+      return;
+    }
+    // Los DATOS del cartucho, con nombres fijos (F6-I03), según el selector
+    // GWC: el .h para su carga directa (la vía del Mega) o el GWC completo
+    // como binario en data/ (la vía de la partición de datos, uploadfs).
+    if (formato === 'GWC') {
+      entradas.push({ nombre: 'data/gwc.gwc',
+        contenido: new Blob([p.gwc.bytes], { type: 'application/octet-stream' }) });
+    } else {
+      entradas.push({ nombre: 'include/gwc.h',
+        contenido: new Blob([_textoH(p, id)], { type: 'text/plain' }) });
+    }
+    entradas.push({ nombre: 'include/config.h',
+      contenido: new Blob([_textoConfig(p, id)], { type: 'text/plain' }) });
+    entradas.push({ nombre: 'manifest.json',
+      contenido: new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' }) });
+    const nombreBase = id + '_' + carpeta.replace('plantillas/', '');
+    const tamano = await basePack.guardarPACK(entradas, nombreBase);
+    baseDirector.avisar('Generado ' + basePack.nombreFichero(nombreBase) +
+      ' (plantilla ' + carpeta + ', ' + tamano + ' bytes): ' + baseCartucho.estadistica(p.gwc));
+    nota.textContent = 'Generado ' + basePack.nombreFichero(nombreBase) +
+      ': descomprímelo y compila y carga desde esa carpeta (pio run -t upload).';
+  }
+
+  /**
+   * El selector GWC solo es editable con la etapa Prueba (F6-I03): con la
+   * etapa Completa queda deshabilitado y fijo en GWC.
+   * @returns {void}
+   */
+  function _ajustaGWC() {
+    if (!selGWC || !selEtapa) return;
+    const completa = selEtapa.value === 'completa';
+    selGWC.disabled = completa;
+    if (completa) selGWC.value = 'GWC';
   }
 
   /**
@@ -448,16 +367,23 @@ const baseGenerador = (function () {
     selEtapa.id = 'genEtapa';
     _lleno(selEtapa, ETAPAS);
     _campo(rejilla, 'Etapa', selEtapa, 'Prueba: los cartuchos y el programa de la prueba. Completa: el juego entero.');
+    selGWC = document.createElement('select');
+    selGWC.id = 'genGWC';
+    _lleno(selGWC, FORMATOS);
+    selGWC.value = 'h';                     // por defecto, la vía del .h (F6-I02)
+    _campo(rejilla, 'GWC', selGWC, 'Cómo viajan los datos: el .h para su carga directa o el GWC completo en data/.');
     raiz.appendChild(rejilla);
 
     nota = _crearElemento('p', 'fichaNota',
-      'Prepara la generación para el destino y la etapa elegidos. Mega + Prueba genera la primera prueba del Mega (F6-I02).');
+      'Prepara la generación para el destino, la etapa y el formato GWC elegidos. Mega + Prueba + h empaqueta la plantilla plantillas/mega_prueba_h con los datos del cartucho (F6-I03).');
     nota.id = 'genNota';
     raiz.appendChild(nota);
     contenedor.appendChild(raiz);
 
     const btn = document.getElementById('btnGeneradorGenerar');
     if (btn) btn.addEventListener('click', _alGenerar);
+    selEtapa.addEventListener('change', _ajustaGWC);
+    _ajustaGWC();
   }
 
   /**
@@ -466,7 +392,8 @@ const baseGenerador = (function () {
    */
   function estado() {
     if (!selDestino || !selEtapa) return null;
-    return { destino: selDestino.value, etapa: selEtapa.value };
+    return { destino: selDestino.value, etapa: selEtapa.value,
+      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null) };
   }
 
   return {

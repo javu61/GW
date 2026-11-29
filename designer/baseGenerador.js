@@ -47,6 +47,11 @@
 //   carpeta esperada en plantillas/ o el motivo por el que aún no tiene
 //   contenido: una combinación sin plantilla avisa «Nada que generar en
 //   este momento: <Destino> + <Etapa> (<formato>)» y no abre el selector.
+//   La nota de la ficha es EL INDICATIVO de la carpeta a elegir («Carpeta:
+//   plantillas/mega_prueba_h»), solo orientativo —la validación depende
+//   solo del manifiesto y la carpeta puede colgar de cualquier sitio—,
+//   con estilo propio (grande y clara, en estilos.css) y VIVA: se repinta
+//   con el cambio de cualquiera de los tres selectores.
 //
 // SEPARACIÓN
 //   El GWC lo monta baseDescomponer.prepararGWC (las mismas comprobaciones
@@ -66,7 +71,7 @@
 //  Internas
 //    _crearElemento   _campo     _lleno    _identificador  _combinacion
 //    _ajustaGWC       _plantillaDe    _textoH    _textoConfig
-//    _alGenerar       _alElegirCarpeta
+//    _alGenerar       _alElegirCarpeta        _pintaNotaCarpeta
 // ====================================================================================================
 
 const baseGenerador = (function () {
@@ -253,6 +258,30 @@ const baseGenerador = (function () {
   }
 
   /**
+   * La nota de la ficha, VIVA (F6-I03): con una combinación con plantilla
+   * muestra «Carpeta: plantillas/...» (el indicativo de lo que hay que
+   * elegir en el selector que abre Generar); sin plantilla, el aviso
+   * «Nada que generar en este momento» con su motivo. Se repinta con el
+   * cambio de cualquiera de los tres selectores.
+   * @returns {void}
+   */
+  function _pintaNotaCarpeta() {
+    if (!nota || !selDestino || !selEtapa) return;
+    const destino = selDestino.value;
+    const etapa = selEtapa.value;
+    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+    const plantilla = _plantillaDe(destino, etapa, formato);
+    if (!plantilla || plantilla.motivo) {
+      nota.textContent = 'Nada que generar en este momento: ' +
+        _combinacion(destino, etapa, etapa === 'completa' ? null : formato) +
+        (plantilla && plantilla.motivo ? ' (' + plantilla.motivo + ')' : '') + '.';
+      return;
+    }
+    nota.textContent = 'Carpeta: ' + plantilla.carpeta +
+      ' (elige esta carpeta en el selector que abre Generar; es una indicación: vale la carpeta que declare ese manifiesto).';
+  }
+
+  /**
    * El clic del botón «Generar» (F6-I03): el Generador EMPAQUETA, no escribe
    * código. Si la combinación no tiene plantilla, avisa y no genera nada;
    * si la tiene, abre el selector de CARPETA (el mismo mecanismo
@@ -267,15 +296,14 @@ const baseGenerador = (function () {
     const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
     const plantilla = _plantillaDe(destino, etapa, formato);
     // Sin plantilla para la combinación, o plantilla aún sin contenido:
-    // aviso en la nota de la ficha y NO se genera nada (F6-I03).
+    // aviso en la nota de la ficha y NO se genera nada (F6-I03). Con
+    // plantilla, la nota ya muestra la carpeta (pintaNotaCarpeta): se abre
+    // el selector DIRECTAMENTE, sin trabajo previo (algunos navegadores
+    // bloquean el selector si pasa tiempo desde el clic).
     if (!plantilla || plantilla.motivo) {
-      nota.textContent = 'Nada que generar en este momento: ' +
-        _combinacion(destino, etapa, etapa === 'completa' ? null : formato) +
-        (plantilla && plantilla.motivo ? ' (' + plantilla.motivo + ')' : '') + '.';
+      _pintaNotaCarpeta();
       return;
     }
-    nota.textContent = 'Elige la carpeta de la plantilla ' + plantilla.carpeta +
-      ': se empaquetará con los datos del cartucho.';
     const input = document.getElementById('carpetaGenerador');
     if (!input) {
       baseDirector.avisarError('Generador: no se encuentra el selector de carpeta (carpetaGenerador).');
@@ -446,8 +474,7 @@ const baseGenerador = (function () {
     _campo(rejilla, 'GWC', selGWC, 'Cómo viajan los datos: el .h para su carga directa o el GWC completo en data/.');
     raiz.appendChild(rejilla);
 
-    nota = _crearElemento('p', 'fichaNota',
-      'Prepara la generación para el destino, la etapa y el formato GWC elegidos. Mega + Prueba + h empaqueta la plantilla plantillas/mega_prueba_h con los datos del cartucho (F6-I03).');
+    nota = _crearElemento('p', 'fichaNota', '');
     nota.id = 'genNota';
     raiz.appendChild(nota);
     contenedor.appendChild(raiz);
@@ -456,8 +483,12 @@ const baseGenerador = (function () {
     if (btn) btn.addEventListener('click', _alGenerar);
     const input = document.getElementById('carpetaGenerador');
     if (input) input.addEventListener('change', _alElegirCarpeta);
-    selEtapa.addEventListener('change', _ajustaGWC);
+    // La nota de la carpeta es VIVA (F6-I03): sigue a los tres selectores.
+    selDestino.addEventListener('change', _pintaNotaCarpeta);
+    selGWC.addEventListener('change', _pintaNotaCarpeta);
+    selEtapa.addEventListener('change', () => { _ajustaGWC(); _pintaNotaCarpeta(); });
     _ajustaGWC();
+    _pintaNotaCarpeta();
   }
 
   /**

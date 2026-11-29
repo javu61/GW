@@ -93,6 +93,35 @@ Tras generar el primer sketch de pruebas con el sistema, se vio el error y se hi
 	\item \textbf{Sin servidor:} como la carpeta se elige con el selector del navegador, el Designer sigue funcionando abierto directamente desde el disco (\texttt{file://}), sin servidor local, y en cualquier navegador. Si más adelante se aloja en un servidor, el mecanismo no cambia.
 \end{itemize}
 
+\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, caption={Estructura del archivo \texttt{manifest.json} para un sistema ya desarrollado}, label={lst:EjemploManifest1}]
+	{
+		"nombre": "Prueba grafica del Arduino Mega con cartucho .h",
+		"version": "1",
+		"destino": "mega",
+		"etapa": "prueba",
+		"gwc": "h",
+		"formatoGWC": "GWC1",
+		"ficheros": [
+		"platformio.ini",
+		"src/main.cpp"
+		]
+	}
+\end{lstlisting}
+
+\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, caption={Estructura del archivo \texttt{manifest.json} para un sistema no desarrollado}, label={lst:EjemploManifest2}]
+	{
+		"nombre": "Desarrollo completo para ESP32 con cartucho GWC ",
+		"version": "1",
+		"destino": "esp32",
+		"etapa": "completa",
+		"gwc": "GWC",
+		"version": "0",
+		"formatoGWC": "GWC1",
+		"sinContenido": "Esta combinacion de elementos todavia no se ha desarrollado"
+	}
+\end{lstlisting}
+
+
 \subsubsection{El selector de carpeta}
 \label{sec:F6I03Selector}
 
@@ -102,7 +131,10 @@ Se pensó primero en que el Designer pidiese los ficheros de la plantilla por su
 	\item \textbf{Se pulsa Generar} y se abre el selector de carpeta. Debe abrirse directamente al pulsar el botón, sin trabajo previo, porque algunos navegadores bloquean el selector si ha pasado tiempo desde el clic. El GWC (o el \texttt{.h}) se monta después de elegir la carpeta, no antes.
 	\item \textbf{La carpeta a elegir se indica siempre} en la nota de la ficha, escrita a partir de \texttt{plantillas/} (por ejemplo, \texttt{plantillas/mega\_prueba\_h}). La carpeta puede estar en cualquier sitio del disco, incluso dentro del repositorio del firmware: lo que importa es lo que declara su manifiesto.
 	\item \textbf{El navegador entrega los ficheros de la carpeta} con su ruta relativa; el Designer lee el \texttt{manifest.json} de la raíz y comprueba la plantilla.
-	\item \textbf{Si todo es correcto,} toma solo los ficheros que lista el manifiesto (lo demás que haya en la carpeta, como \texttt{.pio} o \texttt{.git}, se ignora), añade el GWC o el \texttt{.h} y el \texttt{config.h}, y descarga el ZIP.
+
+	\item \textbf{Se lee el manifest.json,} Si no existe datá un error de directorio no válido, si existe se lee y revisa si coincide con los datos del selector (Destino, Etapa y GWC) dará un error de que no es apropiado.
+	
+	\item \textbf{Si todo es correcto,} toma solo los ficheros que lista el manifiesto (lo demás que haya en la carpeta, como \texttt{.pio} o \texttt{.git}, se ignora), añade el GWC o el \texttt{.h}, mas el \texttt{config.h}, y descarga el ZIP.
 \end{enumerate}
 
 \textbf{Comprobaciones, con su mensaje de error y sin generar nada:}

@@ -120,7 +120,7 @@ El coste resulta casi constante, \textbf{unos 4'8 $\mu$s por píxel} (unos 208\,
 \label{sec:F6I05Problemas}
 
 \begin{itemize}
-	\item \textbf{Identificador de pantalla desconocido:} el programa generado usaba \texttt{readID()} con un fallback a otro controlador, que con este shield no funcionaría. Decisión: el identificador y la rotación son datos de configuración (\texttt{config.h} en F6-I03), con \texttt{0x1602} para este shield. En la prueba de pantalla ya es una constante.
+	\item \textbf{Identificador de pantalla desconocido:} el programa generado usaba \texttt{readID()} con un fallback a otro controlador, que con este shield no funcionaría. Decisión: Aunque el sistema retorna 0X1601, que es desconocido, el identificador y la rotación son datos de configuración (\texttt{config.h} que usando \texttt{0x1602} funcionan perfectamente para este shield. En la prueba de pantalla ya es una constante.
 	\item \textbf{Velocidad del serie:} el programa generado abre el serie a 9600 baudios y el \texttt{platformio.ini} fija 115200. Decisión: unificar en 115200 en la configuración de la plantilla.
 	\item \textbf{Entrada del juego:} para la prueba de un juego de dos botones (el Ball) se barajaron pulsadores sueltos, un bloque de pulsadores en matriz de 4$\times$4 y el táctil del shield. El táctil se deja de momento: comparte pines con el bus de la pantalla y necesita calibración. Los pines libres del Mega para botones son del 22 al 49 (los de la pantalla son los digitales 2 a 9 y los analógicos de A0 a A4). El director solo debe ver <<botón $N$ pulsado>>, y la fuente de la señal se elige en la capa de plataforma.
 \end{itemize}

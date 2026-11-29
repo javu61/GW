@@ -113,5 +113,60 @@ No se emplea ningún proceso de \emph{build} ni \emph{bundler}: el proyecto se c
 	Para el manejo de la entrada se emplearán botones físicos conectados por GPIO, con resistencias de \textit{pull-up} internas activadas por software, sin necesidad de resistencias externas. Esta solución permite detectar la pulsación simultánea de dos botones, requisito necesario en varios juegos originales de la serie Game~\&~Watch.
 
 	Aunque conceptualmente se contemplan varias funciones de control, se reutilizarán los mismos botones físicos mediante pulsaciones cortas, largas o combinadas, reduciendo así el número total de controles necesarios.
+	
+	\section{Un límite del navegador: empaquetar un programa para el sistema externo}
+	\label{sec:LimiteNavegador}
+	
+	Tras avanzar en el proyecto usando siempre JavaScript, sorteando las dificultades y buscando soluciones, en este punto quiero detallar los problemas que mas me han limitado por la decisión de usar este lenguaje.
+	
+	La elección de JavaScript en el navegador (sección~\ref{sec:LenguajeEntorno}) ha funcionado sin tropiezos mientras la herramienta solo ha tenido que leer los ficheros que el usuario le entrega y devolver otros. El prinicpal problema es la limitación de acceso a los directorios de la máquina destino, que he podido sortear hasta llegar a la Fase~6, donde apareció la primera limitación seria que me costó resolver, y se documenta aquí con el problema, las alternativas que se estudiaron y la razón de la decisión, porque esas razones son más útiles que el resultado. Se aprende más de los errores que de los aciertos.
+	
+	\subsubsection{El problema}
+	
+	Para llevar un cartucho al sistema externo, el Diseñador debe preparar un paquete con \textbf{un programa que ya existe} (un proyecto de PlatformIO de varios ficheros, escrito y probado aparte) y los \textbf{datos del cartucho}. Un programa escrito como texto dentro del propio JavaScript se descartó pronto: no se puede compilar, depurar ni probar por separado, ni escala al motor completo, que serán varios ficheros. Pero para empaquetar ese programa, el Diseñador necesita leer sus ficheros del disco, y un navegador abierto con doble clic (\texttt{file://}) no puede hacerlo por su cuenta: bloquea las peticiones (\texttt{fetch}) a otros ficheros locales y no puede listar el contenido de una carpeta. Es la misma restricción de seguridad (el modelo CORS) que ya llevó a descartar los módulos ES en favor de scripts clásicos.
+	
+	\subsubsection{Alternativas estudiadas}
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{p{3.6cm}p{4.8cm}p{4.8cm}}
+			\toprule
+			Alternativa & Ventajas & Inconvenientes \\
+			\midrule
+			Servidor local (Node u otro) y \texttt{fetch} & Resuelve la lectura de ficheros sin cambiar el Diseñador. & Obliga a instalar una herramienta y a arrancar un servidor solo para usar el Diseñador; contradice el principio de no necesitar \texttt{npm install} ni ningún proceso de \emph{build}; excluye a quien no pueda instalarla. \\
+			Publicar en un servidor (por ejemplo, GitHub Pages) & Sin instalación para el usuario, y gratuito. & Hace depender de un servidor algo que funcionaba en local. Válido a futuro, no necesario ahora. \\
+			Plantillas convertidas a ficheros \texttt{.js} con un guion de generación & Funciona con \texttt{file://}, porque los scripts sí se cargan. & Exige un paso de generación (y por tanto Node para quien mantenga el proyecto) y las copias pueden quedar desincronizadas del código que se prueba en PlatformIO. \\
+			Aplicación de escritorio (C\# o Visual Basic, la opción considerada al inicio del proyecto) & Acceso libre al disco, y a las herramientas de compilación y de carga. & Exige instalar la aplicación, ata a un sistema operativo, dificulta compartir la herramienta y que otros contribuyan. \\
+			\textbf{Selector de carpeta} (elegida) & No exige instalar nada, funciona con \texttt{file://} en cualquier navegador y mantiene una sola fuente del código. & Hay que elegir la carpeta cada vez que se genera, para evitar errores en cada carpeta hay un fichero jon que indica para que se aplica, de forma que al generar el paquete evite errores. \\
+			\bottomrule
+		\end{tabular}
+		\caption{Alternativas para que el Diseñador lea los ficheros de la plantilla}
+		\label{tab:AlternativasPlantilla}
+	\end{table}
+	
+	\subsubsection{Decisión}
+	
+	Se adopta el \textbf{selector de carpeta}, el mismo mecanismo (\texttt{webkitdirectory}) que ya usa la carga de cartuchos: al pulsar \emph{Generar}, el usuario elige la carpeta de la plantilla y el Diseñador empaqueta en un ZIP los ficheros de esa carpeta junto con los datos del cartucho. Para evitar errores, cada plantilla lleva un fichero \texttt{manifest.json} que declara su destino, su etapa y el tipo de cartucho que espera, y el Diseñador se niega a generar si no coinciden con lo que se ha pedido. La interfaz indica siempre la carpeta que hay que elegir, escrita a partir del directorio de plantillas.
+	
+	Se eligió porque es la única alternativa que mantiene los dos principios por los que se escogió el navegador: que la herramienta funcione \emph{abriendo el fichero con doble clic}, sin instalar ni compilar nada, y que cualquiera pueda modificarla con la menor fricción. Las demás o rompían uno de esos principios o añadían una pieza que mantener.
+	
+	\subsubsection{Costes asumidos y límites que se reconocen}
+	
+	\begin{itemize}
+		\item \textbf{La carpeta se elige a mano en cada generación,} aunque la propia interfaz dice cuál. Es una incomodidad menor y asumida.
+		\item \textbf{La comprobación se apoya en el manifiesto,} que es un fichero que escribe el propio autor de la plantilla. Evita equivocaciones, no es una medida de seguridad.
+		\item \textbf{El Diseñador no compila ni carga el programa:} entrega un paquete, y la compilación y la carga en la placa se hacen fuera, con PlatformIO. Es la parte donde una aplicación de escritorio habría sido más cómoda, y se acepta a cambio de lo que se gana.
+	\end{itemize}
+	
+	\subsubsection{Lo que queda abierto}
+	
+	\begin{itemize}
+		\item \textbf{Servidor:} si algún día se aloja el Diseñador en un servidor (por ejemplo GitHub Pages), el mecanismo no cambia y se podrían pedir las plantillas por dirección.
+		\item \textbf{Carga desde el navegador:} en los navegadores basados en Chromium, la API \emph{Web Serial} permite grabar un programa en una placa directamente desde la página, y existen bibliotecas para el ESP32 y para el Arduino Mega. Evitaría PlatformIO al usuario final. No se aborda en este trabajo, pero queda como posible línea futura, sabiendo que solo funcionaría en esos navegadores.
+	\end{itemize}
+	
+	\subsubsection{Lección}
+	
+	Elegir el navegador como plataforma tuvo un coste que no se vio al principio: la herramienta no puede escribir carpetas ni hablar con el hardware por sí misma. Se ha podido resolver sin cambiar de plataforma porque lo que el Diseñador entrega (un paquete) y lo que hace el sistema externo (compilar y cargar) se pueden separar con una frontera clara. Haber definido pronto esa frontera, en vez de intentar que el Diseñador lo hiciera todo, es lo que ha evitado una reescritura.
 
 \end{document}

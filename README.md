@@ -80,9 +80,9 @@ Directorio  pruebas           : Pruebas (ver PRUEBAS más abajo)
 # Resumen del estado al 28/11/2026, tras las pruebnas de que Mega y ESP funcionan con un main.cpp mínimo
 # Proyectos GW (github/javu61/GW) y GWme (github/javu61/GWme)
 
-## 1. Objetivos y Prioridades del Usuario
+## 1. Objetivos y Prioridades  
 
-El usuario desarrolla dos repositorios, TODA la comunicación en español:
+Se desarrollan dos repositorios, TODA la comunicación en español:
 
 - **GW** (`javu61/GW`): el Designer/simulador web (JavaScript vanilla, sin framework) de máquinas ESP32/Mega con cartuchos GWI/GWB/GWC/GWS, + los LaTeX de la memoria (directorios `designer/`, `pruebas/`, `GW Iteraciones/capitulos/`, `GW Memoria/capitulos/`). 
 - **GWme** (`javu61/GWme`): el repositorio del firmware Arduino (Mega 2560 + ESP32) creado en otro ordenador para NO mezclar proyectos. Tiene `platformio.ini` con dos entornos (`megaatmega2560`, `esp32dev`).

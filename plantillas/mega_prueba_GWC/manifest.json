@@ -4,6 +4,5 @@
   "gwc": "GWC",
   "version": "0",
   "formatoGWC": "GWC1",
-  "sinContenido": true,
-  "motivo": "falta el programa que lee el GWC completo (desde la particion de datos o el serie), llega mas adelante"
+  "sinContenido": "El programa no se ha desarrollado todavía para esta combinación"
 }

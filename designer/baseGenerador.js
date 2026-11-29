@@ -36,22 +36,22 @@
 //   Generador lee el manifest.json de la RAÍZ de esa carpeta, que declara
 //   su destino, su etapa, el valor GWC del selector que sirve ('h'/'GWC'),
 //   el formato del GWC con el que trabaja (formatoGWC) y la lista de sus
-//   ficheros:
-//     - Si no cuadra con lo elegido en la pestaña, ERROR y no se genera
-//       nada (la plantilla no es la de la combinación); también se niega a
-//       empaquetar si el formato del GWC que trabaja la plantilla no es el
-//       que genera el Designer (GWC1).
-//     - Si cuadra, toma SOLO los ficheros que lista el manifiesto y los
-//       empaqueta tal cual con los datos del cartucho.
-//   La tabla PLANTILLAS de este módulo dice, para cada combinación, la
-//   carpeta esperada en plantillas/ o el motivo por el que aún no tiene
-//   contenido: una combinación sin plantilla avisa «Nada que generar en
-//   este momento: <Destino> + <Etapa> (<formato>)» y no abre el selector.
-//   La nota de la ficha es EL INDICATIVO de la carpeta a elegir («Carpeta:
-//   plantillas/mega_prueba_h»), solo orientativo —la validación depende
-//   solo del manifiesto y la carpeta puede colgar de cualquier sitio—,
-//   con estilo propio (grande y clara, en estilos.css) y VIVA: se repinta
-//   con el cambio de cualquiera de los tres selectores.
+//   ficheros. EL MANIFIESTO ES LA ÚNICA FUENTE (F6-I03): el Generador no
+//   guarda una tabla de plantillas, así que AÑADIR una plantilla o marcar
+//   una sin contenido no obliga a tocar este JavaScript:
+//     - Sin manifest.json en la raíz: ERROR (no es una carpeta de plantilla).
+//     - Con «sinContenido»: ERROR con ese texto (el manifiesto explica el
+//       motivo; p. ej. «sinContenido»: "El programa no se ha desarrollado
+//       todavía para esta combinación").
+//     - Si destino/etapa/GWC no cuadran con los selectores: ERROR (dice
+//       qué es la carpeta y qué se había pedido).
+//     - Si el formatoGWC de la plantilla no es el que genera el Designer
+//       (GWC1): ERROR.
+//     - Si cuadra todo: toma SOLO los ficheros que lista el manifiesto y
+//       los empaqueta tal cual con los datos del cartucho.
+//   La nota de la ficha es el indicativo VIVO de la combinación elegida
+//   (se repinta con el cambio de los tres selectores) y recuerda que
+//   decide el manifiesto, con estilo propio (grande y clara, estilos.css).
 //
 // SEPARACIÓN
 //   El GWC lo monta baseDescomponer.prepararGWC (las mismas comprobaciones
@@ -70,7 +70,7 @@
 //               empaqueta plantilla + datos del cartucho en un ZIP.
 //  Internas
 //    _crearElemento   _campo     _lleno    _identificador  _combinacion
-//    _ajustaGWC       _plantillaDe    _textoH    _textoConfig
+//    _ajustaGWC       _textoH    _textoConfig    _combinacion
 //    _alGenerar       _alElegirCarpeta        _pintaNotaCarpeta
 // ====================================================================================================
 
@@ -225,60 +225,21 @@ const baseGenerador = (function () {
       (formato ? ' (' + formato + ')' : '');
   }
 
-  // LA TABLA DE PLANTILLAS (F6-I03): la clave es destino|etapa|formato y
-  // cada entrada trae la carpeta esperada en plantillas/ (la que ha de
-  // elegirse en el selector de carpeta) o el motivo por el que la
-  // combinación aún no tiene contenido. Los FICHEROS de cada plantilla no
-  // están aquí: los lista su manifest.json, que el usuario entrega al
-  // elegir la carpeta.
-  const PLANTILLAS = {
-    'mega|prueba|h':     { carpeta: 'plantillas/mega_prueba_h' },
-    'mega|prueba|GWC':   { carpeta: 'plantillas/mega_prueba_GWC',
-                           motivo: 'falta el programa que lee el GWC completo (desde la particion de datos o el serie), llega mas adelante' },
-    'mega|completa|GWC': { carpeta: 'plantillas/mega_completa',
-                           motivo: 'el juego entero llega en una iteracion de la Fase 6' },
-    'esp|prueba|h':      { carpeta: 'plantillas/esp32_prueba_h',
-                           motivo: 'el Bloque 5 del fondo en su formato definitivo (F6-I91) y el programa del ESP32' },
-    'esp|prueba|GWC':    { carpeta: 'plantillas/esp32_prueba_GWC',
-                           motivo: 'el Bloque 5 del fondo (F6-I91) y el programa del ESP32 que lea el GWC desde su particion' },
-    'esp|completa|GWC':  { carpeta: 'plantillas/esp32_completa',
-                           motivo: 'el Bloque 5 del fondo (F6-I91) y el juego entero' }
-  };
-
   /**
-   * La entrada de la tabla de plantillas para una combinación (F6-I03).
-   * @param {string} destino - Valor del selector de destino ('mega'/'esp').
-   * @param {string} etapa - Valor del selector de etapa ('prueba'/'completa').
-   * @param {string} formato - Valor del selector de GWC ('GWC'/'h').
-   * @returns {Object|null} { carpeta } o { carpeta, motivo }, o null si la
-   *          combinación no está en la tabla.
-   */
-  function _plantillaDe(destino, etapa, formato) {
-    return PLANTILLAS[destino + '|' + etapa + '|' + formato] || null;
-  }
-
-  /**
-   * La nota de la ficha, VIVA (F6-I03): con una combinación con plantilla
-   * muestra «Carpeta: plantillas/...» (el indicativo de lo que hay que
-   * elegir en el selector que abre Generar); sin plantilla, el aviso
-   * «Nada que generar en este momento» con su motivo. Se repinta con el
-   * cambio de cualquiera de los tres selectores.
+   * La nota de la ficha, VIVA (F6-I03): el indicativo de la combinación
+   * elegida, que se repinta con el cambio de cualquiera de los tres
+   * selectores. La carpeta concreta ya no la dice el JavaScript (no hay
+   * tabla): la nombra quien mantiene las plantillas y la valida el
+   * manifest.json de la carpeta que se elija.
    * @returns {void}
    */
   function _pintaNotaCarpeta() {
     if (!nota || !selDestino || !selEtapa) return;
-    const destino = selDestino.value;
     const etapa = selEtapa.value;
     const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
-    const plantilla = _plantillaDe(destino, etapa, formato);
-    if (!plantilla || plantilla.motivo) {
-      nota.textContent = 'Nada que generar en este momento: ' +
-        _combinacion(destino, etapa, etapa === 'completa' ? null : formato) +
-        (plantilla && plantilla.motivo ? ' (' + plantilla.motivo + ')' : '') + '.';
-      return;
-    }
-    nota.textContent = 'Carpeta: ' + plantilla.carpeta +
-      ' (elige esta carpeta en el selector que abre Generar; es una indicación: vale la carpeta que declare ese manifiesto).';
+    nota.textContent = 'Elige en el selector la carpeta de la plantilla para ' +
+      _combinacion(selDestino.value, etapa, etapa === 'completa' ? null : formato) +
+      ' (p. ej. una carpeta de plantillas/); decide el manifest.json de su raíz.';
   }
 
   /**
@@ -291,19 +252,10 @@ const baseGenerador = (function () {
    */
   function _alGenerar() {
     if (!nota) return;
-    const destino = selDestino ? selDestino.value : null;
-    const etapa = selEtapa ? selEtapa.value : null;
-    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
-    const plantilla = _plantillaDe(destino, etapa, formato);
-    // Sin plantilla para la combinación, o plantilla aún sin contenido:
-    // aviso en la nota de la ficha y NO se genera nada (F6-I03). Con
-    // plantilla, la nota ya muestra la carpeta (pintaNotaCarpeta): se abre
-    // el selector DIRECTAMENTE, sin trabajo previo (algunos navegadores
-    // bloquean el selector si pasa tiempo desde el clic).
-    if (!plantilla || plantilla.motivo) {
-      _pintaNotaCarpeta();
-      return;
-    }
+    // El selector se abre SIEMPRE (F6-I03): lo que haya o no haya que
+    // generar lo decide el manifest.json de la carpeta que se elija, no
+    // este JavaScript. Directamente, sin trabajo previo (algunos
+    // navegadores bloquean el selector si pasa tiempo desde el clic).
     const input = document.getElementById('carpetaGenerador');
     if (!input) {
       baseDirector.avisarError('Generador: no se encuentra el selector de carpeta (carpetaGenerador).');
@@ -364,9 +316,13 @@ const baseGenerador = (function () {
         ' y has elegido ' + _combinacion(destino, etapa, etapa === 'completa' ? null : formato) + '.');
       return;
     }
+    // «sinContenido» marca una plantilla mantenida pero aún sin programa:
+    // el VALOR del campo es el motivo (F6-I03).
     if (man.sinContenido) {
       baseDirector.avisarError('Generador: la plantilla «' + nombreCarpeta +
-        '» todavía no tiene contenido: ' + (man.motivo || 'el manifiesto no da el motivo.'));
+        '» está sin contenido: ' + (typeof man.sinContenido === 'string'
+          ? man.sinContenido
+          : (man.motivo || 'el manifiesto no da el motivo.')));
       return;
     }
     const listados = Array.isArray(man.ficheros) ? man.ficheros : [];

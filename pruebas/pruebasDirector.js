@@ -36,24 +36,26 @@
 //       img_f YA escalada y la pinta; el ColorFondo del Bloque 0 queda debajo.
 //   D12 (F6-I03) La pestaña Generador: se habilita con un cartucho editable (como
 //       el Editor); la ficha trae los selectores de Destino (Mega/ESP), Etapa
-//       (Prueba/Completa) y GWC (GWC/h; fijo en GWC con la etapa Completa) y el
-//       botón Generar de la barra, que con combinaciones sin plantilla avisa
-//       «Nada que generar en este momento».
+//       (Prueba/Completa) y GWC (GWC/h; fijo en GWC con la etapa Completa), el
+//       botón Generar de la barra y la nota, indicativo VIVO de la combinación
+//       elegida. Generar abre el selector SIEMPRE: lo que haya o no haya que
+//       generar lo decide el manifest.json de la carpeta elegida.
 //   D13 (F6-I03, la plantilla la entrega el usuario) Generación Mega + Prueba
 //       + h: Generar abre el selector de CARPETA (webkitdirectory, el de los
-//       cartuchos); una carpeta sin manifest.json, con un manifiesto que no
-//       cuadra con los selectores o al que le falta un fichero listado da
-//       ERROR y no genera; la carpeta buena (plantillas/mega_prueba_h) baja
-//       UN paquete ZIP con SOLO los ficheros del manifiesto + include/gwc.h
-//       (el GWC sin bloque de fondo, revalidado con leerGWC) +
-//       include/config.h (Secuencia, ticks, pausa y pantalla).
+//       cartuchos); el manifiesto de su raíz es la ÚNICA fuente: sin él, si no
+//       cuadra con los selectores, si trae «sinContenido» (su valor es el
+//       motivo) o si le falta un fichero listado da ERROR y no genera; la
+//       carpeta buena (plantillas/mega_prueba_h) baja UN paquete ZIP con SOLO
+//       los ficheros del manifiesto + include/gwc.h (el GWC sin bloque de
+//       fondo, revalidado con leerGWC) + include/config.h (Secuencia, ticks,
+//       pausa y pantalla).
 //
 // FUNCIONES
 //   _estado              Lo que ve el usuario: tipo y nombre del cartucho, botones y pestañas.
 //   _gwbModificado       El GWB de ejemplo con el JSON y la imagen img_s cambiados (en memoria).
 //   _pruebaD1 ... _pruebaD13
 //                        Una función por prueba (D5/D6/D7/D8: F5-I19; D9: F5-I20;
-//                        D10: F5-I21; D11: A02; D12: F6-I03; D13: F6-I05).
+//                        D10: F5-I21; D11: A02; D12 y D13: F6-I03).
 //
 // USO
 //   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
@@ -511,18 +513,18 @@
       document.getElementById('genGWC').options[0].value === 'GWC' &&
       document.getElementById('genGWC').options[1].value === 'h',
       JSON.stringify(baseGenerador.estado()));
-    ok('D12: la nota indica la carpeta de la plantilla que corresponde (Carpeta: plantillas/mega_prueba_h)',
-      /Carpeta: plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
+    ok('D12: la nota es el indicativo vivo de la combinación elegida',
+      /Elige en el selector la carpeta de la plantilla para Mega \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genDestino').dispatchEvent(new Event('change'));
-    ok('D12: la nota es VIVA: con ESP + Prueba avisa sin pulsar Generar',
-      /Nada que generar en este momento: ESP \+ Prueba/.test(document.getElementById('genNota').textContent),
+    ok('D12: la nota es VIVA: sigue a los selectores sin pulsar Generar',
+      /para ESP \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genDestino').dispatchEvent(new Event('change'));
-    ok('D12: al volver a Mega, la nota vuelve a indicar la carpeta',
-      /Carpeta: plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
+    ok('D12: al volver a Mega, la nota vuelve a la combinación Mega + Prueba (h)',
+      /para Mega \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genEtapa').value = 'completa';
@@ -535,46 +537,52 @@
       document.getElementById('genGWC').value === 'GWC' &&
       baseGenerador.estado().formato === 'GWC',
       JSON.stringify(baseGenerador.estado()));
-    document.getElementById('btnGeneradorGenerar').click();
-    await U.esperar(500);                    // el manifiesto se lee por fetch (async)
-    ok('D12: ESP + Completa avisa «Nada que generar en este momento: ESP + Completa»',
-      /Nada que generar en este momento: ESP \+ Completa/.test(document.getElementById('genNota').textContent),
-      document.getElementById('genNota').textContent);
-    document.getElementById('genEtapa').value = 'prueba';
-    document.getElementById('genEtapa').dispatchEvent(new Event('change'));
-    ok('D12: con la etapa Prueba el selector GWC vuelve a ser editable',
-      !document.getElementById('genGWC').disabled &&
-      document.getElementById('genGWC').value === 'GWC',
-      'valor ' + document.getElementById('genGWC').value);
-    document.getElementById('btnGeneradorGenerar').click();
-    await U.esperar(500);
-    ok('D12: ESP + Prueba también avisa «Nada que generar: ESP + Prueba»',
-      /Nada que generar en este momento: ESP \+ Prueba/.test(document.getElementById('genNota').textContent),
-      document.getElementById('genNota').textContent);
+    // EL MANIFIESTO MANDA (F6-I03): Generar abre el selector SIEMPRE; lo que
+    // haya o no haya que generar lo decide el manifest.json de la carpeta
+    // elegida, no este JavaScript. Con cualquiera de las combinaciones el
+    // clic no da error: solo deja la nota como estaba, a la espera de la
+    // carpeta.
+    baseDirector.avisar('');               // estado limpio para comparar
+    const notaD12 = document.getElementById('genNota');
+    for (const [d, e, g] of [['esp', 'completa', null], ['esp', 'prueba', 'GWC'],
+                             ['mega', 'completa', null], ['mega', 'prueba', 'GWC']]) {
+      document.getElementById('genDestino').value = d;
+      document.getElementById('genEtapa').value = e;
+      if (g) {
+        document.getElementById('genGWC').disabled = false;
+        document.getElementById('genGWC').value = g;
+        document.getElementById('genGWC').dispatchEvent(new Event('change'));
+      }
+      document.getElementById('genEtapa').dispatchEvent(new Event('change'));
+      document.getElementById('btnGeneradorGenerar').click();
+      await U.esperar(200);
+      ok('D12: con ' + baseGenerador.estado().destino + ' + ' + baseGenerador.estado().etapa +
+         ' + ' + baseGenerador.estado().formato + ', Generar abre el selector sin error',
+        notaD12.textContent.indexOf('Elige en el selector la carpeta de la plantilla para') >= 0 &&
+        notaD12.textContent.indexOf(baseGenerador.estado().destino === 'esp' ? 'ESP' : 'Mega') >= 0 &&
+        !document.getElementById('estado').classList.contains('error'),
+        notaD12.textContent);
+    }
     document.getElementById('genDestino').value = 'mega';
-    document.getElementById('genEtapa').value = 'completa';
-    document.getElementById('btnGeneradorGenerar').click();
-    await U.esperar(500);
-    ok('D12: Mega + Completa avisa «Nada que generar: Mega + Completa»',
-      /Nada que generar en este momento: Mega \+ Completa/.test(document.getElementById('genNota').textContent),
-      document.getElementById('genNota').textContent);
     document.getElementById('genEtapa').value = 'prueba';
-    document.getElementById('genGWC').value = 'GWC';
-    document.getElementById('btnGeneradorGenerar').click();
-    await U.esperar(500);
-    ok('D12: Mega + Prueba con el GWC completo avisa (plantilla aún sin programa)',
-      /Nada que generar en este momento: Mega \+ Prueba \(GWC\)/.test(document.getElementById('genNota').textContent),
-      document.getElementById('genNota').textContent);
+    document.getElementById('genGWC').disabled = false;
     document.getElementById('genGWC').value = 'h';
+    document.getElementById('genGWC').dispatchEvent(new Event('change'));
+    ok('D12: al terminar, la combinación queda en Mega + Prueba (h), la vía del .h',
+      baseGenerador.estado().destino === 'mega' && baseGenerador.estado().etapa === 'prueba' &&
+      baseGenerador.estado().formato === 'h' &&
+      /para Mega \+ Prueba \(h\)/.test(notaD12.textContent),
+      JSON.stringify(baseGenerador.estado()) + ' | ' + notaD12.textContent);
     return out;
   }
 
   // F6-I03: el Generador EMPAQUETA y la plantilla la ENTREGA EL USUARIO.
   // D13 (Mega + Prueba + h): Generar abre el selector de carpeta
-  // (webkitdirectory); el manifiesto de su raiz manda y el paquete ZIP
-  // lleva el manifiesto, SOLO los ficheros que lista y los datos del
-  // cartucho. Todos los casos de error del LaTeX, con las plantillas
-  // reales del repositorio.
+  // (webkitdirectory); el manifiesto de su raiz es la UNICA fuente (una
+  // plantilla sin contenido declara «sinContenido» y su VALOR es el
+  // motivo) y el paquete ZIP lleva el manifiesto, SOLO los ficheros que
+  // lista y los datos del cartucho. Todos los casos de error del LaTeX,
+  // con las plantillas reales del repositorio.
   function _ficheroDeCarpeta(ruta, bytes, tipo) {
     const f = U.fichero(ruta.split('/').pop(), bytes, tipo);
     Object.defineProperty(f, 'webkitRelativePath', { value: ruta });
@@ -606,8 +614,8 @@
     ].concat(rutas.map(r => _ficheroDeCarpeta(CARPETA + '/' + r, bytesReales[r])));
     // 1) Se cancela el selector (no llega change): no ocurre nada.
     document.getElementById('btnGeneradorGenerar').click();
-    ok('D13: al cancelar el selector no ocurre nada (la nota sigue con la carpeta)',
-      /Carpeta: plantillas\/mega_prueba_h/.test(nota().textContent) &&
+    ok('D13: al cancelar el selector no ocurre nada (la nota sigue con el indicativo de la combinación)',
+      /Elige en el selector la carpeta de la plantilla para Mega \+ Prueba \(h\)/.test(nota().textContent) &&
       !estado().classList.contains('error'),
       nota().textContent);
     // 2) Carpeta sin manifest.json en su raíz: ERROR, no genera nada.
@@ -630,9 +638,9 @@
     await U.cargarEn('carpetaGenerador',
       [_ficheroDeCarpeta('mega_prueba_GWC/manifest.json',
         await U.traerBytes('plantillas/mega_prueba_GWC/manifest.json'), 'application/json')], 500);
-    ok('D13: una plantilla sin contenido da error y explica el motivo del manifiesto',
-      /todavía no tiene contenido/.test(estado().textContent) &&
-      estado().textContent.indexOf('falta el programa que lee el GWC') >= 0,
+    ok('D13: una plantilla sin contenido da error con el motivo del propio manifiesto',
+      /está sin contenido/.test(estado().textContent) &&
+      estado().textContent.indexOf('no se ha desarrollado todavía') >= 0,
       estado().textContent);
     document.getElementById('genGWC').value = 'h';
     // 5) Manifiesto que lista un fichero que no viene en la carpeta: ERROR.

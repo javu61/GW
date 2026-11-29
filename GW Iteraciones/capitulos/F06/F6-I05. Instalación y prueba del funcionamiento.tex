@@ -1,14 +1,14 @@
 \section{Cuarta iteración de la Fase 6: Instalación y prueba del funcionamiento}\label{sec:F6I04}
 
-Para llevar el motor al hardware hace falta un entorno donde programar las dos placas con un mismo código, aparte del Designer. Esta iteración recoge cómo se instala ese entorno, en otro ordenador distinto del que se usa para el Designer y la memoria, y las primeras pruebas, muy básicas, de que funciona con el Mega y con el ESP32. No hay todavía nada del juego ni de la pantalla: solo comprobar que se compila, se carga y se habla con cada placa.
+Para llevar el motor al hardware hace falta un entorno donde programar las dos placas con un mismo código, aparte del Designer. Esta iteración recoge cómo se instala ese entorno, en otro ordenador distinto del que se usa para el Designer y la memoria por temas del puerto USB, y las primeras pruebas, muy básicas, de que funciona con el Mega y con el ESP32. No hay todavía nada del juego ni de la pantalla: solo comprobar que se puede escribir un programa sencillo de pruebas, se compila, se carga y se ejecuta bien con cada placa.
 
 \subsection{Qué se instala}
 \label{sec:F6I04Instalacion}
 
 \begin{itemize}
 	\item \textbf{Repositorio propio del firmware (GWme),} separado del Designer y de la memoria, para no mezclar proyectos. El Designer se mantiene en GW; las plantillas del Generador (F6-I03) son copias de lo que se escribe en GWme.
-	\item \textbf{Visual Studio Code con la extensión PlatformIO,} el mismo editor que se usa para el resto del proyecto. La extensión trae su propio núcleo y descarga por sí misma las plataformas y las bibliotecas la primera vez que se compila un entorno. El repositorio recomienda la extensión PlatformIO y marca como no recomendadas la extensión \emph{pioarduino IDE} y el paquete C/C++ de Microsoft.
-	\item \textbf{Controladores USB:} cada placa se comunica por un chip USB-serie, y el puerto COM que aparece depende de ese chip, no del conector. Si el sistema no reconoce la placa hay que instalar el controlador de su chip.
+	\item \textbf{Visual Studio Code con la extensión PlatformIO,} el mismo editor que se usa para el resto del proyecto. La extensión trae su propio núcleo y descarga por sí misma las plataformas y las bibliotecas la primera vez que se compila un entorno. El Tras instalar la extensión PlatformIO se instala su Core propio y el paquete C/C++ de Microsoft. La  extensión \emph{pioarduino IDE} no es necesaria, solo se debe configurar el sistema para que la compilación para el ESP se realice con Pioarduino.
+	\item \textbf{Controladores USB:} cada placa se comunica por un chip USB-serie, y el puerto COM que aparece depende de ese chip, no del conector. El sistema reconoce el Mega pero nop el ESP32, por lo que es necesario instalar el controlador de su chip.
 	\item \textbf{Pasos en un ordenador nuevo:} instalar VS Code; instalar la extensión PlatformIO; clonar GWme y abrir su carpeta (la raíz, donde está \texttt{platformio.ini}); conectar la placa; compilar y cargar el entorno de la placa.
 \end{itemize}
 
@@ -16,9 +16,11 @@ Para llevar el motor al hardware hace falta un entorno donde programar las dos p
 \label{sec:F6I04Equipo}
 
 \begin{itemize}
-	\item Un \textbf{Arduino Mega 2560 R3} (con el shield TFT de 2,4 pulgadas de MCUFRIEND, que se usa en F6-I05).
-	\item Un \textbf{ESP32 DevKit V2 de AZ-Delivery} con el módulo ESP32-WROOM-32, con dos botones (EN y BOOT). No es un S3 ni un C3, por lo que no tiene depuración por USB; depurar con puntos de parada requeriría una sonda externa, que se decide más adelante. Todo el desarrollo se apoya en el puerto serie.
+	\item Un \textbf{Arduino Mega 2560 R3} con el \textit{shield} TFT de 2,4~pulgadas de MCUFRIEND con interface táctil, que incluye un lector de tarjetas SD integrado junto a la pantalla.
+	
+	\item Un \textbf{ESP32 DevKit V2 de AZ-Delivery} basado en el módulo ESP32-WROOM-32, con dos botones (\texttt{EN} y \texttt{BOOT}) y conectividad Wi-Fi y Bluetooth. Aparte una \textbf{pantalla TFT SPI ILI9341} ($240 \times 320$~píxeles, color RGB565), que se conectará al ESP32 mediante bus SPI de cuatro hilos (\texttt{CS}, \texttt{DC}, \texttt{MOSI}, \texttt{SCK}), con lector de tarjetas SD e interface táctil. Al no ser un modelo S3 ni C3, carece de depuración nativa por USB (usar puntos de parada requeriría una sonda externa), por lo que todo el desarrollo se apoya en el puerto serie.
 \end{itemize}
+
 
 \subsection{La estructura de GWme}
 \label{sec:F6I04Estructura}

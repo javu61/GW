@@ -1,8 +1,0 @@
-{
-  "destino": "esp32",
-  "etapa": "prueba",
-  "version": "0",
-  "formatoGWC": "GWC1",
-  "sinContenido": true,
-  "motivo": "el Bloque 5 del fondo en su formato definitivo (F6-I91) y el programa del ESP32 que lea el GWC desde su particion"
-}

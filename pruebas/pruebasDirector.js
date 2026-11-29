@@ -41,9 +41,9 @@
 //       «Nada que generar en este momento».
 //   D13 (F6-I03, corrección de rumbo) Generación Mega + Prueba + h: descarga UN
 //       paquete ZIP (plantilla plantillas/mega_prueba_h + include/gwc.h con el
-//       GWC sin bloque de fondo + include/config.h + manifiesto); el GWC del
-//       gwc.h se revalida con leerGWC (cabecera, CRC y código «#HHHH#») y
-//       config.h trae la Secuencia, los ticks, la pausa y la pantalla.
+//       GWC sin bloque de fondo + include/config.h); el GWC del gwc.h se
+//       revalida con leerGWC (cabecera, CRC y código «#HHHH#») y config.h
+//       trae la Secuencia, los ticks, la pausa y la pantalla.
 //
 // FUNCIONES
 //   _estado              Lo que ve el usuario: tipo y nombre del cartucho, botones y pestañas.
@@ -591,8 +591,8 @@
       descargas.map(d => d.nombre).join(', '));
     if (descargas.length !== 1) return out;
     const zip = await JSZip.loadAsync(descargas[0].bytes);
-    ok('D13: el ZIP trae la plantilla, los datos y el manifiesto',
-      ['include/config.h', 'include/gwc.h', 'manifest.json', 'platformio.ini', 'src/main.cpp']
+    ok('D13: el ZIP trae la plantilla y los datos',
+      ['include/config.h', 'include/gwc.h', 'platformio.ini', 'src/main.cpp']
         .every(n => !!zip.files[n]), Object.keys(zip.files).sort().join(', '));
     // El gwc.h del paquete, reconstruido, se revalida con el lector del GWC.
     const cab = zip.files['include/gwc.h'] ? await zip.files['include/gwc.h'].async('string') : '';
@@ -630,10 +630,6 @@
     ok('D13: el platformio.ini trae el entorno del Mega y sus bibliotecas',
       /megaatmega2560/.test(pio) && /MCUFRIEND_kbv/.test(pio) && /monitor_speed = 115200/.test(pio),
       pio ? 'platformio.ini' : 'sin platformio.ini');
-    const man = zip.files['manifest.json'] ? JSON.parse(await zip.files['manifest.json'].async('string')) : null;
-    ok('D13: el manifiesto del paquete declara Mega + Prueba y el formato GWC1',
-      !!man && man.destino === 'mega' && man.etapa === 'prueba' && man.formatoGWC === 'GWC1',
-      man ? 'formatoGWC ' + man.formatoGWC : 'sin manifiesto');
     ok('D13: la nota de la ficha apunta al ZIP y a cómo compilarlo',
       /_mega_prueba_h\.zip/.test(document.getElementById('genNota').textContent) &&
       /pio run/.test(document.getElementById('genNota').textContent),

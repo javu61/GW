@@ -511,8 +511,18 @@
       document.getElementById('genGWC').options[0].value === 'GWC' &&
       document.getElementById('genGWC').options[1].value === 'h',
       JSON.stringify(baseGenerador.estado()));
-    ok('D12: la nota indica la carpeta de la plantilla que corresponde (plantillas/mega_prueba_h)',
-      /plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
+    ok('D12: la nota indica la carpeta de la plantilla que corresponde (Carpeta: plantillas/mega_prueba_h)',
+      /Carpeta: plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
+      document.getElementById('genNota').textContent);
+    document.getElementById('genDestino').value = 'esp';
+    document.getElementById('genDestino').dispatchEvent(new Event('change'));
+    ok('D12: la nota es VIVA: con ESP + Prueba avisa sin pulsar Generar',
+      /Nada que generar en este momento: ESP \+ Prueba/.test(document.getElementById('genNota').textContent),
+      document.getElementById('genNota').textContent);
+    document.getElementById('genDestino').value = 'mega';
+    document.getElementById('genDestino').dispatchEvent(new Event('change'));
+    ok('D12: al volver a Mega, la nota vuelve a indicar la carpeta',
+      /Carpeta: plantillas\/mega_prueba_h/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genEtapa').value = 'completa';
@@ -580,6 +590,7 @@
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genEtapa').value = 'prueba';
     document.getElementById('genGWC').value = 'h';
+    document.getElementById('genGWC').dispatchEvent(new Event('change'));   // la nota es VIVA
     const estado = () => document.getElementById('estado');
     const nota = () => document.getElementById('genNota');
     // Los ficheros REALES de las plantillas del repositorio, como los
@@ -595,8 +606,8 @@
     ].concat(rutas.map(r => _ficheroDeCarpeta(CARPETA + '/' + r, bytesReales[r])));
     // 1) Se cancela el selector (no llega change): no ocurre nada.
     document.getElementById('btnGeneradorGenerar').click();
-    ok('D13: al cancelar el selector no ocurre nada (la nota pide la carpeta)',
-      /Elige la carpeta de la plantilla plantillas\/mega_prueba_h/.test(nota().textContent) &&
+    ok('D13: al cancelar el selector no ocurre nada (la nota sigue con la carpeta)',
+      /Carpeta: plantillas\/mega_prueba_h/.test(nota().textContent) &&
       !estado().classList.contains('error'),
       nota().textContent);
     // 2) Carpeta sin manifest.json en su raíz: ERROR, no genera nada.

@@ -26,6 +26,7 @@ La pestaña muestra una ficha pequeña, construida por un módulo nuevo (\texttt
 \begin{itemize}
 	\item \textbf{Destino:} selector con dos valores, \emph{Mega} y \emph{ESP}. Es el sistema al que va lo generado en la Fase 6: el Arduino Mega o el ESP32. Cada destino tiene su propio formato de entrega (por ahora solo se decide a quién va dirigido el resultado).
 	\item \textbf{Etapa:} selector con actualmente dos valores, \emph{Prueba} y \emph{Completa}. Prueba prepara el paquete de la prueba inicial gráfica en el Mega (sección~\ref{sec:F6I02}); Completa, el del juego entero para el aparato destino.
+	\item \textbf{GWC:} Solo si se ha seleccionado Etapa prueba, se puede elegir en este campo con un selector con dos valores, GWV y h. En el primer caso se incluye el GWC completo, en el segundo un .h para su carga directa. Si se ha elegido Etapa Completa el valor es fijo siempre GWC.
 	\item \textbf{Generar:} prepara y descarga un paquete (apartado~\ref{sec:F6I03Rumbo}). No hay un botón por destino ni por etapa: lo que genera lo deciden los dos selectores, de modo que la pestaña puede crece por dentro (nuevos destinos o etapas en los selectores, o incluso nuevos selectores) sin crecer por fuera.
 	\item \textbf{Nota informativa:} En este momento solo aparece una línea bajo el botón explica qué prepara la ficha y avisa de que, en esta iteración, el botón aún no genera nada. Al pulsarlo, la nota lo recuerda: su trabajo llega en F6-I04. No hay mensajes de error ni en la barra de estado, porque no hay nada que falle.
 \end{itemize}
@@ -67,17 +68,18 @@ Tras generar el primer sketch de pruebas con el sistema, se vió el error y se h
 	\item \textbf{Cómo elige la plantilla el Designer:} una carpeta \texttt{plantillas/} en el repositorio del Designer con una subcarpeta por combinación:
 \end{itemize}
 
-
 \begin{table}[H]
 	\centering
-	\begin{tabular}{lll}
+	\begin{tabular}{llll}
 		\toprule
-		Destino & Etapa & Carpeta de la plantilla \\
+		\textbf{Destino} & \textbf{Etapa} & \textbf{GWC} & \textbf{Carpeta de la plantilla} \\
 		\midrule
-		Mega & Prueba & \texttt{plantillas/mega\_prueba/} \\
-		Mega & Completa & \texttt{plantillas/mega\_completa/} \\
-		ESP & Prueba & \texttt{plantillas/esp32\_prueba/} \\
-		ESP & Completa & \texttt{plantillas/esp32\_completa/} \\
+		Mega & Prueba   & h   & \texttt{plantillas/mega\_prueba\_h/} \\
+		Mega & Prueba   & GWC & \texttt{plantillas/mega\_prueba\_GWC/} \\
+		Mega & Completa & GWC & \texttt{plantillas/mega\_completa/} \\
+		ESP  & Prueba   & h   & \texttt{plantillas/esp32\_prueba\_h/} \\
+		ESP  & Prueba   & GWC & \texttt{plantillas/esp32\_prueba\_GWC/} \\
+		ESP  & Completa & GWC & \texttt{plantillas/esp32\_completa/} \\
 		\bottomrule
 	\end{tabular}
 	\caption{Plantillas del Generador por Destino y Etapa}

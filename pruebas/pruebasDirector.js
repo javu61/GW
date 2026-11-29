@@ -35,11 +35,12 @@
 //   D11 (A02) El fondo del GWC en el emulador: un GWC con Bloque 5 reconstruye la
 //       img_f YA escalada y la pinta; el ColorFondo del Bloque 0 queda debajo.
 //   D12 (F6-I03) La pestaña Generador: se habilita con un cartucho editable (como
-//       el Editor); la ficha trae los selectores de Destino (Mega/ESP) y Etapa
-//       (Prueba/Completa) y el botón Generar de la barra, que con combinaciones
-//       sin contenido avisa «Nada que generar en este momento» (F6-I04).
-//   D13 (F6-I03, corrección de rumbo) Generación Mega + Prueba: descarga UN
-//       paquete ZIP (plantilla plantillas/mega_prueba + include/gwc.h con el
+//       el Editor); la ficha trae los selectores de Destino (Mega/ESP), Etapa
+//       (Prueba/Completa) y GWC (GWC/h; fijo en GWC con la etapa Completa) y el
+//       botón Generar de la barra, que con combinaciones sin plantilla avisa
+//       «Nada que generar en este momento».
+//   D13 (F6-I03, corrección de rumbo) Generación Mega + Prueba + h: descarga UN
+//       paquete ZIP (plantilla plantillas/mega_prueba_h + include/gwc.h con el
 //       GWC sin bloque de fondo + include/config.h + manifiesto); el GWC del
 //       gwc.h se revalida con leerGWC (cabecera, CRC y código «#HHHH#») y
 //       config.h trae la Secuencia, los ticks, la pausa y la pantalla.
@@ -49,7 +50,7 @@
 //   _gwbModificado       El GWB de ejemplo con el JSON y la imagen img_s cambiados (en memoria).
 //   _pruebaD1 ... _pruebaD13
 //                        Una función por prueba (D5/D6/D7/D8: F5-I19; D9: F5-I20;
-//                        D10: F5-I21; D11: A02; D12: F6-I03; D13: F6-I04).
+//                        D10: F5-I21; D11: A02; D12: F6-I03; D13: F6-I05).
 //
 // USO
 //   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
@@ -496,16 +497,27 @@
       document.body.dataset.vista === 'vistaGenerador' &&
       !document.getElementById('vistaGenerador').classList.contains('oculto'),
       document.body.dataset.vista);
-    ok('D12: la ficha trae los dos selectores y el botón',
+    ok('D12: la ficha trae los tres selectores y el botón',
       !!document.getElementById('genDestino') && !!document.getElementById('genEtapa') &&
-      !!document.getElementById('btnGeneradorGenerar'));
+      !!document.getElementById('genGWC') && !!document.getElementById('btnGeneradorGenerar'));
     ok('D12: valores por defecto: destino Mega y etapa Prueba',
       baseGenerador.estado().destino === 'mega' && baseGenerador.estado().etapa === 'prueba',
       JSON.stringify(baseGenerador.estado()));
+    ok('D12: el formato GWC por defecto es h (la vía del .h para el Mega)',
+      baseGenerador.estado().formato === 'h' &&
+      document.getElementById('genGWC').options[0].value === 'GWC' &&
+      document.getElementById('genGWC').options[1].value === 'h',
+      JSON.stringify(baseGenerador.estado()));
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genEtapa').value = 'completa';
+    document.getElementById('genEtapa').dispatchEvent(new Event('change'));
     ok('D12: los selectores aceptan ESP y Completa',
       baseGenerador.estado().destino === 'esp' && baseGenerador.estado().etapa === 'completa',
+      JSON.stringify(baseGenerador.estado()));
+    ok('D12: con la etapa Completa el selector GWC queda fijo en GWC',
+      document.getElementById('genGWC').disabled &&
+      document.getElementById('genGWC').value === 'GWC' &&
+      baseGenerador.estado().formato === 'GWC',
       JSON.stringify(baseGenerador.estado()));
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(500);                    // el manifiesto se lee por fetch (async)
@@ -513,6 +525,11 @@
       /Nada que generar en este momento: ESP \+ Completa/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genEtapa').value = 'prueba';
+    document.getElementById('genEtapa').dispatchEvent(new Event('change'));
+    ok('D12: con la etapa Prueba el selector GWC vuelve a ser editable',
+      !document.getElementById('genGWC').disabled &&
+      document.getElementById('genGWC').value === 'GWC',
+      'valor ' + document.getElementById('genGWC').value);
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(500);
     ok('D12: ESP + Prueba también avisa «Nada que generar: ESP + Prueba»',
@@ -525,6 +542,14 @@
     ok('D12: Mega + Completa avisa «Nada que generar: Mega + Completa»',
       /Nada que generar en este momento: Mega \+ Completa/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
+    document.getElementById('genEtapa').value = 'prueba';
+    document.getElementById('genGWC').value = 'GWC';
+    document.getElementById('btnGeneradorGenerar').click();
+    await U.esperar(500);
+    ok('D12: Mega + Prueba con el GWC completo avisa (plantilla aún sin programa)',
+      /Nada que generar en este momento: Mega \+ Prueba \(GWC\)/.test(document.getElementById('genNota').textContent),
+      document.getElementById('genNota').textContent);
+    document.getElementById('genGWC').value = 'h';
     return out;
   }
 
@@ -538,6 +563,7 @@
     document.getElementById('pesGenerador').click();
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genEtapa').value = 'prueba';
+    document.getElementById('genGWC').value = 'h';
     const descargas = [];
     // guardarPACK llama a descargarBlob con su referencia interna, de modo que
     // un espia sobre basePack.descargarBlob NO la intercepta: el espia se pone
@@ -561,7 +587,7 @@
       basePack.guardarPACK = gpReal;
     }
     ok('D13: Mega + Prueba descarga UN paquete ZIP con el nombre del cartucho',
-      descargas.length === 1 && /_mega_prueba\.zip$/.test(descargas[0] ? descargas[0].nombre : ''),
+      descargas.length === 1 && /_mega_prueba_h\.zip$/.test(descargas[0] ? descargas[0].nombre : ''),
       descargas.map(d => d.nombre).join(', '));
     if (descargas.length !== 1) return out;
     const zip = await JSZip.loadAsync(descargas[0].bytes);
@@ -609,7 +635,7 @@
       !!man && man.destino === 'mega' && man.etapa === 'prueba' && man.formatoGWC === 'GWC1',
       man ? 'formatoGWC ' + man.formatoGWC : 'sin manifiesto');
     ok('D13: la nota de la ficha apunta al ZIP y a cómo compilarlo',
-      /_mega_prueba\.zip/.test(document.getElementById('genNota').textContent) &&
+      /_mega_prueba_h\.zip/.test(document.getElementById('genNota').textContent) &&
       /pio run/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     return out;
@@ -629,7 +655,7 @@
     { id: 'd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
     { id: 'd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
     { id: 'd12', grupo: 'director', nombre: 'D12 la pestaña Generador (F6-I03)', destructiva: true, ejecutar: () => _pruebaD12() },
-    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba (F6-I04)', destructiva: true, ejecutar: () => _pruebaD13() }
+    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h (F6-I05)', destructiva: true, ejecutar: () => _pruebaD13() }
   ]);
 })();
 

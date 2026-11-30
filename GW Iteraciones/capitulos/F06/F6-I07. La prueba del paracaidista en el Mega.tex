@@ -56,8 +56,9 @@ Prueba ejecutada en el Mega 2560 con el cartucho Parachute del Designer que cont
 	\item \textbf{Tiempos por iteración} (resumen cada 20 iteraciones, \texttt{micros()}): mínimo estable de 72\,$\mu$s (las iteraciones sin cambio); medio entre 555 y 2\,283\,$\mu$s según las tiras que toque pintar; máximo de unos 19,7\,ms, el paso más caro (borrar y presentar los dos segmentos del cambio). La predicción del análisis, de 6 a 30\,ms por paso con pocos segmentos cambiando (sección~\ref{sec:F6I07Medidas}), se confirma.
 	\item \textbf{Frente a la pausa:} con \texttt{PAUSA\_MS} de 500\,ms, el peor paso gasta menos del 4\,\% del intervalo; la cadencia del descenso la marca la pausa, no el pintado.
 	\item \textbf{Visual:} \begin{itemize}
-		\item En la primera prueba se ven una secuencia que muestra 4 aletas y el tiburón de la parte inferior de la pantalla, que es parte de la secuencia de muerte. Revisando veo que estaban mal definidos los números de los segmentos a utilizar  que se definen fijos para esta prueba, igual que se hizo en el diseño del simulador.
-		\item Tras cambiarlos a unos adecuados, se ve como el paracaidista desciende de arriba a abajo como en el simulador, el segmento anterior desaparece sin rastro, sin parpadeo y en bucle sin deriva (el mínimo de 72\,$\mu$s se repite idéntico en todas las ventanas). Solo que va muy lento el cambio de uno a otro segmento, está en unos 3 segundos, reduzco la pausa a aproximadamente 0'7 y ya se mueve a una velocidad adecuada.
+		\item En la primera prueba se ven una secuencia que muestra 4 aletas y el tiburón de la parte inferior de la pantalla, que es parte de la secuencia de muerte. Revisando veo que estaba mal la lista de los números de los segmentos a utilizar, ya que se definen fijos para esta prueba (igual que se hizo en el diseño del motor gráfico del simulador). Aunque la prueba es válida, se cambia para ver el paracaidista que es mas grande que solo una pequeña aleta.
+		\item Tras cambiarlos a una secuencia de segmentos adecuada, se ve como el paracaidista desciende de arriba a abajo como en el simulador, el segmento anterior desaparece sin rastro, sin parpadeo y en bucle sin deriva (el mínimo de 72\,$\mu$s se repite idéntico en todas las ventanas). 
+		\item Inicialmente el paracaidista viaja demasiado lento, el cambio de uno a otro segmento está en unos 3 segundos, reduzco la pausa a aproximadamente 1 segundo y ya se mueve a una velocidad adecuada de forma fluida.
 	\end{itemize}
 \end{itemize}
 
@@ -65,7 +66,14 @@ Con la prueba cumplida, el andamiaje del Mega queda cerrado: parece que hay memo
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I07Siguiente}
 
-Esta prueba decide si se sigue adelante con el Mega o se abandona el intento de usarlo para los juegos. La siguiente fase es intentar ya el juego completo en el Arduino, siempre sin fondo. Si no funciona, como segunda opción se cambia el juego, a uno mas sencillo, el Ball.
-%Si la prueba cumple, el andamiaje del Mega queda cerrado y el siguiente paso es el ESP32: el Bloque~5 del fondo en su formato definitivo (sección~\ref{sec:F6I91}) y la prueba del segmento móvil con fondo escalado (sección~\ref{sec:F6I92}), para llegar después a la etapa Completa con el juego entero.
+Esta prueba decidía si se sigue adelante con el Mega o se desiste de usarlo para el Parachute, con estas posibilidades:
+
+\begin{enumerate}
+	\item Si no funcionaba se intenta cambiar el juego a uno mas sencillo, el Ball.
+	\item Si sigue sin funcionar se desestima por completo el Mega para emular el G\&W.
+	\item Si se pasa con éxito la siguiente fase es intentar ya el juego completo en el Arduino; siempre sin fondo. 
+\end{enumerate}
+
+Como la prueba cumple, seguiré adelante con el Arduino Mega pasando los motores del emulador al C++, el proceso no es reprogramarlo, sino traducir de JavaScript a C++, como ambos lenguajes están basados en sintaxis del C, no es demasiado complejo a nivel de gramática, solo hay que cambiar el motor gráfico por el definido en esta prueba que ya dibuja y borra los segmentos bien, y ajustar los procesos específicos del PC al sistema externo.
 
 \clearpage

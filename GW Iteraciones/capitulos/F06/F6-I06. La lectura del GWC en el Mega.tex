@@ -1,6 +1,6 @@
 \section{Sexta iteración de la Fase 6: La lectura del GWC en el Mega}\label{sec:F6I06}
 
-Antes de que el paracaidista pueda caer por la pantalla (sección~\ref{sec:F6I07}), el programa del Mega tiene que convertir los bytes del cartucho en las tablas con las que trabaja: sprites, segmentos y Secuencia. Esta iteración describe ese montaje, que es el primer uso real del \texttt{gwc.h} generado por el Designer (sección~\ref{sec:F6I03}) y, sobre todo, la prueba de que \textbf{cabe en la memoria del Mega}: si el presupuesto de RAM no alcanza, se cambia de juego a uno más sencillo (el Ball) antes de perder más tiempo.
+Antes de que el paracaidista pueda caer por la pantalla como prueba del motor gráfico en el Arduino Mega, el programa tiene que convertir los bytes del cartucho en las tablas con las que trabaja: sprites, segmentos y Secuencia. Esta iteración describe ese montaje, que es el primer uso real del \texttt{gwc.h} generado por el Designer  (ver sección~\ref{sec:F6I03}) y, sobre todo, la prueba de que los datos para el juego \textbf{caben en la memoria del Mega}: si el espacio en RAM no alcanza, se cambiará el juego a uno más sencillo (el Ball) antes de perder más tiempo.
 
 \subsection{El punto de partida: el GWC vive en la flash}\label{sec:F6I06Flash}
 
@@ -12,11 +12,11 @@ El \texttt{gwc.h} declara el cartucho completo como \texttt{const uint8\_t GWC[]
 	\item \textbf{Los datos ya vienen preparados:} el Generador los deja en el mismo orden del fichero, con las direcciones del Bloque~0 como índice; leer el GWC es seguir ese índice, no buscar nada.
 \end{itemize}
 
-Cuando leamos el cartucho desde una SD el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
+Cuando leamos los datos del cartucho desde una SD el proceso de lectura que aquí se describe es común a las dos formas de leer, fichero en la SD y el include .h : lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
 
 \subsection{El proceso de lectura}\label{sec:F6I06Proceso}
 
-Es el que ya ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (sección~\ref{sec:F6I05}) y aquí queda explicado paso a paso:
+Es el que ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (sección~\ref{sec:F6I05}) y aquí queda explicado paso a paso:
 
 \begin{enumerate}
 	\item \textbf{Validación de la cabecera} (14 bytes): marca \texttt{GWC1}, los cuatro dígitos hexadecimales del CRC en los bytes 5 a 8 y el tamaño total en un entero de 32 bits \emph{little-endian} en los bytes 10 a 13. Se recalcula el CRC-16/CCITT-FALSE sobre el cuerpo y se compara; un cartucho dañado se rechaza con mensaje por el serie y sin pintar nada.
@@ -57,7 +57,11 @@ dirigido de las tablas. Todo el recorrido se hace con las lecturas de flash
 \texttt{pgm\_read\_*}); lo único que se escribe en RAM son las tablas ya
 destiladas.
 
-\begin{algorithm}[H]
+El andamiaje reserva arrays fijos de \texttt{MAX\_ELEMENTOS} (255) por comodidad de compilación; con las cifras del Parachute, el andamiaje fijo gasta unos 3,5\,KB y el ajustado al cartucho real (52 sprites, 54 segmentos) queda en menos de 1\,KB. Ajustar el tamaño a lo que declara el cartucho es, precisamente, parte de lo que esta iteración decide.
+
+Ver el  Algoritmo \ref{alg:montaje_tablas} con el seudocódigo del proceso de carga de los datos del cartucho a continuación.
+
+\begin{algorithm}[!p]
 	\caption{Montaje de las tablas desde el GWC en flash}
 	\label{alg:montaje_tablas}
 	
@@ -114,8 +118,6 @@ destiladas.
 		$cambio[i] \leftarrow falso$\;
 	}
 \end{algorithm}
-
-El andamiaje reserva arrays fijos de \texttt{MAX\_ELEMENTOS} (255) por comodidad de compilación; con las cifras del Parachute, el andamiaje fijo gasta unos 3,5\,KB y el ajustado al cartucho real (52 sprites, 54 segmentos) queda en menos de 1\,KB. Ajustar el tamaño a lo que declara el cartucho es, precisamente, parte de lo que esta iteración decide.
 
 \subsection{El presupuesto de RAM}\label{sec:F6I06Presupuesto}
 

@@ -4,6 +4,7 @@
 // aqui, viajan en include/gwc.h (el GWC en PROGMEM) e include/config.h (la
 // Secuencia, los ticks, la pausa y la pantalla), que genera el Designer.
 // Bibliotecas: Adafruit_GFX y MCUFRIEND_kbv (el shield TFT del Mega, F6-I01).
+// La lectura del GWC y el montaje de las tablas: F6-I06 (y su algoritmo).
 
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
@@ -37,13 +38,22 @@ uint16_t crcCuerpo() {
   return crc;
 }
 
-// ---------- El GWC parseado (solo va a RAM lo imprescindible) ----------
+// ---------- El GWC parseado (solo va a RAM lo imprescindible, F6-I06) ----------
 struct Sprite   { uint16_t ancho, alto; unsigned int registro; };
 struct Segmento { uint8_t tipo; uint16_t x, y; uint8_t sprite; };
 
-#define MAX_ELEMENTOS 255
-Sprite sprites[MAX_ELEMENTOS];
-Segmento segmentos[MAX_ELEMENTOS];
+// El tamano de las tablas lo decide el cartucho (F6-I06): config.h declara
+// GWC_SPRITES_N y GWC_SEGMENTOS_N ajustados a lo que dice su Bloque 0. Si
+// faltan, queda el andamiaje fijo de 255 (unos 3,5 KB); ajustado al cartucho,
+// menos de 1 KB.
+#ifndef GWC_SPRITES_N
+#define GWC_SPRITES_N 255
+#endif
+#ifndef GWC_SEGMENTOS_N
+#define GWC_SEGMENTOS_N 255
+#endif
+Sprite sprites[GWC_SPRITES_N];
+Segmento segmentos[GWC_SEGMENTOS_N];
 uint8_t nSprites = 0, nSegmentos = 0;
 uint16_t anchoPantalla = 320, altoPantalla = 240;
 
@@ -82,6 +92,8 @@ bool parsearCartucho() {
   }
   colorFondo = tft.color565(r, g, b);
   if (dirSprites == 0 || dirSegmentos == 0) return false;
+  if (nSprites > GWC_SPRITES_N || nSegmentos > GWC_SEGMENTOS_N)
+    return false;                            // config.h no va con este GWC (F6-I06)
   unsigned int contenidoSprites = dirSprites + TAM_CABECERA_BLOQUE;
   for (uint8_t i = 0; i < nSprites; i++) {   // tabla de direcciones + mascaras
     unsigned int registro = contenidoSprites + u32En(contenidoSprites + 4 * i);
@@ -135,8 +147,16 @@ void pintarSegmento(uint8_t i, uint16_t color) {
 }
 
 // ---------- Estado y marcas (como el simulador) ----------
-bool visible[MAX_ELEMENTOS];
-bool cambio[MAX_ELEMENTOS];
+bool visible[GWC_SEGMENTOS_N];
+bool cambio[GWC_SEGMENTOS_N];
+
+// Paso 4 del montaje (F6-I06): los estados se inicializan explicitamente.
+void mgIniciar() {
+  for (uint8_t i = 0; i < nSegmentos; i++) {
+    visible[i] = false;
+    cambio[i] = false;
+  }
+}
 
 void mgFijarSegmento(uint8_t i, bool v) { visible[i] = v; cambio[i] = true; }
 
@@ -176,6 +196,7 @@ void meTick() {
 // ---------- Director: bucle, medidas y pausa (F6-I02) ----------
 unsigned long minimo = 0, acumulado = 0, maximo = 0;
 unsigned long iteraciones = 0;
+unsigned long ramMinima = ~0L;               // minimo historico de RAM (F6-I06)
 
 unsigned long freeRam() {
   extern int __heap_start, *__brkval;
@@ -205,6 +226,9 @@ void setup() {
   Serial.print(anchoPantalla);
   Serial.print(F("x"));
   Serial.println(altoPantalla);
+  mgIniciar();                               // F6-I06: estados a falso
+  Serial.print(F("RAM libre tras montar las tablas: "));
+  Serial.println(freeRam());
   minimo = ~0L;
   meIniciar();
 }
@@ -217,6 +241,10 @@ void loop() {
   if (t < minimo) minimo = t;
   acumulado += t;
   if (t > maximo) maximo = t;
+  {
+    unsigned long ram = freeRam();
+    if (ram < ramMinima) ramMinima = ram;    // el minimo historico no se reinicia
+  }
   iteraciones++;
   if (iteraciones % 20 == 0) {               // resumen cada 20 iteraciones (F6-I02)
     Serial.print(F("iter "));
@@ -228,7 +256,10 @@ void loop() {
     Serial.print(F("/"));
     Serial.print(maximo);
     Serial.print(F("  RAM libre: "));
-    Serial.println(freeRam());
+    Serial.print(freeRam());
+    Serial.print(F(" (min historico: "));
+    Serial.print(ramMinima);
+    Serial.println(F(")"));
     acumulado = 0;
     minimo = ~0L;
     maximo = 0;

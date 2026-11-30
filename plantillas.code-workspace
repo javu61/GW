@@ -1,0 +1,26 @@
+{
+	"folders": [
+		{
+			"path": "plantillas/mega_prueba_h"
+		},
+		{
+			"path": "plantillas/mega_prueba_GWC"
+		},
+		{
+			"path": "plantillas/mega_completa"
+		},
+		{
+			"path": "plantillas/esp32_completa"
+		},
+		{
+			"path": "plantillas/esp32_prueba_GWC"
+		},
+		{
+			"path": "plantillas/esp32_prueba_h"
+		},
+		{
+			"path": "plantillas/include"
+		}
+	],
+	"settings": {}
+}

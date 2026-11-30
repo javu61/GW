@@ -22,7 +22,7 @@
 *.lot
 *.lol
 
-# PlatfformIO y Visual Studio Code
+# PlatformIO y Visual Studio Code
 **/.pio/
 **/.vscode/
 

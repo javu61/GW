@@ -1,8 +1,8 @@
-\section{Sexta iteración de la Fase 6: La prueba del paracaidista en el Mega}\label{sec:F6I06}
+\section{Séptima iteración de la Fase 6: La prueba del paracaidista en el Mega}\label{sec:F6I07}
 
-La prueba quedó definida en el análisis (sección~\ref{sec:F6I02}) y desde entonces todo el camino se ha ido construyendo: el Generador empaqueta una plantilla con los datos del cartucho (sección~\ref{sec:F6I03}), el entorno de PlatformIO está instalado y probado con las dos placas (sección~\ref{sec:F6I04}) y la pantalla del Mega está identificada y medida (sección~\ref{sec:F6I05}). Esta iteración ejecuta por fin la prueba completa: \textbf{el paracaidista del Parachute cayendo por la pantalla del Mega}, movido por la Secuencia del cartucho real viajando como \texttt{gwc.h}, con las medidas de tiempo y de RAM libre que cierran las estimaciones del análisis.
+La prueba quedó definida en el análisis (sección~\ref{sec:F6I02}) y desde entonces todo el camino se ha ido construyendo: el Generador empaqueta una plantilla con los datos del cartucho (sección~\ref{sec:F6I03}), el entorno de PlatformIO está instalado y probado con las dos placas (sección~\ref{sec:F6I04}) y la pantalla del Mega está identificada y medida (sección~\ref{sec:F6I05}). Esta iteración ejecuta por fin la prueba completa: \textbf{el paracaidista del Parachute cayendo por la pantalla del Mega}, movido por la Secuencia del cartucho real viajando como \texttt{gwc.h}, con las medidas de tiempo y de RAM libre que cierran las estimaciones del análisis, sobre las tablas montadas por la lectura del GWC de la iteración anterior (sección~\ref{sec:F6I06}).
 
-\subsection{La prueba}\label{sec:F6I06Prueba}
+\subsection{La prueba}\label{sec:F6I07Prueba}
 
 \begin{itemize}
 	\item \textbf{El cartucho:} el Parachute real, generado por el Designer con la resolución del Setup igual a la de la pantalla del Mega (320$\times$240, apaisada) y sin imagen de fondo: el fondo es el \texttt{ColorFondo} del Bloque~0 (sección~\ref{sec:F6I02Cartucho}).
@@ -11,9 +11,9 @@ La prueba quedó definida en el análisis (sección~\ref{sec:F6I02}) y desde ent
 	\item \textbf{En pantalla:} primero el \texttt{ColorFondo}; después el paracaidista desciende de arriba a abajo, un segmento visible en cada paso, sin dejar rastro ni parpadeo; al llegar abajo, vuelve a empezar. En bucle, indefinidamente y sin deriva.
 \end{itemize}
 
-\subsection{El camino de los datos}\label{sec:F6I06Camino}
+\subsection{El camino de los datos}\label{sec:F6I07Camino}
 
-La ejecución de la prueba es la primera vuelta completa al circuito que cierran las iteraciones anteriores:
+Las tablas con las que trabaja el programa ya quedaron montadas por la iteración anterior (sección~\ref{sec:F6I06Proceso}); lo que falta es la vuelta completa al circuito desde el Designer hasta el hardware:
 
 \begin{enumerate}
 	\item \textbf{En el Designer:} se carga el GWI del Parachute y se comprueba la secuencia en el simulador (es la referencia con la que se comparará el hardware).
@@ -23,7 +23,7 @@ La ejecución de la prueba es la primera vuelta completa al circuito que cierran
 
 Los nombres fijos de los ficheros de datos (\texttt{gwc.h} y \texttt{config.h}, sección~\ref{sec:F6I03Decisiones}) hacen que la plantilla no cambie de un cartucho a otro: \textbf{cambiar de cartucho es regenerar el ZIP}, sin tocar nada más.
 
-\subsection{Lo que se observa y lo que se mide}\label{sec:F6I06Medidas}
+\subsection{Lo que se observa y lo que se mide}\label{sec:F6I07Medidas}
 
 \begin{itemize}
 	\item \textbf{Visuales:} la forma y la posición de cada segmento coinciden con las del simulador; el segmento anterior desaparece sin rastro; la pantalla no parpadea; la secuencia se repite sin deriva.
@@ -33,19 +33,19 @@ Los nombres fijos de los ficheros de datos (\texttt{gwc.h} y \texttt{config.h}, 
 	\item \textbf{Lo que predecía la medida de la pantalla} (sección~\ref{sec:F6I05Hardware}): a unos 4,8\,$\mu$s por píxel, pocos segmentos cambiando por iteración (entre 2 y 6) cuestan de 6 a 30\,ms, muy por debajo de la pausa; el relleno completo (348\,ms) solo ocurre al arrancar. La prueba debe confirmarlo.
 \end{itemize}
 
-\subsection{Criterios de aceptación}\label{sec:F6I06Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I07Criterios}
 
 Los del análisis (sección~\ref{sec:F6I02Criterios}), ahora sobre el hardware: el GWC se valida al arrancar y uno dañado se rechaza; el fondo se pinta con el \texttt{ColorFondo} del cartucho; el paracaidista desciende con la forma y la posición del simulador, sin rastro ni parpadeo y en bucle; la RAM usada es menor que 2\,KB, no crece durante la ejecución y no hay reservas dinámicas; los tiempos medidos quedan anotados; y nada del código es específico del Mega fuera de la capa de pantalla.
 
-\subsection{Resultados de la prueba}\label{sec:F6I06Resultados}
+\subsection{Resultados de la prueba}\label{sec:F6I07Resultados}
 
-% PENDIENTE (F6-I06): cumplimentar tras ejecutar la prueba en el hardware.
+% PENDIENTE (F6-I07): cumplimentar tras ejecutar la prueba en el hardware.
 % Lo previsto por el analisis y las medidas de la pantalla (seccion F6-I05):
 % los tiempos por iteracion (minimo, medio y maximo del motor de estados y del
 % motor grafico), la RAM libre con su minimo historico, las incidencias y la
 % comparacion con el simulador.
 
-\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I06Siguiente}
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I07Siguiente}
 
 Esta prueba decide si se sigue adelante con el Mega o se abandona el intento de usarlo para los juegos. La siguiente fase es intentar ya el juego completo en el Arduino, siempre sin fondo. Si no funciona, como segunda opción se cambia el juego, a uno mas sencillo, el Ball.
 %Si la prueba cumple, el andamiaje del Mega queda cerrado y el siguiente paso es el ESP32: el Bloque~5 del fondo en su formato definitivo (sección~\ref{sec:F6I91}) y la prueba del segmento móvil con fondo escalado (sección~\ref{sec:F6I92}), para llegar después a la etapa Completa con el juego entero.

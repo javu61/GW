@@ -1,0 +1,67 @@
+\section{Sexta iteración de la Fase 6: La lectura del GWC en el Mega}\label{sec:F6I06}
+
+Antes de que el paracaidista pueda caer por la pantalla (sección~\ref{sec:F6I07}), el programa del Mega tiene que convertir los bytes del cartucho en las tablas con las que trabaja: sprites, segmentos y Secuencia. Esta iteración describe ese montaje, que es el primer uso real del \texttt{gwc.h} generado por el Designer (sección~\ref{sec:F6I03}) y, sobre todo, la prueba de que \textbf{cabe en la memoria del Mega}: si el presupuesto de RAM no alcanza, se cambia de juego a uno más sencillo (el Ball) antes de perder más tiempo.
+
+\subsection{El punto de partida: el GWC vive en la flash}\label{sec:F6I06Flash}
+
+El \texttt{gwc.h} declara el cartucho completo como \texttt{const uint8\_t GWC[] PROGMEM}. En el Mega, arquitectura Harvard, \textbf{programa y datos viven en memorias distintas}: la flash de programa (256\,KB) y la SRAM de datos (8\,KB) tienen espacios de direcciones separados. Las consecuencias son las que se buscaban:
+
+\begin{itemize}
+	\item \textbf{El .h no gasta ni un byte de RAM:} son 7\,343 bytes del Parachute (52 sprites, 54 segmentos) que se alojan en la flash junto con el código. El precio del \texttt{.h} se paga en flash, que sobra; la RAM de 8\,KB queda intacta para las tablas y las bibliotecas.
+	\item \textbf{Se lee con \texttt{pgm\_read\_*}:} un byte del cartucho se obtiene con \texttt{pgm\_read\_byte(\&GWC[i])} (y sus equivalentes de 16 y 32 bits para los campos multi-byte), que ejecuta la instrucción \texttt{LPM} de lectura de flash. No se puede leer con un puntero corriente: apuntaría a la RAM y devolvería basura.
+	\item \textbf{Los datos ya vienen preparados:} el Generador los deja en el mismo orden del fichero, con las direcciones del Bloque~0 como índice; leer el GWC es seguir ese índice, no buscar nada.
+\end{itemize}
+
+La vía binaria (el GWC como fichero leído desde la SD) se retoma en la Fase~7 (sección~\ref{sec:F7I01}); el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
+
+\subsection{El proceso de lectura}\label{sec:F6I06Proceso}
+
+Es el que ya ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (sección~\ref{sec:F6I05}) y aquí queda explicado paso a paso:
+
+\begin{enumerate}
+	\item \textbf{Validación de la cabecera} (14 bytes): marca \texttt{GWC1}, los cuatro dígitos hexadecimales del CRC en los bytes 5 a 8 y el tamaño total en un entero de 32 bits \emph{little-endian} en los bytes 10 a 13. Se recalcula el CRC-16/CCITT-FALSE sobre el cuerpo y se compara; un cartucho dañado se rechaza con mensaje por el serie y sin pintar nada.
+	\item \textbf{Bloque~0, los Datos Generales} (36 bytes): estilo, ancho y alto de la pantalla, \texttt{ColorFondo}, número de sprites y de segmentos, y las \textbf{direcciones absolutas de los seis bloques} (enteros de 32 bits \emph{little-endian}). Estas direcciones son el índice del fichero: con ellas se salta directamente a cada bloque sin recorrerlo.
+	\item \textbf{Bloque~2, los sprites:} la tabla de direcciones (4 bytes por sprite) no se copia; se usa como índice y punto. Los registros de ancho y alto de cada sprite sí se copian a RAM (6 bytes por sprite), pero las \textbf{máscaras de bits se quedan en la flash} y se leen al dibujar, byte a byte, con \texttt{pgm\_read\_byte}. Es la decisión que más RAM ahorra: las máscaras son la mayor parte del cartucho.
+	\item \textbf{Bloque~3, los segmentos:} los registros fijos de 32 bytes se \textbf{destilan} a una estructura mínima en RAM: tipo, $x$, $y$ y sprite (la posición discreta de I02, sección~\ref{sec:F6I02Grafico}); el resto de campos del registro (enlaces, contadores) no hacen falta para la prueba.
+	\item \textbf{Bloque~4, la Secuencia:} viaja ya preparada como constante en \texttt{config.h} (sección~\ref{sec:F6I05Comprobaciones}), con sus ticks; no se lee del GWC, que solo transporta los primeros cinco segmentos.
+\end{enumerate}
+
+\subsection{El montaje de las tablas}\label{sec:F6I06Tablas}
+
+Las tablas en RAM son tres arrays paralelos, del tamaño que declara el Bloque~0:
+
+\begin{itemize}
+	\item \texttt{sprites[]}: ancho, alto y desplazamiento del registro de máscara dentro de la flash, para dibujar sin buscar en la tabla de direcciones.
+	\item \texttt{segmentos[]}: tipo, $x$, $y$ e índice de sprite (6 bytes por segmento).
+	\item \texttt{visible[]} y \texttt{cambio[]}: un byte por segmento, el estado del Motor Gráfico (sección~\ref{sec:F6I02Director}) y la lista de cambios de la iteración.
+\end{itemize}
+
+El andamiaje reserva arrays fijos de \texttt{MAX\_ELEMENTOS} (255) por comodidad de compilación; con las cifras del Parachute, el andamiaje fijo gasta unos 3,5\,KB y el ajustado al cartucho real (52 sprites, 54 segmentos) queda en menos de 1\,KB. Ajustar el tamaño a lo que declara el cartucho es, precisamente, parte de lo que esta iteración decide.
+
+\subsection{El presupuesto de RAM}\label{sec:F6I06Presupuesto}
+
+El inventario del Parachute ajustado al cartucho, frente a los 8\,KB del Mega y al objetivo de menos de 2\,KB del análisis (sección~\ref{sec:F6I02Ram}):
+
+\begin{itemize}
+	\item \textbf{Tablas montadas:} sprites $52 \times 6$, segmentos $54 \times 6$, estados $54 \times 2$: unos 750 bytes.
+	\item \textbf{El cartucho completo:} 0 bytes de RAM (7\,343 de flash).
+	\item \textbf{Búferes de pintado:} las tiras de un píxel de la prueba no necesitan búfer; el relleno del fondo usa la llamada de la biblioteca.
+	\item \textbf{Bibliotecas y pila:} la carga principal; se mide con \texttt{freeRam()} tras la inicialización, con su mínimo histórico durante la ejecución.
+\end{itemize}
+
+La conclusión esperable es que el Parachute cabe con margen \textbf{si las tablas se ajustan al cartucho}; el andamiaje fijo de 255 elementos es la primera candidata al recorte si \texttt{freeRam()} desmiente la estimación. La medida real la dan los Resultados de la prueba (sección~\ref{sec:F6I07Resultados}).
+
+\subsection{Criterios de aceptación}\label{sec:F6I06Criterios}
+
+\begin{itemize}
+	\item Un cartucho dañado (cabecera, CRC o tamaño) se rechaza por el serie sin pintar nada.
+	\item Las tablas montadas coinciden con lo declarado en el Bloque~0 (número de sprites y de segmentos) y con lo que el simulador muestra del mismo cartucho.
+	\item \texttt{freeRam()} tras inicializar deja margen suficiente bajo el objetivo de 2\,KB usados y, durante la ejecución, su mínimo histórico es estable (no crece).
+	\item No hay reservas dinámicas de memoria (\texttt{malloc/new}) en el camino del cartucho a las tablas.
+\end{itemize}
+
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I06Siguiente}
+
+Con los datos montados y el presupuesto de RAM verificado, la iteración siguiente ejecuta la prueba completa: el paracaidista cayendo por la pantalla (sección~\ref{sec:F6I07}). Si el presupuesto no alcanzara, la decisión ya está tomada en esta iteración: se cambia a un juego más sencillo, el Ball, y se repite el mismo camino de lectura.
+
+\clearpage

@@ -7,9 +7,9 @@ La prueba del paracaidista decidió el rumbo: se sigue adelante con el Arduino M
 El emulador del Designer se apoya en tres motores: el de estados, que decide qué segmentos están encendidos; el gráfico, que presenta la pantalla; y el director, que marca el ritmo, recoge las pulsaciones y mueve el azar. La traducción no es reprogramarlos sino trasladarlos: los dos lenguajes beben de la sintaxis del C, y la gramática cambia poco (\texttt{var} por tipos fijos, las funciones flecha por funciones normales, los literales de plantilla por concatenación o \texttt{snprintf}). Lo que cambia de verdad es otra cosa:
 
 \begin{itemize}
-	\item \textbf{El motor gráfico} es el que más cambia: el lienzo del navegador (canvas 2D, funciones de dibujo por coordenadas y escalas) se sustituye por la biblioteca de la pantalla, el dibujo por tiras con máscaras que ya demostró la prueba del paracaidista (sección~\ref{sec:F6I07}). Su traducción es la iteración siguiente; los otros dos motores apenas lo notan.
+	\item \textbf{El motor gráfico} es el que más cambia: el lienzo del navegador (canvas 2D, funciones de dibujo por coordenadas y escalas) se sustituye por la biblioteca de la pantalla, el dibujo por tiras con máscaras que ya demostró la prueba del paracaidista (sección~\ref{sec:F6I07}). Y además es el único motor que \emph{no} será el mismo en las dos placas (sección~\ref{sec:F6I08Grafico}). Su traducción es la iteración siguiente; los otros dos motores apenas lo notan.
 	\item \textbf{Los procesos del PC} o bien desaparecen o serán sustituidos: el reloj del navegador (\texttt{requestAnimationFrame}) por \texttt{micros()} y \texttt{millis()}; el teclado por la cola de pulsaciones que llena la capa de plataforma; y los procesos propios del PC (abrir ficheros, el selector de cartucho) no viajan: en el hardware el cartucho ya llegó.
-	\item \textbf{La memoria} cambia de reglas. No hay recolector de basura que la cuide, así que las reglas de la lectura del GWC mandan: nada de reservas dinámicas, tipos del hardware (\texttt{uint8\_t}, \texttt{uint16\_t}, \texttt{uint32\_t}) y listas como arrays estáticos dimensionados por \texttt{config.h} (sección~\ref{sec:F6I06Tablas}). El presupuesto de RAM deja de ser estimación y se mide en cada prueba.
+	\item \textbf{La memoria} cambia de reglas. No hay recolector de basura que la cuide, así que las reglas de la lectura del GWC mandan: nada de reservas dinámicas, tipos del hardware (\texttt{uint8\_t}, \texttt{uint16\_t}, \texttt{uint32\_t}; el \texttt{int} del Mega tiene 16~bits y el del ESP32, 32) y listas como arrays estáticos dimensionados por \texttt{config.h} (sección~\ref{sec:F6I06Tablas}). El presupuesto de RAM deja de ser estimación y se mide en cada prueba.
 	\item \textbf{Lo que no cambia:} el estado del juego vive en la lista de segmentos y en sus enlaces (el jugador no se desplaza por coordenadas, cambia de segmento por los enlaces que dibujó la autoría), las rutas avanzan en dos fases, el director reparte ticks y pausas. Esa lógica se traduce casi línea a línea; cada motor tendrá su iteración y referenciará esta base.
 \end{itemize}
 
@@ -19,8 +19,8 @@ Mucho más de lo que parece a primera vista, y por partida triple:
 
 \begin{itemize}
 	\item \textbf{El núcleo Arduino es el mismo:} \texttt{millis()}, \texttt{micros()}, \texttt{delay()}, \texttt{Serial} y la gestión de pines funcionan igual en las dos placas. Todo lo que los motores necesitan del sistema (reloj, entrada, pausas) está en esa capa común.
-	\item \textbf{Las dos bibliotecas de pantalla beben de la misma fuente:} \texttt{MCUFRIEND\_kbv} (el shield paralelo del Mega) y \texttt{Adafruit\_ILI9341} (la TFT SPI del ESP32) heredan ambas de \texttt{Adafruit\_GFX}. \texttt{fillRect}, \texttt{drawPixel} y \texttt{setRotation} son idénticas; el dibujo por tiras se escribe una sola vez contra \texttt{Adafruit\_GFX} y sirve para las dos pantallas sin tocar ni una línea.
-	\item \textbf{La flash es transparente:} en el ESP32 la flash es accesible directamente y el núcleo Arduino define \texttt{PROGMEM} y \texttt{pgm\_read\_byte} como no-op, de modo que \texttt{gwc.h} ---el cartucho con sus máscaras en flash--- funciona tal cual en las dos placas.
+	\item \textbf{Las dos bibliotecas de pantalla beben de la misma fuente:} \texttt{MCUFRIEND\_kbv} (el shield paralelo del Mega) y \texttt{Adafruit\_ILI9341} (la TFT SPI del ESP32) heredan ambas de \texttt{Adafruit\_GFX}. \texttt{fillRect}, \texttt{drawPixel} y \texttt{setRotation} son idénticas; el dibujo por tiras se escribe contra \texttt{Adafruit\_GFX} y sirve para las dos pantallas. Esto vale para las primitivas básicas; lo que va más allá de ellas (empujar bloques de píxeles, convertir un color) no es igual y se esconde tras la capa de plataforma (secciones~\ref{sec:F6I08Plataforma} y~\ref{sec:F6I08Grafico}).
+	\item \textbf{La flash es transparente:} en el ESP32 la flash es accesible directamente y el núcleo Arduino define \texttt{PROGMEM} y \texttt{pgm\_read\_byte} de forma que el mismo código compila; \texttt{gwc.h} ---el cartucho con sus máscaras en flash--- debería funcionar tal cual en las dos placas, y la primera compilación del ESP32 lo confirmará.
 \end{itemize}
 
 \subsection{Lo que separa a las dos placas}\label{sec:F6I08Difiere}
@@ -31,22 +31,23 @@ Mucho más de lo que parece a primera vista, y por partida triple:
 		\hline
 		\textbf{Tema} & \textbf{Mega 2560} & \textbf{ESP32} \\
 		\hline
-		Pantalla & shield paralelo de 8~bits, \texttt{MCUFRIEND\_kbv}, ID leído con \texttt{readID()} (0x1602, familia 0x1601) & TFT SPI, \texttt{Adafruit\_ILI9341}, a 40~MHz, pines fijos (SCL~18, SDA~23, RES~4, DC~2, CS~5) y retroiluminación a 3,3~V \\
+		Pantalla & shield paralelo de 8~bits, \texttt{MCUFRIEND\_kbv}; el \texttt{readID()} devuelve 0x1601, que la biblioteca no reconoce, y se fuerza 0x1602 & TFT SPI, \texttt{Adafruit\_ILI9341}, a 40~MHz, pines fijos (SCL~18, SDA~23, RES~4, DC~2, CS~5) y retroiluminación a 3,3~V \\
 		Inicio de pantalla & \texttt{tft.begin(ID)}, \texttt{setRotation(1)} & \texttt{tft.begin(40000000)}, \texttt{setRotation(1)} \\
+		Fondo & \textbf{ninguno}: color liso (\texttt{ColorFondo}); borrar es pintar con ese color & \textbf{imagen} en flash (Bloque~5); borrar es recomponer desde el fondo \\
 		Teclas & las del shield, por entrada analógica (futuro) & GPIO digitales (futuro) \\
-		Carga del cartucho & \texttt{gwc.h} en flash (PROGMEM); SD pendiente (el shield comparte pines entre pantalla y SD) & \texttt{gwc.h} en flash (no-op); GWC binario en su partición de datos pendiente \\
-		RAM & 8~KB (el presupuesto manda) & unos 320~KB (sobran) \\
+		Carga del cartucho & \texttt{gwc.h} en flash (PROGMEM); SD pendiente (el shield comparte pines entre pantalla y SD) & \texttt{gwc.h} en flash; GWC binario en su partición de datos pendiente \\
+		RAM & 8~KB (el presupuesto manda) & unos 320~KB (sobran), sin PSRAM \\
 		Carga del programa & por USB, monitor a 115200 & por USB a 921600 \\
 		\hline
 	\end{tabular}
-		\caption{Lo que difiere entre el Mega y el ESP32 para el sistema}\label{tab:F6I08Plataformas}
+	\caption{Lo que difiere entre el Mega y el ESP32 para el sistema}\label{tab:F6I08Plataformas}
 \end{table}
 
-De la tabla sale la lección que manda el diseño: \textbf{todo lo que difiere vive en el arranque o en los bordes del sistema} (iniciar la pantalla, leer una tecla, llegar a los datos del cartucho); el motor de estados, el parseo del GWC y el dibujo por tiras son el mismo trabajo en las dos placas.
+De la tabla sale la lección que manda el diseño: \textbf{casi todo lo que difiere vive en el arranque o en los bordes del sistema} (iniciar la pantalla, leer una tecla, llegar a los datos del cartucho); el motor de estados, el parseo del GWC y el director son el mismo trabajo en las dos placas. La excepción es el fondo, que cambia la manera misma de dibujar, y se trata aparte (sección~\ref{sec:F6I08Grafico}).
 
 \subsection{De seis plantillas a dos proyectos}\label{sec:F6I08Proyectos}
 
-El Generador dejó preparadas seis carpetas de plantillas para generar el código (F6-I03): \texttt{mega\_prueba\_h}, \texttt{mega\_prueba\_GWC}, \texttt{mega\_completa} y sus tres gemelas del ESP32. Reflejaban lo que el Generador sabía emitir, no lo que el desarrollo necesita: cada par hace lo mismo y solo cambia la lectura de datos, y entre placas el código es común al 90~\%. Se sustituyen por \textbf{dos proyectos}, cada uno con un \texttt{platformio.ini} de dos entornos, uno por placa:
+El Generador dejó preparadas seis carpetas de plantillas para generar el código (F6-I03): \texttt{mega\_prueba\_h}, \texttt{mega\_prueba\_GWC}, \texttt{mega\_completa} y sus tres gemelas del ESP32. Reflejaban lo que el Generador sabía emitir, no lo que el desarrollo necesita: cada par hace lo mismo y solo cambia la lectura de datos, y entre placas el código es común en su mayor parte. Se sustituyen por \textbf{dos proyectos}, cada uno con un \texttt{platformio.ini} de dos entornos, uno por placa:
 
 \begin{itemize}
 	\item \textbf{\texttt{pruebas/}:} las pruebas, sobre todo la gráfica (el paracaidista, sección~\ref{sec:F6I07}), punto de partida del código común.
@@ -57,11 +58,12 @@ El Generador dejó preparadas seis carpetas de plantillas para generar el códig
 	[env:mega]
 	platform = atmelavr
 	board = megaatmega2560
+	framework = arduino
 	build_flags = -I../include
 	lib_deps =
-		adafruit/Adafruit GFX Library
-		adafruit/Adafruit BusIO
-		prenticedavid/MCUFRIEND_kbv
+	adafruit/Adafruit GFX Library
+	adafruit/Adafruit BusIO
+	prenticedavid/MCUFRIEND_kbv
 	monitor_speed = 115200
 	
 	[env:esp32]
@@ -70,13 +72,28 @@ El Generador dejó preparadas seis carpetas de plantillas para generar el códig
 	framework = arduino
 	build_flags = -I../include
 	lib_deps =
-		adafruit/Adafruit GFX Library
-		adafruit/Adafruit ILI9341
+	adafruit/Adafruit GFX Library
+	adafruit/Adafruit ILI9341
 	monitor_speed = 115200
 	upload_speed = 921600
 \end{verbatim}
 
-Las bibliotecas, las velocidades y las particiones viajan en el entorno, no en el código: compilar para la otra placa es \texttt{pio run -e esp32} o elegir el entorno en el selector de la extensión. La variante de cómo llegar a los datos (\texttt{.h} en flash frente a GWC binario) deja de ser una carpeta y pasa a ser un módulo, como se ve más abajo. Los ficheros de manifiesto del Generador quedan a la espera: está aparcado y se ajustará al volver al JavaScript, cuando los cambios ya estén asentados.
+Las bibliotecas, las velocidades y las particiones viajan en el entorno, no en el código: compilar para la otra placa es \texttt{pio run -e esp32} o elegir el entorno en el selector de la extensión. La variante de cómo llegar a los datos (\texttt{.h} en flash frente a GWC binario) deja de ser una carpeta y pasa a ser un módulo, como se ve en la sección~\ref{sec:F6I08Carga}. Los ficheros de manifiesto del Generador quedan a la espera: está aparcado y se ajustará al volver al JavaScript, cuando los cambios ya estén asentados.
+
+\subsection{Dónde vive cada cosa}\label{sec:F6I08Carpetas}
+
+Una decisión de estructura evita un problema que aparecería en cuanto los motores fueran varios ficheros. Las cabeceras de \texttt{include/} solo \textbf{declaran}; las implementaciones son ficheros \texttt{.cpp} que se compilan una sola vez. Si una cabecera definiera funciones, bastaría que dos \texttt{.cpp} la incluyeran para que el enlazador diera «definición múltiple»; y si \texttt{gwc.h} se incluyera desde varios sitios, el cartucho se copiaría varias veces en la flash. Por eso \texttt{gwc.h} se incluye \textbf{únicamente} desde el módulo de carga.
+
+\begin{verbatim}
+	include/         cabeceras (solo declaraciones) y los datos: config.h, gwc.h
+	comun/nucleo/    lo que es igual en las dos placas: parseo, estados, director
+	comun/mega/      capa de plataforma y motor gráfico del Mega
+	comun/esp/       capa de plataforma y motor gráfico del ESP32
+	comun/carga_h/   carga desde gwc.h en flash
+	comun/carga_sd/  carga desde la SD o la partición (pendiente)
+\end{verbatim}
+
+Cada entorno de \texttt{platformio.ini} elige sus carpetas con \texttt{build\_src\_filter} (por ejemplo, \texttt{mega} toma \texttt{nucleo}, \texttt{mega} y \texttt{carga\_h}). Así la elección de placa y de carga ocurre en el fichero de configuración, \textbf{sin ningún \texttt{\#if} en el código}. Si el filtro no pudiera apuntar a una carpeta fuera del proyecto, el plan de reserva es envolver el contenido de cada fichero de plataforma en un único \texttt{\#if defined(\_\_AVR\_\_)}; en ningún caso hay \texttt{\#if} dentro del núcleo común. Esta es una de las cosas que la primera compilación debe confirmar.
 
 \subsection{La capa de plataforma}\label{sec:F6I08Plataforma}
 
@@ -85,30 +102,48 @@ El criterio es firme: \textbf{en el código común no hay ni un \texttt{\#if} de
 \noindent\begin{minipage}{\textwidth}
 	\begin{verbatim}
 		// plataforma.h -- lo que el codigo comun pide del entorno
-		void          pantallaIniciar();   // cada placa la suya
-		Adafruit_GFX& pantalla();          // el lienzo, ya iniciado
-		uint16_t      pantallaAncho();
-		uint16_t      pantallaAlto();
+		void     pantallaIniciar();   // cada placa la suya (ID, SPI, pines)
+		uint16_t pantallaAncho();
+		uint16_t pantallaAlto();
+		uint16_t pantallaColor(uint8_t r, uint8_t g, uint8_t b); // a RGB565
 		// mas adelante: teclasLeer() (shield del Mega frente a GPIO del ESP)
 	\end{verbatim}
 \end{minipage}
 
-Y la selección, un único \texttt{\#if} en todo el sistema, en la costura exacta:
+Dos precisiones. Primero, \texttt{pantallaColor} existe porque la conversión a RGB565 que hoy hace la prueba con \texttt{tft.color565} es de \texttt{MCUFRIEND\_kbv} y no se puede dar por seguro que \texttt{Adafruit\_GFX} la tenga; se esconde en la plataforma y el común no la necesita saber. Segundo, el objeto de la pantalla \textbf{no sale} de la capa de plataforma: lo que el común quiere dibujar lo pide al motor gráfico (sección~\ref{sec:F6I08Grafico}), que es quien lo usa. Con eso, las bibliotecas de pantalla quedan confinadas a \texttt{comun/mega/} y \texttt{comun/esp/}.
+
+Se descartó lo demás por conocidos sus males: los \texttt{\#if} repartidos por el código dejan el fichero ilegible, con las dos versiones entrelazadas; y duplicar los ficheros de plataforma por proyecto rompe la regla de no repetir código. Si algún día hiciera falta distinguir algo más fino (dos shields del Mega, por ejemplo), el mismo punto admite un \texttt{-D} en el entorno sin tocar el común. \texttt{ID\_PANTALLA} deja \texttt{config.h} y se muda a la plataforma del Mega: es cosa del shield, no del juego.
+
+\subsection{El motor gráfico: la parte que no se comparte}\label{sec:F6I08Grafico}
+
+Es el único motor que será \textbf{muy distinto} en las dos placas, porque lo decide el fondo:
+
+\begin{itemize}
+	\item \textbf{El Mega no tiene fondo.} La pantalla es de un color liso (\texttt{ColorFondo}) y un segmento se enciende pintando los píxeles de su máscara en negro y se apaga pintándolos con el color de fondo. No hay búfer, ni XOR, ni imagen que consultar (F6-I02). Las máscaras de los píxeles no se solapan, así que borrar una no daña a otra.
+	\item \textbf{El ESP32 tendrá fondo.} Un segmento se enciende pintando su máscara, pero apagarlo exige \textbf{devolver al fondo lo que había debajo}: se recompone desde la imagen guardada en flash el rectángulo del segmento y se repintan encima los que sigan encendidos (el compositor de rectángulos sucios, F6-I91). Pintar con un color liso ya no basta.
+\end{itemize}
+
+Por eso la separación se hace en el nivel exacto en que las placas dejan de parecerse: \textbf{el segmento}. El motor de estados no dibuja píxeles; solo dice qué segmento se enciende o se apaga, y el motor gráfico de cada placa decide cómo se hace, unsado funciones similares a estas:
 
 \noindent\begin{minipage}{\textwidth}
 	\begin{verbatim}
-		// plataforma.h, en su primera linea
-		#if defined(__AVR__)              // el compilador ya lo define en el Mega
-		#include "plataforma_mega.h"      // MCUFRIEND_kbv, ID_PANTALLA, pines
-		#else
-		#include "plataforma_esp.h"       // Adafruit_ILI9341, SPI 40 MHz, BLK
-		#endif
+		// grafico.h -- el motor grafico; una implementacion por placa
+		void grafIniciar();                    // dibuja la escena inicial: el color
+		                                       // liso (Mega) o la imagen (ESP32)
+		void grafSegmento(uint8_t numero, bool encendido);
+		                                       // enciende o apaga UN segmento
+		void grafPresentar();                  // vuelca lo pendiente a la pantalla
 	\end{verbatim}
 \end{minipage}
 
-Se descartó lo demás por conocidos sus males: los \texttt{\#if} repartidos por el código dejan el fichero ilegible, con las dos versiones entrelazadas; y duplicar el fichero de plataforma por proyecto rompe la regla de no repetir código. Con la costura única, los \texttt{\#if} quedan confinados a un fichero de definición que el común nunca ve ---el mismo criterio del primer programa de dos placas (sección~\ref{sec:F6I04Programa}), ahora reducido a una línea---. Si algún día hiciera falta distinguir algo más fino (dos shields del Mega, por ejemplo), el mismo punto admite un \texttt{-D} en el entorno sin tocar el común.
+\begin{itemize}
+	\item \textbf{En el Mega,} \texttt{grafSegmento} pinta ya las tiras de la máscara, en negro o con \texttt{ColorFondo}, y \texttt{grafPresentar} no hace nada. Es la prueba del paracaidista con otro nombre.
+	\item \textbf{En el ESP32,} \texttt{grafSegmento} solo anota el rectángulo del segmento como sucio y su nuevo estado, y \texttt{grafPresentar} recompone cada rectángulo sucio desde el fondo y repinta los segmentos encendidos que lo toquen, enviándolo a la pantalla como un bloque.
+\end{itemize}
 
-Todo lo compartido vive en \texttt{include/} y los dos proyectos lo importan con \texttt{-I../include}, como ya hacen con \texttt{config.h} y \texttt{gwc.h}; los ficheros de plataforma y de carga, también ahí, son igual de comunes aunque solo use uno cada compilación. \texttt{ID\_PANTALLA} deja \texttt{config.h} y se muda a \texttt{plataforma\_mega.h}: es cosa del shield, no del juego.
+La función \texttt{grafPresentar} existe para que la interfaz sirva a las dos: en el Mega es una función vacía, y en el ESP32 es donde ocurre el trabajo costoso, una sola vez por iteración y no una por segmento. El motor de estados llama siempre igual: marca los cambios con \texttt{grafSegmento} y termina la iteración con \texttt{grafPresentar}. Como la recomposición del ESP32 necesita empujar un bloque de píxeles ya compuestos y esa operación no es idéntica en \texttt{MCUFRIEND\_kbv} y en \texttt{Adafruit\_ILI9341}, queda dentro de \texttt{comun/esp/} y no se expone al común.
+
+El motor gráfico lee las tablas de sprites y de segmentos del cartucho por el módulo de carga (sección~\ref{sec:F6I08Carga}), igual en las dos placas; lo único que cambia es qué hace con ellas.
 
 \subsection{La carga como módulo}\label{sec:F6I08Carga}
 
@@ -123,21 +158,22 @@ La forma de llegar a los datos del cartucho es la otra pieza que cambia con la p
 \end{minipage}
 
 \begin{itemize}
-	\item \textbf{\texttt{carga\_h.h}} es la actual: devuelve \texttt{pgm\_read\_byte} sobre el array de \texttt{gwc.h}, lo que ya hace el Mega y funcionará igual en el ESP32.
-	\item \textbf{\texttt{carga\_sd.h}} será la variante del GWC binario (en la SD del shield o en la partición de datos del ESP32). Cambia la fuente, no el consumidor: el proceso de lectura del GWC (sección~\ref{sec:F6I06Proceso}) pide bytes por esta interfaz y no sabe quién los trae, así que ni el parseo ni las tablas cambian una línea.
+	\item \textbf{\texttt{carga\_h}} es la actual: devuelve \texttt{pgm\_read\_byte} sobre el array de \texttt{gwc.h}, lo que ya hace el Mega y debería funcionar igual en el ESP32. Es el único fichero que incluye \texttt{gwc.h}.
+	\item \textbf{\texttt{carga\_sd}} será la variante del GWC binario (en la SD del shield o en la partición de datos del ESP32). Cambia la fuente, no el consumidor: el proceso de lectura del GWC (sección~\ref{sec:F6I06Proceso}) pide bytes por esta interfaz y no sabe quién los trae, así que ni el parseo ni las tablas cambian una línea.
 	\item \textbf{La particularidad del Mega} ---el shield comparte pines entre la pantalla y la SD, no se pueden usar a la vez--- queda encerrada en el módulo de carga, que tendrá que pedir el bus y devolverlo; el común no se entera.
 \end{itemize}
 
 \subsection{Criterios de aceptación}\label{sec:F6I08Criterios}
 
 \begin{itemize}
-	\item El \texttt{main.cpp} común no contiene ninguna referencia a bibliotecas de pantalla, pines ni IDs: solo llamadas a la capa de plataforma.
-	\item Hay un único \texttt{\#if} de placa en todo el sistema, en \texttt{plataforma.h}.
-	\item El mismo \texttt{main.cpp} compila en los dos entornos de \texttt{pruebas/} (el del ESP32 con el esqueleto de pantalla, aún sin probar).
-	\item La prueba del paracaidista reconstruida en el proyecto nuevo da los mismos resultados que la ya medida (sección~\ref{sec:F6I07Resultados}).
+	\item El \texttt{main.cpp} común no contiene ninguna referencia a bibliotecas de pantalla, pines ni IDs: solo llamadas a la capa de plataforma, al motor gráfico y al módulo de carga.
+	\item No hay ningún \texttt{\#if} de placa en el núcleo común; la elección de placa y de carga se hace en \texttt{build\_src\_filter} (o, como reserva, en un único \texttt{\#if} por fichero de plataforma).
+	\item Las cabeceras solo declaran; \texttt{gwc.h} lo incluye únicamente el módulo de carga.
+	\item El mismo \texttt{main.cpp} compila en los dos entornos de \texttt{pruebas/} (el del ESP32 con el esqueleto de pantalla, aún sin probar), y \texttt{pio run} compila los cuatro entornos de los dos proyectos.
+	\item La prueba del paracaidista reconstruida en el proyecto nuevo, con el motor gráfico del Mega detrás de \texttt{grafSegmento}, da los mismos resultados que la ya medida (sección~\ref{sec:F6I07Resultados}), y se anota la RAM libre en cada entorno.
 	\item Los datos siguen viajando por \texttt{include/} (\texttt{config.h}, \texttt{gwc.h}, \texttt{gwc.gwc}); el Generador, aparcado, se ajustará cuando vuelva el JavaScript.
 \end{itemize}
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I08Siguiente}
 
-Con la base fijada, vienen las tres iteraciones de los motores, de menor a mayor trabajo: primero el \textbf{motor gráfico en C++}, que ya tiene su germen probado en el paracaidista (tiras, máscaras, fijar y presentar) y ahora se formaliza contra \texttt{Adafruit\_GFX}; después el \textbf{director} (reloj, cola de pulsaciones, PRNG); y por último el \textbf{motor de estados}, el mayor, que si se alarga se parte en más de una iteración. Los tres referencian esta base y solo cuentan su traducción.
+Con la base fijada, vienen las tres iteraciones de los motores, de menor a mayor trabajo: primero el \textbf{motor gráfico en C++}, que ya tiene su germen probado en el paracaidista (tiras, máscaras, fijar y presentar) y ahora se formaliza detrás de \texttt{grafSegmento}, en su versión del Mega sin fondo; el del ESP32, con fondo y compositor, llega cuando esté la pantalla. Después el \textbf{director} (reloj, cola de pulsaciones, PRNG); y por último el \textbf{motor de estados} (como es el de mayor tamaño se puede dividir su desarrollo en más de una iteración). Los tres referencian esta base y solo cuentan su traducción.

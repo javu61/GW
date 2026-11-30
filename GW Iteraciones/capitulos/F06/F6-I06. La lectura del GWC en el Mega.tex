@@ -12,7 +12,7 @@ El \texttt{gwc.h} declara el cartucho completo como \texttt{const uint8\_t GWC[]
 	\item \textbf{Los datos ya vienen preparados:} el Generador los deja en el mismo orden del fichero, con las direcciones del Bloque~0 como índice; leer el GWC es seguir ese índice, no buscar nada.
 \end{itemize}
 
-La vía binaria (el GWC como fichero leído desde la SD) se retoma en la Fase~7 (sección~\ref{sec:F7I01}); el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
+Esto representa que cuando leamos el cartucho desde una SD, el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
 
 \subsection{El proceso de lectura}\label{sec:F6I06Proceso}
 
@@ -25,6 +25,8 @@ Es el que ya ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (secci
 	\item \textbf{Bloque~3, los segmentos:} los registros fijos de 32 bytes se \textbf{destilan} a una estructura mínima en RAM: tipo, $x$, $y$ y sprite (la posición discreta de I02, sección~\ref{sec:F6I02Grafico}); el resto de campos del registro (enlaces, contadores) no hacen falta para la prueba.
 	\item \textbf{Bloque~4, la Secuencia:} viaja ya preparada como constante en \texttt{config.h} (sección~\ref{sec:F6I05Comprobaciones}), con sus ticks; no se lee del GWC, que solo transporta los primeros cinco segmentos.
 \end{enumerate}
+
+No se trata el lboque de la pantalla de fondo, ya que no es posible manejarlo en un aparato con las limitaciones del Arduino Mega, y mucho menos en otros Arduino con menos recursos y menos memoria.
 
 \subsection{El montaje de las tablas}\label{sec:F6I06Tablas}
 
@@ -62,6 +64,9 @@ La conclusión esperable es que el Parachute cabe con margen \textbf{si las tabl
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I06Siguiente}
 
-Con los datos montados y el presupuesto de RAM verificado, la iteración siguiente ejecuta la prueba completa: el paracaidista cayendo por la pantalla (sección~\ref{sec:F6I07}). Si el presupuesto no alcanzara, la decisión ya está tomada en esta iteración: se cambia a un juego más sencillo, el Ball, y se repite el mismo camino de lectura.
-
+Con los datos montados y el presupuesto de RAM verificado, en este punto pueden ocurrir dos temas diferentes, lo que indicará el camino a seguir en la siguiente iteración:
+\begin{itemize}
+	\item Si cabe todo en memoria, la iteración siguiente creará el sistema de la primera prueba real: el paracaidista cayendo por la pantalla
+	\item Si la memoria no alcanzara, la decisión ya está tomada en esta iteración: se cambia a un juego más sencillo, el Ball, y se repite el mismo camino de lectura.
+\end{itemize}
 \clearpage

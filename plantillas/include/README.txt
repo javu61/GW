@@ -4,7 +4,8 @@ No son codigo y cambian con cada cartucho: los genera el Designer.
   gwc.h      el GWC completo como const uint8_t GWC[] PROGMEM (la via del .h,
              la recomendada para el Mega, F6-I02)
   config.h   lo que cambia de un cartucho a otro: la Secuencia (indices de
-             segmento), TICKS, PAUSA_MS y la pantalla (ID_PANTALLA, ROTACION)
+             segmento), TICKS, PAUSA_MS, la pantalla (ID_PANTALLA, ROTACION)
+             y el tamano de las tablas (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06)
   gwc.gwc    el mismo GWC en binario (la via del GWC: data/ y uploadfs cuando
              lleguen los proyectos que lo leen)
 

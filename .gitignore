@@ -22,6 +22,10 @@
 *.lot
 *.lol
 
+# PlatfformIO y Visual Studio Code
+**/.pio/
+**/.vscode/
+
 # PDF de un capítulo compilado suelto (subfiles): solo se versionan
 # los documentos completos (main.pdf e iteraciones.pdf)
 GW Memoria/capitulos/**/*.pdf

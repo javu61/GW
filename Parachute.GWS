@@ -10,31 +10,26 @@
   "botones": [
     {
       "numero": "0",
-      "tecla": "O",
-      "puerto": 13
+      "tecla": "cursor-izquierda",
+      "textoPantalla": "IZQ"
     },
     {
       "numero": "4",
-      "tecla": "P",
-      "puerto": 14
+      "tecla": "cursor-derecha",
+      "textoPantalla": "DER"
     },
     {
       "numero": "6",
-      "tecla": "Z",
-      "puerto": 33,
-      "alias": "A"
+      "tecla": "1",
+      "textoPantalla": "Start"
     },
     {
       "numero": "7",
-      "tecla": "X",
-      "puerto": 16,
-      "alias": "B"
+      "tecla": "2"
     },
     {
       "numero": "8",
-      "tecla": "C",
-      "puerto": 17,
-      "alias": "R"
+      "tecla": "3"
     }
   ]
 }

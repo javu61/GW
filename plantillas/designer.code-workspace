@@ -1,0 +1,29 @@
+{
+	"folders": [
+		{
+			"path": "../designer"
+		},
+		{
+			"path": "mega_prueba_h"
+		},
+		{
+			"path": "mega_prueba_GWC"
+		},
+		{
+			"path": "mega_completa"
+		},
+		{
+			"path": "esp32_completa"
+		},
+		{
+			"path": "esp32_prueba_GWC"
+		},
+		{
+			"path": "esp32_prueba_h"
+		},
+		{
+			"path": "GWC"
+		}
+	],
+	"settings": {}
+}

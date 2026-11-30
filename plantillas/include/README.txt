@@ -10,7 +10,7 @@ No son codigo y cambian con cada cartucho: los genera el Designer.
 
 Los proyectos lo importan desde su platformio.ini con:
 
-  build_flags = -I../GWC
+  build_flags = -I../Include
 
 y el codigo hace #include <gwc.h> y #include <config.h> con nombres fijos,
 de modo que cambiar de cartucho es reemplazar estos ficheros y recompilar,

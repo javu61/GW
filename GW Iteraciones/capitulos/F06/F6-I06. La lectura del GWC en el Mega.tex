@@ -38,6 +38,71 @@ Las tablas en RAM son tres arrays paralelos, del tamaño que declara el Bloque~0
 	\item \texttt{visible[]} y \texttt{cambio[]}: un byte por segmento, el estado del Motor Gráfico (sección~\ref{sec:F6I02Director}) y la lista de cambios de la iteración.
 \end{itemize}
 
+El montaje es un solo proceso de dos fases: un recorrido de los bloques para
+leer el índice (el Bloque~0) y, con las direcciones de ese índice, el montaje
+dirigido de las tablas. Todo el recorrido se hace con las lecturas de flash
+(\texttt{byteEn}, \texttt{u16En}, \texttt{u32En}, cada una sobre
+\texttt{pgm\_read\_*}); lo único que se escribe en RAM son las tablas ya
+destiladas.
+
+\begin{algorithm}[H]
+	\caption{Montaje de las tablas desde el GWC en flash}
+	\label{alg:montaje_tablas}
+	
+	\KwData{El GWC en PROGMEM, ya validado (cabecera \texttt{GWC1}, CRC y tamaño)}
+	\KwResult{Las tablas \texttt{sprites[]}, \texttt{segmentos[]} y los estados \texttt{visible[]}/\texttt{cambio[]}, o error}
+	
+	\BlankLine
+	\tcp{1. Recorrido de los bloques: leer el índice}
+	$posicion \leftarrow 14$\;
+	\While{$posicion + 5 \le GWC\_TAM$}{
+		$tipo \leftarrow \text{byteEn}(posicion)$\;
+		$tam \leftarrow \text{u32En}(posicion + 1)$\;
+		$contenido \leftarrow posicion + 5$\;
+		\eIf{$contenido + tam > GWC\_TAM$}{
+			\Return{Error: cartucho dañado}\;
+		}{
+			\eIf{$tipo = 0$}{
+				\tcp{Bloque 0: los Datos Generales}
+				$ancho, alto \leftarrow \text{u16En}(contenido + 1), \text{u16En}(contenido + 3)$\;
+				$nSprites, nSegmentos \leftarrow \text{byteEn}(contenido + 5), \text{byteEn}(contenido + 6)$\;
+				$ColorFondo \leftarrow \text{byteEn}(contenido + 8..10)$\;
+				$dirSprites \leftarrow \text{u32En}(contenido + 20)$\;
+				$dirSegmentos \leftarrow \text{u32En}(contenido + 24)$\;
+			}{
+				\tcp{Bloques 1, 4 y 5: nada que montar para la prueba}
+			}
+			$posicion \leftarrow contenido + tam$\;
+		}
+	}
+	\eIf{$dirSprites = 0 \lor dirSegmentos = 0$}{
+		\Return{Error: cartucho sin bloques de datos}\;
+	}{}
+	
+	\BlankLine
+	\tcp{2. Tabla de sprites: ancho y alto a RAM; las máscaras se quedan en flash}
+	$contenidoS \leftarrow dirSprites + 5$\;
+	\For{$i \leftarrow 0$ \KwTo $nSprites - 1$}{
+		$registro \leftarrow contenidoS + \text{u32En}(contenidoS + 4i)$\;
+		$sprites[i] \leftarrow (\text{u16En}(registro), \text{u16En}(registro + 2), registro)$\;
+	}
+	
+	\BlankLine
+	\tcp{3. Tabla de segmentos: destilado del registro de 32 bytes}
+	$contenidoSeg \leftarrow dirSegmentos + 5$\;
+	\For{$i \leftarrow 0$ \KwTo $nSegmentos - 1$}{
+		$registro \leftarrow contenidoSeg + 32i$\;
+		$segmentos[i] \leftarrow (\text{byteEn}(registro), \text{u16En}(registro + 1), \text{u16En}(registro + 3), \text{byteEn}(registro + 5))$\;
+	}
+	
+	\BlankLine
+	\tcp{4. Estados iniciales del Motor Gráfico}
+	\For{$i \leftarrow 0$ \KwTo $nSegmentos - 1$}{
+		$visible[i] \leftarrow falso$\;
+		$cambio[i] \leftarrow falso$\;
+	}
+\end{algorithm}
+
 El andamiaje reserva arrays fijos de \texttt{MAX\_ELEMENTOS} (255) por comodidad de compilación; con las cifras del Parachute, el andamiaje fijo gasta unos 3,5\,KB y el ajustado al cartucho real (52 sprites, 54 segmentos) queda en menos de 1\,KB. Ajustar el tamaño a lo que declara el cartucho es, precisamente, parte de lo que esta iteración decide.
 
 \subsection{El presupuesto de RAM}\label{sec:F6I06Presupuesto}

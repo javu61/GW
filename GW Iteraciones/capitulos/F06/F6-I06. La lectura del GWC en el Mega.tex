@@ -12,6 +12,8 @@ El \texttt{gwc.h} declara el cartucho completo como \texttt{const uint8\_t GWC[]
 	\item \textbf{Los datos ya vienen preparados:} el Generador los deja en el mismo orden del fichero, con las direcciones del Bloque~0 como índice; leer el GWC es seguir ese índice, no buscar nada.
 \end{itemize}
 
+Cuando leamos el cartucho desde una SD el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
+
 \subsection{El proceso de lectura}\label{sec:F6I06Proceso}
 
 Es el que ya ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (sección~\ref{sec:F6I05}) y aquí queda explicado paso a paso:
@@ -25,6 +27,18 @@ Es el que ya ejecuta el programa de la plantilla \texttt{mega\_prueba\_h} (secci
 \end{enumerate}
 
 No se trata el lboque de la pantalla de fondo, ya que no es posible manejarlo en un aparato con las limitaciones del Arduino Mega, y mucho menos en otros Arduino con menos recursos y menos memoria.
+
+\subsection{El camino de los datos}\label{sec:F6I06Camino}
+
+La carga completa es la vuelta al circuito desde el Designer hasta el hardware:
+
+\begin{enumerate}
+	\item \textbf{En el Designer:} se carga el GWI del Parachute y se comprueba la secuencia en el simulador (es la referencia con la que se comparará el hardware).
+	\item \textbf{En la pestaña Generador} (Para el Arduino Mega, programa de tipo Prueba, con GWC de tipo \texttt{h}): se elige la carpeta \texttt{plantillas/mega\_prueba\_h} y se descarga un \textbf{único ZIP} con la plantilla, \texttt{include/gwc.h} (el GWC completo como \texttt{const uint8\_t GWC[] PROGMEM}, sin bloque de fondo) e \texttt{include/config.h} (la \texttt{SECUENCIA}, \texttt{TICKS}, \texttt{PAUSA\_MS}, \texttt{ID\_PANTALLA} y \texttt{ROTACION}).
+	\item \textbf{En el sistema externo:} se descomprime el ZIP y desde esa carpeta se compila y sube con \texttt{pio run -t upload -e megaatmega2560} (sección~\ref{sec:F6I04Ini}); el serie queda a 115200 baudios.
+\end{enumerate}
+
+Los nombres fijos de los ficheros de datos (\texttt{gwc.h} y \texttt{config.h}, sección~\ref{sec:F6I03Decisiones}) hacen que la plantilla no cambie de un cartucho a otro: \textbf{cambiar de cartucho es regenerar el ZIP}, sin tocar nada más.
 
 \subsection{El montaje de las tablas}\label{sec:F6I06Tablas}
 
@@ -111,69 +125,26 @@ El inventario del Parachute ajustado al cartucho, frente a los 8\,KB del Mega y 
 	\item \textbf{Tablas montadas:} sprites $52 \times 6$, segmentos $54 \times 6$, estados $54 \times 2$: unos 750 bytes.
 	\item \textbf{El cartucho completo:} 0 bytes de RAM (7\,343 de flash).
 	\item \textbf{Búferes de pintado:} las tiras de un píxel de la prueba no necesitan búfer; el relleno del fondo usa la llamada de la biblioteca.
-	\item \textbf{Bibliotecas y pila:} la carga principal; se mide con \texttt{freeRam()} tras la inicialización, con su mínimo histórico durante la ejecución.
+	\item \textbf{Bibliotecas y pila:} la carga principal; se mide con \texttt{freeRam()} tras la inicialización.
 \end{itemize}
 
-La conclusión esperable es que el Parachute cabe con margen \textbf{si las tablas se ajustan al cartucho}; el andamiaje fijo de 255 elementos es la primera candidata al recorte si \texttt{freeRam()} desmiente la estimación. La medida real la dan los Resultados de la prueba (sección~\ref{sec:F6I07Resultados}).
+La conclusión esperable es que el Parachute cabe con margen \textbf{si las tablas se ajustan al cartucho}; el andamiaje fijo de 255 elementos es la primera candidata al recorte si \texttt{freeRam()} desmiente la estimación. La medida real la dará la prueba de la iteración siguiente (sección~\ref{sec:F6I07Resultados}).
 
 \subsection{Criterios de aceptación}\label{sec:F6I06Criterios}
 
 \begin{itemize}
 	\item Un cartucho dañado (cabecera, CRC o tamaño) se rechaza por el serie sin pintar nada.
 	\item Las tablas montadas coinciden con lo declarado en el Bloque~0 (número de sprites y de segmentos) y con lo que el simulador muestra del mismo cartucho.
-	\item \texttt{freeRam()} tras inicializar deja margen suficiente bajo el objetivo de 2\,KB usados y, durante la ejecución, su mínimo histórico es estable (no crece).
+	\item \texttt{freeRam()} tras inicializar deja margen suficiente bajo el objetivo de 2\,KB usados; la estabilidad durante la ejecución es criterio de la prueba (sección~\ref{sec:F6I07Criterios}).
 	\item No hay reservas dinámicas de memoria (\texttt{malloc/new}) en el camino del cartucho a las tablas.
 \end{itemize}
 
-Cuando leamos el cartucho desde una SD el proceso de lectura que aquí se describe es común a las dos: lo único que cambia es de dónde salen los bytes (de la flash mapeada o de un fichero) y la velocidad de acceso.
-
-Con los datos montados y el presupuesto de RAM verificado, se lanza una prueba para presentar algo en pantalla y mirar los tiempos, en este punto pueden ocurrir dos temas diferentes, lo que indicará el camino a seguir en la siguiente iteración:
-\begin{itemize}
-	\item Si cabe todo en memoria, la iteración siguiente creará el sistema de la primera prueba real: el paracaidista cayendo por la pantalla
-	\item Si la memoria no alcanzara, la decisión es cambia a un juego más sencillo, el Ball, y se repite el mismo camino de lectura.
-\end{itemize}
-
-
-\subsection{Resultados de la prueba}\label{sec:F6I07Resultados}
-
-Prueba ejecutada en el Mega 2560 con el cartucho Parachute del Designer que contiene 52 sprites, 54 segmentos y pantalla de 320$\times$240:
-
-\newsavebox{\micaja}
-\begin{lrbox}{\micaja}
-	\begin{minipage}{0.85\textwidth}
-		\begin{verbatim}
-			52 sprites/54segmentos/pantalla 320x240
-			RAM libre tras montar tablas: 7084
-			iter 20: 72/555/5072 RAM 7084 (min Historico: 7084)
-			iter 40: 72/2283/19660 RAM 7084 (min Historico: 7084)
-			iter 60: 72/836/5696 RAM 7084 (min Historico: 7084)
-			iter 80: 72/2232/19660 RAM 7084 (min Historico: 7084)
-			iter 100: 72/1584/19664 RAM 7084 (min Historico: 7084)
-			. . .
-		\end{verbatim}
-	\end{minipage}
-\end{lrbox}
-
-\begin{center}
-	\fbox{\usebox{\micaja}}
-\end{center}
-
-
-\begin{itemize}
-	\item \textbf{Montaje:} el arranque valida el GWC, monta las tablas y escribe por el serie lo leído: 52 sprites, 54 segmentos y 320$\times$240, coincidentes con el Bloque~0 y con el simulador.
-	\item \textbf{RAM:} libres 7\,084 bytes tras montar las tablas ---usados unos 1,1\,KB de los 8\,KB, bibliotecas incluidas (las tablas, unos 750 bytes)---, dentro del objetivo de menos de 2\,KB del análisis (sección~\ref{sec:F6I02Ram}). El mínimo histórico se mantiene en 7\,084 durante toda la ejecución: estable, sin crecimiento.
-	\item \textbf{Tiempos por iteración} (resumen cada 20 iteraciones, \texttt{micros()}): mínimo estable de 72\,$\mu$s (las iteraciones sin cambio); medio entre 555 y 2\,283\,$\mu$s según las tiras que toque pintar; máximo de unos 19,7\,ms, el paso más caro (borrar y presentar los dos segmentos del cambio). La predicción del análisis, de 6 a 30\,ms por paso con pocos segmentos cambiando (sección~\ref{sec:F6I07Medidas}), se confirma.
-	\item \textbf{Frente a la pausa:} con \texttt{PAUSA\_MS} de 500\,ms, el peor paso gasta menos del 4\,\% del intervalo; la cadencia del descenso la marca la pausa, no el pintado.
-	\item \textbf{Visual:} \begin{itemize}
-		\item En la primera prueba se ven una secuencia que muestra 4 aletas y el tiburón de la parte inferior de la pantalla, que es parte de la secuencia de muerte. Revisando veo que estaban mal definidos los números de los segmentos a utilizar  que se definen fijos para esta prueba, igual que se hizo en el diseño del simulador.
-		\item Tras cambiarlos a unos adecuados, se ve como el paracaidista desciende de arriba a abajo como en el simulador, el segmento anterior desaparece sin rastro, sin parpadeo y en bucle sin deriva (el mínimo de 72\,$\mu$s se repite idéntico en todas las ventanas). Solo que va muy lento el cambio de uno a otro segmento, está en unos 3 segundos, reduzco la pausa a aproximadamente 0'7 y ya se mueve a una velocidad adecuada.
-	\end{itemize}
-\end{itemize}
-
-Con la prueba cumplida, el andamiaje del Mega queda cerrado: parece que hay memoria para el juego entero y no hace falta un juego mas sencillo, y el motor gráfico dibuja los segmentos sin problemas.
-
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I06Siguiente}
 
-Con los datos montados y el presupuesto de RAM verificado, en este punto la iteración siguiente creará el sistema de la primera prueba real: el paracaidista cayendo por la pantalla
+Con los datos montados y el presupuesto de RAM verificado, se lanza una prueba para presentar algo en pantalla y mirar los tiempos; en este punto pueden ocurrir dos temas diferentes, lo que indicará el camino a seguir en la siguiente iteración:
+\begin{itemize}
+	\item Si cabe todo en memoria, la iteración siguiente creará el sistema de la primera prueba real: el paracaidista cayendo por la pantalla.
+	\item Si la memoria no alcanzara, la decisión es cambiar a un juego más sencillo, el Ball, y se repite el mismo camino de lectura.
+\end{itemize}
 
 \clearpage

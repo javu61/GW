@@ -39,11 +39,19 @@ Los del análisis (sección~\ref{sec:F6I02Criterios}), ahora sobre el hardware: 
 
 \subsection{Resultados de la prueba}\label{sec:F6I07Resultados}
 
-% PENDIENTE (F6-I07): cumplimentar tras ejecutar la prueba en el hardware.
-% Lo previsto por el analisis y las medidas de la pantalla (seccion F6-I05):
-% los tiempos por iteracion (minimo, medio y maximo del motor de estados y del
-% motor grafico), la RAM libre con su minimo historico, las incidencias y la
-% comparacion con el simulador.
+Prueba ejecutada en el Mega 2560 con el cartucho Parachute del Designer
+(52 sprites, 54 segmentos, pantalla 320$\times$240):
+
+\begin{itemize}
+	\item \textbf{Montaje:} el arranque valida el GWC, monta las tablas y escribe por el serie lo leído: 52 sprites, 54 segmentos y 320$\times$240, coincidentes con el Bloque~0 y con el simulador.
+	\item \textbf{RAM:} libres 7\,084 bytes tras montar las tablas ---usados unos 1,1\,KB de los 8\,KB, bibliotecas incluidas (las tablas, unos 750 bytes)---, dentro del objetivo de menos de 2\,KB del análisis (sección~\ref{sec:F6I02Ram}). El mínimo histórico se mantiene en 7\,084 durante toda la ejecución: estable, sin crecimiento.
+	\item \textbf{Tiempos por iteración} (resumen cada 20 iteraciones, \texttt{micros()}): mínimo estable de 72\,$\mu$s (las iteraciones sin cambio); medio entre 555 y 2\,283\,$\mu$s según las tiras que toque pintar; máximo de unos 19,7\,ms, el paso más caro (borrar y presentar los dos segmentos del cambio). La predicción del análisis, de 6 a 30\,ms por paso con pocos segmentos cambiando (sección~\ref{sec:F6I07Medidas}), se confirma.
+	\item \textbf{Frente a la pausa:} con \texttt{PAUSA\_MS} de 500\,ms, el peor paso gasta menos del 4\,\% del intervalo; la cadencia del descenso la marca la pausa, no el pintado.
+	\item \textbf{Visual:} en la primera prueba se ve la sencuencia de fondo, en la parte inferior las 5 aletas y el tiburón apareen uno tras otro. 
+	En una segunda prueba el paracaidista desciende de arriba aabajo como en el simulador, el segmento anterior desaparece sin rastro, sin parpadeo y en bucle sin deriva (el mínimo de 72\,$\mu$s se repite idéntico en todas las ventanas).
+\end{itemize}
+
+Con la prueba cumplida, el andamiaje del Mega queda cerrado: hay memoria para el juego entero y no hace falta el plan del Ball.
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F6I07Siguiente}
 

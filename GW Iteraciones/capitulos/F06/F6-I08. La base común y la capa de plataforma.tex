@@ -114,6 +114,17 @@ Dos precisiones. Primero, \texttt{pantallaColor} existe porque la conversión a 
 
 Se descartó lo demás por conocidos sus males: los \texttt{\#if} repartidos por el código dejan el fichero ilegible, con las dos versiones entrelazadas; y duplicar los ficheros de plataforma por proyecto rompe la regla de no repetir código. Si algún día hiciera falta distinguir algo más fino (dos shields del Mega, por ejemplo), el mismo punto admite un \texttt{-D} en el entorno sin tocar el común. \texttt{ID\_PANTALLA} deja \texttt{config.h} y se muda a la plataforma del Mega: es cosa del shield, no del juego.
 
+Esta estructura deja la puerta abierta a otros aparatos. Una placa nueva
+pide poco: su capa de plataforma (una carpeta más en \texttt{comun/}, su
+entorno en el \texttt{platformio.ini}) y, si su pantalla o su fuente de
+datos difieren, su motor gráfico o su módulo de carga; el núcleo común no
+se toca. Entran por esa puerta los microcontroladores con núcleo Arduino,
+como los Teensy o las placas con RP2040, muchos de ellos con pantallas
+\texttt{Adafruit\_GFX} listas. No es el caso de una Raspberry Pi ni de
+equipos parecidos: no son microcontroladores con memoria separada sino
+ordenadores con memoria común, y el cambio sería de otra naturaleza; el
+diseño no los contempla, aunque al disponer de un Sistema Operativo completo, con navegador, pueden llegar a ejecutar el JavaScript del simulador.
+
 \subsection{El motor gráfico: la parte que no se comparte}\label{sec:F6I08Grafico}
 
 Es el único motor que será \textbf{muy distinto} en las dos placas, porque lo decide el fondo:
@@ -123,7 +134,7 @@ Es el único motor que será \textbf{muy distinto} en las dos placas, porque lo 
 	\item \textbf{El ESP32 tendrá fondo.} Un segmento se enciende pintando su máscara, pero apagarlo exige \textbf{devolver al fondo lo que había debajo}: se recompone desde la imagen guardada en flash el rectángulo del segmento y se repintan encima los que sigan encendidos (el compositor de rectángulos sucios, F6-I91). Pintar con un color liso ya no basta.
 \end{itemize}
 
-Por eso la separación se hace en el nivel exacto en que las placas dejan de parecerse: \textbf{el segmento}. El motor de estados no dibuja píxeles; solo dice qué segmento se enciende o se apaga, y el motor gráfico de cada placa decide cómo se hace, unsado funciones similares a estas:
+Por eso la separación se hace en el nivel exacto en que las placas dejan de parecerse: \textbf{el segmento}. El motor de estados no dibuja píxeles; solo dice qué segmento se enciende o se apaga, y el motor gráfico de cada placa decide cómo se hace, usando funciones similares a estas:
 
 \noindent\begin{minipage}{\textwidth}
 	\begin{verbatim}

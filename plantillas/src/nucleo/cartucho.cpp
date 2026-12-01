@@ -41,6 +41,7 @@ SecuenciaCartucho secuenciaCartucho = {0, 0, {255, 255, 255, 255, 255}};
 
 bool cartuchoValidado = false;   // lo deja validarCartucho, para la
                                  // pantalla de comprobacion (F6-I14)
+uint8_t estiloCartucho = 0;      // lo deja parsearCartucho (Bloque 0, F6-I14)
 
 static bool validarCartuchoAhora();
 

@@ -33,6 +33,19 @@ extern uint8_t colorFondoRGB[3];    // el RGB del Bloque 0, sin convertir:
 extern bool visible[GWC_SEGMENTOS_N];
 extern bool cambio[GWC_SEGMENTOS_N];
 
+// La configuracion del Bloque 1 del GWC (F6-I10): lo que declara el
+// cartucho manda. Los campos 0xFFFF del formato (nulos) llegan aqui como
+// 0; los respaldos los pone cada consumidor (el director, F6-I10).
+struct ConfigCartucho {
+  uint16_t pausaSimulador;                    // 0 = no declarada (respaldo 500 ms)
+  uint16_t pausaExterna;                      // 0 = no declarada (el ESP, F6-I91)
+  uint16_t acelCada, acelResta, acelMinimo;   // 0 = sin aceleracion (F4-I2)
+  uint16_t rutasCada;                         // 0 = regla historica (max 1, F4-I2)
+  uint8_t  finMecanismo;                      // 255 = sin fin declarado (I11)
+  uint16_t finContador;                       // 0 = sin contador de fin
+};
+extern ConfigCartucho configCartucho;
+
 uint8_t  byteEn(uint32_t i);    // los helpers de lectura del GWC, definidos
 uint16_t u16En(uint32_t i);     // en el nucleo y apoyados en carga.h
 uint32_t u32En(uint32_t i);

@@ -44,7 +44,7 @@
 #define BOTON_6_ESP32      25    // Start
 #define BOTON_7_ESP32      26
 #define BOTON_8_ESP32      27
-#define PANTALLA_CS_ESP32  5     // CS->GPIO5☻
+#define PANTALLA_CS_ESP32  5     // CS->GPIO5
 #define PANTALLA_DC_ESP32  2     // DC->GPIO2
 #define PANTALLA_RES_ESP32 4     // RES->GPIO4
 #define ROTACION_ESP32     1

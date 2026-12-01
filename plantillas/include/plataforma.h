@@ -14,5 +14,8 @@ uint16_t pantallaAncho();
 uint16_t pantallaAlto();
 uint16_t pantallaColor(uint8_t r, uint8_t g, uint8_t b);  // a RGB565
 uint32_t ramLibre();          // la medida de RAM libre, de cada placa (F6-I09)
+uint16_t botonesLeer();       // los botones del aparato (F6-I10): un bit por
+                              // numero fisico del GWS (bit n = boton n);
+                              // los pines vienen del gws.h
 
 #endif

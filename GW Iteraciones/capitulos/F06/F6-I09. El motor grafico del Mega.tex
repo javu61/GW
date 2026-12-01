@@ -1,0 +1,65 @@
+\section{Novena iteración de la Fase 6: El motor gráfico del Mega}\label{sec:F6I09}
+
+La base quedó fijada en la iteración anterior (sección~\ref{sec:F6I08}) y llega el primer motor: el \textbf{gráfico}, en su versión del Mega sin fondo, que es la que el análisis ya dibujó y la prueba del paracaidista demostró (secciones~\ref{sec:F6I02Grafico} y~\ref{sec:F6I07}). Esta iteración lo formaliza detrás de la interfaz \texttt{grafico.h} (sección~\ref{sec:F6I08Grafico}), reconstruye la prueba sobre la estructura nueva de dos proyectos y así convierte las decisiones de la base común ---capa de plataforma, módulo de carga, bibliotecas--- de papel en código que compila en las cuatro combinaciones.
+
+\subsection{Del simulador al Mega}\label{sec:F6I09Traduccion}
+
+El motor gráfico del simulador repinta la escena entera en cada tick: pinta el fondo y encima todos los segmentos encendidos, de modo que un segmento que se apaga desaparece sin rastro y sin parpadeo. En el Mega la ecuación es distinta y ya está medida: no hay fondo que repintar (el color liso del \texttt{ColorFondo}) y las máscaras de los píxeles no se solapan, así que \textbf{pintar solo lo que cambia} da el mismo resultado ---el apagado se borra pintándolo con el color de fondo--- por una fracción del coste (los 72\,$\mu$s de la prueba frente al relleno completo de 348\,ms, sección~\ref{sec:F6I07}).
+
+Lo que la traducción respeta del simulador es su contrato: la lista de segmentos es el estado y el motor gráfico es \emph{lector puro}. Las marcas \texttt{visible} y \texttt{cambio} funcionan igual que las del emulador: el motor de estados fija qué segmento se enciende o se apaga (\texttt{mgFijarSegmento}), y el gráfico decide cómo se hace. La diferencia con el simulador queda encerrada en la interfaz acordada: en el Mega cada \texttt{grafSegmento} pinta ya sus tiras y \texttt{grafPresentar} no hace nada (sección~\ref{sec:F6I08Grafico}).
+
+La conversión a la estructura nueva destapó una dependencia escondida: la lectura del GWC (\texttt{parsearCartucho}) convertía el \texttt{ColorFondo} a RGB565 con \texttt{tft.color565}, que es función del shield, no del cartucho. En el núcleo común no cabe: \texttt{parsearCartucho} guarda ahora el RGB tal cual lo trae el Bloque~0 y la conversión la hace cada placa con \texttt{pantallaColor} (sección~\ref{sec:F6I08Plataforma}), en el arranque de su motor gráfico.
+
+\subsection{La implementación del Mega}\label{sec:F6I09Implementacion}
+
+\begin{itemize}
+	\item \textbf{\texttt{grafIniciar()}} convierte el \texttt{ColorFondo} del cartucho con \texttt{pantallaColor} y rellena la pantalla con él: la escena inicial.
+	\item \textbf{\texttt{grafSegmento(n, encendido)}} localiza el sprite del segmento en las tablas montadas (sección~\ref{sec:F6I06Tablas}), recorre su máscara desde la flash por filas y pinta cada tira de unos consecutivos con una sola orden (\texttt{fillRect} de 1~px de alto), en negro si se enciende y con el color de fondo si se apaga. Es, línea a línea, el pintado que ya midió la prueba del paracaidista.
+	\item \textbf{\texttt{grafPresentar()}} no hace nada en el Mega; existe para que el motor de estados llame igual en las dos placas (sección~\ref{sec:F6I08Grafico}).
+\end{itemize}
+
+Una pieza pequeña entra también en la capa de plataforma: \textbf{la medida de RAM libre}, que es cosa de cada placa. En el Mega es el hueco entre el montón y la pila (la \texttt{freeRam()} de la prueba); en el ESP32, la que da el propio núcleo (\texttt{ESP.getFreeHeap()}). El común la pide (\texttt{ramLibre()}) y ni sabe ni le importa cómo se calcula; el criterio de la RAM (sección~\ref{sec:F6I02Ram}) sigue midiéndose igual en las dos.
+
+\subsection{La estructura, ya real}\label{sec:F6I09Carpetas}
+
+El reparto de la iteración anterior (sección~\ref{sec:F6I08Carpetas}) baja a ficheros:
+
+\begin{verbatim}
+	plantillas/
+	  include/       config.h, gwc.h y las cabeceras: plataforma.h, grafico.h,
+	                 carga.h y tablas.h (solo declaran)
+	  comun/         el codigo, como bibliotecas de PlatformIO:
+	    nucleo/      la lectura del GWC, las tablas y el motor de estados minimo
+	    mega/        la capa de plataforma y el motor grafico del Mega
+	    esp/         los mismos del ESP32 (esqueleto, pendiente de la pantalla)
+	    carga_h/     la carga desde gwc.h en flash (el unico que incluye gwc.h)
+	    carga_sd/    pendiente (la SD del shield o la particion de datos)
+	  pruebas/       main.cpp comun + dos entornos (mega, esp32)
+	  juego/         main.cpp pendiente de los motores + dos entornos
+\end{verbatim}
+
+Cada pieza de \texttt{comun/} es una \textbf{biblioteca de PlatformIO} (su \texttt{library.json} con nombre y versión) y cada entorno de \texttt{platformio.ini} toma las suyas en \texttt{lib\_deps}: el Mega, \texttt{gw-nucleo}, \texttt{gw-mega} y \texttt{gw-carga-h}; el ESP32, \texttt{gw-nucleo}, \texttt{gw-esp} y la misma carga. Es el almacén común que ya preveía la iteración de la instalación ---\emph{«\texttt{lib/} puede alojar el código común de las dos placas»} (sección~\ref{sec:F6I04Estructura})--- y cumple las dos reglas de la base: el filtro no tiene que salir del proyecto (las bibliotecas son de PlatformIO, no de \texttt{build\_src\_filter}) y no hay ni un \texttt{\#if} de placa en el código. La reserva de la iteración anterior (envolver cada fichero de plataforma en un único \texttt{\#if}) queda apuntada pero no hizo falta.
+
+Con las dos plantillas nuevas quedan las seis del Generador fuera: los manifiestos, a la espera de que vuelva el JavaScript (sección~\ref{sec:F6I08Proyectos}).
+
+\subsection{La prueba}\label{sec:F6I09Prueba}
+
+El mismo paracaidista (sección~\ref{sec:F6I07Prueba}), reconstruido sobre la estructura nueva: el \texttt{main.cpp} común de \texttt{pruebas/} compila en los dos entornos sin cambiar una línea y, detrás de la interfaz, el motor gráfico del Mega hace el mismo trabajo de siempre. Las medidas se toman igual: cada iteración con \texttt{micros()} (el tick del motor de estados, el pintado y el vuelco), resumen cada 20 iteraciones con mínimo, medio y máximo, y la RAM libre con su mínimo histórico.
+
+Se comprueba además la estructura como criterio en sí misma: que el \texttt{main.cpp} común no nombre biblioteca de pantalla, pin ni ID; que no haya ningún \texttt{\#if} de placa; que \texttt{gwc.h} lo incluya únicamente el módulo de carga; y que \texttt{pio run} compile los cuatro entornos de los dos proyectos (los dos del ESP32, con el esqueleto de pantalla, aún sin probar).
+
+\subsection{Criterios de aceptación}\label{sec:F6I09Criterios}
+
+\begin{itemize}
+	\item La prueba reconstruida da \textbf{los mismos resultados} que la ya medida (sección~\ref{sec:F6I07Resultados}): la RAM libre tras montar las tablas y su mínimo histórico, el mínimo de 72\,$\mu$s y los máximos del mismo orden; el paracaidista cae igual, sin rastro ni parpadeo.
+	\item El \texttt{main.cpp} común solo llama a la capa de plataforma, al motor gráfico y al módulo de carga; cero \texttt{\#if} de placa.
+	\item Las cuatro combinaciones compilan: \texttt{pruebas} y \texttt{juego}, cada una con los entornos \texttt{mega} y \texttt{esp32}.
+\end{itemize}
+
+\subsection{Resultados de la prueba}\label{sec:F6I09Resultados}
+
+\textbf{PENDIENTE} de ejecutar en el Mega (M2) sobre la estructura nueva: se anotarán aquí el volcado serie y la comparación con la medida de la iteración anterior (sección~\ref{sec:F6I07Resultados}).
+
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I09Siguiente}
+
+Con el motor gráfico del Mega en su sitio, la iteración siguiente traduce el \textbf{director}: el reloj (de \texttt{micros()} y \texttt{PAUSA\_MS} al reparto de ticks del simulador), la cola de pulsaciones que llenará la capa de plataforma con las teclas, y el PRNG de las rutas. El motor de estados, el mayor, vendrá después y se partirá si hace falta.

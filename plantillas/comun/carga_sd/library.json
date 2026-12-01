@@ -1,0 +1,6 @@
+{
+  "name": "gw-carga-sd",
+  "version": "0.1.0",
+  "description": "Carga del cartucho binario (GWC) desde la SD del shield o la particion de datos del ESP32. Pendiente (F6-I08): sin codigo todavia. Particularidad del Mega: el shield comparte pines entre pantalla y SD (ver el README).",
+  "frameworks": "arduino"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "gw-carga-h",
+  "version": "0.1.0",
+  "description": "Carga del cartucho desde gwc.h en flash (F6-I08). Es el UNICO modulo que incluye gwc.h: el cartucho va una sola vez a la flash.",
+  "frameworks": "arduino"
+}

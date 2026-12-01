@@ -4,7 +4,7 @@ Los tres motores del simulador ya viven en C++: el gráfico (sección~\ref{sec:F
 
 \subsection{Cómo se lee esta comparación}\label{sec:F6I13Como}
 
-A la izquierda, el JavaScript del simulador (\texttt{juegoDirector.js} y \texttt{juegoMotorEstados.js}, en la carpeta \texttt{designer/} del repositorio); a la derecha, el C++ del proyecto único de la Fase~6 (\texttt{plantillas/src/nucleo/}). Los listados están recortados de sus comentarios largos ---la documentación JSDoc del simulador, con sus \texttt{@param} y \texttt{@since}, se queda fuera---, pero el código ejecutable es el literal de ambos repositorios, salvo el blindaje de tipos del simulador (los \texttt{typeof} que comprueban que el director existe), que se cita simplificado. Los comentarios conservan las etiquetas de iteración (F3-I8, F4-I2\ldots) para que cada línea se pueda rastrear hasta el LaTeX que la decidió.
+Primero se presenta el código en JavaScript escrito para su ejecución en el simulador en los ficehros \texttt{juegoDirector.js} y \texttt{juegoMotorEstados.js}, en la carpeta \texttt{designer/}; abajo está el código en C++ del proyecto (\texttt{plantillas/src/nucleo/}). Los listados están recortados de sus comentarios largos ---la documentación JSDoc del simulador, con sus \texttt{@param} y \texttt{@since}, se queda fuera---, pero el código ejecutable es el literal de ambos repositorios, salvo el blindaje de tipos del simulador (los \texttt{typeof} que comprueban que el director existe), que se cita simplificado. Los comentarios conservan las etiquetas de iteración (F3-I8, F4-I2\ldots) para que cada línea se pueda rastrear hasta el LaTeX que la decidió.
 
 \subsection{El azar: \texttt{aleatorio} y \texttt{dirAleatorio}}\label{sec:F6I13Azar}
 
@@ -12,33 +12,50 @@ El generador de aleatorios es la traducción más fiel de todas: el mismo LCG de
 
 En JavaScript (juegoDirector.js):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=JavaScript, caption={El azar en JavaScript (juegoDirector.js)}, label={lst:F6I13AzarJS}]
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={El azar en JavaScript (juegoDirector.js)}, 
+	label={lst:F6I13AzarJS}
+  ]
   function aleatorio(max) {
-    // x = (a*x + c) mod 2^16 -- el AND 0xFFFF ES el modulo del uint16
-    // (en el ESP32 el desbordamiento del uint16_t lo hace solo)
+    // x = (a*x + c) mod 2^16 -- el AND 0xFFFF ES el modulo del 
+    // uint16 (en el ESP32 el desbordamiento del uint16_t lo 
+    //hace solo)
     estadoLCG = (estadoLCG * LCG_A + LCG_C) & 0xFFFF;
-    // Se usan los bits ALTOS: con a y c impares el bit 0 alterna 0,1,0,1 y
-    // "% 2" daria siempre la misma secuencia (REVISION #3). Vale para max <= 256.
+    // Se usan los bits ALTOS: con a y c impares el bit 0 
+    // alterna 0,1,0,1 y "% 2" daria siempre la misma 
+    // secuencia (REVISION #3). Vale para max <= 256.
     return (estadoLCG >>> 8) % max;
   }
 \end{lstlisting}
 
 En C++ (director.cpp):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=C++, caption={El azar en C++ (director.cpp)}, label={lst:F6I13AzarCPP}]
-uint16_t dirAleatorio(uint16_t max) {
-  if (max == 0) return 0;
-  // La aritmetica se hace en 32 bits y se corta a 16: el corte ES el
-  // modulo del uint16 (y en el Mega, int de 16 bits con signo, no puede
-  // hacer la multiplicacion directamente). Se usan los bits ALTOS: con a
-  // y c impares el bit 0 alterna 0,1,0,1 y un modulo 2 daria siempre lo
-  // mismo (REVISION #3 del simulador).
-  estadoLCG = (uint16_t)((uint32_t)estadoLCG * LCG_A + LCG_C);
-  return (uint16_t)((estadoLCG >> 8) % max);
-}
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={El azar en C++ (director.cpp)}, 
+	label={lst:F6I13AzarCPP}
+	]
+	uint16_t dirAleatorio(uint16_t max) {
+	  if (max == 0) return 0;
+	  // La aritmetica se hace en 32 bits y se corta a 16: el
+	  // corte ES el modulo del uint16 (y en el Mega, int de
+	  // 16 bits con signo, no puede hacer la multiplicacion
+	  // directamente). Se usan los bits ALTOS: con a y c
+	  // impares el bit 0 alterna 0,1,0,1 y un modulo 2
+	  // daria siempre lo mismo (REVISION #3 del simulador).
+	  estadoLCG = (uint16_t)((uint32_t)estadoLCG * LCG_A + LCG_C);
+	  return (uint16_t)((estadoLCG >> 8) % max);
+	}
 \end{lstlisting}
 
-La única diferencia real es la aritmética del desbordamiento. En JavaScript los números son dobles de 64~bits: la multiplicación no desborda y el \texttt{\& 0xFFFF} es el módulo $2^{16}$ hecho a mano. En el Mega, un \texttt{int} es de 16~bits \emph{con signo}: la multiplicación directa desbordaría por el signo, así que la aritmética se hace en \texttt{uint32\_t} y el corte a 16~bits hace de módulo. El desplazamiento también cambia de nombre: \texttt{>>>~8} en JavaScript (que no respeta signo) es simplemente \texttt{>>~8} en C++ sobre un \texttt{uint16\_t}, que ya es unsigned. El resultado es bit a bit el mismo: por eso las partidas del Mega repiten las del simulador con la misma semilla (criterio de equivalencia, secciones~\ref{sec:F6I11Criterios} y~\ref{sec:F6I12Criterios}).
+%La única diferencia real es la aritmética del desbordamiento. En JavaScript los números son dobles de 64~bits: la multiplicación no desborda y el \texttt{\& 0xFFFF} es el módulo $2^{16}$ hecho a mano. En el Mega, un \texttt{int} es de 16~bits \emph{con signo}: la multiplicación directa desbordaría por el signo, así que la aritmética se hace en \texttt{uint32\_t} y el corte a 16~bits hace de módulo. El desplazamiento también cambia de nombre: \texttt{>>>~8} en JavaScript (que no respeta signo) es simplemente \texttt{>>~8} en C++ sobre un \texttt{uint16\_t}, que ya es unsigned. El resultado es bit a bit el mismo: por eso las partidas del Mega repiten las del simulador con la misma semilla (criterio de equivalencia, secciones~\ref{sec:F6I11Criterios} y~\ref{sec:F6I12Criterios}).
 
 \subsection{Contar las vivas: \texttt{\_contarRutasVivas} y \texttt{contarVivas}}\label{sec:F6I13Vivas}
 
@@ -46,26 +63,39 @@ El recuento de rutas vivas de la F5-I15 ---contar \emph{mirando la pantalla}, no
 
 En JavaScript (juegoMotorEstados.js):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=JavaScript, caption={Contar las vivas en JavaScript (juegoMotorEstados.js)}, label={lst:F6I13VivasJS}]
-  function _contarRutasVivas(segs) {
-    var n = 0;
-    for (var i = 0; i < segs.length; i++) {
-      var seg = segs[i];
-      if (seg.visible && _esDeRuta(seg) && !marcaDesenlace[seg.id] &&
-        !animados[seg.id]) n++;
-    }
-    nRutasVivas = n;
-  }
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={Contar las vivas en JavaScript (juegoMotorEstados.js)}, label={lst:F6I13VivasJS}
+  ]
+function _contarRutasVivas(segs) {
+var n = 0;
+for (var i = 0; i < segs.length; i++) {
+  var seg = segs[i];
+  if (seg.visible && _esDeRuta(seg) && !marcaDesenlace[seg.id] &&
+    !animados[seg.id]) n++;
+}
+nRutasVivas = n;
+}
 \end{lstlisting}
 
 En C++ (estados.cpp):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=C++, caption={Contar las vivas en C++ (estados.cpp)}, label={lst:F6I13VivasCPP}]
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={Contar las vivas en C++ (estados.cpp)}, 
+	label={lst:F6I13VivasCPP}
+	]
 static void contarVivas() {
-  nVivas = 0;
-  for (uint8_t i = 0; i < nSegmentos; i++)
-    if (visible[i] && esDeRuta(i) && !marcaDesenlace[i] && !animados[i])
-      nVivas++;
+nVivas = 0;
+for (uint8_t i = 0; i < nSegmentos; i++)
+ if (visible[i] && esDeRuta(i) && !marcaDesenlace[i] && !animados[i])
+   nVivas++;
 }
 \end{lstlisting}
 
@@ -77,48 +107,61 @@ Es la función más larga de las tres, y aun así la traducción respeta sus \te
 
 En JavaScript (juegoMotorEstados.js):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=JavaScript, caption={Lanzar una ruta en JavaScript (juegoMotorEstados.js)}, label={lst:F6I13LanzarJS}]
-  function _lanzarRuta(segs) {
-    // CONGELACION (duodecima iteracion): con un desenlace en curso
-    // no se lanzan rutas nuevas
-    if (congelada) return;
-    var inicios = [];
-    segs.forEach(function (seg) {
-      if (seg.tipo === tiposEnum.inicio) inicios.push(seg);
-    });
-    if (inicios.length === 0) return;      // sin inicios, no nace nada
-    // F4-I2: se lanza mientras las VIVAS sean menos que el MAXIMO de
-    // simultaneas del director; tope: nunca mas que las DEFINIDAS
-    var maxSim = juegoDirector.maxRutasSimultaneas();
-    if (maxSim > inicios.length) maxSim = inicios.length;
-    if (nRutasVivas >= maxSim) return;
-    inicios.sort(function (a, b) { return (a.ruta || 0) - (b.ruta || 0); });
-    // Variedad (F3-I8): con las ultimas lanzadas todas iguales, esa
-    // ruta se queda fuera de los candidatos (si hay otras)
-    var candidatos = inicios;
-    if (ultimasRutas.length === MAX_REPETICIONES_RUTA && inicios.length > 1) {
-      var saturada = ultimasRutas[0];
-      var todasIguales = ultimasRutas.every(function (r) { return r === saturada; });
-      if (todasIguales) {
-        var otros = inicios.filter(function (s) {
-          return (s.ruta || 0) !== saturada;
-        });
-        if (otros.length > 0) candidatos = otros;
-      }
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={Lanzar una ruta en JavaScript (juegoMotorEstados.js)}, label={lst:F6I13LanzarJS}
+  ]
+function _lanzarRuta(segs) {
+  // CONGELACION (duodecima iteracion): con un desenlace en curso
+  // no se lanzan rutas nuevas
+  if (congelada) return;
+  var inicios = [];
+  segs.forEach(function (seg) {
+    if (seg.tipo === tiposEnum.inicio) inicios.push(seg);
+  });
+  if (inicios.length === 0) return;      // sin inicios, no nace nada
+  // F4-I2: se lanza mientras las VIVAS sean menos que el MAXIMO de
+  // simultaneas del director; tope: nunca mas que las DEFINIDAS
+  var maxSim = juegoDirector.maxRutasSimultaneas();
+  if (maxSim > inicios.length) maxSim = inicios.length;
+  if (nRutasVivas >= maxSim) return;
+  inicios.sort(function (a, b) { return (a.ruta || 0) - (b.ruta || 0); });
+  // Variedad (F3-I8): con las ultimas lanzadas todas iguales, esa
+  // ruta se queda fuera de los candidatos (si hay otras)
+  var candidatos = inicios;
+  if (ultimasRutas.length === MAX_REPETICIONES_RUTA && inicios.length > 1) {
+    var saturada = ultimasRutas[0];
+    var todasIguales = ultimasRutas.every(function (r) { return r === saturada; });
+    if (todasIguales) {
+      var otros = inicios.filter(function (s) {
+        return (s.ruta || 0) !== saturada;
+      });
+      if (otros.length > 0) candidatos = otros;
     }
-    var elegido = candidatos[juegoDirector.aleatorio(candidatos.length)];
-    ultimasRutas.push(elegido.ruta || 0);
-    while (ultimasRutas.length > MAX_REPETICIONES_RUTA) ultimasRutas.shift();
-    elegido.visible = true;
-    elegido.cambiar = true;
-    nRutasVivas++;
-    juegoDirector.rutaLanzada();   // el director cuenta el lanzamiento
   }
+  var elegido = candidatos[juegoDirector.aleatorio(candidatos.length)];
+  ultimasRutas.push(elegido.ruta || 0);
+  while (ultimasRutas.length > MAX_REPETICIONES_RUTA) ultimasRutas.shift();
+  elegido.visible = true;
+  elegido.cambiar = true;
+  nRutasVivas++;
+  juegoDirector.rutaLanzada();   // el director cuenta el lanzamiento
+}
 \end{lstlisting}
 
 En C++ (estados.cpp):
 
-\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, language=C++, caption={Lanzar una ruta en C++ (estados.cpp)}, label={lst:F6I13LanzarCPP}]
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={Lanzar una ruta en C++ (estados.cpp)}, 
+	label={lst:F6I13LanzarCPP}
+	]
 static void lanzarRuta() {
   if (congelada) return;
   uint8_t nInicios = 0;

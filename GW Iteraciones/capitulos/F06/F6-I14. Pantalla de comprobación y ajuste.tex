@@ -56,16 +56,20 @@ Dos precisiones sobre el flujo. Primero, \textbf{Start no lanza el juego antes d
 \subsection{La pantalla}\label{sec:F6I14Pantalla}
 
 \begin{verbatim}
-	GAME & WATCH            Parachute
+	GAME & WATCH Parachute
 	Pantalla   320x240   OK    (cartucho 320x240)
 	Botones    2         OK    (cartucho estilo 2)
 	Puertos    0:22   4:23   6:24
 	
-	Prueba de botones (2 de 3)
-	Pulsa el boton 6 (Start)   pin 24
+	Prueba de botones (1 de 3)
+	Pulsa boton 0 (izquierda): OK
+	Pulsa boton 4 (derecha): OK
+	Pulsa boton 6 (Start): OK
 	
-	Velocidad  < +10% >   pausa 450 ms
-	[6] Start: jugar
+	Velocidad (se ajuta con botones [0] y [4])  
+	< +10% >   pausa 450 ms 
+	
+	Pulsa [6] Start para jugar
 \end{verbatim}
 
 Con un error de comprobación, la línea afectada pasa a rojo con el dato que no coincide y las zonas siguientes no aparecen. Con un botón equivocado en la prueba, aparece en rojo «esperaba el 4 (DER), llegó el 0 (IZQ)» y se sigue esperando el correcto: si el cableado está mal se ve de inmediato \emph{qué} llega, sin reiniciar. La zona de ajuste solo aparece al superar la prueba.
@@ -73,7 +77,7 @@ Con un error de comprobación, la línea afectada pasa a rojo con el dato que no
 \subsection{El ajuste de velocidad}\label{sec:F6I14Velocidad}
 
 \begin{itemize}
-	\item \textbf{Mando:} el botón~0 (izquierda) baja la velocidad y el~4 (derecha) la sube, en pasos del 10\,\% con tope de $\pm 50\,\%$. Se parte siempre de 0\,\%: en esta iteración el valor no se guarda (se estudiará con la memoria no volátil de cada placa).
+	\item \textbf{Mando:} el botón~0 (izquierda) baja la velocidad y el~4 (derecha) la sube, en pasos del 10~\% con tope de $\pm 50~\%$. Se parte siempre de 0\,\%: en esta iteración el valor no se guarda (se estudiará con la memoria no volátil de cada placa).
 	\item \textbf{Cómo se aplica:} como \textbf{porcentaje}, no como milisegundos fijos, porque cada cartucho declara su cadencia (500\,ms el Parachute). Sobre la pausa base y sobre el \texttt{mínimo} de la aceleración (sección~\ref{sec:F6I10Reloj}):
 	\begin{verbatim}
 		pausa = base * (100 - ajuste) / 100   // ajuste en [-50, +50]
@@ -141,7 +145,7 @@ Una prueba por cada caso, con cartuchos preparados a propósito:
 	\item \textbf{Resolución distinta:} un cartucho con otra resolución. Error con ambos valores; no avanza.
 	\item \textbf{Estilo mayor:} un cartucho que pide más botones que el aparato. Error; no avanza. Y el caso contrario, un cartucho de menos botones, que debe aceptarse.
 	\item \textbf{Botón sin cablear y botones cruzados:} la prueba se queda en el paso del botón y muestra cuál llegó.
-	\item \textbf{Ajuste en los extremos:} $-50\,\%$ y $+50\,\%$; la pausa vigente que llega al director es la esperada (con el Parachute, 750 y 250\,ms) y la aceleración no baja del mínimo escalado.
+	\item \textbf{Ajuste en los extremos:} $-50~\%$ y $+50~\%$; la pausa vigente que llega al director es la esperada (con el Parachute, 750 y 250\,ms) y la aceleración no baja del mínimo escalado.
 \end{itemize}
 
 Mientras no estén los botones físicos en el Mega, la prueba puede hacerse conectando a mano un cable de cada pin a masa, si \texttt{botonesLeer} lee con resistencia \emph{pull-up}.

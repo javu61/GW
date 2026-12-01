@@ -40,13 +40,3 @@ reemplazar estos ficheros y recompilar, sin tocar el codigo.
 Estado inicial: cartucho Parachute, pantalla 320x240, 52 sprites,
 54 segmentos, CRC #0A83# (el del Designer, #EE6F#, con el fondo retocado
 a azul cielo para la prueba del Mega, F6-I09).
-
-
-Motor grafico del Mega: sin fondo ni compositor (F6-I09).
-PRNG aleatorio(10): 2 1 9 6 1 6 3 9 7 6 
-Pausa del cartucho: 500 ms
-Pulsaciones en cola: 0
-Colision NEGATIVA (muerte)
-Colision NEGATIVA (muerte)
-Colision NEGATIVA (muerte)
-Partida terminada (mecanismo muerte)

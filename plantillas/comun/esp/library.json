@@ -1,6 +1,0 @@
-{
-  "name": "gw-esp",
-  "version": "0.1.0",
-  "description": "Capa de plataforma y motor grafico del ESP32 (F6-I08): TFT SPI ILI9341. Esqueleto, pendiente de la primera prueba de la pantalla (F6-I91/I92).",
-  "frameworks": "arduino"
-}

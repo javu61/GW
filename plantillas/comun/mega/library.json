@@ -1,6 +1,0 @@
-{
-  "name": "gw-mega",
-  "version": "0.1.0",
-  "description": "Capa de plataforma y motor grafico del Mega (F6-I08/I09): shield TFT paralelo, fondo liso.",
-  "frameworks": "arduino"
-}

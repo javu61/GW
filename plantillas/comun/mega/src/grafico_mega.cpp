@@ -48,10 +48,12 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
     }
   }
 }
+ 
 
 void grafIniciar() {
   colorFondo565 = pantallaColor(colorFondoRGB[0], colorFondoRGB[1], colorFondoRGB[2]);
   tft.fillScreen(colorFondo565);
+  Serial.println(F("Motor grafico del Mega: sin fondo ni compositor (F6-I09)."));
   escenaLista = true;
 }
 

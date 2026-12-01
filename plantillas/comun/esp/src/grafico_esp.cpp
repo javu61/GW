@@ -49,7 +49,7 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
     }
   }
 }
-
+ 
 void grafIniciar() {
   colorFondo565 = pantallaColor(colorFondoRGB[0], colorFondoRGB[1], colorFondoRGB[2]);
   tft.fillScreen(colorFondo565);      // provisional: la imagen del Bloque 5 vendra (F6-I91)

@@ -96,6 +96,12 @@ uint16_t dirPausaBase() {
 static uint16_t rutasLanzadas = 0, maxSimultaneas = 1;
 
 void dirIniciar(uint8_t tipo, int8_t ajustePct) {
+  // Iniciar el juego ES un CLS completo (F6-I12/I14): la pantalla queda
+  // limpia de verdad, sin rastro de la partida anterior ni de la
+  // comprobacion, y con visible[]/cambio[] a falso el primer mgPresentar
+  // repinta todo. Se hace una vez por partida, el coste da igual.
+  mgIniciar();
+  grafIniciar();
   tipoPartida = tipo;                    // 0,1,2: Game A/B/R (de momento igual)
   ajusteVigente = ajustePct;             // el rearraanque lo conserva (F6-I14)
   ticksPartida = 0;
@@ -140,7 +146,8 @@ void dirTick() {
   if (meTerminada()) {
     // Partida acabada (F6-I12): el reloj se detiene (los motores no se
     // llaman y la aceleracion se para) y el director solo queda a la
-    // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar.
+    // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar
+    // (el CLS completo va dentro de dirIniciar, F6-I12).
     while (dirHayPulsacion())
       if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida, ajusteVigente); return; }
     return;

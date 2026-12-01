@@ -50,8 +50,7 @@ void loop() {
 
   static bool lanzada = false;
   if (!lanzada) {
-    grafIniciar();                   // el fondo liso: borra los textos de la comprobacion (F6-I14)
-    dirIniciar(0, compAjuste());     // Start en la zona de ajuste (F6-I14)
+    dirIniciar(0, compAjuste());     // Start en la zona de ajuste (F6-I14); el CLS va dentro
     lanzada = true;
     Serial.print(F("Pausa del cartucho: "));
     Serial.print(dirPausaVigente());

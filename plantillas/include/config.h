@@ -4,15 +4,13 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// ---------- La Secuencia de la prueba (F6-I07) ----------
-// La Secuencia del GWI del Parachute es la escena del fondo (la parte de la
-// secuencia de muerte: aletas y tiburon); el descenso del paracaidista se
-// define aqui con los indices de SEGMENTO del GWC, de la posicion mas alta
-// a la mas baja.
-const uint8_t SECUENCIA[] = { 10, 11, 30, 31, 35, 32, 33 };
-const uint8_t SECUENCIA_N = 7;
-const uint8_t TICKS = 7;            // iteraciones por paso de la Secuencia
-const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones (F6-I02)
+// ---------- El banco de medidas (F6-I02, F6-I07) ----------
+// El andamiaje de la Secuencia ya no vive aqui: con el motor de estados real
+// (F6-I11) el recorrido viene del Bloque 3 del cartucho, por enlaces; las
+// constantes del programa solo serian respaldo, y el GWC manda. Queda la
+// pausa del banco, que no es del juego: la del cartucho la lee el director
+// del Bloque 1 (F6-I10).
+const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones del banco (F6-I02)
 
 // ---------- La pantalla (F6-I04, F6-I08) ----------
 // La ROTACION y el ID del shield ya no viven aqui: son de la maquina y

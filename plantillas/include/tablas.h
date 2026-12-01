@@ -11,20 +11,31 @@
 
 struct Sprite   { uint16_t ancho, alto; unsigned int registro; };
 
-// El registro de 32 bytes del Bloque 3 (F6-I11): los enlaces son indices del
-// propio bloque, con 255 como nulo. La parte I (el jugador y las rutas) lee
-// los cinco que mueven la pantalla -siguiente y los cuatro direccionales-,
-// mas el numero de ruta y la marca del primer jugador (bit 0 de
-// propiedades, byte 28); los quince enlaces restantes y los contadores,
-// con I12. Siete bytes por segmento mas que en I10: unos 378 sobre los
-// 54 segmentos del Parachute (F6-I11).
+// El registro de 32 bytes del Bloque 3 (F6-I11 + F6-I12): los enlaces son
+// indices del propio bloque, con 255 como nulo. Los veinte van en orden fijo:
+// siguiente, salvado, muerte, mostrarJunto, izquierda, derecha, arriba,
+// abajo, colision, barra_a..g, digito_1..4. Detras, salvadoContador y
+// muerteContador (1..4 o nulo), contadorInterno y valorInicial (para las
+// familias de iconos, su orden), y del byte de propiedades las tres marcas:
+// primero (bit 0), ascendente (bit 1) y presentarCero (bit 2).
+// Veintiun bytes por segmento mas que en I11: unos 1134 sobre los
+// 54 del Parachute (F6-I12).
 struct Segmento {
   uint8_t tipo;
   uint16_t x, y;
   uint8_t sprite;
-  uint8_t siguiente, izquierda, derecha, arriba, abajo;   // 255 = nulo
+  uint8_t siguiente, salvado, muerte, mostrarJunto;       // 255 = nulo
+  uint8_t izquierda, derecha, arriba, abajo;              // 255 = nulo
+  uint8_t colision;                                       // 255 = no decide
+  uint8_t barra[7];                                       // barra_a..barra_g
+  uint8_t digito[4];                                      // digito_1..4
+  uint8_t salvadoContador, muerteContador;                // 1..4 o 255
+  uint8_t contadorInterno;                                // 1..4 (contadores, tipo 6)
+  uint8_t valorInicial;                                   // y orden de familia (3/4)
   uint8_t ruta;                                           // el numero de ruta
-  bool primero;                                           // la marca del disenador
+  bool primero;                                           // bit 0 de propiedades
+  bool ascendente;                                        // bit 1: la direccion
+  bool presentarCero;                                     // bit 2 (presentaciones)
 };
 
 // El tamano de las tablas lo decide el cartucho (F6-I06): config.h declara
@@ -47,6 +58,15 @@ extern uint8_t colorFondoRGB[3];    // el RGB del Bloque 0, sin convertir:
                                     // (pantallaColor, F6-I08)
 extern bool visible[GWC_SEGMENTOS_N];
 extern bool cambio[GWC_SEGMENTOS_N];
+
+// La Secuencia del Bloque 4 (F6-I12): la animacion periodica del cartucho,
+// un registro de 6 bytes (ticks + hasta cinco indices, 255 = nulo).
+struct SecuenciaCartucho {
+  uint8_t ticks;                                          // cadencia (0 = sin ella)
+  uint8_t n;                                              // los segmentos validos
+  uint8_t segmentos[5];
+};
+extern SecuenciaCartucho secuenciaCartucho;
 
 // La configuracion del Bloque 1 del GWC (F6-I10): lo que declara el
 // cartucho manda. Los campos 0xFFFF del formato (nulos) llegan aqui como
@@ -73,7 +93,10 @@ void mgFijarSegmento(uint8_t i, bool v);        // como el simulador
 void mgPresentar();                             // llama a grafSegmento
                                                 // por cada cambio (F6-I09)
 
-void meIniciar();                               // el motor de estados (I):
-void meTick();                                  // el jugador y las rutas (F6-I11)
+void meIniciar();                               // el motor de estados (F6-I11/I12)
+void meTick();                                  // un paso del juego, el orden del
+                                                // simulador (F5-I15, F6-I12)
+bool meTerminada();                             // el fin de partida (F6-I12): el
+                                                // director detiene el reloj
 
 #endif

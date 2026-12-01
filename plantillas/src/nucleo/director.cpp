@@ -116,13 +116,19 @@ void dirTick() {
   unsigned long ahora = millis();
   if (ahora - horaUltimo < pausaVig) return;   // aun no toca
   horaUltimo = ahora;
+  if (meTerminada()) {
+    // Partida acabada (F6-I12): el reloj se detiene (los motores no se
+    // llaman y la aceleracion se para) y el director solo queda a la
+    // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar.
+    while (dirHayPulsacion())
+      if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida); return; }
+    return;
+  }
   meTick();                                    // motor de estados
   mgPresentar();                               // motor grafico: las marcas
   grafPresentar();                             // el vuelco de la placa
   ticksPartida++;
   acelerar();
-  // La consulta de partida terminada (meTerminada) y la politica de fin
-  // del cartucho llegan con el motor de estados (F6-I10).
 }
 
 uint16_t dirRutaLanzada() {

@@ -37,6 +37,7 @@ uint16_t anchoPantalla = 320, altoPantalla = 240;
 uint8_t colorFondoRGB[3] = {255, 255, 255};
 bool visible[GWC_SEGMENTOS_N];
 bool cambio[GWC_SEGMENTOS_N];
+SecuenciaCartucho secuenciaCartucho = {0, 0, {255, 255, 255, 255, 255}};
 
 // La cabecera "GWC1", el CRC del cuerpo y el tamano declarado.
 bool validarCartucho() {
@@ -76,6 +77,15 @@ bool parsearCartucho() {
       configCartucho.finMecanismo   = (fin == 0xFFFF) ? 255 : (uint8_t)fin;
       configCartucho.finContador    = nuloA0(u16En(contenido + 14));
     }
+    if (tipo == 4 && tam >= 6) {             // Bloque 4: la Secuencia (F6-I12)
+      secuenciaCartucho.ticks = byteEn(contenido + 0);
+      secuenciaCartucho.n = 0;
+      for (uint8_t s = 0; s < 5; s++) {      // hasta cinco indices, 255 = nulo
+        uint8_t idx = byteEn(contenido + 1 + s);
+        if (idx == 255) break;
+        secuenciaCartucho.segmentos[secuenciaCartucho.n++] = idx;
+      }
+    }
     if (tipo == 0) {                         // Datos Generales
       anchoPantalla = u16En(contenido + 1);
       altoPantalla = u16En(contenido + 3);
@@ -106,16 +116,29 @@ bool parsearCartucho() {
     segmentos[i].x = u16En(registro + 1);
     segmentos[i].y = u16En(registro + 3);
     segmentos[i].sprite = byteEn(registro + 5);
-    // Los enlaces que mueven la pantalla (F6-I11): @6 siguiente y @10..13
-    // izquierda/derecha/arriba/abajo (el orden fijo del registro); el nulo
-    // del formato, 255. Los quince enlaces restantes y los contadores
-    // (@7..9, @14..27, @29..30) los leera I12 con sus consumidores.
+    // Los veinte enlaces en su orden fijo (F6-I11 + F6-I12); el nulo del
+    // formato, 255. Los contadores y propiedades, con sus consumidores.
+    uint8_t prop = byteEn(registro + 28);
     segmentos[i].siguiente = byteEn(registro + 6);
+    segmentos[i].salvado = byteEn(registro + 7);
+    segmentos[i].muerte = byteEn(registro + 8);
+    segmentos[i].mostrarJunto = byteEn(registro + 9);
     segmentos[i].izquierda = byteEn(registro + 10);
     segmentos[i].derecha = byteEn(registro + 11);
     segmentos[i].arriba = byteEn(registro + 12);
     segmentos[i].abajo = byteEn(registro + 13);
-    segmentos[i].primero = (byteEn(registro + 28) & 0x01) != 0; // la marca
+    segmentos[i].colision = byteEn(registro + 14);
+    for (uint8_t b = 0; b < 7; b++)          // barra_a..barra_g (@15..21)
+      segmentos[i].barra[b] = byteEn(registro + 15 + b);
+    for (uint8_t d = 0; d < 4; d++)          // digito_1..4 (@22..25)
+      segmentos[i].digito[d] = byteEn(registro + 22 + d);
+    segmentos[i].salvadoContador = byteEn(registro + 26);
+    segmentos[i].muerteContador = byteEn(registro + 27);
+    segmentos[i].primero = (prop & 0x01) != 0;      // bit 0: la marca
+    segmentos[i].ascendente = (prop & 0x02) != 0;   // bit 1: la direccion
+    segmentos[i].presentarCero = (prop & 0x04) != 0; // bit 2 (presentaciones)
+    segmentos[i].contadorInterno = byteEn(registro + 29);
+    segmentos[i].valorInicial = byteEn(registro + 30);
     segmentos[i].ruta = byteEn(registro + 31);
   }
   return true;

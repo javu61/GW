@@ -1,13 +1,10 @@
-% NUMERACION PROVISIONAL: esta iteracion se llama I50 hasta cerrar el motor de
-% estados; despues se renumera (previsto: I12, con el motor de estados (II) en I13)
-% y se renombran el fichero y la etiqueta sec:F6I50.
-\section{Iteración I50 de la Fase 6: La pantalla de comprobación y ajuste del aparato}\label{sec:F6I50}
+\section{Decimotercera iteración de la Fase 6: La pantalla de comprobación y ajuste del aparato}\label{sec:F6I13}
 
-Con el director y su cola de pulsaciones en su sitio (sección~\ref{sec:F6I10}) y el cableado de los botones declarado en el \texttt{gws.h} (sección~\ref{sec:F6I10Gws}), falta una pieza antes de seguir: \textbf{saber que la configuración real del aparato es la correcta antes de jugar}. Un cartucho que no cabe en la pantalla, que pide más botones de los que hay o unos botones mal cableados producen fallos que se parecen a errores del motor, y se pierde tiempo buscándolos donde no están. Esta iteración añade una pantalla previa a la partida que \textbf{comprueba} el aparato contra el cartucho, \textbf{prueba} uno a uno los botones y como cada máquina (y cada jugador) puede ser un poco diferente, deja \textbf{ajustar ligeramente la velocidad} antes de lanzar el juego.
+Con el motor de estados completo (secciones~\ref{sec:F6I11} y \ref{sec:F6I12}), el director y su cola de pulsaciones en su sitio (sección~\ref{sec:F6I10}) y el cableado de los botones declarado en el \texttt{gws.h} (sección~\ref{sec:F6I10Gws}), ya se juega; falta \textbf{saber que la configuración real del aparato es la correcta antes de jugar}. Un cartucho que no cabe en la pantalla, que pide más botones de los que hay o unos botones mal cableados producen fallos que se parecen a errores del motor, y se pierde tiempo buscándolos donde no están. Esta iteración añade una pantalla previa a la partida que \textbf{comprueba} el aparato contra el cartucho, \textbf{prueba} uno a uno los botones y como cada máquina (y cada jugador) puede ser un poco diferente, deja \textbf{ajustar ligeramente la velocidad} antes de lanzar el juego.
 
 No es un menú de configuración: se descartó configurar los puertos de los botones, el color de fondo o usar el táctil con su calibración, no aportan nada realmente; el cableado es del aparato y vive en el GWS, el fondo es del cartucho y el selector de F7-I01 ya se maneja solo con botones. Lo único que el usuario ajusta un poco es la velocidad.
 
-\subsection{Qué se comprueba y contra qué}\label{sec:F6I50Comprobaciones}
+\subsection{Qué se comprueba y contra qué}\label{sec:F6I13Comprobaciones}
 
 \begin{table}[H]
 	\centering
@@ -21,7 +18,9 @@ No es un menú de configuración: se descartó configurar los puertos de los bot
 		\hline
 		Start & El botón 6 (A) definido en el \texttt{gws.h} & --- (siempre obligatorio) \\
 		\hline
-		Cableado & La prueba de botones (sección~\ref{sec:F6I50Prueba}) & --- \\
+		Cableado & La prueba de botones (sección~\ref{sec:F6I13Prueba}) & --- \\
+		\hline
+		Cartucho válido & --- & Cabecera \texttt{GWC1}, CRC y tamaño (sección~\ref{sec:F6I06Proceso}) \\
 		\hline
 	\end{tabular}
 	\caption{Lo que comprueba la pantalla y contra qué.}
@@ -33,11 +32,13 @@ Las reglas, las mismas que ya fijó la Fase~5:
 	\item \textbf{Resolución: igualdad exacta, después de rotar.} El motor gráfico del Mega pinta los sprites en posiciones fijas, sin escalado ni desplazamiento, así que un cartucho de otra resolución se vería mal. La comparación se hace con las medidas que da la capa de plataforma tras aplicar la rotación (sección~\ref{sec:F6I08Plataforma}); si no, una pantalla de $320 \times 240$ girada daría un falso error.
 	\item \textbf{Botones: «menor o igual» es correcto siempre.} El cartucho es válido si su estilo es menor o igual que el número de botones de juego del aparato (un cartucho de dos botones corre en una máquina de cuatro). Es la regla de F5-I12; la prueba de botones y el resto de comprobaciones no la cambian.
 	\item \textbf{Start obligatorio.} Sin el botón~6 definido no hay forma de lanzar la partida, y es un error de la máquina.
+	\item \textbf{Cartucho válido.} Si la validación de la cabecera (marca \texttt{GWC1}, CRC y tamaño, sección~\ref{sec:F6I06Proceso}) rechaza el cartucho, hasta ahora el aviso salía solo por el puerto serie; aquí el motivo sale en pantalla, y es el primer error que se comprueba.
+	\item \textbf{Números que usa el motor.} Además de la cantidad, deben existir los números de botón que el motor mueve por número mientras \texttt{MOVER} sea constante del programa: hoy 0 y 4 (más el 6 de Start, ya obligatorio). Un estilo 2 sin botón 0 o 4 no mueve al jugador, aunque la regla «menor o igual» lo acepte.
 \end{itemize}
 
 Cualquier error de comprobación muestra el motivo concreto (por ejemplo «pantalla 320x240, cartucho 156x156») y \textbf{bloquea todo lo siguiente}: no hay prueba de botones ni lanzamiento. Lanzar el juego con una discrepancia es justo lo que la pantalla quiere evitar, y por eso no se ofrece ninguna salida.
 
-\subsection{El flujo}\label{sec:F6I50Flujo}
+\subsection{El flujo}\label{sec:F6I13Flujo}
 
 La pantalla es única y tiene tres zonas, que se van completando de arriba abajo: la comprobación (con los puertos a modo informativo), la prueba de botones y el ajuste de velocidad. En el director es un estado previo a «jugando»:
 
@@ -54,9 +55,9 @@ La pantalla es única y tiene tres zonas, que se van completando de arriba abajo
 	-> AJUSTE (sin repetir la comprobacion ni la prueba)
 \end{verbatim}
 
-Dos precisiones sobre el flujo. Primero, \textbf{Start no lanza el juego antes de superar la prueba}: el botón~6 también se prueba, como cualquier otro, y solo después de la prueba completa (con el ajuste visible) su pulsación arranca la partida. Segundo, la máquina real no tiene Stop (sección~\ref{sec:F6I10Traduccion}), así que el retorno al ajuste al acabar la partida es la salida natural, igual que F7-I01 vuelve al selector; la comprobación y la prueba se hacen una sola vez por arranque. El gancho de fin de partida llegará con el motor de estados (\texttt{meTerminada}); mientras tanto, la partida solo termina con un reinicio.
+Dos precisiones sobre el flujo. Primero, \textbf{Start no lanza el juego antes de superar la prueba}: el botón~6 también se prueba, como cualquier otro, y solo después de la prueba completa (con el ajuste visible) su pulsación arranca la partida. Segundo, la máquina real no tiene Stop (sección~\ref{sec:F6I10Traduccion}), así que el retorno al ajuste al acabar la partida es la salida natural, igual que F7-I01 vuelve al selector; la comprobación y la prueba se hacen una sola vez por arranque. El gancho de fin de partida ya existe en el motor: \texttt{meTerminada()} (sección~\ref{sec:F6I12Fin}), y con la partida terminada es Start quien la rearraanca desde el propio motor (sección~\ref{sec:F6I12Fin}); que esa pulsación pase antes por la zona de ajuste lo decide la implementación de esta iteración.
 
-\subsection{La pantalla}\label{sec:F6I50Pantalla}
+\subsection{La pantalla}\label{sec:F6I13Pantalla}
 
 \begin{verbatim}
 	GAME & WATCH            Parachute
@@ -73,7 +74,7 @@ Dos precisiones sobre el flujo. Primero, \textbf{Start no lanza el juego antes d
 
 Con un error de comprobación, la línea afectada pasa a rojo con el dato que no coincide y las zonas siguientes no aparecen. Con un botón equivocado en la prueba, aparece en rojo «esperaba el 4 (DER), llegó el 0 (IZQ)» y se sigue esperando el correcto: si el cableado está mal se ve de inmediato \emph{qué} llega, sin reiniciar. La zona de ajuste solo aparece al superar la prueba.
 
-\subsection{El ajuste de velocidad}\label{sec:F6I50Velocidad}
+\subsection{El ajuste de velocidad}\label{sec:F6I13Velocidad}
 
 \begin{itemize}
 	\item \textbf{Mando:} el botón~0 (izquierda) baja la velocidad y el~4 (derecha) la sube, en pasos del 10\,\% con tope de $\pm 50\,\%$. Se parte siempre de 0\,\%: en esta iteración el valor no se guarda (se estudiará con la memoria no volátil de cada placa).
@@ -90,7 +91,7 @@ Con un error de comprobación, la línea afectada pasa a rojo con el dato que no
 
 La interfaz del director cambia en un parámetro: \texttt{void dirIniciar(uint8\_t tipo, int8\_t ajustePct);}. El diagnóstico \texttt{dirPausaVigente()} sirve para mostrar en pantalla la pausa resultante en milisegundos, que es lo que realmente se nota.
 
-\subsection{La prueba de botones}\label{sec:F6I50Prueba}
+\subsection{La prueba de botones}\label{sec:F6I13Prueba}
 
 \begin{itemize}
 	\item \textbf{Qué se prueba:} todos los botones declarados en el \texttt{gws.h}, en orden de número, incluidos 6, 7 y 8 si están definidos (aunque B y R no tengan uso por ahora).
@@ -99,7 +100,7 @@ La interfaz del director cambia en un parámetro: \texttt{void dirIniciar(uint8\
 	\item \textbf{Sin tiempo límite:} la prueba espera. Un botón sin cablear deja la prueba parada en ese paso, que es el diagnóstico.
 \end{itemize}
 
-\subsection{Lo que se añade}\label{sec:F6I50Interfaz}
+\subsection{Lo que se añade}\label{sec:F6I13Interfaz}
 
 \textbf{A la capa de plataforma} (\texttt{plataforma.h}, sección~\ref{sec:F6I08Plataforma}), siempre sin \texttt{\#if} en el núcleo:
 
@@ -110,12 +111,12 @@ La interfaz del director cambia en un parámetro: \texttt{void dirIniciar(uint8\
 	const char *botonTexto(uint8_t n);  // texto corto (PROGMEM), del GWS
 \end{verbatim}
 
-Las cadenas van en PROGMEM (\texttt{F()}) para no gastar RAM, que en el Mega quedaba en unos 6700 bytes tras I11. El texto se pinta por rectángulos, solo cuando algo cambia, con los colores de \texttt{pantallaColor}. La misma fuente de bitmap que pida el selector de F7-I01 sirve aquí: se hace una sola vez.
+Las cadenas van en PROGMEM (\texttt{F()}) para no gastar RAM, que en el Mega se espera en unos 5300 bytes tras I12; la medida real se anotará con los resultados. El texto se pinta por rectángulos, solo cuando algo cambia, con los colores de \texttt{pantallaColor}. La misma fuente de bitmap que pida el selector de F7-I01 sirve aquí: se hace una sola vez.
 
 \textbf{Un módulo nuevo del núcleo}, \texttt{nucleo/comprobacion.cpp}, con su cabecera:
 
 \begin{verbatim}
-	comprobacion.h (F6-I50): la pantalla previa al juego.
+	comprobacion.h (F6-I13): la pantalla previa al juego.
 	Solo declara; la implementacion vive en nucleo/comprobacion.cpp.
 	
 	void    compIniciar();    // calcula las comprobaciones contra el cartucho
@@ -135,7 +136,7 @@ Y el \texttt{loop()} del proyecto \texttt{juego} queda:
 	// en el momento de compListo(): dirIniciar(0, compAjuste());
 \end{verbatim}
 
-\subsection{La prueba}\label{sec:F6I50PruebaIteracion}
+\subsection{La prueba}\label{sec:F6I13PruebaIteracion}
 
 Una prueba por cada caso, con cartuchos preparados a propósito:
 
@@ -149,7 +150,7 @@ Una prueba por cada caso, con cartuchos preparados a propósito:
 
 Mientras no estén los botones físicos en el Mega, la prueba puede hacerse conectando a mano un cable de cada pin a masa, si \texttt{botonesLeer} lee con resistencia \emph{pull-up}.
 
-\subsection{Criterios de aceptación}\label{sec:F6I50Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I13Criterios}
 
 \begin{itemize}
 	\item Con un cartucho de otra resolución, o de más botones que el aparato, aparece el error con el dato concreto y el juego \textbf{no se puede lanzar}.
@@ -159,20 +160,20 @@ Mientras no estén los botones físicos en el Mega, la prueba puede hacerse cone
 	\item El núcleo sigue sin \texttt{\#if} de placa ni nombres de biblioteca de pantalla, y los cuatro entornos compilan.
 \end{itemize}
 
-\subsection{Resultados de la prueba}\label{sec:F6I50Resultados}
+\subsection{Resultados de la prueba}\label{sec:F6I13Resultados}
 
 \textbf{PENDIENTE} de ejecutar en el Mega (M2), a falta de los botones físicos: se anotarán aquí la pantalla en cada caso y las pausas medidas.
 
-\subsection{Puntos abiertos}\label{sec:F6I50Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I13Abiertos}
 
 \begin{itemize}
-	\item \textbf{Números de botón frente a cantidad.} La regla «estilo menor o igual» cuenta botones, pero el motor mueve al jugador con los números 0 y 4 (tabla \texttt{MOVER}). Un aparato con otra numeración podría tener los botones suficientes sin tener esos dos. Hay que decidir si la comprobación debe verificar que existen los números que el cartucho usa.
+	\item \textbf{Números de botón frente a cantidad: resuelto en esta iteración.} La comprobación verifica, además de la regla «estilo menor o igual», que existen los números que el motor usa por número (0, 4 y 6). Si \texttt{MOVER} deja de ser constante del programa y pasa al GWC, la comprobación pasará a leerlos del cartucho.
 	\item \textbf{Botones 0 y 4 en los estilos de 4 y 5.} Si siguen siendo izquierda y derecha en todos los estilos.
 	\item \textbf{Cola antes de la partida.} Confirmar que \texttt{dirPulsar} y la cola funcionan antes del primer \texttt{dirIniciar}, que la limpia.
 	\item \textbf{Persistencia del ajuste:} EEPROM en el Mega y NVS en el ESP32, aparcado.
 	\item \textbf{El ESP32} recibe la misma pantalla sin cambios cuando exista su \texttt{pantallaTexto}, ya que todo lo nuevo del núcleo pasa por la capa de plataforma.
 \end{itemize}
 
-\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I50Siguiente}
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I13Siguiente}
 
-Con el aparato comprobado, se sigue con el motor de estados (II): los contadores, la Secuencia del Bloque~4, la colisión y el fin de partida, con el que esta pantalla recibirá su retorno al terminar la partida.
+Con el motor de estados cerrado (secciones~\ref{sec:F6I11} y \ref{sec:F6I12}) y el aparato comprobado y ajustado, el juego queda completo en el Mega. La siguiente pieza de la Fase~6 está en la otra máquina: el fondo del Bloque~5 en el ESP32 y la primera prueba de la pantalla ILI9341 (secciones~\ref{sec:F6I91} y \ref{sec:F6I92}).

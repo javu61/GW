@@ -106,6 +106,17 @@ bool parsearCartucho() {
     segmentos[i].x = u16En(registro + 1);
     segmentos[i].y = u16En(registro + 3);
     segmentos[i].sprite = byteEn(registro + 5);
+    // Los enlaces que mueven la pantalla (F6-I11): @6 siguiente y @10..13
+    // izquierda/derecha/arriba/abajo (el orden fijo del registro); el nulo
+    // del formato, 255. Los quince enlaces restantes y los contadores
+    // (@7..9, @14..27, @29..30) los leera I12 con sus consumidores.
+    segmentos[i].siguiente = byteEn(registro + 6);
+    segmentos[i].izquierda = byteEn(registro + 10);
+    segmentos[i].derecha = byteEn(registro + 11);
+    segmentos[i].arriba = byteEn(registro + 12);
+    segmentos[i].abajo = byteEn(registro + 13);
+    segmentos[i].primero = (byteEn(registro + 28) & 0x01) != 0; // la marca
+    segmentos[i].ruta = byteEn(registro + 31);
   }
   return true;
 }

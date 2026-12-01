@@ -50,6 +50,12 @@ bool validarCartucho() {
   return u32En(10) == cargaTamano();
 }
 
+// La configuracion del Bloque 1 (F6-I10): los campos 0xFFFF del formato
+// (nulos) llegan a configCartucho como 0 (finMecanismo, a 255).
+static uint16_t nuloA0(uint16_t v) { return (uint16_t)((v == 0xFFFF) ? 0 : v); }
+
+ConfigCartucho configCartucho = {0, 0, 0, 0, 0, 0, 255, 0};
+
 // Recorre los bloques y rellena las tablas (el Bloque 5, si existiera, se ignora).
 bool parsearCartucho() {
   unsigned int dirSprites = 0, dirSegmentos = 0;
@@ -59,6 +65,17 @@ bool parsearCartucho() {
     uint32_t tam = u32En(posicion + 1);
     uint32_t contenido = posicion + TAM_CABECERA_BLOQUE;
     if (contenido + tam > cargaTamano()) return false;
+    if (tipo == 1 && tam >= 16) {            // Bloque 1: Configuracion (F6-I10)
+      configCartucho.pausaSimulador = nuloA0(u16En(contenido + 0));
+      configCartucho.pausaExterna   = nuloA0(u16En(contenido + 2));
+      configCartucho.acelCada       = nuloA0(u16En(contenido + 4));
+      configCartucho.acelResta      = nuloA0(u16En(contenido + 6));
+      configCartucho.acelMinimo     = nuloA0(u16En(contenido + 8));
+      configCartucho.rutasCada      = nuloA0(u16En(contenido + 10));
+      uint16_t fin = u16En(contenido + 12);
+      configCartucho.finMecanismo   = (fin == 0xFFFF) ? 255 : (uint8_t)fin;
+      configCartucho.finContador    = nuloA0(u16En(contenido + 14));
+    }
     if (tipo == 0) {                         // Datos Generales
       anchoPantalla = u16En(contenido + 1);
       altoPantalla = u16En(contenido + 3);

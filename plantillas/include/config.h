@@ -15,10 +15,8 @@ const uint8_t TICKS = 7;            // iteraciones por paso de la Secuencia
 const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones (F6-I02)
 
 // ---------- La pantalla (F6-I04, F6-I08) ----------
-// La ROTACION es de las dos placas (apaisada (1/3) o vertical (0/2)). El ID
-// del shield del Mega (0x1602) ya no vive aqui: se muda a la capa de
-// plataforma del Mega (comun/mega, F6-I08), que es cosa del shield, no del juego.
-const uint8_t ROTACION = 1;
+// La ROTACION y el ID del shield ya no viven aqui: son de la maquina y
+// viajan en el gws.h, el setup del aparato (F6-I10).
 
 // ---------- El tamano de las tablas (F6-I06) ----------
 // Ajustado a lo que declara el Bloque 0 de este GWC. Si cambia el cartucho,

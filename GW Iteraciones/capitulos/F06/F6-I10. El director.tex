@@ -26,9 +26,11 @@ Cabecera nueva \texttt{include/director.h}, con el mismo estilo de las demás: s
 	void     dirIniciar(uint8_t tipo);  // partida nueva: pausa del cartucho, semilla,
 	                                    // contadores a cero, cola limpia (tipo: 0,1,2)
 	void     dirTick();                 // el tick si toca (millis): motores y aceleracion
-	void     dirPulsar(uint8_t boton);  // encola una pulsacion (FIFO, tapa 8)
+	void     dirPulsar(uint16_t mapa);  // el mapa de botonesLeer (bit n = boton n):
+	                                    // bordes de bajada, encola (FIFO, tapa 8)
 	bool     dirHayPulsacion();         // las consume el motor de estados (paso 1)
-	uint8_t  dirDesencolar();
+	uint8_t  dirDesencolar();             // el numero fisico mas antiguo
+	uint8_t  dirPendientes();             // diagnostico: pulsaciones sin consumir
 	uint16_t dirAleatorio(uint16_t max);  // el PRNG: bits altos, max <= 256
 	uint16_t dirRutaLanzada();            // el motor de rutas lo llama al encender una
 	uint16_t dirMaxRutas();               // el maximo de simultaneas vigente
@@ -61,7 +63,7 @@ La \textbf{pausa base} se lee del Bloque~1 del cartucho al iniciar (500\,ms si e
 Una cola circular de 8 huecos, los números físicos de los botones:
 
 \begin{itemize}
-	\item \texttt{dirPulsar(n)} encola si hay hueco; con la cola llena \textbf{descarta} y devuelve sin avisar a nadie ---el diagnóstico de cola llena es de quien llama, igual que en el simulador (F3-I2)---.
+	\item \texttt{dirPulsar(mapa)} recibe el mapa de la plataforma, detecta los bordes de bajada (de no apretado a apretado) y encola un número por pulsación si hay hueco; con la cola llena \textbf{descarta} y no avisa a nadie, igual que en el simulador (F3-I2).
 	\item El consumidor es el motor de estados al empezar su tick (paso~1 ENTRADA): \texttt{dirHayPulsacion()} y \texttt{dirDesencolar()}. Con el juego congelado (el desenlace en marcha) el simulador vacía la cola sin efecto, como la máquina real que ignora los botones durante la animación de muerte; esa regla vive en el motor de estados, no aquí.
 	\item Mientras el motor de estados no llegue (la iteración siguiente), la prueba consume la cola y la presenta por el puerto serie: pulsación a pulsación, para ver la FIFO y el descarte.
 	\item \textbf{Quien llena la cola} es la capa de plataforma: \texttt{botonesLeer()}, nueva función de \texttt{plataforma.h}, que devuelve un mapa de bits de los botones físicos apretados; el director detecta los bordes de bajada (de no apretado a apretado) y encola un número por pulsación, con el antirrebote mínimo de los pines de Arduino. Los pines de cada placa no viven en el código: viajan en el \texttt{gws.h}, generado desde el GWS (sección~\ref{sec:F6I10Gws}).
@@ -138,6 +140,7 @@ El proyecto \texttt{juego} cobra vida: su \texttt{main.cpp} pasa del latido al e
 	void loop() {
 	  dirPulsar(botonesLeer());        // la entrada, entre tick y tick
 	  dirTick();                       // el reloj: no bloquea, decide si toca
+	  // hasta I11: diagnostico de la cola (dirPendientes) por serie
 	}
 \end{verbatim}
 

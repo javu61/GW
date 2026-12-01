@@ -24,11 +24,11 @@ va en las bibliotecas de ../comun que cada entorno toma en su lib_deps:
 
 Los proyectos lo importan desde su platformio.ini con:
 
-  build_flags = -I../include
+  build_flags = -Iinclude
 
 y el codigo hace #include <gwc.h> y #include <config.h> con nombres fijos,
 de modo que cambiar de cartucho es reemplazar estos ficheros y recompilar,
-sin tocar ningun proyecto.
+sin tocar el codigo.
 
 Estado inicial: cartucho Parachute, pantalla 320x240, 52 sprites,
 54 segmentos, CRC #EE6F# (generado por el Designer).

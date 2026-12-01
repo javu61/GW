@@ -1,0 +1,117 @@
+// El nucleo comun (F6-I08): la lectura del GWC y el montaje de las tablas
+// (F6-I06) y el estado de los segmentos, como el simulador. No sabe en que
+// placa corre: pide los bytes al modulo de carga (carga.h) y pinta a traves
+// del motor grafico (grafico.h), elegidos por el entorno de platformio.ini.
+// El color de fondo se guarda en RGB sin convertir: a RGB565 lo convierte
+// cada placa (pantallaColor), porque color565 no esta garantizado en
+// Adafruit_GFX (F6-I08).
+
+#include <Arduino.h>
+#include <carga.h>
+#include <grafico.h>
+#include <tablas.h>
+
+const unsigned int TAM_CABECERA = 14;         // "GWC1" + CRC "#HHHH#" + tamanio
+const unsigned int TAM_CABECERA_BLOQUE = 5;   // tipo (1) + tamano del contenido (4)
+
+uint8_t byteEn(uint32_t i) { return cargaByte(i); }
+uint16_t u16En(uint32_t i) { return byteEn(i) | ((uint16_t)byteEn(i + 1) << 8); }
+uint32_t u32En(uint32_t i) { return u16En(i) | ((uint32_t)u16En(i + 2) << 16); }
+
+// CRC-16/CCITT-FALSE sobre el cuerpo (desde el byte TAM_CABECERA)
+uint16_t crcCuerpo() {
+  uint16_t crc = 0xFFFF;
+  for (uint32_t i = TAM_CABECERA; i < cargaTamano(); i++) {
+    crc ^= (uint16_t)byteEn(i) << 8;
+    for (uint8_t b = 0; b < 8; b++)
+      crc = (crc & 0x8000) ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);
+  }
+  return crc;
+}
+
+// ---------- Las tablas (definidas aqui, unico punto, F6-I09) ----------
+Sprite sprites[GWC_SPRITES_N];
+Segmento segmentos[GWC_SEGMENTOS_N];
+uint8_t nSprites = 0, nSegmentos = 0;
+uint16_t anchoPantalla = 320, altoPantalla = 240;
+uint8_t colorFondoRGB[3] = {255, 255, 255};
+bool visible[GWC_SEGMENTOS_N];
+bool cambio[GWC_SEGMENTOS_N];
+
+// La cabecera "GWC1", el CRC del cuerpo y el tamano declarado.
+bool validarCartucho() {
+  if (cargaTamano() < TAM_CABECERA + TAM_CABECERA_BLOQUE) return false;
+  if (byteEn(0) != 'G' || byteEn(1) != 'W' || byteEn(2) != 'C' || byteEn(3) != '1') return false;
+  const char *hex = "0123456789ABCDEF";
+  uint16_t crc = crcCuerpo();
+  for (uint8_t i = 0; i < 4; i++) {          // los 4 digitos de "#HHHH#"
+    if ((char)byteEn(5 + i) != hex[(crc >> (12 - 4 * i)) & 0xF]) return false;
+  }
+  return u32En(10) == cargaTamano();
+}
+
+// Recorre los bloques y rellena las tablas (el Bloque 5, si existiera, se ignora).
+bool parsearCartucho() {
+  unsigned int dirSprites = 0, dirSegmentos = 0;
+  uint32_t posicion = TAM_CABECERA;
+  while (posicion + TAM_CABECERA_BLOQUE <= cargaTamano()) {
+    uint8_t tipo = byteEn(posicion);
+    uint32_t tam = u32En(posicion + 1);
+    uint32_t contenido = posicion + TAM_CABECERA_BLOQUE;
+    if (contenido + tam > cargaTamano()) return false;
+    if (tipo == 0) {                         // Datos Generales
+      anchoPantalla = u16En(contenido + 1);
+      altoPantalla = u16En(contenido + 3);
+      nSprites = byteEn(contenido + 5);
+      nSegmentos = byteEn(contenido + 6);
+      colorFondoRGB[0] = byteEn(contenido + 8);
+      colorFondoRGB[1] = byteEn(contenido + 9);
+      colorFondoRGB[2] = byteEn(contenido + 10);
+      dirSprites = u32En(contenido + 20);    // direcciones absolutas (Bloque 0)
+      dirSegmentos = u32En(contenido + 24);
+    }
+    posicion = contenido + tam;
+  }
+  if (dirSprites == 0 || dirSegmentos == 0) return false;
+  if (nSprites > GWC_SPRITES_N || nSegmentos > GWC_SEGMENTOS_N)
+    return false;                            // config.h no va con este GWC (F6-I06)
+  unsigned int contenidoSprites = dirSprites + TAM_CABECERA_BLOQUE;
+  for (uint8_t i = 0; i < nSprites; i++) {   // tabla de direcciones + mascaras
+    unsigned int registro = contenidoSprites + u32En(contenidoSprites + 4 * i);
+    sprites[i].ancho = u16En(registro);
+    sprites[i].alto = u16En(registro + 2);
+    sprites[i].registro = registro;
+  }
+  unsigned int contenidoSegmentos = dirSegmentos + TAM_CABECERA_BLOQUE;
+  for (uint8_t i = 0; i < nSegmentos; i++) { // registros fijos de 32 bytes
+    unsigned int registro = contenidoSegmentos + 32 * i;
+    segmentos[i].tipo = byteEn(registro);
+    segmentos[i].x = u16En(registro + 1);
+    segmentos[i].y = u16En(registro + 3);
+    segmentos[i].sprite = byteEn(registro + 5);
+  }
+  return true;
+}
+
+// ---------- Estado y marcas (como el simulador) ----------
+
+// Paso 4 del montaje (F6-I06): los estados se inicializan explicitamente.
+void mgIniciar() {
+  for (uint8_t i = 0; i < nSegmentos; i++) {
+    visible[i] = false;
+    cambio[i] = false;
+  }
+}
+
+void mgFijarSegmento(uint8_t i, bool v) { visible[i] = v; cambio[i] = true; }
+
+// El comun no pinta: marca los cambios con grafSegmento y cada placa
+// decide como (F6-I08); el vuelco final, con grafPresentar, lo hace
+// quien termina la iteracion.
+void mgPresentar() {
+  for (uint8_t i = 0; i < nSegmentos; i++) {
+    if (!cambio[i]) continue;
+    grafSegmento(i, visible[i]);
+    cambio[i] = false;
+  }
+}

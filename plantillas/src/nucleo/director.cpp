@@ -140,9 +140,17 @@ void dirTick() {
   if (meTerminada()) {
     // Partida acabada (F6-I12): el reloj se detiene (los motores no se
     // llaman y la aceleracion se para) y el director solo queda a la
-    // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar.
+    // escucha del Start (boton 6), que rearraanca: borra la pantalla
+    // entera (la partida anterior deja segmentos sueltos), resetea los
+    // estados y el motor grafico, y arranca de nuevo.
     while (dirHayPulsacion())
-      if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida, ajusteVigente); return; }
+      if (dirDesencolar() == 6) {
+        meIniciar();                   // estados a cero
+        mgIniciar();                   // visible[]/cambio[] a falso: todo se repinta
+        grafIniciar();                 // fondo liso: borra los restos de la partida (F6-I12)
+        dirIniciar(tipoPartida, ajusteVigente);
+        return;
+      }
     return;
   }
   meTick();                                    // motor de estados

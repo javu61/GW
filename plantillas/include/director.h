@@ -12,9 +12,11 @@
 
 #include <Arduino.h>
 
-void     dirIniciar(uint8_t tipo);    // partida nueva (tipo 0,1,2: Game A/B/R,
+void     dirIniciar(uint8_t tipo, int8_t ajustePct);
+                                      // partida nueva (tipo 0,1,2: Game A/B/R,
                                       // de momento los tres igual): pausa del
-                                      // cartucho, semilla, contadores, cola limpia
+                                      // cartucho con el ajuste de usuario encima
+                                      // (F6-I14), semilla, contadores, cola limpia
 void     dirTick();                   // el tick si toca (millis): motores y
                                       // aceleracion; no bloquea nunca
 void     dirPulsar(uint16_t mapa);    // el mapa de botonesLeer (bit n = boton n):
@@ -26,6 +28,9 @@ uint16_t dirAleatorio(uint16_t max);  // el PRNG (F3-I4): bits altos, max <= 256
 uint16_t dirRutaLanzada();            // el motor de rutas lo llama al encender
                                       // una ruta (F4-I2): sube el maximo
 uint16_t dirMaxRutas();               // el maximo de simultaneas vigente
+uint16_t dirPausaBase();              // la pausa que declara el cartucho, SIN
+                                      // el ajuste de usuario (F6-I14): la
+                                      // pantalla de comprobacion la escala
 uint16_t dirPausaVigente();           // diagnostico de la prueba (F4-I2)
 
 #endif  // DIRECTOR_H

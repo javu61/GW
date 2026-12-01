@@ -72,6 +72,8 @@ Dos precisiones sobre el flujo. Primero, \textbf{Start no lanza el juego antes d
 	Pulsa [6] Start para jugar
 \end{verbatim}
 
+El nombre del juego del título se nos ha pasado al fijar el formato: el GWC no trae campo para él (anexo~\ref{sec:A02GWC}). De momento va fijo en el \texttt{config.h} (\texttt{CARTUCHO\_NOMBRE}); queda pendiente incluirlo en el formato del GWC y que lo emita el Generador (sección~\ref{sec:F6I03}).
+
 Con un error de comprobación, la línea afectada pasa a rojo con el dato que no coincide y las zonas siguientes no aparecen. Con un botón equivocado en la prueba, aparece en rojo «esperaba el 4 (DER), llegó el 0 (IZQ)» y se sigue esperando el correcto: si el cableado está mal se ve de inmediato \emph{qué} llega, sin reiniciar. La zona de ajuste solo aparece al superar la prueba.
 
 \subsection{El ajuste de velocidad}\label{sec:F6I14Velocidad}

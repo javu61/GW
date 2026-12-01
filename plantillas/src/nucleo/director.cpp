@@ -74,8 +74,19 @@ uint8_t dirPendientes() { return colaTamano; }
 // loop queda libre para leer los botones.
 static unsigned long horaUltimo = 0;
 static uint16_t pausaBase = 500, pausaVig = 500;
+static uint16_t minimoVigente = 0;    // el minimo de la aceleracion, ya
+                                      // escalado por el ajuste (F6-I14)
+static int8_t ajusteVigente = 0;      // el ajuste vigente, para el
+                                      // rearraanque del Start (F6-I14)
 static uint16_t ticksPartida = 0;
 static uint8_t tipoPartida = 0;
+
+// La pausa que declara el cartucho, sin el ajuste de usuario (F6-I14):
+// la pantalla de comprobacion la muestra escalada al valor elegido.
+uint16_t dirPausaBase() {
+  return (configCartucho.pausaSimulador > 0)
+    ? configCartucho.pausaSimulador : 500;   // el respaldo historico (F4-I2)
+}
 
 // ---------- La politica de rutas (F4-I2) ----------
 // El TOTAL de rutas lanzadas sube con cada lanzamiento y NUNCA baja (es
@@ -84,11 +95,20 @@ static uint8_t tipoPartida = 0;
 // campo en el cartucho (el Parachute), la regla historica: maximo 1.
 static uint16_t rutasLanzadas = 0, maxSimultaneas = 1;
 
-void dirIniciar(uint8_t tipo) {
+void dirIniciar(uint8_t tipo, int8_t ajustePct) {
   tipoPartida = tipo;                    // 0,1,2: Game A/B/R (de momento igual)
+  ajusteVigente = ajustePct;             // el rearraanque lo conserva (F6-I14)
   ticksPartida = 0;
-  pausaBase = (configCartucho.pausaSimulador > 0)
-    ? configCartucho.pausaSimulador : 500;   // el respaldo historico (F4-I2)
+  // El ajuste de usuario va ENCIMA de lo que declara el cartucho (F6-I14),
+  // la primera excepcion acotada a la regla "el GWC manda". Un porcentaje
+  // sobre la base y sobre el minimo de la aceleracion; la cuenta en 32
+  // bits, porque el int del Mega es de 16 y base*150 desborda.
+  pausaBase = (uint16_t)(((uint32_t)dirPausaBase() *
+                          (uint32_t)(100 - ajustePct)) / 100);
+  minimoVigente = (configCartucho.acelMinimo > 0)
+    ? (uint16_t)(((uint32_t)configCartucho.acelMinimo *
+                  (uint32_t)(100 - ajustePct)) / 100)
+    : 0;
   pausaVig = pausaBase;
   rutasLanzadas = 0;                     // la progresion, a cero (F4-I2)
   maxSimultaneas = 1;
@@ -107,7 +127,8 @@ static void acelerar() {
   if (ticksPartida % configCartucho.acelCada != 0) return;
   uint16_t nueva = (pausaVig > configCartucho.acelResta)
     ? pausaVig - configCartucho.acelResta : 0;
-  if (nueva < configCartucho.acelMinimo) nueva = configCartucho.acelMinimo;
+  if (nueva < minimoVigente) nueva = minimoVigente;   // ya viene escalado
+                                                      // por el ajuste (F6-I14)
   if (nueva > pausaBase) nueva = pausaBase;
   pausaVig = nueva;
 }
@@ -121,7 +142,7 @@ void dirTick() {
     // llaman y la aceleracion se para) y el director solo queda a la
     // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar.
     while (dirHayPulsacion())
-      if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida); return; }
+      if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida, ajusteVigente); return; }
     return;
   }
   meTick();                                    // motor de estados

@@ -1,0 +1,83 @@
+\section{Duodécima iteración de la Fase 6: El motor de estados (II), contar y terminar}\label{sec:F6I12}
+
+La segunda parte del motor de estados cierra la traducción de \texttt{juegoMotorEstados.js} (sección~\ref{sec:F6I11}): lo que \textbf{cuenta} ---los contadores internos y sus presentaciones, numéricas y por iconos--- y lo que \textbf{termina} ---la colisión en sus puntos de decisión, la Secuencia del Bloque~4, la congelación del desenlace y el fin de partida---. Al terminar, el Parachute es un juego completo en el Mega: el paracaidista cae, el bote rescata o esquiva, la muerte tiene su animación, los iconos de vida y muerte se encienden y la partida termina como la manda el cartucho.
+
+\subsection{Del simulador al Mega: el tick, ahora entero}\label{sec:F6I12Traduccion}
+
+La parte I dejó montados los pasos 1 (ENTRADA) y 2 (RUTAS) del tick; esta trae los que faltaban, y conviene fijar el orden completo porque el desenlace depende de él (F5-I15 y duodécima iteración del simulador):
+
+\begin{enumerate}
+	\item \textbf{LIMPIEZA} (en C++, \texttt{mgPresentar} al consumir las banderas).
+	\item \textbf{ENTRADA}: la cola del director; \emph{con el juego congelado, se vacía sin efecto} ---la máquina real ignora los botones durante la animación de muerte---.
+	\item \textbf{RUTAS}: el barrido en dos fases de la parte I, ahora con los \textbf{puntos de colisión} (sección~\ref{sec:F6I12Colision}) y, congelado el juego, avanzando solo la cadena del desenlace; el recuento y el lanzamiento quedan parados mientras dure.
+	\item \textbf{ADICIONALES}: los tipos 8 y 9 avanzan SIEMPRE en su bucle propio ---la congelación para el juego, no la decoración---, con foto previa y saltando lo que la Secuencia tenga encendido.
+	\item \textbf{FIN DEL DESENLACE}: muerto el último eslabón marcado, la congelación cae y la Secuencia, que fue interrumpida al nacer el ciclo, cuenta de nuevo y se lanza desde su principio.
+	\item \textbf{SECUENCIA}: la animación periódica del Bloque~4, un segmento por tick (sección~\ref{sec:F6I12Secuencia}).
+	\item \textbf{CONTADORES EN PANTALLA}: solo si una decisión de colisión (o un aterrizaje) tocó algún contador ---nada periódico---: presentación numérica e iconos de familia.
+	\item \textbf{ACOMPAÑANTES}: el pase final que copia al secundario su principal (sección~\ref{sec:F6I12Secuencia}).
+	\item \textbf{FIN DE PARTIDA}: por iconos o por contador (sección~\ref{sec:F6I12Fin}); cumplido, \texttt{terminada} congela todo y el director detiene el reloj.
+\end{enumerate}
+
+\subsection{El Bloque 3, ya entero}\label{sec:F6I12Bloque3}
+
+El parser lee ahora los quince enlaces que faltaban del registro de 32~bytes ---\texttt{salvado}, \texttt{muerte}, \texttt{mostrarJunto}, \texttt{colision}, las siete barras \texttt{a} a \texttt{g} y los cuatro dígitos--- más \texttt{salvadoContador} y \texttt{muerteContador} (bytes 26 y 27), \texttt{contadorInterno} (29) y \texttt{valorInicial} (30, que para las familias de iconos es su orden), y del byte de propiedades los bits que quedaban: dirección ascendente (bit 1) y presentar el cero (bit 2). Con esto el registro viaja entero al Mega. El presupuesto de RAM: veintiún bytes más por segmento, unos 1134 sobre los 54 del Parachute, y en el motor las marcas del desenlace y de la Secuencia y los cuatro contadores internos ---del orden de 1,3~KB en total; la RAM libre bajaría de unos 6600 a unos 5300~bytes, y la prueba lo medirá---.
+
+Dato del sondeo del cartucho: el Parachute \textbf{no tiene ningún segmento de tipo contador (6)}; su único dígito (tipo 5) queda huérfano ---ningún contador lo enlaza--- y por tanto no se presenta nada numérico. Las presentaciones jerárquicas (contador $\to$ dígitos $\to$ barras, F4-I9) se traducen igual, porque el formato las lleva y otro cartucho las usará, pero en este cartucho el marcador son los \textbf{iconos de familia}, no los dígitos.
+
+\subsection{La colisión: el punto que decide}\label{sec:F6I12Colision}
+
+Un \textbf{punto de colisión} (F3-I8) es un segmento con el enlace \texttt{colision} que apunta a un segmento del jugador. Cuando la ruta lo enciende no avanza por \texttt{siguiente}: \textbf{decide}, el mismo tick en que se enciende (en la fase~2 del barrido, los que deciden actúan primero). La decisión lee la bandera visible del segmento del jugador señalado, como en el simulador: jugador encendido, \textbf{colisión positiva} ---el bote estaba debajo: cadena \texttt{salvado}---; jugador sin iluminar, \textbf{colisión negativa} ---agua: cadena \texttt{muerte}---. Sin cadena en el enlace, el elemento desaparece; el punto decide y se apaga.
+
+El desenlace cuenta UNA sola vez: el contador marcado por \texttt{salvadoContador} o \texttt{muerteContador} se ajusta aquí, salvo que la cadena aterrice en una familia de iconos con el mismo contador ---entonces cuenta solo el aterrizaje, contar ambos sería doble---. En el Parachute los tres puntos de decisión son los últimos eslabones de las cadenas de caída (33, 40 y 41), cada uno señala al bote en su hueco (34, 38, 39), declaran \texttt{salvadoContador}~1 (el rescate sube el contador de vidas) y dejan \texttt{muerteContador} nulo: la muerte la cuenta el aterrizaje.
+
+\subsection{Contadores internos y sus presentaciones}\label{sec:F6I12Contadores}
+
+Cuatro \textbf{contadores internos} por partida (F4-I9), que nacen al valor inicial declarado ---cero si el cartucho calla---. Cada ajuste sube o baja una unidad según la dirección que declare el segmento de contador que use ese interno; sin contador en pantalla, decide el mecanismo de fin por iconos: vidas descendente (se pierden), muertes ascendente (se suman). El descendente no baja de cero, y el valor real nunca se corta por arriba: la presentación puede quedarse sin dígitos, pero el valor sigue (lo necesitará el fin).
+
+Las \textbf{presentaciones} son de dos clases:
+
+\begin{itemize}
+	\item \textbf{Numéricas} (F4-I9): un contador tipo 6 enlaza sus posiciones por \texttt{digito\_1} (unidades, obligatorio) a \texttt{digito\_4}, y cada dígito tipo 5 resuelve sus siete barras por \texttt{barra\_a} a \texttt{barra\_g} ---cada «8» es arte real agrupado por la autoría, nada de copias ni posiciones calculadas---. La presentación parte el valor en dígitos y enciende las barras de la tabla de siete segmentos; blancos a la izquierda mientras el valor cabe, cuenta kilométrica (99, 00, 01\ldots) al pasarse, y la propiedad \texttt{presentarCero} deja la zona vacía con valor cero. Las barras quedan fuera del barrido de rutas: solo las enciende la presentación. Incompleto, se salta con aviso y sin romper la partida.
+	\item \textbf{Iconos de familia} (F3-I11): los segmentos de tipo vida (3) y muerte (4). El orden de la familia es el de su \textbf{cadena} de \texttt{siguiente} cuando forma una cadena completa ---la cabeza es el icono al que nadie apunta; con guarda de ciclos--- y solo si no, la numeración del diseñador (\texttt{valorInicial}). VIDA: encendidos los \emph{primeros} $n$ ($n$ = interno 1) ---un rescate, un icono más, desde la cabeza---. MUERTE: encendidos los \emph{últimos} $n$ ($n$ = interno 2, con la dirección del interno: descendente, lo restado desde el inicial) ---una muerte, un icono más desde el final, y ninguno se apaga ya---. La sincronización ocurre junto a la presentación numérica, nada periódico.
+\end{itemize}
+
+Y el \textbf{aterrizaje} (corrección del 21-10-2026): cuando una cadena de desenlace llega a un icono de familia, el icono NO se enciende ni la cadena lo recorre ---cuenta el desenlace una vez en el contador de su familia y la sincronización presenta el que toque---. Es la única cuenta del desenlace en ese caso.
+
+\subsection{La Secuencia del Bloque 4 y el desenlace}\label{sec:F6I12Secuencia}
+
+La \textbf{Secuencia} (duodécima iteración del simulador) es la animación periódica del cartucho: el Bloque~4 trae una cadencia (\texttt{ticks}) y hasta cinco segmentos; cada «ticks» ticks se lanza y enciende uno por tick en orden, apagando el anterior. Sus encendidos llevan la marca de animados: el barrido de rutas no los avanza (pueden ser a la vez eslabones de cadenas ---aletas compartidas: avanzan solo cuando una cadena los enciende---, no cuentan como ruta viva, y el pase de acompañantes no los toca mientras ella los tenga). En el Parachute: \texttt{ticks}~7 y los segmentos 19, 20, 26, 25, 21 ---la escena de las aletas y el tiburón del fondo, la misma que confundió su día con la caída---, que sale cada pocos segundos mientras se juega.
+
+Los \textbf{acompañantes} (13.\textsuperscript{a} iteración): el enlace \texttt{mostrarJunto} declara que un secundario se muestra junto a su principal, y el pase final del tick copia siempre el encendido del principal al secundario, en cualquier contexto ---rutas, desenlace, Secuencia, congelación, iconos---. En el Parachute, cada aleta del desenlace lleva su compañera: 49 con 20, 24 con 26, 22 con 21, 50 con 19.
+
+Y la \textbf{congelación}: al nacer un eslabón de cadena de desenlace (un segmento de juego encendido por una decisión), el juego se congela ---la entrada se vacía sin efecto, las rutas esperan, no se lanza ninguna nueva y el jugador no responde--- y la marca del desenlace se propaga por \texttt{siguiente}: solo avanza la cadena marcada. Al nacer un \emph{ciclo de muerte}, la Secuencia se interrumpe COMPLETAMENTE: el segmento activo desaparece de la pantalla, su marca se retira y el contador vuelve a cero ---no reanuda por donde iba, sino que espera y se lanza de nuevo desde su primer segmento---. Muerto el último eslabón marcado, la bandera cae, se limpian las marcas y el juego sigue. Un aterrizaje directo en la familia, sin eslabones, no congela nada.
+
+\subsection{El fin de partida}\label{sec:F6I12Fin}
+
+El mecanismo viaja en el Bloque~1 (sección~\ref{sec:F6I10Traduccion}): vida~1, muerte~2, contador~3; sin mecanismo declarado, la partida nunca termina. \textbf{VIDA}: termina cuando no queda ningún icono de la familia visible. \textbf{MUERTE}: cuando la familia está completa ---los tres iconos del Parachute---. \textbf{CONTADOR}: en la transición $>0 \to 0$ del interno elegido, que el tick detecta con su foto previa. Cumplido, \texttt{terminada} congela el motor y \texttt{meTerminada()} se lo dice al director, que detiene el reloj.
+
+Queda una decisión pequeña de esta iteración, que el simulador no plantea: en el navegador, una partida acabada se deja ahí y se recarga la página; en la máquina propongo que la partida nueva la arranque el \textbf{Start} (botón 6): con la partida terminada, una pulsación de 6 ejecuta \texttt{meIniciar} y \texttt{dirIniciar} y el juego vuelve a empezar ---es el uso natural del botón que hoy se consume sin efecto---.
+
+\subsection{La prueba: el Parachute, completo}\label{sec:F6I12Prueba}
+
+En el Mega se verá por fin la partida entera. Los paracaidistas caen por sus cadenas; el bote se mueve con los botones. Si el paracaidista toca el agua con el bote en otro hueco, la colisión negativa enciende la cadena de muerte del cartucho ---49, 24, 23, 22, cada aleta con su compañera encendida a la vez (20, 26, 21)--- mientras el juego se congela y la Secuencia del fondo se interrumpe; la cadena aterriza en la familia de muerte y enciende su primer icono (el 29, que es el final de la cadena de la familia: la primera muerte enciende el último, corrección del 21-10-2026). Tres muertes, familia completa: la partida termina y el reloj se para. Si el bote está debajo, colisión positiva: el paracaidista se salva ---sin cadena de salvado, desaparece--- y el contador de vidas enciende el primer icono de la familia de vida (el 5, cabeza de la cadena 5~$\to$~4~$\to$~3); tres rescates, tres iconos. La Secuencia del fondo sale y entra cada siete ticks, y el aspa (36~$\leftrightarrow$~37) y el helicóptero fijo (9) no se paran ni con la muerte en pantalla.
+
+Por serie: la pausa del cartucho, los pasos del motor, y ahora las muertes y los rescates contados ---el material de los Resultados.
+
+\subsection{Criterios de aceptación}\label{sec:F6I12Criterios}
+
+\begin{itemize}
+	\item La colisión decide en el hueco correcto: bote debajo, rescate (icono de vida); bote en otro hueco, muerte (cadena de aletas con sus acompañadas, congelación, icono de muerte).
+	\item Durante el desenlace no se mueve nada salvo la cadena marcada y los adicionales; la Secuencia se interrumpe y se relanza desde el principio; terminado el desenlace, el juego sigue.
+	\item Tres muertes terminan la partida (mecanismo del Bloque 1): familia completa, reloj parado; Start rearranca (decisión de esta iteración).
+	\item Los iconos de familia se presentan en el orden de su cadena (primera muerte, el último icono; primera vida, la cabeza), acumulativos, sin apagarse.
+	\item Sin segmentos de tipo contador en el cartucho, la presentación numérica no pinta nada (el dígito huérfano se salta con aviso por serie).
+	\item Determinismo intacto: misma semilla, misma partida; cero \texttt{\#if} de placa.
+\end{itemize}
+
+\subsection{Resultados de la prueba}\label{sec:F6I12Resultados}
+
+\textbf{PENDIENTE} de ejecutar en el Mega (M2): se anotarán aquí el volcado serie (muertes, rescates, desenlaces, congelaciones) y la observación en pantalla ---la partida completa, con su fin de partida---.
+
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F6I12Siguiente}
+
+Con este motor, la traducción de los tres del simulador queda cerrada: gráfico, director y estados corren ya en el Mega, y el proyecto \texttt{juego} es un juego. La iteración siguiente es la I13, de configuración, que traerá su autor; y con ella en el camino queda decidir el frente siguiente del hardware ---el fondo en el ESP32 (iteraciones~\ref{sec:F6I91} y~\ref{sec:F6I92}, la primera prueba de la ILI9341) o los remates del conjunto---.

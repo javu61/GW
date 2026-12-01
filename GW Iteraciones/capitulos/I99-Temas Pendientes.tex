@@ -5,13 +5,6 @@
 Orden de los siguientes temas:
 
 \begin{enumerate}
-	\item \textbf{Cerrar la prueba del Mega con medidas}
-	\begin{itemize}
-		\item Confirmar que el paracaidista cae de verdad en el shield.
-		\item Anotar tiempos por iteración y RAM libre (el resumen del \texttt{.ino} ya los saca) en una iteración corta de resultados.
-		\item Es el dato que decide si la Etapa Completa cabe en 8~KB.
-		\item Alinear la pausa: el LaTeX dice 200~ms y el \texttt{.ino} usa 500~ms.
-	\end{itemize}
 	
 	\item \textbf{Decidir qué genera el Generador en la Etapa Completa}
 	\begin{itemize}
@@ -20,17 +13,6 @@ Orden de los siguientes temas:
 		\item Para la Etapa Completa y el ESP32 conviene pasar a \texttt{.cpp} con módulos. Es lo que permite el código común y las pruebas en el PC; hoy la razón de no convertirlo (que funciona tal cual) vale solo para la prueba.
 	\end{itemize}
 	
-	\item \textbf{Revisar el \texttt{platformio.ini} de GWme} 
-	\begin{itemize}
-		\item Fijar versiones de las bibliotecas (\texttt{lib\_deps} sin versión puede cambiar solo).
-		\item Un \texttt{monitor\_speed} por entorno. Plantear 115200 también en el Mega.
-		\item \texttt{build\_src\_filter} cuando haya carpetas de plataforma.
-		\item \texttt{board\_build.partitions} para el ESP32 en cuanto haya partición de cartucho.
-		\item Un entorno \texttt{native} para las pruebas en el PC.
-		\item Puertos COM fuera del fichero versionado.
-		\item \texttt{.pio} en \texttt{.gitignore}.
-		\item Antes de ejecutar nada, confirmar que la plataforma de pioarduino está fijada a la versión exacta que se usa.
-	\end{itemize}
 	
 	\item \textbf{Etapa Completa en el Mega, en iteraciones pequeñas} (espejo de la Fase 3)
 	\begin{itemize}
@@ -72,9 +54,6 @@ Orden de los siguientes temas:
 
 Qué haría hoy mismo
 
-El punto 1 (medidas) y el punto 3 (el platformio.ini), porque son rápidos y desbloquean el resto. Si me pegas el platformio.ini te lo reviso.
-El estado del repositorio GWme no lo puedo ver desde esta sesión, solo el de GW.
-
 
 *********************************************************************\\
 *********************************************************************\\
@@ -82,9 +61,10 @@ El estado del repositorio GWme no lo puedo ver desde esta sesión, solo el de GW
 
 \section*{Temas pendientes}
 \begin{itemize}
+	\item Añadir en el cartucho GWC el nombre del juego, necesario también para el selector de cartuchos.
+	
 	\item Generador El gwc/gwh debe generarse en la carpeta GWC para que los sketch lo puedan incluir
 		
-	
 	\item Bloque A: motor y editor 
 	\begin{itemize}
 		\item A02 Añadir el fondo al GWC de forma provisional, luego hay que ajustarlo en F6 con el ESP.

@@ -14,7 +14,7 @@ const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones del banco (F6-I02
 
 // ---------- El nombre del cartucho (F6-I14) ----------
 // Lo muestra la pantalla de comprobacion, tras el CRC (F6-I14). El GWC no
-// trae campo para el nombre (se nos paso al fijar el formato, A02): de
+// trae campo para el nombre (se olvidó incluirlo al fijar el formato, A02): de
 // momento va fijo aqui, como los tamanos de las tablas. PENDIENTE incluir
 // el nombre del juego en el formato del GWC y que el boton Generar lo
 // emita con el identificador del GWI (F6-I03).

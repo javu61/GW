@@ -8,11 +8,11 @@ No son codigo y cambian con cada cartucho: los genera el Designer.
              lado (pines de botones, ID del shield, rotacion, pines SPI).
              Lo incluyen UNICAMENTE los ficheros de plataforma. PENDIENTE en
              el JS: que el boton Generar lo emita (F6-I10; hoy va a mano)
-  config.h   lo del cartucho de prueba: la Secuencia (indices de segmento),
-             TICKS y PAUSA_MS (el banco de medidas), y el tamano de las
-             tablas (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06).
-             La ROTACION y el ID del shield ya no viven aqui: son de la
-             maquina y van al gws.h (F6-I10)
+  config.h   lo del banco de medidas: PAUSA_MS y el tamano de las tablas
+             (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06). El andamiaje de la
+             Secuencia ya no vive aqui: el recorrido viene del Bloque 3 del
+             cartucho, por enlaces (F6-I11). La ROTACION y el ID del shield
+             tampoco: son de la maquina y van al gws.h (F6-I10)
 
 Las CABECERAS de la base comun (F6-I08); solo declaran, la implementacion
 va en las carpetas de src/ que cada entorno toma con build_src_filter:
@@ -23,7 +23,7 @@ va en las carpetas de src/ que cada entorno toma con build_src_filter:
                 una implementacion por placa (F6-I08)
   carga.h       como llegan los bytes del cartucho (cargaTamano/cargaByte)
   tablas.h      las tablas montadas por el nucleo (F6-I06) y las funciones
-                del nucleo y del motor de estados minimo
+                del nucleo y del motor de estados (F6-I11)
   director.h    el director: reloj, cola de pulsaciones, PRNG y rutas
                 (F6-I10)
   gwc.gwc    el mismo GWC en binario (la via del GWC: data/ y uploadfs cuando

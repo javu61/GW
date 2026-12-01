@@ -3,8 +3,7 @@
 // reloj (dirTick, sin bloquear el loop) y la entrada se atiende entre tick
 // y tick (dirPulsar): el contrato del simulador (F6-I10). La pausa, la
 // aceleracion y las rutas vienen del cartucho (Bloque 1); el GWC manda.
-// El motor de estados sigue siendo el andamiaje de la Secuencia (F6-I02,
-// hasta I11).
+// El motor de estados ya es el real (F6-I11): el jugador y las rutas.
 
 #include <Arduino.h>
 #include <plataforma.h>
@@ -43,9 +42,9 @@ void loop() {
   dirPulsar(botonesLeer());          // la entrada, entre tick y tick
   dirTick();                         // el reloj: decide si toca, no bloquea
 
-  // Hasta I11 (el motor de estados es el consumidor de la cola):
-  // diagnostico de las pulsaciones pendientes; con la tapa de 8 llena,
-  // lo que llega se descarta y el contador se queda en 8.
+  // La cola la consume el motor de estados en cada tick (paso 1, F6-I11):
+  // el contador sera 0 casi siempre; si algo queda sin consumir entre
+  // dirPulsar y dirTick, se ve aqui.
   static uint8_t antes = 255;
   uint8_t pendientes = dirPendientes();
   if (pendientes != antes) {

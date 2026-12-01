@@ -41,7 +41,7 @@ void setup() {
   Serial.println(ramLibre());
   minimo = ~0L;
   grafIniciar();                             // la escena inicial (F6-I09)
-  meIniciar();                               // enciende el primer segmento
+  meIniciar();                               // busca al jugador y lo enciende (F6-I11)
 }
 
 void loop() {

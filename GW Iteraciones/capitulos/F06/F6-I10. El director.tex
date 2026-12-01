@@ -1,12 +1,12 @@
 \section{Décima iteración de la Fase 6: El director}\label{sec:F6I10}
 
-Traducido el motor gráfico del Mega (sección~\ref{sec:F6I09}), el siguiente motor es el más pequeño de los tres y el que convierte el bucle de la prueba en el bucle de un juego: el \textbf{director}, el reloj de la partida. En el simulador es el módulo \texttt{juegoDirector.js}, que la Fase~3 le dio su generador de aleatorios y la Fase~5 su pausa y su arranque por tipo (secciones de la Fase~3 y la Fase~5); esta iteración lo baja a C++ común en \texttt{nucleo/director.cpp} y hace que el proyecto \texttt{juego} deje de ser un latido para correr la estructura de verdad, separado ya de la \texttt{prueba}, que sigue siendo el banco de medidas.
+Traducido el motor gráfico del Mega (sección~\ref{sec:F6I09}), el siguiente motor es el más pequeño de los tres y el que convierte el bucle de la prueba en el bucle de un juego: el \textbf{director}, que controla el reloj de la partida. En el simulador es el módulo \texttt{juegoDirector.js}, que la Fase~3 le dio su generador de aleatorios y la Fase~5 su pausa y su arranque por tipo (secciones de la Fase~3 y la Fase~5); esta iteración lo baja a C++ común en \texttt{nucleo/director.cpp} y hace que el proyecto \texttt{juego} deje de ser un latido para correr la estructura de verdad, separado ya de la \texttt{prueba}, que sigue siendo el banco de medidas.
 
 \subsection{Del simulador al Mega}\label{sec:F6I10Traduccion}
 
-El director del simulador vive de una costumbre del navegador: programa su siguiente tick con \texttt{setTimeout} encadenado ---nunca \texttt{setInterval}--- y entre tick y tick el navegador atiende el teclado. Ese contrato, «el reloj nunca se corta; entre tick y tick se atiende la entrada», es lo que la traducción debe conservar, y en Arduino la clave está en \textbf{no bloquear el bucle}: un \texttt{delay(pausa)} entre ticks congelaría el \texttt{loop()} y con él la lectura de los botones, que es justo lo que el contrato prohíbe. La solución es la misma idea con otro reloj: el director anota la hora del próximo tick con \texttt{millis()} y \texttt{dirTick()} no hace nada hasta que llega; el \texttt{loop()} corre libre, la capa de plataforma lee los botones en cada vuelta y las encola, y el trabajo del tick (motor de estados, motor gráfico) ocurre solo cuando toca.
+El director del simulador programa su siguiente tick con \texttt{setTimeout} encadenado ---nunca \texttt{setInterval}--- y entre tick y tick el navegador atiende el teclado. Ese contrato, «el reloj nunca se corta; entre tick y tick se atiende la entrada», es lo que la traducción debe conservar, y en Arduino la clave está en \textbf{no bloquear el bucle}: un \texttt{delay(pausa)} entre ticks congelaría el \texttt{loop()} y con él la lectura de los botones, que es justo lo que el contrato prohíbe. La solución es la misma idea con otro reloj: el director anota la hora del próximo tick con \texttt{millis()} y \texttt{dirTick()} no hace nada hasta que llega; el \texttt{loop()} corre libre, la capa de plataforma lee los botones en cada vuelta y las encola, y el trabajo del tick (motor de estados, motor gráfico) ocurre solo cuando toca.
 
-Lo que la traducción deja fuera, y se deja a posta: la \textbf{Pausa} y el \textbf{Stop} del emulador (F5-I10), que el propio módulo declara «nada de esto existe en la máquina real». Los botones del hardware son los del juego, no los del simulador; si un día se echan de menos para depurar, siempre se pueden añadir como botones de banco de pruebas. El \textbf{tipo de partida} sí viaja (0, 1 o 2, según el botón A, B o R con el que se arranca: la futura diferencia Game~A/Game~B de las máquinas reales), aunque de momento los tres arrancan igual.
+Lo que la traducción deja fuera, y se deja a propósito: la \textbf{Pausa} y el \textbf{Stop} del emulador (F5-I10), que el propio módulo declara «nada de esto existe en la máquina real». Los botones del hardware son los del juego, no los del simulador; si un día se echan de menos para depurar, siempre se pueden añadir como botones de banco de pruebas. El \textbf{tipo de partida} sí viaja (0, 1 o 2, según el botón A, B o R con el que se arranca: la futura diferencia Game~A/Game~B de las máquinas reales), aunque de momento los tres arrancan igual.
 
 Dos piezas más cambian de sitio al traducir:
 
@@ -71,29 +71,32 @@ Una cola circular de 8 huecos, los números físicos de los botones:
 
 La entrada de la iteración destapa dónde viven los pines. No es código: el cableado de los botones, el ID del shield o los pines SPI de la pantalla son \textbf{el aparato}, y el aparato ya tiene su fichero: el \textbf{GWS}, el setup de la máquina que el Designer guarda y carga (estilo, resolución y botones con su número físico, su tecla de PC y su texto de pantalla; el formato ya reservaba el campo \texttt{puerto} de cada botón, F5-I16). La decisión de esta iteración: el GWS gana un campo que indica el \textbf{aparato de destino} (hoy Mega o ESP32) y una sección con \textbf{lo propio de cada aparato por su lado}, de modo que un solo GWS sirva a todos los aparatos posibles. No es la forma más cómoda, pero de momento sirve, y deja la puerta abierta a otros microcontroladores (sección~\ref{sec:F6I08Siguiente}).
 
-Al sistema externo llega como \textbf{\texttt{gws.h}}, con las variables por su nombre ---el GWS es el setup del aparato, no un cartucho compacto, y no necesita el formato de bytes del \texttt{gwc.h}---. La simetría con el cartucho es exacta: el \texttt{gwc.h} solo lo incluye el módulo de carga (sección~\ref{sec:F6I08Carga}), el \texttt{gws.h} solo lo incluyen los ficheros de plataforma; el núcleo común no sabe que ninguno de los dos existe. Un solo fichero para todas las placas: lo propio de cada aparato lleva su apellido (\texttt{BOTON\_0\_MEGA}, \texttt{BOTON\_0\_ESP32}), cada fichero de plataforma referencia los suyos y no hace falta ningún \texttt{\#if}:
+Al sistema externo llega como \textbf{\texttt{gws.h}}, con las variables por su nombre ---el GWS es el setup del aparato y es muy pequeño, no hace falta que sea un cartucho compacto, y no necesita el formato de bytes del \texttt{gwc.h}---. La simetría con el cartucho es exacta: el \texttt{gwc.h} solo lo incluye el módulo de carga (sección~\ref{sec:F6I08Carga}), el \texttt{gws.h} solo lo incluyen los ficheros de plataforma; el núcleo común no sabe que ninguno de los dos existe. Un solo fichero para todas las placas: lo propio de cada aparato lleva su apellido (\texttt{BOTON\_0\_MEGA}, \texttt{BOTON\_0\_ESP32}), cada fichero de plataforma referencia los suyos y no hace falta ningún \texttt{\#if}:
 
 \begin{verbatim}
 	gws.h (F6-I10): el setup del aparato, generado desde el GWS.
 	Mientras el JS esta aparcado, va escrito a mano con el formato
 	que emitira el boton Generar (PENDIENTE en el JS).
 
-	#define APARATO_MEGA       1   // el campo de destino del GWS
-	#define APARATO_ESP32      2
-	#define APARATO_DESTINO    APARATO_MEGA   // este GWS: el Mega
+    // el aparato de destino del GWS
+	#define APARATO_MEGA       	1
+	#define APARATO_ESP32      	2
+	#define APARATO_DESTINO    	APARATO_MEGA   // este GWS es para el Mega
 
-	// Lo propio del Mega (provisional: pines de banco)
-	#define BOTON_0_MEGA   22   // IZQ (numero fisico 0)
-	#define BOTON_4_MEGA   23   // DER
-	#define BOTON_6_MEGA   24   // Start
-	#define PANTALLA_ID_MEGA   0x1602
-	#define ROTACION_MEGA      1
+	// Lo propio del Mega
+	#define BOTON_0_MEGA        22      // IZQ
+	#define BOTON_4_MEGA        23      // DER
+	#define BOTON_6_MEGA        24      // Start
+	#define PANTALLA_ID_MEGA    0x1602
+	#define ROTACION_MEGA       1
 
-	// Lo propio del ESP32 (provisional)
-	#define BOTON_0_ESP32  32
-	#define PANTALLA_CS_ESP32  5
-	#define PANTALLA_DC_ESP32  2
-	#define PANTALLA_RES_ESP32 4
+	// Lo propio del ESP32
+	#define BOTON_0_MEGA        32      // IZQ
+	#define BOTON_4_MEGA        33      // DER
+	#define BOTON_6_MEGA        34      // Start
+	#define PANTALLA_CS_ESP32   5
+	#define PANTALLA_DC_ESP32   2
+	#define PANTALLA_RES_ESP32  4
 \end{verbatim}
 
 Mudanzas que este fichero arrastran: el \texttt{ID\_PANTALLA} del shield (que I08 dejó en la capa de plataforma, sección~\ref{sec:F6I08Plataforma}) y la \texttt{ROTACION} (que estaba en \texttt{config.h}) son de la máquina y pasan al \texttt{gws.h}; \texttt{config.h} se queda con lo del cartucho de prueba ---la Secuencia, \texttt{TICKS} y el \texttt{PAUSA\_MS} del banco---. Pendiente para cuando vuelva el JavaScript: que la ficha del GWS recoja los pines por aparato y el botón \textbf{Generar} emita este fichero; mientras tanto, va a mano con este mismo formato.

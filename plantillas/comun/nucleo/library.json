@@ -1,6 +1,0 @@
-{
-  "name": "gw-nucleo",
-  "version": "0.1.0",
-  "description": "Nucleo comun (F6-I08): lectura del GWC, tablas y motor de estados minimo. No sabe en que placa corre.",
-  "frameworks": "arduino"
-}

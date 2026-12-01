@@ -1,6 +1,6 @@
 \section{Novena iteración de la Fase 6: El motor gráfico del Mega}\label{sec:F6I09}
 
-La base quedó definida en la iteración anterior y ahora llega el momento del primer motor: el \textbf{motor gráfico}, en su versión para el Arduino Mega sin imagen de fondo, que es la que el análisis ya preparó y la prueba del paracaidista demostró efectiva (secciones~\ref{sec:F6I02Grafico} y~\ref{sec:F6I07}). Esta iteración lo formaliza detrás de la interfaz \texttt{grafico.h} (sección~\ref{sec:F6I08Grafico}), reconstruye la prueba sobre la estructura nueva de dos proyectos y así convierte las decisiones de la base común ---capa de plataforma, módulo de carga, bibliotecas--- de papel en código que compila en las cuatro combinaciones.
+La base quedó definida en la iteración anterior y ahora llega el momento del primer motor: el \textbf{motor gráfico}, en su versión para el Arduino Mega sin imagen de fondo, que es la que el análisis ya preparó y la prueba del paracaidista demostró efectiva (secciones~\ref{sec:F6I02Grafico} y~\ref{sec:F6I07}). Esta iteración lo formaliza detrás de la interfaz \texttt{grafico.h} (sección~\ref{sec:F6I08Grafico}), reconstruye la prueba sobre la estructura de la base común y así convierte las decisiones de la base común ---capa de plataforma, motor gráfico, módulo de carga--- de papel en código que compila en las cuatro combinaciones.
 
 \subsection{Del simulador al Mega}\label{sec:F6I09Traduccion}
 
@@ -22,38 +22,39 @@ Una pieza pequeña entra también en la capa de plataforma: \textbf{la medida de
 
 \subsection{La estructura, ya real}\label{sec:F6I09Carpetas}
 
-El reparto de la iteración anterior (sección~\ref{sec:F6I08Carpetas}) baja a ficheros:
+El reparto de la iteración anterior (sección~\ref{sec:F6I08Carpetas}) baja a ficheros, y con un matiz que lo hace más cómodo de trabajar: \textbf{un único proyecto PlatformIO}, la carpeta \texttt{plantillas/}, que el editor abre entera ---se ve todo el código--- y en cuya barra de entornos se elige qué programa y qué placa compilar:
 
 \begin{verbatim}
-	plantillas/
-	  include/       config.h, gwc.h y las cabeceras: plataforma.h, grafico.h,
-	                 carga.h y tablas.h (solo declaran)
-	  comun/         el codigo, como bibliotecas de PlatformIO:
-	    nucleo/      la lectura del GWC, las tablas y el motor de estados minimo
-	    mega/        la capa de plataforma y el motor grafico del Mega
-	    esp/         los mismos del ESP32 (esqueleto, pendiente de la pantalla)
-	    carga_h/     la carga desde gwc.h en flash (el unico que incluye gwc.h)
-	    carga_sd/    pendiente (la SD del shield o la particion de datos)
-	  pruebas/       main.cpp comun + dos entornos (mega, esp32)
-	  juego/         main.cpp pendiente de los motores + dos entornos
+	plantillas/          <- el proyecto: se abre directamente en VS Code
+	  platformio.ini     <- cuatro entornos: pruebas/juego por mega/esp32
+	  include/           config.h, gwc.h y las cabeceras: plataforma.h,
+	                     grafico.h, carga.h y tablas.h (solo declaran)
+	  src/               el codigo, elegido por entorno con build_src_filter:
+	    nucleo/          la lectura del GWC, las tablas y el motor de estados minimo
+	    mega/            la capa de plataforma y el motor grafico del Mega
+	    esp/             los mismos del ESP32 (esqueleto, pendiente de la pantalla)
+	    carga_h/         la carga desde gwc.h en flash (el unico que incluye gwc.h)
+	    carga_sd/        pendiente (la SD del shield o la particion de datos)
+	    pruebas/         el main.cpp de la prueba
+	    juego/           el main.cpp del juego (pendiente de los motores)
 \end{verbatim}
 
-Cada pieza de \texttt{comun/} es una \textbf{biblioteca de PlatformIO} (su \texttt{library.json} con nombre y versión) y cada entorno de \texttt{platformio.ini} toma las suyas en \texttt{lib\_deps}: el Mega, \texttt{gw-nucleo}, \texttt{gw-mega} y \texttt{gw-carga-h}; el ESP32, \texttt{gw-nucleo}, \texttt{gw-esp} y la misma carga. Es el almacén común que ya preveía la iteración de la instalación ---\emph{«\texttt{lib/} puede alojar el código común de las dos placas»} (sección~\ref{sec:F6I04Estructura})--- y cumple las dos reglas de la base: el filtro no tiene que salir del proyecto (las bibliotecas son de PlatformIO, no de \texttt{build\_src\_filter}) y no hay ni un \texttt{\#if} de placa en el código. La reserva de la iteración anterior (envolver cada fichero de plataforma en un único \texttt{\#if}) queda apuntada pero no hizo falta.
+Cada entorno del \texttt{platformio.ini} elige sus carpetas con \texttt{build\_src\_filter} ---el de la prueba en el Mega toma \texttt{nucleo}, \texttt{mega}, \texttt{carga\_h} y \texttt{pruebas}; el del ESP32 cambia \texttt{mega} por \texttt{esp}; el juego, lo mismo con \texttt{juego}--- y así la elección de programa, de placa y de carga ocurre toda en el fichero de configuración, \textbf{sin ningún \texttt{\#if} en el código}, tal como decidió la iteración anterior (sección~\ref{sec:F6I08Carpetas}); ni siquiera hizo falta la reserva prevista. Compilar para otra combinación es elegir el entorno (\texttt{pio run -e juego-esp32}, o el selector de la barra inferior).
 
-Con las dos plantillas nuevas quedan las seis del Generador fuera: los manifiestos, a la espera de que vuelva el JavaScript (sección~\ref{sec:F6I08Proyectos}).
+Con el proyecto abierto de raíz se ve todo el código a la vez, algo que las seis carpetas del Generador impedían: cada una era un proyecto cerrado. Los manifiestos del Generador, a la espera de que vuelva el JavaScript (sección~\ref{sec:F6I08Proyectos}).
 
 \subsection{La prueba}\label{sec:F6I09Prueba}
 
 El mismo paracaidista (sección~\ref{sec:F6I07Prueba}), reconstruido sobre la estructura nueva: el \texttt{main.cpp} común de \texttt{pruebas/} compila en los dos entornos sin cambiar una línea y, detrás de la interfaz, el motor gráfico del Mega hace el mismo trabajo de siempre. Las medidas se toman igual: cada iteración con \texttt{micros()} (el tick del motor de estados, el pintado y el vuelco), resumen cada 20 iteraciones con mínimo, medio y máximo, y la RAM libre con su mínimo histórico.
 
-Se comprueba además la estructura como criterio en sí misma: que el \texttt{main.cpp} común no nombre biblioteca de pantalla, pin ni ID; que no haya ningún \texttt{\#if} de placa; que \texttt{gwc.h} lo incluya únicamente el módulo de carga; y que \texttt{pio run} compile los cuatro entornos de los dos proyectos (los dos del ESP32, con el esqueleto de pantalla, aún sin probar).
+Se comprueba además la estructura como criterio en sí misma: que el \texttt{main.cpp} común no nombre biblioteca de pantalla, pin ni ID; que no haya ningún \texttt{\#if} de placa; que \texttt{gwc.h} lo incluya únicamente el módulo de carga; y que \texttt{pio run} compile los cuatro entornos del proyecto (los dos del ESP32, con el esqueleto de pantalla, aún sin probar).
 
 \subsection{Criterios de aceptación}\label{sec:F6I09Criterios}
 
 \begin{itemize}
 	\item La prueba reconstruida da \textbf{los mismos resultados} que la ya medida (sección~\ref{sec:F6I07Resultados}): la RAM libre tras montar las tablas y su mínimo histórico, el mínimo de 72\,$\mu$s y los máximos del mismo orden; el paracaidista cae igual, sin rastro ni parpadeo.
 	\item El \texttt{main.cpp} común solo llama a la capa de plataforma, al motor gráfico y al módulo de carga; cero \texttt{\#if} de placa.
-	\item Las cuatro combinaciones compilan: \texttt{pruebas} y \texttt{juego}, cada una con los entornos \texttt{mega} y \texttt{esp32}.
+	\item Las cuatro combinaciones compilan: los entornos \texttt{pruebas-mega}, \texttt{pruebas-esp32}, \texttt{juego-mega} y \texttt{juego-esp32} del proyecto.
 \end{itemize}
 
 \subsection{Resultados de la prueba}\label{sec:F6I09Resultados}

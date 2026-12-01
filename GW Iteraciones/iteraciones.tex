@@ -136,6 +136,20 @@ xleftmargin=1.5cm,
 }
 \lstset{style=mystyle}
 
+% JavaScript no viene de serie en listings (lstlang*.sty): definicion propia
+% para los listados de la Fase 6 (I13). Sensitive: las palabras clave
+% distinguen mayusculas y minusculas.
+\lstdefinelanguage{JavaScript}{
+  keywords={break, case, catch, continue, debugger, default, delete, do, else,
+    false, finally, for, function, if, in, instanceof, new, null, return,
+    switch, this, throw, true, try, typeof, var, void, while, with},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]"
+}
+
 % Definición de colores
 \definecolor{jsonpurple}{rgb}{0.5,0,0.5}
 \definecolor{jsoncyan}{rgb}{0,0.6,0.6}

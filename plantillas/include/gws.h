@@ -37,6 +37,15 @@
 #define PANTALLA_ID_MEGA   0x1602  // el shield (0 = readID(); F6-I05)
 #define ROTACION_MEGA      1       // apaisada (F6-I04)
 
+// ---------- Los nombres de los botones (del GWS, iguales en todos) ----------
+// Los usa la pantalla de comprobacion (F6-I14). Son del GWS, no de la
+// placa: por eso no llevan apellido de aparato.
+#define BOTON_0_NOMBRE     "izquierda"
+#define BOTON_4_NOMBRE     "derecha"
+#define BOTON_6_NOMBRE     "Start"
+#define BOTON_7_NOMBRE     "T2"
+#define BOTON_8_NOMBRE     "T3"
+
 // ---------- Lo propio del ESP32 (PROVISIONAL) ----------
 // Pantalla ILI9341 SPI 2.8": SCL->GPIO18, SDA->GPIO23, MISO sin conectar.
 #define BOTON_0_ESP32      32    // IZQ

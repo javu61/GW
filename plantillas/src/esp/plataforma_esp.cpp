@@ -48,4 +48,67 @@ uint16_t botonesLeer() {
   return mapa;
 }
 
+// El texto de la pantalla de comprobacion (F6-I14), con la fuente base de
+// Adafruit_GFX; la de bitmap del selector de F7-I01 la sustituira aqui.
+void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
+  tft.setTextSize(1);
+  tft.setTextColor(color);
+  tft.setCursor(x, y);
+  tft.print(t);
+}
+
+// Los botones declarados en el gws.h (F6-I14): un bit por numero fisico.
+uint16_t botonesDefinidos() {
+  uint16_t mapa = 0;
+#ifdef BOTON_0_ESP32
+  mapa |= (uint16_t)1 << 0;
+#endif
+#ifdef BOTON_4_ESP32
+  mapa |= (uint16_t)1 << 4;
+#endif
+#ifdef BOTON_6_ESP32
+  mapa |= (uint16_t)1 << 6;
+#endif
+#ifdef BOTON_7_ESP32
+  mapa |= (uint16_t)1 << 7;
+#endif
+#ifdef BOTON_8_ESP32
+  mapa |= (uint16_t)1 << 8;
+#endif
+  return mapa;
+}
+
+uint8_t botonPuerto(uint8_t n) {
+  switch (n) {
+#ifdef BOTON_0_ESP32
+    case 0: return BOTON_0_ESP32;
+#endif
+#ifdef BOTON_4_ESP32
+    case 4: return BOTON_4_ESP32;
+#endif
+#ifdef BOTON_6_ESP32
+    case 6: return BOTON_6_ESP32;
+#endif
+#ifdef BOTON_7_ESP32
+    case 7: return BOTON_7_ESP32;
+#endif
+#ifdef BOTON_8_ESP32
+    case 8: return BOTON_8_ESP32;
+#endif
+  }
+  return 0;                          // sin definir en el gws.h (F6-I14)
+}
+
+// Los nombres son del GWS, no de la placa: gws.h, sin apellido (F6-I14).
+const char *botonTexto(uint8_t n) {
+  switch (n) {
+    case 0: return BOTON_0_NOMBRE;
+    case 4: return BOTON_4_NOMBRE;
+    case 6: return BOTON_6_NOMBRE;
+    case 7: return BOTON_7_NOMBRE;
+    case 8: return BOTON_8_NOMBRE;
+  }
+  return "";
+}
+
 uint32_t ramLibre() { return ESP.getFreeHeap(); }

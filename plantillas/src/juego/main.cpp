@@ -4,23 +4,34 @@
 // y tick (dirPulsar): el contrato del simulador (F6-I10). La pausa, la
 // aceleracion y las rutas vienen del cartucho (Bloque 1); el GWC manda.
 // El motor de estados ya es el real (F6-I11): el jugador y las rutas.
+//
+// Antes de jugar, la pantalla de comprobacion (F6-I14): el CRC primero y,
+// si el cartucho valida, la resolucion y los botones contra el cartucho,
+// la prueba de los botones uno a uno y el ajuste de velocidad. Start en
+// la zona de ajuste lanza la partida con dirIniciar(0, compAjuste()).
+// El fin de partida vuelve al ajuste por su cuenta: el director queda a
+// la escucha del Start (F6-I12) y rearraanca con el ajuste conservado.
 
 #include <Arduino.h>
 #include <plataforma.h>
 #include <grafico.h>
+#include <comprobacion.h>
 #include <tablas.h>
 #include <director.h>
 
 void setup() {
   Serial.begin(115200);
-  if (!validarCartucho() || !parsearCartucho()) {
-    Serial.println(F("Cartucho no valido o no interpretable"));
-    while (1) {}
-  }
-  pantallaIniciar();
+  pantallaIniciar();                 // primero la pantalla: la comprobacion
+                                     // pide sus medidas ya con la rotacion
+  bool ok = validarCartucho();       // deja cartuchoValidado (F6-I14)
+  if (ok) ok = parsearCartucho();
+  if (!ok) Serial.println(F("Cartucho no valido o no interpretable"));
+                                     // en pantalla lo dice la comprobacion:
+                                     // CRC MAL y no se avanza (F6-I14)
   mgIniciar();
   grafIniciar();
   meIniciar();
+  compIniciar();                     // la pantalla previa decide si se juega
 
   // La serie del PRNG con la semilla estatica: la comparacion con el
   // simulador es el criterio de equivalencia de la pieza (F6-I10).
@@ -31,15 +42,20 @@ void setup() {
     Serial.print(' ');
   }
   Serial.println();
-
-  dirIniciar(0);                     // pausa del cartucho, semilla, cola limpia
-  Serial.print(F("Pausa del cartucho: "));
-  Serial.print(dirPausaVigente());
-  Serial.println(F(" ms"));
 }
 
 void loop() {
-  dirPulsar(botonesLeer());          // la entrada, entre tick y tick
+  dirPulsar(botonesLeer());          // la entrada, como siempre
+  if (!compListo()) { compTick(); return; }   // la pantalla de comprobacion
+
+  static bool lanzada = false;
+  if (!lanzada) {
+    dirIniciar(0, compAjuste());     // Start en la zona de ajuste (F6-I14)
+    lanzada = true;
+    Serial.print(F("Pausa del cartucho: "));
+    Serial.print(dirPausaVigente());
+    Serial.println(F(" ms"));
+  }
   dirTick();                         // el reloj: decide si toca, no bloquea
 
   // La cola la consume el motor de estados en cada tick (paso 1, F6-I11):

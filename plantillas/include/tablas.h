@@ -88,6 +88,12 @@ uint32_t u32En(uint32_t i);
 bool validarCartucho();
 bool parsearCartucho();
 
+extern bool cartuchoValidado;   // el resultado de validarCartucho (F6-I14):
+                                // cabecera, CRC del cuerpo y tamano; la
+                                // pantalla de comprobacion lo muestra
+extern uint8_t estiloCartucho;  // el estilo del Bloque 0: los botones de
+                                // juego que pide el cartucho (F6-I14)
+
 void mgIniciar();                               // estados a falso (F6-I06)
 void mgFijarSegmento(uint8_t i, bool v);        // como el simulador
 void mgPresentar();                             // llama a grafSegmento

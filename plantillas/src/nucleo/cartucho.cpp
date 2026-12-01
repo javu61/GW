@@ -39,8 +39,20 @@ bool visible[GWC_SEGMENTOS_N];
 bool cambio[GWC_SEGMENTOS_N];
 SecuenciaCartucho secuenciaCartucho = {0, 0, {255, 255, 255, 255, 255}};
 
-// La cabecera "GWC1", el CRC del cuerpo y el tamano declarado.
+bool cartuchoValidado = false;   // lo deja validarCartucho, para la
+                                 // pantalla de comprobacion (F6-I14)
+
+static bool validarCartuchoAhora();
+
+// La cabecera "GWC1", el CRC del cuerpo y el tamano declarado. El
+// resultado queda guardado en cartuchoValidado: la pantalla de
+// comprobacion lo muestra sin recalcular el CRC (F6-I14).
 bool validarCartucho() {
+  cartuchoValidado = validarCartuchoAhora();
+  return cartuchoValidado;
+}
+
+static bool validarCartuchoAhora() {
   if (cargaTamano() < TAM_CABECERA + TAM_CABECERA_BLOQUE) return false;
   if (byteEn(0) != 'G' || byteEn(1) != 'W' || byteEn(2) != 'C' || byteEn(3) != '1') return false;
   const char *hex = "0123456789ABCDEF";
@@ -87,6 +99,7 @@ bool parsearCartucho() {
       }
     }
     if (tipo == 0) {                         // Datos Generales
+      estiloCartucho = byteEn(contenido + 0);
       anchoPantalla = u16En(contenido + 1);
       altoPantalla = u16En(contenido + 3);
       nSprites = byteEn(contenido + 5);

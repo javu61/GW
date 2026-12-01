@@ -9,7 +9,8 @@ No son codigo y cambian con cada cartucho: los genera el Designer.
              Lo incluyen UNICAMENTE los ficheros de plataforma. PENDIENTE en
              el JS: que el boton Generar lo emita (F6-I10; hoy va a mano)
   config.h   lo del banco de medidas: PAUSA_MS y el tamano de las tablas
-             (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06). El andamiaje de la
+             (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06), y el nombre del
+             cartucho (CARTUCHO_NOMBRE, F6-I14). El andamiaje de la
              Secuencia ya no vive aqui: el recorrido viene del Bloque 3 del
              cartucho, por enlaces (F6-I11). La ROTACION y el ID del shield
              tampoco: son de la maquina y van al gws.h (F6-I10)
@@ -18,7 +19,9 @@ Las CABECERAS de la base comun (F6-I08); solo declaran, la implementacion
 va en las carpetas de src/ que cada entorno toma con build_src_filter:
 
   plataforma.h  lo que el codigo comun pide del entorno (iniciar pantalla,
-                tamano, pantallaColor, ramLibre; botonesLeer desde F6-I10)
+                tamano, pantallaColor, ramLibre; botonesLeer desde F6-I10;
+                pantallaTexto, botonesDefinidos, botonPuerto y botonTexto
+                desde F6-I14)
   grafico.h     el motor grafico: grafIniciar/grafSegmento/grafPresentar;
                 una implementacion por placa (F6-I08)
   carga.h       como llegan los bytes del cartucho (cargaTamano/cargaByte)
@@ -26,6 +29,9 @@ va en las carpetas de src/ que cada entorno toma con build_src_filter:
                 del nucleo y del motor de estados (F6-I11)
   director.h    el director: reloj, cola de pulsaciones, PRNG y rutas
                 (F6-I10)
+  comprobacion.h  la pantalla previa al juego (F6-I14): CRC, resolucion y
+                botones contra el cartucho, prueba de botones y ajuste de
+                velocidad
   gwc.gwc    el mismo GWC en binario (la via del GWC: data/ y uploadfs cuando
              lleguen los proyectos que lo leen)
 

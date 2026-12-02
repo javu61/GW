@@ -57,15 +57,51 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y mezcla los 
 
 ## 6. Temas pendientes
 
-1. **F6-I15: aplicar el cambio en el código** (el LaTeX ya está escrito). `jugar()` con el orden fijo, `dirIniciar` sin pantalla, estructura `setup()/loop()/selector()/juego()`, fuera el `static lanzada` y la escucha de Start en `dirTick()`. Pendiente de comentar cómo hacerlo.
-2. **F6-I91 / ESP del Generador**: formato definitivo del Bloque 5 (RGB565/paleta), `grafIniciar` del ESP32 con fondo y compositor, los entornos esp32 de `plantillas/` (el esqueleto en `src/esp/` ya existe).
-3. **Etapa Completa** del Generador (el selector GWC queda fijo).
-4. **A03 (F5, aparcado)**: análisis del uso del botón Aplicar de las pestañas Setup y Cartucho (análisis, no código).
-5. Cosmético: `designer/basePack.js` línea 3 dice `// basePACK.js`.
-6. Fase 7: notas de mejoras en LaTeX — NO tocar de momento.
-7. Debug del ESP32: sin USB-JTAG (WROOM-32); si hace falta, ESP-PROG (~10 €) — decisión futura.
-8. Puntos abiertos de I15: cómo salir al selector con tres botones (B como Salir / pulsación larga de Start / IZQ+DER), cartucho incompatible sin salida, reentradas de `parsearCartucho`, texto sin color de fondo (`pantallaTexto`), persistencia del ajuste (aparcada).
+PK.- Fase 6 
+    PK1.- Puntos abiertos de I15 :
+        PK1a.- Salir al selector con tres botones: B (7) como Salir, pulsación larga de Start (la cola solo guarda bordes de bajada) o IZQ+DER a la vez. Decisión de diseño tuya.
+        PK1b.- Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega — es la señal para añadir fondo al pantallaTexto si se confirma.
+        PK1c.- Reentrada de parsearCartucho: solo importa cuando exista SALIR/selector.
+        PK1d.- Cartucho incompatible sin salida: se resuelve con lo anterior.
+        PK1e.- Quitar la traza serie "Pulsaciones en cola".
+        PK1f.- El nombre del juego en el GWC, que necesita el selector (máximo 12 caracteres). Comprobar de dónde sale hoy CARTUCHO_NOMBRE.
 
-## 7. Siguiente paso inmediato
+    PK2.- Desarrollo para el ESP32 
+        PK2a.- ESP32 sin pantalla. Leer el GWC de la partición, validar el CRC y sacarlo por serie. (está en I99, revisarlo)
+        PK2b.- Montar el circuito del ESP32, con placa, pantalla y botones.
+        PK2c.- Formato definitivo del Bloque 5 (RGB565 o paleta) y que el Designer lo genere, con su lector en el simulador y prueba de equivalencia
+        PK2d.- Primera prueba de pantalla (I91 e I92).
+        PK2e.- grafIniciar del ESP32 con fondo + compositor, cumpliendo el contrato de I15 (rellenar sin tocar las marcas — el orden de jugar() ya le vale sin cambios).
+        PK2f.- Que el Generador tenga plantilla válida para ESP + Prueba (hoy, solo Mega + Prueba).
+        PK2g.- Los entornos esp32 de plantillas/ ya tienen esqueleto (src/esp/, ILI9341, pioarduino 55.03.313); falta la primera prueba de pantalla (I91/I92).
+      
 
-Implementar F6-I15 según el plan ya comentado: 1) `nucleo/director.cpp` (quitar `mgIniciar/grafIniciar` de `dirIniciar` y la rama `meTerminada` de `dirTick`); 2) `nucleo/comprobacion.cpp/.h` dividida en `pruebaBotones()` y `pantallaArranque()` (JUGAR/SALIR); 3) `src/juego/main.cpp` con la estructura `setup()/loop()/selector()/juego()/jugar()/pantallaFin()`; 4) verificar la reentrada de `parsearCartucho` (tablas de RAM). Propuesta abierta: añadir `grafPresentar()` tras el `mgPresentar()` inicial de `jugar()` (necesario en el ESP32) y quitar la traza serie de «Pulsaciones en cola». Los cuatro entornos deben compilar (el usuario compila en su máquina).
+    PK3.- Etapa Completa del Generador: el selector GWC queda fijo; empaquetar la plantilla de juego (hoy juego-mega existe como entorno).
+
+
+PL.- Temas Menores o aparcados
+
+    PL1.- A03 (F5, aparcado): análisis del botón Aplicar en Setup y Cartucho.
+    PL2.- Fase 7: notas en LaTeX — no tocar. ESP-PROG (~10 €): decisión futura.
+
+PM.- Sin prisa 
+
+  PM1.- Tema pendiente: análisis del botón Aplicar (Setup/Cartucho), aparcado de F5.
+
+PN.- Fase 7 
+  PN1.- Selector de cartuchos completo (F7-I01)
+  PN2.- Etapa Completa del Generador, con plantilla de juego. Incluye el punto de I99 de generar el gwc/gwh en la carpeta GWC.
+
+PC.- Consolidar
+
+PC01 (nuevo): recuperar las suites Playwright S1 a S7 (sin uso desde I03/I04).
+PC02 (nuevo, de I99): refactorizaciones R01 a R10, con las suites en verde.
+PC03 (de I99): textos T01 a T11 y la documentación de Bloque C (PC2, PC4 y PC7 antiguos, ya renumerados).
+PC04 (antes PB2): análisis de A03 (botón Aplicar), y el cosmético de basePack.js.
+
+PD.- Memoria (nuevo)
+
+C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias, y revisar C1 a C4.
+Escribir C6 y C7 mientras haces PB, y enviar borrador a los tutores.
+
+PE.- Aparcado. Fase 7, notas y ESP-PROG.

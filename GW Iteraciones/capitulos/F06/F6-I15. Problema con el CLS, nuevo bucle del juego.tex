@@ -52,7 +52,9 @@ Es un fallo de \textbf{orden}, no de un módulo: ni \texttt{meIniciar} ni \textt
 			// la escena inicial MARCADA (y mgIniciar dentro)
 			meIniciar();
 			// se pinta ya, sin esperar a la primera pausa
-			mgPresentar();
+			mgPresentar(); 
+			// el vuelco (en el Mega no hace nada; el ESP32 lo pide)
+			grafPresentar();   
 			while (!meTerminada()) {
 				dirPulsar(botonesLeer());   // la entrada, entre ticks
 				dirTick();                  // el reloj: decide si toca
@@ -147,6 +149,8 @@ Cambia, por tanto, la regla de la sección~\ref{sec:F6I14Prueba}: allí se pedí
 			\_\_ B8 Pin 26 (T3)
 		\end{minipage}
 	}
+	\captionof{lstlisting}{Pantalla del test de teclas.}
+	\label{lst:F6I15TeclasEnPantalla}
 \end{center}
 
 El espacio delante de cada botón es donde aparecerá el OK.
@@ -208,13 +212,13 @@ Al acabar la partida, \texttt{pantallaFin()} vuelve a esta pantalla con el ajust
 
 \subsection{Resultados de la prueba}\label{sec:F6I15Resultados}
 
-Con los cambios aplicados, los casos de la sección anterior dan el resultado esperado y se cumplen los criterios de aceptación: la escena inicial aparece completa nada más lanzar la partida, sin restos de los textos de la comprobación, y lo mismo ocurre en cada rearranque tras la pantalla de fin; el ajuste de velocidad se conserva entre partidas; la prueba de botones admite cualquier orden y se sale con todos en OK o pulsando A dos veces; y un cartucho incompatible muestra el error sin permitir el arranque. La iteración queda cerrada y el desarrollo continúa en el código.
+Con los cambios aplicados, los casos de la sección anterior dan el resultado esperado y se cumplen los criterios de aceptación: la escena inicial aparece completa nada más lanzar la partida, sin restos de los textos de la comprobación, y lo mismo ocurre en cada rearranque tras la pantalla de fin; el ajuste de velocidad se conserva entre partidas; la prueba de botones admite cualquier orden y se sale con todos en OK o pulsando A dos veces; y un cartucho incompatible muestra el error sin permitir el arranque. 
 
 \subsection{Puntos abiertos}\label{sec:F6I15Abiertos}
 
 \begin{itemize}
 	\item \textbf{Cómo salir al selector con tres botones.} Hoy hay IZQ, DER y Start, y 0 y 4 ya se usan para el ajuste: no queda botón para «salir». Opciones: el botón B (7) como Salir, como en el trío A/B/R del simulador (hay que cablearlo), una pulsación larga de Start (que hoy no se detecta, porque la cola solo guarda bordes de bajada) o IZQ y DER a la vez. Mientras no exista el selector no hace falta; la pantalla mostrará la opción solo si hay selector y el botón está definido.
-	\item \textbf{Un cartucho incompatible sin salida.} Sin selector, un error de comprobación deja la pantalla de arranque sin nada que hacer hasta reiniciar; es el mismo comportamiento de hoy y se resuelve con el punto anterior.
+	\item \textbf{Un cartucho incompatible sin salida.} Sin selector, un error de comprobación deja la pantalla de arranque sin nada que hacer hasta reiniciar; es el mismo comportamiento de hoy y se resolvería junto al punto anterior.
 	\item \textbf{El selector provisional} carga el cartucho cada vez que se llama; hay que comprobar que ejecutar \texttt{parsearCartucho} más de una vez no duplica ni pierde las tablas de RAM.
 	\item \textbf{El texto sin color de fondo.} \texttt{pantallaTexto} fija solo el color del texto, sin fondo. \texttt{linea()} rellena con espacios para tapar lo anterior, pero con el fondo transparente los espacios no pintan: las líneas que cambian (el ajuste, los milisegundos) pueden superponerse. Hay que verificarlo en el Mega y, si es así, fijar también el color de fondo del texto.
 	\item \textbf{El ESP32.} Su \texttt{grafIniciar} (con fondo y compositor, F6-I91) debe cumplir el mismo contrato: rellenar sin tocar las marcas, de modo que el orden de \texttt{jugar()} le valga sin cambios.

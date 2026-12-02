@@ -1,6 +1,6 @@
 'use strict';
 
-// basePACK.js
+// basePack.js
 // ====================================================================================================
 // PROPÓSITO
 //   Manejo unificado de los PAQUETES de ficheros del proyecto (cartuchos

@@ -1,10 +1,36 @@
+
+
 *********************************************************************\\
 *********************************************************************\\
 *********************************************************************\\
 
-Orden de los siguientes temas:
-
+\section*{Temas pendientes}
 \begin{enumerate}
+	\item Añadir en el cartucho GWC el nombre del juego, necesario también para el selector de cartuchos.
+	
+	\item Generador El gwc/gwh debe generarse en la carpeta GWC para que los sketch lo puedan incluir
+		
+	\item Bloque A: motor y editor 
+	\begin{itemize}
+		\item A02 Añadir el fondo al GWC de forma provisional, luego hay que ajustarlo en F6 con el ESP.
+		\item A03 Revisar el uso del botón de Aplicar de las pestañas de setup y cartucho.
+	\end{itemize}
+	
+	\item Bloque C: documentación (cuando el código y el formato ya no cambien)
+	\begin{itemize}
+		\item PC2. F5-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
+		
+		\item PC4. Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los Juego*.js y quitar los \texttt{@since}.
+		
+		\item PC7. F5-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
+	\end{itemize}
+	
+	\item Bloque D: Fase 6
+	\begin{itemize}
+		\item PD1. Fase 6 (ESP32): capas del motor gráfico, puertos GPIO, LCG portable y firmware C++ que lee el GWC. La estrategia de presentación se decide midiendo en hardware real.
+		\item PD2. Revisar la imagen guardada en el GWC, que está provisional solo para el emulador.
+	\end{itemize}
+	
 	
 	\item \textbf{Decidir qué genera el Generador en la Etapa Completa}
 	\begin{itemize}
@@ -52,43 +78,11 @@ Orden de los siguientes temas:
 \end{enumerate}
 
 
-Qué haría hoy mismo
 
-
-*********************************************************************\\
-*********************************************************************\\
-*********************************************************************\\
-
-\section*{Temas pendientes}
-\begin{itemize}
-	\item Añadir en el cartucho GWC el nombre del juego, necesario también para el selector de cartuchos.
-	
-	\item Generador El gwc/gwh debe generarse en la carpeta GWC para que los sketch lo puedan incluir
-		
-	\item Bloque A: motor y editor 
-	\begin{itemize}
-		\item A02 Añadir el fondo al GWC de forma provisional, luego hay que ajustarlo en F6 con el ESP.
-		\item A03 Revisar el uso del botón de Aplicar de las pestañas de setup y cartucho.
-	\end{itemize}
-	
-	\item Bloque C: documentación (cuando el código y el formato ya no cambien)
-	\begin{itemize}
-		\item PC2. F5-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
-		
-		\item PC4. Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los Juego*.js y quitar los \texttt{@since}.
-		
-		\item PC7. F5-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
-	\end{itemize}
-	
-	\item Bloque D: Fase 6
-	\begin{itemize}
-		\item PD1. Fase 6 (ESP32): capas del motor gráfico, puertos GPIO, LCG portable y firmware C++ que lee el GWC. La estrategia de presentación se decide midiendo en hardware real.
-		\item PD2. Revisar la imagen guardada en el GWC, que está provisional solo para el emulador.
-	\end{itemize}
-	
-\end{itemize}
 \clearpage
-
+*********************************************************************\\
+*********************************************************************\\
+*********************************************************************\\
 \section*{Refactorizar}
 
 Nota: durante la refactorización (R01--R09), mantener las suites
@@ -143,36 +137,7 @@ Playwright en verde (S1--S7, red de seguridad; F5-I18).
 \end{xltabular}
 \clearpage
 
-\section*{Textos a revisar}
 
-\begin{xltabular}{\textwidth}{l >{\RaggedRight\arraybackslash}X}
-	\toprule
-	\textbf{Nro} & \textbf{Descripción} \\
-	\midrule
-	\endhead
-	T01 & \textbf{Integrar los cambios de textos:}\newline los detallados en F5-I15a. \\
-	\midrule
-	T02 & \textbf{Orden del tick (F3-I01, Memoria F3):}\newline el código ya hace (0) limpieza, (1) entrada, (2) rutas (el comentario del motor ya está corregido); el texto de la Memoria F3 (l.~65--66) sigue con el orden antiguo. Texto nuevo propuesto en F5-I15a (l.~34--41), sin aplicar. \\
-	\midrule
-	T03 & \textbf{«combinar»:}\newline la explicación de la Memoria F3 ya está actualizada con el texto de F5-I15a; quedan el «Hoy esta regla vive únicamente en el \textit{setup}» de F4-I02 (l.~82) y los pasos diagonales de F3-I01 (l.~78) y F3-I02 (l.~87) --- el código hace dos movimientos encadenados y \texttt{MOVER} solo tiene izquierda y derecha. \\
-	\midrule
-	T04 & \textbf{Cadenas por vida/muerte (F3-I08):}\newline la cabecera del motor ya está corregida; quedan dos «atraviesa» en la Memoria F3 (l.~580 y 597, filas descriptivas de la tabla de pruebas) por revisar. \\
-	\midrule
-	T05 & \textbf{F5-I03:}\newline planificaba \texttt{guardarGWC} y \texttt{estadistica} con el ahorro de deduplicación; se hizo distinto; anotarlo (aún no está en F5-I15a). \\
-	\midrule
-	T06 & \textbf{F3-I06 y F3-I10:}\newline usan \texttt{salvadoIndicador}/\texttt{ColisionPositiva}; el código, \texttt{salvadoContador}/\texttt{muerteContador} con valores \texttt{'1'}--\texttt{'4'}. F3-I10 dice \texttt{seg\_F01}, el código \texttt{F01}. Dígito y contador usan otro mecanismo de absorción, que no hereda ni re-apunta. \\
-	\midrule
-	T07 & \textbf{Memoria F1.tex (260--281):}\newline presenta el XOR y la unión con fantasmas tipo 99; hoy el color se escribe directo y la unión crea una pieza F con \texttt{fusionadoPor}. \\
-	\midrule
-	T08 & \textbf{F1-I08:}\newline dice que el JSDoc lleva \texttt{@iteracion} (l.~113); no aparece. \\
-	\midrule
-	T09 & \textbf{F1-I11:}\newline se contradice sobre \texttt{DibujarSegmento} o funciones propias (l.~21 y 36; usa propias). \\
-	\midrule
-	T10 & \textbf{F1-I01:}\newline dice «A y B arrancan\ldots{} Solo se usa actualmente el botón A» (l.~17); hoy el arranque por defecto es el 8, R. (La validación de \texttt{puerto} con aviso quedó resuelta en F5-I16.) \\
-	\midrule
-	T11 & \textbf{C4-diseño (l.~195, 204 y 232):}\newline dice que \texttt{tiempoEspera} lo cambia la máquina de estados según puntuación; lo cambia el director según los ticks. \\
-	\bottomrule
-\end{xltabular}
 
 
 \clearpage

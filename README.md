@@ -69,7 +69,7 @@ Directorio  pruebas           : Pruebas (ver PRUEBAS más abajo)
   <script src="designer/baseExtractor.js"></script>
   <script src="designer/baseGraficos.js"></script>
   <script src="designer/baseDescomponer.js"></script>
-  <script src="designer/basePACK.js"></script>            <!-- Manejo de ficheros comprimidos -->
+  <script src="designer/basePack.js"></script>            <!-- Manejo de ficheros comprimidos -->
   <script src="designer/baseCartucho.js"></script>        <!-- Manejo de Cartuchos -->
   <script src="designer/baseFicha.js"></script>           <!-- La ficha de la pestaña Cartucho (no depende de nadie). --> 
   <script src="designer/baseDirector.js"></script>
@@ -127,7 +127,6 @@ Se usa VSC en ambos proyectos
 1. **GWme: revisar el platformio.ini final** (pioarduino + librerías Mega) 
 2. **A03 (F5, aparcado)**: análisis del uso del botón **Aplicar** de las pestañas Setup y Cartucho, pues parece que "ya no tiene mucho sentido".
 3. **F6 siguientes iteraciones**: ESP del Generador (formato Bloque 5 RGB565/paleta, F6-I91) y Etapa Completa; el diseñador tendrá que generar el Bloque 5 del ESP.
-4. Cosmético: `designer/basePack.js` línea 3 dice `// basePACK.js`.
 5. Fase 7: notas de mejoras ya subidas por el usuario en LaTeX — NO tocarlas de momento.
 6. Debug del ESP32: sin USB-JTAG (WROOM-32); si hace falta, ESP-PROG (~10 €) — decisión futura.
 

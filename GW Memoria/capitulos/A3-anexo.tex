@@ -1,0 +1,38 @@
+\documentclass[../main.tex]{subfiles}
+
+\begin{document}
+\chapter{Tercer anexo: Montaje del Mega}\label{sec:A03}
+
+El Mega es el aparato que menos montaje requiere: la pantalla va en un shield que se enchufa directamente sobre la placa y lo único que se cablea a mano son los cinco botones externos. Este anexo deja documentado el montaje completo, con los pines que hoy fija el \texttt{gws.h} de \texttt{plantillas/} (provisionales, marcados ahí como ``pines de banco'', a fijar con el cableado real del panel de botones).
+
+\section*{La pantalla}
+
+El shield de la ILI9341 de 2,5 pulgadas se monta directamente encima del Mega 2560: sus pines coinciden con el zócalo doble de la placa y no hay que conectar nada más. El bus es paralelo de 8 bits y lo gestiona la librería \texttt{MCUFRIEND\_kbv}; la identificación del controlador se lee con \texttt{readID()} al arrancar (0x1602 en el aparato de pruebas, \texttt{PANTALLA\_ID\_MEGA} en el \texttt{gws.h}, con la lectura como respaldo). La rotación es la 1, apaisada, 320 por 240 (\texttt{ROTACION\_MEGA}).
+
+Consecuencia práctica: los pines que ocupa el shield no quedan libres para otra cosa. Los botones van a la fila doble del final de la placa (pines 22 a 26), que el shield deja sin usar.
+
+\section*{Los botones}
+
+Cada botón va entre su pin y GND. El firmware configura los pines como \texttt{INPUT\_PULLUP} (\texttt{plataforma\_mega.cpp}), de modo que la resistencia de pull-up es la interna del ATmega y no hace falta ninguna resistencia externa: apretado se lee LOW y en reposo HIGH.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Núm. físico} & \textbf{Nombre} & \textbf{Pin del Mega} & \textbf{Constante del gws.h} \\
+\midrule
+0 & IZQ (cursor-izquierda) & 22 & \texttt{BOTON\_0\_MEGA} \\
+4 & DER (cursor-derecha) & 23 & \texttt{BOTON\_4\_MEGA} \\
+6 & Start & 24 & \texttt{BOTON\_6\_MEGA} \\
+7 & T2 & 25 & \texttt{BOTON\_7\_MEGA} \\
+8 & T3 & 26 & \texttt{BOTON\_8\_MEGA} \\
+\bottomrule
+\end{tabularx}
+\caption{Cableado de los botones del Mega (\texttt{gws.h}).}
+\end{table}
+
+\section*{Comprobación y carga}
+
+La pantalla de comprobación del aparato (I14) muestra el CRC del cartucho, el ajuste de velocidad y la lista de botones con su pin (I15), de modo que el cableado se valida en el propio aparato. El entorno es \texttt{pruebas-mega} (o \texttt{juego-mega} en la Etapa Completa): \texttt{pio run -e pruebas-mega -t upload}. El monitor serie está a 115200 baudios (\texttt{monitor\_speed} del \texttt{platformio.ini}).
+
+\end{document}

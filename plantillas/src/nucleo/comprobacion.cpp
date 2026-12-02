@@ -112,7 +112,7 @@ void pruebaBotones() {
     if (definidos & ((uint16_t)1 << b)) lista[nLista++] = b;
   linea(yLinea(0), COL_TEXTO, "Prueba botones.");
   linea(yLinea(1), COL_TEXTO, "Pulsa para verificarlos,");
-  linea(yLinea(2), COL_TEXTO, "A+A fin");
+  linea(yLinea(2), COL_TEXTO, "A dos veces = fin");
   for (uint8_t k = 0; k < nLista; k++)
     pintaBoton(yLinea(3 + k), lista[k], false);
   uint8_t quedan = nLista;

@@ -131,7 +131,25 @@ Depende solo de la máquina, así que se hace una vez, al encender, y sin obliga
 	\item Sigue usando la misma ruta que el juego (\texttt{botonesLeer}, bordes de bajada y la cola del director), de modo que verifica también el antirrebote.
 \end{itemize}
 
-Cambia, por tanto, la regla de la sección~\ref{sec:F6I14Prueba}: allí se pedía cada botón en orden y un botón equivocado se rechazaba; ahora la prueba es informativa y no bloquea la máquina.
+Cambia, por tanto, la regla de la sección~\ref{sec:F6I14Prueba}: allí se pedía cada botón en orden y un botón equivocado se rechazaba; ahora la prueba es informativa y no bloquea la máquina. La pantalla quedará así:
+
+\begin{center}
+	\fbox{%
+		\begin{minipage}{0.6\linewidth}
+			\ttfamily\small
+			Prueba botones.\\
+			Pulsa para verificarlos,\\
+			A dos veces=fin\\
+			\_\_ B0 Pin 22 (izquierda)\\
+			\_\_ B4 Pin 23 (derecha)\\
+			\_\_ B6 Pin 24 (Start)\\
+			\_\_ B7 Pin 25 (T2)\\
+			\_\_ B8 Pin 26 (T3)
+		\end{minipage}
+	}
+\end{center}
+
+El espacio delante de cada botón es donde aparecerá el OK.
 
 \subsubsection{La pantalla de arranque del cartucho}
 

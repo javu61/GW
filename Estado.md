@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 02 (main de GW = `8cd209c` «2026 12 02 C»; main de GWme = `1540984` «2026 11 29 A»).
+* Actualizado: 2026 12 02 (main de GW = `aa6c604` y siguientes; **GWme RETIRADO** ese mismo día: todo el firmware vive en GW).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -8,7 +8,7 @@
 El usuario (JoseAntonio, hispanohablante) desarrolla dos repositorios:
 
 * **GW** (`javu61/GW`): el Designer/simulador web (JavaScript vanilla, sin framework) de máquinas ESP32/Mega con cartuchos GWI/GWB/GWC/GWS, + los LaTeX de la memoria (directorios `designer/`, `plantillas/` (firmware), `pruebas/`, `GW Iteraciones/capitulos/`, `GW Memoria/capitulos/`). El usuario edita los LaTeX él; el agente solo los de iteraciones nuevas cuando se pide.
-* **GWme** (`javu61/GWme`): repositorio de **plantillas** del firmware: cada carpeta de plantilla lleva un `manifest.json` en su raíz que declara destino, etapa, formato GWC y lista de ficheros; el Generador del Designer la lee y empaqueta la plantilla + los datos del cartucho en un ZIP. Hoy contiene la plantilla «mega_prueba» (`platformio.ini` con `atmelavr` + GFX/BusIO/MCUFRIEND_kbv, `src/main.cpp`, `include/gwc.h` y `include/config.h` de ejemplo) y el ZIP de ejemplo `Parachute_mega_prueba_h.zip`.
+* **GWme** (`javu61/GWme`): **RETIRADO (2026 12 02)**. El usuario dejó de usarlo y lo ha integrado todo en GW: el firmware vive en `plantillas/` (un único proyecto PlatformIO con cuatro entornos). El repositorio queda como historial (PRs #1 y #2). El Generador sigue leyendo el `manifest.json` de la carpeta de plantilla que el usuario elija, pero ya no hay repositorio de plantillas.
 
 El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y mezcla los PRs de GitHub muy rápido y los baja a local (a veces necesita recordatorios de sincronización: `git fetch origin --prune`, `git reset --hard origin/main`; un PR NO mezclado no baja con `git pull`).
 
@@ -23,14 +23,12 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y mezcla los 
   * **I15 (LaTeX escrito, CÓDIGO SIN EMPEZAR)**: el juego funciona pero al añadir el CLS apareció un fallo: el segundo `mgIniciar` (dentro de `dirIniciar`) borra las marcas (`cambio[]`) que `meIniciar` acaba de dejar, y la escena inicial no aparece. Solución documentada: `dirIniciar` vuelve a ser solo reloj/semilla/cola/ajuste (no toca pantalla ni segmentos); el CLS sale del director a una función `jugar()` del programa con orden fijo: `dirIniciar(0, ajuste)` → `grafIniciar()` (CLS) → `meIniciar()` (escena MARCADA) → `mgPresentar()` inmediato → bucle `dirPulsar`/`dirTick` hasta `meTerminada()`. Estructura del bucle: `setup()` (pantalla + prueba de botones) / `loop()` (`selector(); juego();`) / `juego()` (bucle: `pantallaArranque()` JUGAR/SALIR → `jugar()` → `pantallaFin()`). Desaparecen el `static bool lanzada` de `loop()` y la escucha de Start en `dirTick()`. La sección «Resultados de la prueba» de I15 está escrita SOLO para cerrar el LaTeX: el cambio NO está aplicado ni empezado.
   * I91/I92 (ESP32): fondo y sprites en el ESP32 y prueba de fondo/segmento móvil (LaTeX).
 * **Designer**: ficheros nuevos `baseGenerador.js` (empaquetado por manifiesto), `baseExtractor.js`, `equivalenciaGWC.js`, `juegoDirector.js`, `juegoMotorEstados.js`, `juegoMotorGrafico.js`. El usuario lleva su propia cuenta de commits «2026 12 0x X» encima de los PRs.
+* **PR #84 (I12/I14) se MANTIENE, no se retrocede** (decisión 2026 12 02): metió el CLS dentro de `dirIniciar` y es el origen del fallo que documenta I15; la implementación de I15 elimina esas líneas y corrige de raíz. Un revert reintroduciría el problema de restos en pantalla que el #84 quería arreglar.
 * **Fase 5 cerrada y validada** (GWI origen sin escalar; GWC con datos+fondo YA ESCALADOS; emulador reescala al vuelo; la img_s nunca se reescala). Fase 7: notas de mejoras en LaTeX subidas por el usuario — NO tocar de momento.
 
-### GWme (main = `1540984`, «2026 11 29 A»)
+### GWme — RETIRADO
 
-* PR #1 mezclado: `platformio.ini` con pioarduino para ESP32 y librerías de pantalla del Mega (la tarea pendiente del resumen anterior, HECHA).
-* PR #2 mezclado: sketch de identificación del controlador TFT del Mega (entorno `pantalla_id`, `src/pantalla_id/main.cpp`).
-* Reconversión a repositorio de plantillas: `manifest.json` (nombre «Prueba grafica del Mega (F6-I02)», destino mega, etapa prueba, gwc h, formatoGWC GWC1, ficheros `platformio.ini` + `src/main.cpp`), `include/gwc.h` y `include/config.h` de ejemplo, `Parachute_mega_prueba_h.zip`.
-* OJO: el `platformio.ini` de GWme usa pioarduino **54.03.20**; el de `plantillas/` de GW ya está en pioarduino **55.03.313**.
+* El usuario dejó de usarlo el 2026 12 02: todo el firmware está integrado en GW (`plantillas/`). No hacer más trabajo allí; el repositorio queda congelado como historial.
 
 ## 3. Hardware y entorno
 
@@ -60,7 +58,7 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y mezcla los 
 ## 6. Temas pendientes
 
 1. **F6-I15: aplicar el cambio en el código** (el LaTeX ya está escrito). `jugar()` con el orden fijo, `dirIniciar` sin pantalla, estructura `setup()/loop()/selector()/juego()`, fuera el `static lanzada` y la escucha de Start en `dirTick()`. Pendiente de comentar cómo hacerlo.
-2. **F6-I91 / ESP del Generador**: formato definitivo del Bloque 5 (RGB565/paleta), `grafIniciar` del ESP32 con fondo y compositor, plantilla esp32 en GWme.
+2. **F6-I91 / ESP del Generador**: formato definitivo del Bloque 5 (RGB565/paleta), `grafIniciar` del ESP32 con fondo y compositor, los entornos esp32 de `plantillas/` (el esqueleto en `src/esp/` ya existe).
 3. **Etapa Completa** del Generador (el selector GWC queda fijo).
 4. **A03 (F5, aparcado)**: análisis del uso del botón Aplicar de las pestañas Setup y Cartucho (análisis, no código).
 5. Cosmético: `designer/basePack.js` línea 3 dice `// basePACK.js`.
@@ -70,4 +68,4 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y mezcla los 
 
 ## 7. Siguiente paso inmediato
 
-Comentar la iteración F6-I15 con el usuario (el LaTeX está cerrado, el código no está empezado) y decidir el plan de implementación: `jugar()` y el nuevo bucle en `plantillas/src/` (juego-mega primero, los cuatro entornos compilando), tocando `src/juego/main.cpp`, `src/mega/plataforma_mega.cpp`/`nucleo/director.cpp` según dónde hayan quedado el `static lanzada` y la escucha de Start.
+Implementar F6-I15 según el plan ya comentado: 1) `nucleo/director.cpp` (quitar `mgIniciar/grafIniciar` de `dirIniciar` y la rama `meTerminada` de `dirTick`); 2) `nucleo/comprobacion.cpp/.h` dividida en `pruebaBotones()` y `pantallaArranque()` (JUGAR/SALIR); 3) `src/juego/main.cpp` con la estructura `setup()/loop()/selector()/juego()/jugar()/pantallaFin()`; 4) verificar la reentrada de `parsearCartucho` (tablas de RAM). Propuesta abierta: añadir `grafPresentar()` tras el `mgPresentar()` inicial de `jugar()` (necesario en el ESP32) y quitar la traza serie de «Pulsaciones en cola». Los cuatro entornos deben compilar (el usuario compila en su máquina).

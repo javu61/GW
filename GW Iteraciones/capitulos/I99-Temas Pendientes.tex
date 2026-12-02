@@ -1,92 +1,100 @@
+% =====================================================================
+% I99 — Temas pendientes (2026 12 02). Fichero de planificación: no
+% está en ningún \input. La numeración es de dos niveles: bloque
+% (PA, PB, PC, PD, PE), punto (PA01, PA02, ...) y subpunto (PA03a,
+% PB08c, ...). Fusiona la lista del aparato (PA/PB/PC/PD/PE) con la
+% renumeración del PR 90, eliminando duplicados.
+%
+%   PA   Cerrar el Mega (ahora): PA01--PA05, restos de I15 en PA03a--PA03f.
+%   PB   El ESP32: PB01--PB08.
+%   PC   Consolidar: suites (PC01), refactor R01--R10 (PC02), textos
+%        T01--T11 y Bloque C (PC03), A03 (PC04).
+%   PD   Memoria.
+%   PE   Aparcado.
+%
+% Las tablas de Refactorizar (R01--R10) y Textos a revisar (T01--T11)
+% se conservan al final, verbatim: las referencian PC02 y PC03, y
+% F5-I19 cita R07-B.
+% =====================================================================
 
+\section*{Temas pendientes (2026 12 02)}
 
-*********************************************************************\\
-*********************************************************************\\
-*********************************************************************\\
+Estado al cierre: I15 está implementado y mezclado (PR \#87 y \#88: el CLS
+sale del director, nuevo bucle del juego con \texttt{jugar()}, texto al
+doble y lista de botones compacta). El Bloque 5 definitivo está resuelto
+en el PR \#89 (PB02), pendiente de mezclar.
 
-\section*{Temas pendientes}
-\begin{enumerate}
-	\item Añadir en el cartucho GWC el nombre del juego, necesario también para el selector de cartuchos.
-	
-	\item Generador El gwc/gwh debe generarse en la carpeta GWC para que los sketch lo puedan incluir
-		
-	\item Bloque A: motor y editor 
+\subsection*{PA. Cerrar el Mega (ahora)}
+\begin{itemize}
+	\item \textbf{PA01.} Cablear los botones y probar I14 e I15 en el aparato. Con eso se cierran los PENDIENTE de I10 e I14.
+	\item \textbf{PA02.} Decidir el botón de Salir antes de cablear (PA01). Propuesta: B (7). Alternativas: pulsación larga de Start (la cola solo guarda bordes de bajada) o IZQ+DER a la vez. Decisión de diseño pendiente; resuelve PA03c.
+	\item \textbf{PA03.} Restos de I15.
 	\begin{itemize}
-		\item A02 Añadir el fondo al GWC de forma provisional, luego hay que ajustarlo en F6 con el ESP.
-		\item A03 Revisar el uso del botón de Aplicar de las pestañas de setup y cartucho.
+		\item \textbf{PA03a.} Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega. Confirmar en el aparato y, si se superpone, añadir fondo al \texttt{pantallaTexto}.
+		\item \textbf{PA03b.} Reentrada de \texttt{parsearCartucho}: solo importa cuando exista SALIR/selector (análisis corto).
+		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 y PA03b.
+		\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola».
+		\item \textbf{PA03e.} LaTeX de I15: añadir \texttt{grafPresentar()} al listing de \texttt{jugar()} (una línea que añadir).
+		\item \textbf{PA03f.} Actualizar Estado.md.
 	\end{itemize}
-	
-	\item Bloque C: documentación (cuando el código y el formato ya no cambien)
-	\begin{itemize}
-		\item PC2. F5-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
-		
-		\item PC4. Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los Juego*.js y quitar los \texttt{@since}.
-		
-		\item PC7. F5-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
-	\end{itemize}
-	
-	\item Bloque D: Fase 6
-	\begin{itemize}
-		\item PD1. Fase 6 (ESP32): capas del motor gráfico, puertos GPIO, LCG portable y firmware C++ que lee el GWC. La estrategia de presentación se decide midiendo en hardware real.
-		\item PD2. Revisar la imagen guardada en el GWC, que está provisional solo para el emulador.
-	\end{itemize}
-	
-	
-	\item \textbf{Decidir qué genera el Generador en la Etapa Completa}
-	\begin{itemize}
-		\item Idea inicial: El motor vive como código fuente en GWme, en módulos (director, motor de estados, lector del GWC, motor gráfico), y el Generador produce solo el cartucho (\texttt{.h} y una configuración pequeña).
-		\item El \texttt{.ino} monolítico de la prueba es un andamiaje y se queda como tal.
-		\item Para la Etapa Completa y el ESP32 conviene pasar a \texttt{.cpp} con módulos. Es lo que permite el código común y las pruebas en el PC; hoy la razón de no convertirlo (que funciona tal cual) vale solo para la prueba.
-	\end{itemize}
-	
-	
-	\item \textbf{Etapa Completa en el Mega, en iteraciones pequeñas} (espejo de la Fase 3)
-	\begin{itemize}
-		\item \textbf{Orden propuesto:}
-		\begin{enumerate}
-			\item Botones y estados A/B/R.
-			\item Segmentos de jugador movidos por teclado.
-			\item Rutas y secuencias.
-			\item Aleatorios (la tabla en PROGMEM).
-			\item Colisiones.
-			\item Contadores y fin de juego.
-		\end{enumerate}
-		\item Cada una se prueba sola.
-		\item \textbf{Trazas contra el simulador:} el simulador de JavaScript es determinista (el azar es una tabla fija). Se exporta una traza (entradas por iteración y segmentos visibles en cada una) y el motor en C++ la reproduce en el PC y se comparan. Es la forma más barata de garantizar que se comporta igual.
-		\item \textbf{Punto a verificar antes de empezar:} el Bloque 4 del GWC lleva «solo 5 segmentos» por secuencia, y la prueba actual saca la secuencia completa del GWI. Si las rutas reales del Parachute son más largas, el GWC no contiene lo mismo que el GWI y habría que ampliar el formato (principio de F5-I13). Conviene comprobarlo ya.
-		\item Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM. Es lo que protege los 8~KB.
-	\end{itemize}
-	
-	\item \textbf{En paralelo, sin esperar a la pantalla del ESP32}
-	\begin{itemize}
-		\item \textbf{Designer:} generar el Bloque 5 definitivo (RGB565 o paleta, F6-I90), con su lector en el simulador y la prueba de equivalencia. Hoy es un PNG provisional que el ESP32 no puede usar sin descomprimir.
-		\item \textbf{ESP32 sin pantalla:} un programa que lea el GWC de una partición, valide el CRC y escriba por serie lo que lee. Prueba el mapeo de la flash y la tabla de particiones antes de que llegue el hardware.
-	\end{itemize}
-	
-	\item \textbf{Cuando llegue la pantalla} 
-	\begin{itemize}
-		\item El SPI con la ILI9341, el fondo y el compositor (F6-I90).
-		\item La prueba del segmento móvil (F6-I91), reducida: con las posiciones discretas ya decididas en F6-I92 no hace falta mover por píxeles.
-	\end{itemize}
-	
-	\item \textbf{Pendientes menores, en huecos}
-	\begin{itemize}
-		\item \textbf{A03 (botón Aplicar):} se puede aplazar. No bloquea nada y conviene decidirlo con calma, aunque cuanto más tarde, más pruebas dependen del botón.
-		\item \textbf{Cosmético de \texttt{basePack.js}:} línea 3
-		\item \textbf{ESP-PROG:} no ahora. Con la serie y las trazas en el PC debería bastar; si aparece un fallo de concurrencia en el ESP32, son unos 10~euros..
-	\end{itemize}
-\end{enumerate}
+	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; comprobar que las rutas del Parachute caben y, si no, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
+	\item \textbf{PA05.} El nombre del juego en el GWC, que necesita el selector (máximo 12 caracteres). Hoy \texttt{CARTUCHO\_NOMBRE} es una constante escrita a mano en \texttt{plantillas/include/config.h} («Parachute»), la usa la comprobación y el Generador solo la escribe en un comentario; añadirlo al GWC es un cambio de formato (Bloque 0 o campo nuevo, con el CRC y los lectores detrás): decidir primero dónde va.
+\end{itemize}
 
+\subsection*{PB. El ESP32}
+\begin{itemize}
+	\item \textbf{PB01.} ESP32 sin pantalla: leer el GWC de una partición, validar el CRC y escribir por serie lo que lee; prueba el mapeo de la flash y la tabla de particiones ANTES de que llegue el hardware.
+	\item \textbf{PB02.} RESUELTO en el PR \#89 (pendiente de mezclar): el Bloque 5 del GWC lleva el formato definitivo (RGB565 crudo o paleta de 8 y 4 bits, byte ALTO primero, nibble ALTO primero, colores EXACTOS), con generador en el Designer, lector validado en el simulador y prueba de equivalencia del fondo.
+	\item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el SPI con la ILI9341; la prueba del segmento móvil, reducida por las posiciones discretas de I92. Los entornos esp32 de \texttt{plantillas/} ya tienen esqueleto (\texttt{src/esp/}, ILI9341, pioarduino 55.03.313).
+	\item \textbf{PB04.} \texttt{grafIniciar} del ESP32 con fondo y compositor, cumpliendo el contrato de I15 (rellenar sin tocar las marcas; el orden de \texttt{jugar()} ya le vale sin cambios).
+	\item \textbf{PB05.} Que el Generador tenga plantilla válida para ESP + Prueba (hoy, solo Mega + Prueba).
+	\item \textbf{PB06.} Compilar y probar \texttt{juego-esp32} con el núcleo común. Pines del \texttt{gws.h} evitando GPIO 0, 2, 12, 15, 6--11 y 34--39, como F7-I01, y medir la RAM real.
+	\item \textbf{PB07.} Selector de cartuchos completo (F7-I01); necesita PA02.
+	\item \textbf{PB08.} Etapa Completa del Generador: el selector GWC queda fijo; empaquetar la plantilla de juego (\texttt{juego-mega} ya existe como entorno).
+	\begin{itemize}
+		\item \textbf{PB08a.} Decidir qué genera: el motor vive como código fuente en módulos (director, motor de estados, lector del GWC, motor gráfico) y el Generador produce solo el cartucho (\texttt{gwc.gwc} y una configuración pequeña). El \texttt{.ino} monolítico de la prueba es un andamiaje y se queda como tal; para la Etapa Completa y el ESP32, \texttt{.cpp} con módulos.
+		\item \textbf{PB08b.} En el Mega, en iteraciones pequeñas (espejo de la Fase 3): botones y estados A/B/R $\to$ segmentos de jugador movidos por teclado $\to$ rutas y secuencias $\to$ aleatorios (la tabla en PROGMEM) $\to$ colisiones $\to$ contadores y fin de juego. Cada una se prueba sola.
+		\item \textbf{PB08c.} Trazas contra el simulador: el simulador de JavaScript es determinista (el azar es una tabla fija); se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce en el PC, y se comparan. Es la traza de equivalencia de PA04.
+		\item \textbf{PB08d.} Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM: es lo que protege los 8~KB.
+		\item \textbf{PB08e.} El \texttt{gwc.gwc}/\texttt{gwc.h} debe generarse en la carpeta GWC para que los sketch los puedan incluir.
+	\end{itemize}
+\end{itemize}
 
+\subsection*{PC. Consolidar}
+\begin{itemize}
+	\item \textbf{PC01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio.
+	\item \textbf{PC02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
+	\item \textbf{PC03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
+	\begin{itemize}
+		\item F5-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
+		\item Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los \texttt{Juego*.js} y quitar los \texttt{@since}.
+		\item F5-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
+	\end{itemize}
+	\item \textbf{PC04.} Análisis de A03 (F5, aparcado): el botón Aplicar en Setup y Cartucho. Se puede aplazar; no bloquea nada, pero cuanto más tarde, más pruebas dependen del botón. (El cosmético de \texttt{basePack.js} ya está resuelto en el main, 2026 12 02 E.)
+\end{itemize}
 
-\clearpage
-*********************************************************************\\
-*********************************************************************\\
-*********************************************************************\\
+\subsection*{PD. Memoria}
+C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias; y revisar
+C1 a C4. Escribir C6 y C7 mientras se avanza en PB, y enviar borrador a los
+tutores.
+
+\subsection*{PE. Aparcado}
+\begin{itemize}
+	\item Fase 7: notas de mejoras en LaTeX — no tocar de momento.
+	\item ESP-PROG ($\sim$10 €): no ahora. Con la serie y las trazas en el PC debería bastar; si aparece un fallo de concurrencia en el ESP32, decisión futura.
+\end{itemize}
+
+\subsection*{Orden sugerido}
+Mezclar y probar el PR \#89 (cierra PB02) $\to$ PA02 (decidir el Salir antes
+de cablear) y PA01 (probar I14/I15 en el aparato) $\to$ PA03d, PA03e y PA05
+(pequeños; PA05 toca formato, decidir primero dónde va el nombre) $\to$ PB01
+(no necesita hardware) mientras llegan pantalla y botones.
+
 \section*{Refactorizar}
 
-Nota: durante la refactorización (R01--R09), mantener las suites
-Playwright en verde (S1--S7, red de seguridad; F5-I18).
+Nota: las tablas R01--R10 y T01--T11 son el detalle de PC02 y PC03.
+Durante la refactorización, mantener las suites en verde (S1--S7, red
+de seguridad; F5-I18; recuperarlas es PC01).
 
 \begin{xltabular}{\textwidth}{l >{\RaggedRight\arraybackslash}X}
 	\toprule
@@ -138,6 +146,40 @@ Playwright en verde (S1--S7, red de seguridad; F5-I18).
 \clearpage
 
 
+
+
+\clearpage
+
+\section*{Textos a revisar}
+
+\begin{xltabular}{\textwidth}{l >{\RaggedRight\arraybackslash}X}
+	\toprule
+	\textbf{Nro} & \textbf{Descripción} \\
+	\midrule
+	\endhead
+	T01 & \textbf{Integrar los cambios de textos:}\newline los detallados en F5-I15a. \\
+	\midrule
+	T02 & \textbf{Orden del tick (F3-I01, Memoria F3):}\newline el código ya hace (0) limpieza, (1) entrada, (2) rutas (el comentario del motor ya está corregido); el texto de la Memoria F3 (l.~65--66) sigue con el orden antiguo. Texto nuevo propuesto en F5-I15a (l.~34--41), sin aplicar. \\
+	\midrule
+	T03 & \textbf{«combinar»:}\newline la explicación de la Memoria F3 ya está actualizada con el texto de F5-I15a; quedan el «Hoy esta regla vive únicamente en el \textit{setup}» de F4-I02 (l.~82) y los pasos diagonales de F3-I01 (l.~78) y F3-I02 (l.~87) --- el código hace dos movimientos encadenados y \texttt{MOVER} solo tiene izquierda y derecha. \\
+	\midrule
+	T04 & \textbf{Cadenas por vida/muerte (F3-I08):}\newline la cabecera del motor ya está corregida; quedan dos «atraviesa» en la Memoria F3 (l.~580 y 597, filas descriptivas de la tabla de pruebas) por revisar. \\
+	\midrule
+	T05 & \textbf{F5-I03:}\newline planificaba \texttt{guardarGWC} y \texttt{estadistica} con el ahorro de deduplicación; se hizo distinto; anotarlo (aún no está en F5-I15a). \\
+	\midrule
+	T06 & \textbf{F3-I06 y F3-I10:}\newline usan \texttt{salvadoIndicador}/\texttt{ColisionPositiva}; el código, \texttt{salvadoContador}/\texttt{muerteContador} con valores \texttt{'1'}--\texttt{'4'}. F3-I10 dice \texttt{seg\_F01}, el código \texttt{F01}. Dígito y contador usan otro mecanismo de absorción, que no hereda ni re-apunta. \\
+	\midrule
+	T07 & \textbf{Memoria F1.tex (260--281):}\newline presenta el XOR y la unión con fantasmas tipo 99; hoy el color se escribe directo y la unión crea una pieza F con \texttt{fusionadoPor}. \\
+	\midrule
+	T08 & \textbf{F1-I08:}\newline dice que el JSDoc lleva \texttt{@iteracion} (l.~113); no aparece. \\
+	\midrule
+	T09 & \textbf{F1-I11:}\newline se contradice sobre \texttt{DibujarSegmento} o funciones propias (l.~21 y 36; usa propias). \\
+	\midrule
+	T10 & \textbf{F1-I01:}\newline dice «A y B arrancan\ldots{} Solo se usa actualmente el botón A» (l.~17); hoy el arranque por defecto es el 8, R. (La validación de \texttt{puerto} con aviso quedó resuelta en F5-I16.) \\
+	\midrule
+	T11 & \textbf{C4-diseño (l.~195, 204 y 232):}\newline dice que \texttt{tiempoEspera} lo cambia la máquina de estados según puntuación; lo cambia el director según los ticks. \\
+	\bottomrule
+\end{xltabular}
 
 
 \clearpage

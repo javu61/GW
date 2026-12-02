@@ -1,0 +1,74 @@
+\documentclass[../main.tex]{subfiles}
+
+\begin{document}
+\chapter{Cuarto anexo: Montaje del ESP32}\label{sec:A04}
+
+A diferencia del Mega (anexo~\ref{sec:A03}), el ESP32 no tiene shield: la pantalla es SPI y todos los periféricos se cablean a mano sobre una placa de prototipos. Este anexo recoge el montaje con los pines del \texttt{gws.h} de \texttt{plantillas/} (provisionales, a confirmar con la primera prueba de pantalla, I91/I92).
+
+\section*{Materiales}
+
+\begin{itemize}
+	\item ESP32 DevKit clásico, con módulo ESP32-WROOM-32.
+	\item Pantalla TFT SPI ILI9341 de 2,8 pulgadas.
+	\item Cinco botones y placa de prototipos con cables.
+\end{itemize}
+
+\section*{La pantalla}
+
+La ILI9341 va por el SPI de hardware del ESP32 (VSPI): SCL y SDA a los GPIO 18 y 23; MISO queda sin conectar porque no se lee nada de la pantalla. El bus va a 40 MHz (\texttt{plataforma\_esp.cpp}, F6-I91). VCC y BLK (retroiluminación) van a 3,3 V --- la ILI9341 no es tolerante a 5 V --- y GND es común con la placa.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Pin de la pantalla} & \textbf{Dónde} & \textbf{Notas} \\
+\midrule
+VCC & 3V3 & la pantalla se alimenta a 3,3 V \\
+GND & GND & común \\
+SCL (SCK) & GPIO 18 & SPI de hardware (VSPI) \\
+SDA (MOSI) & GPIO 23 & SPI de hardware (VSPI) \\
+MISO & --- & sin conectar \\
+CS & GPIO 5 & \texttt{PANTALLA\_CS\_ESP32} \\
+DC & GPIO 2 & \texttt{PANTALLA\_DC\_ESP32} (ver el aviso de strapping) \\
+RES & GPIO 4 & \texttt{PANTALLA\_RES\_ESP32} \\
+BLK (LED) & 3V3 & retroiluminación, siempre encendida \\
+\bottomrule
+\end{tabularx}
+\caption{Cableado de la ILI9341 al ESP32 (\texttt{gws.h}).}
+\end{table}
+
+\section*{Los botones}
+
+Igual que en el Mega: cada botón entre su pin y GND, \texttt{INPUT\_PULLUP} (\texttt{plataforma\_esp.cpp}) y sin resistencias externas.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Núm. físico} & \textbf{Nombre} & \textbf{GPIO} & \textbf{Constante del gws.h} \\
+\midrule
+0 & IZQ (cursor-izquierda) & 32 & \texttt{BOTON\_0\_ESP32} \\
+4 & DER (cursor-derecha) & 33 & \texttt{BOTON\_4\_ESP32} \\
+6 & Start & 25 & \texttt{BOTON\_6\_ESP32} \\
+7 & T2 & 26 & \texttt{BOTON\_7\_ESP32} \\
+8 & T3 & 27 & \texttt{BOTON\_8\_ESP32} \\
+\bottomrule
+\end{tabularx}
+\caption{Cableado de los botones del ESP32 (\texttt{gws.h}).}
+\end{table}
+
+\section*{Por qué esos pines}
+
+La elección evita los pines delicados del ESP32; es la misma regla que se aplicará en el selector de cartuchos (F7-I01):
+
+\begin{itemize}
+	\item \textbf{GPIO 6 a 11}: reservados a la flash interna del módulo; nunca se cablean.
+	\item \textbf{GPIO 0, 2, 12 y 15}: pines de strapping, condicionan el arranque. Hoy DC va al GPIO 2 y funciona con la \texttt{Adafruit\_ILI9341}, pero si la placa no entra en modo de carga o arranca colgada, mover DC a un pin libre y actualizar \texttt{gws.h}.
+	\item \textbf{GPIO 34 a 39}: solo de entrada y sin pull-up interno: valdrían para botones, pero obligarían a poner resistencias externas; por eso los botones van a los GPIO 32, 33, 25, 26 y 27, que sí tienen pull-up.
+\end{itemize}
+
+\section*{Carga y monitor serie}
+
+Los entornos son \texttt{pruebas-esp32} (primera prueba de pantalla, I91/I92) y \texttt{juego-esp32} (pendiente de compilar con el núcleo común, PB06 del I99). El comando: \texttt{pio run -e pruebas-esp32 -t upload}. El monitor serie está a 115200 baudios y la carga a 921600 (\texttt{platformio.ini}). El puerto COM depende del chip USB-serie de la placa, no del conector: los errores ``no puede abrir COM5'' del aparato eran los drivers de ese chip.
+
+\end{document}

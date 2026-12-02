@@ -16,7 +16,9 @@ void     dirIniciar(uint8_t tipo, int8_t ajustePct);
                                       // partida nueva (tipo 0,1,2: Game A/B/R,
                                       // de momento los tres igual): pausa del
                                       // cartucho con el ajuste de usuario encima
-                                      // (F6-I14), semilla, contadores, cola limpia
+                                      // (F6-I14), semilla, contadores, cola limpia;
+                                      // SIN tocar la pantalla (F6-I15): el CLS lo
+                                      // hace jugar() antes de meIniciar
 void     dirTick();                   // el tick si toca (millis): motores y
                                       // aceleracion; no bloquea nunca
 void     dirPulsar(uint16_t mapa);    // el mapa de botonesLeer (bit n = boton n):

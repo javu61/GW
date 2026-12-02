@@ -48,10 +48,11 @@ uint16_t botonesLeer() {
   return mapa;
 }
 
-// El texto de la pantalla de comprobacion (F6-I14), con la fuente base de
-// Adafruit_GFX; la de bitmap del selector de F7-I01 la sustituira aqui.
+// El texto de las pantallas del nucleo (F6-I14/I15), con la fuente base de
+// Adafruit_GFX a la escala PANTALLA_TAM_TEXTO (plataforma.h); la de bitmap
+// del selector de F7-I01 la sustituira aqui.
 void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
-  tft.setTextSize(1);
+  tft.setTextSize(PANTALLA_TAM_TEXTO);
   tft.setTextColor(color);
   tft.setCursor(x, y);
   tft.print(t);

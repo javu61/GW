@@ -46,9 +46,3 @@ reemplazar estos ficheros y recompilar, sin tocar el codigo.
 Estado inicial: cartucho Parachute, pantalla 320x240, 52 sprites,
 54 segmentos, CRC #0A83# (el del Designer, #EE6F#, con el fondo retocado
 a azul cielo para la prueba del Mega, F6-I09).
-
-C:\Users\josea\AppData\Local\Temp\cccWf9Gz.ltrans0.ltrans.o: In function `main':
-<artificial>:(.text.startup+0x77e): undefined reference to `estiloCartucho'
-<artificial>:(.text.startup+0xd7c): undefined reference to `estiloCartucho'
-collect2.exe: error: ld returned 1 exit status
-*** [.pio\build\juego-mega\firmware.elf] Error 1

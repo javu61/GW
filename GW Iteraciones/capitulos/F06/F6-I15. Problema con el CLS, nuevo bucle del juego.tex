@@ -1,0 +1,170 @@
+\section{Decimoquinta iteración de la Fase 6: Problema con el CLS. El nuevo bucle del juego}\label{sec:F6I15}
+
+Con la pantalla de comprobación y el motor de estados completos (secciones~\ref{sec:F6I14} y~\ref{sec:F6I12}), el juego ya se puede lanzar, jugar y rearrancar con Start. Pero al lanzarlo apareció un fallo con el \textbf{CLS} ---la limpieza de la pantalla al empezar una partida--- y, al buscar su causa, se vio que el fallo no era un descuido suelto sino la señal de que el control de la partida estaba repartido en demasiados sitios: unos \texttt{static} de \texttt{loop()}, una rama escondida dentro de \texttt{dirTick()} y una decisión («iniciar el juego es un CLS completo dentro de \texttt{dirIniciar}») que no se sostiene. Esta iteración documenta el problema y rehace la estructura del bucle, que además es la base sobre la que entrará el futuro selector de cartuchos por lo que ya se prepara su manejo.
+
+\subsection{El problema del CLS}\label{sec:F6I15Problema}
+
+Con el objetivo de mejorar la velocidad, pues el CLS es un proceso lento es estas pantallas, la idea inicial fue llamar al motor gráfico con todos los segmentos apagados, pero eso dejaba en pantalla artefactos de la partida anterior, por lo que se fue desechado.
+
+Además, aunque el CLS sea relativamente lento, solo se ejecutaría al inicio del juego, por lo que la decisión fue que \texttt{dirIniciar} dejara la pantalla limpia de verdad (sin rastro de la partida anterior ni de la comprobación) llamando a \texttt{mgIniciar} y a \texttt{grafIniciar}; y que el primer \texttt{mgPresentar} repintara la escena. El orden real de las llamadas, tanto en el primer lanzamiento como en el rearranque con Start, es:
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={El proceso de inicio.}, 
+	label={lst:F6I14Inicio}
+	]
+meIniciar();      // pone todo apagado (mgIniciar) y DEJA 
+                  // MARCADA la escena inicial: los fijos,
+                  // los adicionales, eljugador, los contadores
+                  // (mgFijarSegmento)
+dirIniciar(...);  // llama OTRA VEZ a mgIniciar (visible[] y
+                  // cambio[] a falso) y a grafIniciar (rellena
+                  // la pantalla)	
+\end{lstlisting}
+
+El segundo \texttt{mgIniciar} \textbf{borra las marcas} que acababa de dejar \texttt{meIniciar}. Con \texttt{cambio[]} a falso, el primer \texttt{mgPresentar} no encuentra nada que pintar: la pantalla queda limpia ---de ahí que el CLS «parezca» correcto--- pero la escena inicial (los segmentos fijos, el jugador, los contadores) no aparece hasta que cada segmento cambie por su cuenta. El razonamiento que sostenía la decisión mezclaba los dos estados: con \texttt{visible[]} y \texttt{cambio[]} a falso el motor gráfico \emph{no} repinta todo; repinta lo que tenga \texttt{cambio[]} a verdadero.
+
+Es un fallo de \textbf{orden}, no de un módulo: ni \texttt{meIniciar} ni \texttt{dirIniciar} ni \texttt{grafIniciar} hacen nada incorrecto por separado. La causa era pensar que \textbf{Nada que limpie las marcas de los segmentos puede ejecutarse después de \texttt{meIniciar}.}
+
+\subsection{La solución: el CLS sale del director}\label{sec:F6I15Solucion}
+
+\texttt{dirIniciar} vuelve a ser lo que decía su nombre en la sección~\ref{sec:F6I10Reloj}: el reloj, la semilla, la cola y el ajuste de velocidad; \textbf{ya no toca la pantalla ni los segmentos}. El CLS pasa a una función del programa, \texttt{jugar()}, con un orden fijo:
+
+\begin{lstlisting}[
+	float=htbp,
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={El nuevo proceso del juego.}, 
+	label={lst:F6I14Juego}
+	]
+void jugar() {
+	dirIniciar(0, ajuste);         // reloj, semilla, cola, pausa
+	                               // (sin pantalla)
+	grafIniciar();                 // el CLS: rellena con el 
+	                               // color de fondo
+	meIniciar();                   // la escena inicial MARCADA 
+	                               // (y mgIniciar dentro)
+	mgPresentar();                 // se pinta ya, sin esperar a
+	                               // la primera pausa
+	while (!meTerminada()) {
+		dirPulsar(botonesLeer());   // la entrada, entre ticks
+		dirTick();                  // el reloj: decide si toca
+}
+\end{lstlisting}
+
+
+El \texttt{mgPresentar} extra tras \texttt{meIniciar} pinta la escena inicial en el momento, en lugar de esperar a que pase la primera pausa del reloj (500\,ms en el Parachute). Y como \texttt{jugar()} es la única entrada a una partida, el primer lanzamiento y los siguientes siguen exactamente el mismo camino: desaparecen el \texttt{static bool lanzada} de \texttt{loop()} y la rama de \texttt{dirTick()} que escuchaba Start para rearrancar (sección~\ref{sec:F6I12Fin}).
+
+\subsection{La estructura del bucle}\label{sec:F6I15Bucle}
+
+La estructura que se quiere es la de siempre en un programa de este tipo: un nivel por responsabilidad, cada uno con su bucle.
+
+\begin{verbatim}
+	setup():  pantallaIniciar; pruebaBotones()    // solo al arrancar el aparato
+	loop():   selector(); juego();
+	
+	juego():  
+	repetirPorSiempre
+	  r = pantallaArranque()   // nombre, CRC, comprobaciones, ajuste
+	  si r == SALIR: volver (al selector)
+	  jugar()
+	  pantallaFin()            // "FIN" y espera de Start
+\end{verbatim}
+
+\begin{itemize}
+	\item \textbf{\texttt{selector()}:} el selector de cartuchos que todavía no existe. El provisional \textbf{no se queda vacío}: carga el cartucho de \texttt{gwc.h} (\texttt{validarCartucho} y \texttt{parsearCartucho}, que hoy hace \texttt{setup()}) y retorna. Cuando llegue el selector real, esa carga será suya y \texttt{juego()} no cambia.
+	\item \textbf{\texttt{juego()}} es un bucle del que se puede salir para volver a \texttt{main} y hacer otras cosas (el selector, el día de mañana). Se sale por \texttt{pantallaArranque()} con la opción de salir, que de momento no existe (sección~\ref{sec:F6I15Abiertos}).
+	\item \textbf{El contrato del reloj se mantiene.} Los bucles internos \emph{bloquean} la función pero no el programa: en cada vuelta atienden la entrada (\texttt{dirPulsar(botonesLeer())}) y llaman a \texttt{dirTick()}, que decide si toca el tick (sección~\ref{sec:F6I10Reloj}). En el ESP32 conviene un \texttt{yield()} en cada vuelta.
+	\item \textbf{\texttt{pantallaFin()}} hoy deja la pantalla congelada con la escena de la partida, escribe «FIN» en algún lugar y espera Start (la cola del director, sección~\ref{sec:F6I10Cola}); al pulsarlo se vuelve a la pantalla de arranque del cartucho. No hace nada más: cuando haya una pantalla de fin real, solo cambia esta función.
+\end{itemize}
+
+\subsection{Las pantallas}\label{sec:F6I15Pantallas}
+
+La pantalla de comprobación de la sección~\ref{sec:F6I14Flujo} se divide en dos, según de quién dependa lo que comprueba: del aparato o del cartucho.
+
+\subsubsection{La prueba de botones (al arrancar el aparato)}
+
+Depende solo de la máquina, así que se hace una vez, al encender, y sin obligar a nada:
+
+\begin{itemize}
+	\item Se presentan todos los botones que según el setup de la máquina (\texttt{gws.h}) deben existir, con su pin.
+	\item Cuando se pulsa uno se detecta cuál es y se enciende su OK, \textbf{se pueden pulsar en cualquier orden}.
+	\item La prueba termina de dos maneras:
+	\begin{itemize}
+		\item 	cuando están todos en OK
+		\item 	Al pulsar A (el botón 6) sin estar marcado lo marca, y al pulsarlo estando ya marcado \textbf{sale sin más}. De esta manera salir sin completar es pulsar A dos veces.
+	\end{itemize}
+	\item Sigue usando la misma ruta que el juego (\texttt{botonesLeer}, bordes de bajada y la cola del director), de modo que verifica también el antirrebote.
+\end{itemize}
+
+Cambia, por tanto, la regla de la sección~\ref{sec:F6I14Prueba}: allí se pedía cada botón en orden y un botón equivocado se rechazaba; ahora la prueba es informativa y no bloquea la máquina.
+
+\subsubsection{La pantalla de arranque del cartucho}
+
+Aquí van las comprobaciones que dependen del cartucho, que con el selector de cartuchos activo la información pueden variar de uno a otro:
+
+\begin{itemize}
+	\item El nombre y el CRC del cartucho.
+	\item La resolución (exacta, tras rotar) y los botones (estilo menor o igual), con las reglas de la sección~\ref{sec:F6I14Comprobaciones}.
+	\item El ajuste de velocidad con los botones 0 y 4 (sección~\ref{sec:F6I14Velocidad}), que \textbf{se mantiene entre partidas} mientras el aparato esté encendido; es una variable del programa y vuelve a 0\,\% al apagar.
+	\item Start (6) comienza el juego. Con un error de comprobación, Start no hace nada: el error ya no es fatal para la \emph{máquina} ---un cartucho incompatible solo impide jugar \emph{ese} cartucho--- y con el selector la salida será volver a él.
+\end{itemize}
+
+Al acabar la partida, \texttt{pantallaFin()} vuelve a esta pantalla con el ajuste que había.
+
+\subsection{Qué cambia en el código}\label{sec:F6I15Cambios}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{5cm}|p{9cm}|}
+		\hline
+		\textbf{Fichero} & \textbf{Cambio} \\
+		\hline
+		\texttt{juego/main.cpp} & \texttt{setup()} solo inicia la pantalla y hace la prueba de botones; \texttt{loop()} pasa a \texttt{selector(); juego();} con las funciones \texttt{juego}, \texttt{jugar} y \texttt{pantallaFin}; desaparece el \texttt{static lanzada}. \\
+		\hline
+		\texttt{nucleo/director.cpp} & \texttt{dirIniciar} pierde \texttt{mgIniciar} y \texttt{grafIniciar}; \texttt{dirTick} pierde la rama de escucha de Start al terminar la partida. \\
+		\hline
+		\texttt{nucleo/comprobacion.cpp} & Se divide: la prueba de botones (libre, al arrancar) y la pantalla de arranque del cartucho (comprobaciones, ajuste y Start). Los errores dejan de ser fatales para la máquina. \\
+		\hline
+		\texttt{nucleo/estados.cpp},\newline motor gráfico,\newline plataforma & Sin cambios: \texttt{meIniciar} ya limpia las marcas y deja la escena inicial. \\
+		\hline
+	\end{tabular}
+	\caption{Lo que cambia en el código.}
+\end{table}
+
+\subsection{La prueba}\label{sec:F6I15Prueba}
+
+\begin{itemize}
+	\item \textbf{La escena inicial:} al lanzar la primera partida se ve de inmediato la escena completa (fijos, jugador, contadores) y ningún resto de los textos de la comprobación.
+	\item \textbf{El rearranque:} morir, ver «FIN», pulsar Start y volver a la pantalla de arranque; lanzar otra vez. La partida nueva empieza sin ningún resto de la anterior. Repetir tres partidas seguidas.
+	\item \textbf{El ajuste} elegido en la primera partida es el que aparece en la segunda.
+	\item \textbf{La prueba de botones:} en orden libre; salir con todos en OK; salir pulsando A dos veces con alguno sin probar.
+	\item \textbf{Un cartucho incompatible} (otra resolución o más botones): error y Start sin efecto.
+\end{itemize}
+
+\subsection{Criterios de aceptación}\label{sec:F6I15Criterios}
+
+\begin{itemize}
+	\item Tras el CLS la escena inicial queda completa en pantalla, en el primer lanzamiento y en todos los rearranques.
+	\item \texttt{dirIniciar} no llama a \texttt{mgIniciar} ni a \texttt{grafIniciar}, y nada limpia marcas después de \texttt{meIniciar}.
+	\item El bucle tiene la estructura de la sección~\ref{sec:F6I15Bucle}; no quedan \texttt{static} de control en \texttt{loop()} ni escucha de Start en \texttt{dirTick}.
+	\item El ajuste de velocidad se conserva entre partidas.
+	\item El núcleo sigue sin \texttt{\#if} de placa y los cuatro entornos compilan.
+\end{itemize}
+
+
+\subsection{Puntos abiertos}\label{sec:F6I15Abiertos}
+
+\begin{itemize}
+	\item \textbf{Cómo salir al selector con tres botones.} Hoy hay IZQ, DER y Start, y 0 y 4 ya se usan para el ajuste: no queda botón para «salir». Opciones: el botón B (7) como Salir, como en el trío A/B/R del simulador (hay que cablearlo), una pulsación larga de Start (que hoy no se detecta, porque la cola solo guarda bordes de bajada) o IZQ y DER a la vez. Mientras no exista el selector no hace falta; la pantalla mostrará la opción solo si hay selector y el botón está definido.
+	\item \textbf{Un cartucho incompatible sin salida.} Sin selector, un error de comprobación deja la pantalla de arranque sin nada que hacer hasta reiniciar; es el mismo comportamiento de hoy y se resuelve con el punto anterior.
+	\item \textbf{El selector provisional} carga el cartucho cada vez que se llama; hay que comprobar que ejecutar \texttt{parsearCartucho} más de una vez no duplica ni pierde las tablas de RAM.
+	\item \textbf{El texto sin color de fondo.} \texttt{pantallaTexto} fija solo el color del texto, sin fondo. \texttt{linea()} rellena con espacios para tapar lo anterior, pero con el fondo transparente los espacios no pintan: las líneas que cambian (el ajuste, los milisegundos) pueden superponerse. Hay que verificarlo en el Mega y, si es así, fijar también el color de fondo del texto.
+	\item \textbf{El ESP32.} Su \texttt{grafIniciar} (con fondo y compositor, F6-I91) debe cumplir el mismo contrato: rellenar sin tocar las marcas, de modo que el orden de \texttt{jugar()} le valga sin cambios.
+	\item \textbf{Persistencia del ajuste} entre apagados: aparcada (sección~\ref{sec:F6I14Abiertos}).
+\end{itemize}

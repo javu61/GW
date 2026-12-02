@@ -1,12 +1,10 @@
-\section{Decimoquinta iteración de la Fase 6: Problema con el CLS. El nuevo bucle del juego}\label{sec:F6I15}
+\section{Decimoquinta iteración de la Fase 6: El bucle del juego y el CLS}\label{sec:F6I15}
 
-Con la pantalla de comprobación y el motor de estados completos (secciones~\ref{sec:F6I14} y~\ref{sec:F6I12}), el juego ya se puede lanzar, jugar y rearrancar con Start. Pero al lanzarlo apareció un fallo con el \textbf{CLS} ---la limpieza de la pantalla al empezar una partida--- y, al buscar su causa, se vio que el fallo no era un descuido suelto sino la señal de que el control de la partida estaba repartido en demasiados sitios: unos \texttt{static} de \texttt{loop()}, una rama escondida dentro de \texttt{dirTick()} y una decisión («iniciar el juego es un CLS completo dentro de \texttt{dirIniciar}») que no se sostiene. Esta iteración documenta el problema y rehace la estructura del bucle, que además es la base sobre la que entrará el futuro selector de cartuchos por lo que ya se prepara su manejo.
+Con la pantalla de comprobación y el motor de estados completos (secciones~\ref{sec:F6I14} y~\ref{sec:F6I12}), el juego ya se puede lanzar, jugar y rearrancar con Start. Pero al ejecutarlo apareció un fallo con el \textbf{CLS} ---la limpieza de la pantalla al empezar una partida--- y, al buscar su causa, se vio que el fallo no era un descuido suelto sino la señal de que el control de la partida estaba repartido en demasiados sitios: unos \texttt{static} de \texttt{loop()}, una rama escondida dentro de \texttt{dirTick()} y una decisión («iniciar el juego es un CLS completo dentro de \texttt{dirIniciar}») que no se sostiene. Esta iteración documenta el problema y rehace la estructura del bucle, que además es la base sobre la que entrará el futuro selector de cartuchos.
 
 \subsection{El problema del CLS}\label{sec:F6I15Problema}
 
-Con el objetivo de mejorar la velocidad, pues el CLS es un proceso lento es estas pantallas, la idea inicial fue llamar al motor gráfico con todos los segmentos apagados, pero eso dejaba en pantalla artefactos de la partida anterior, por lo que se fue desechado.
-
-Además, aunque el CLS sea relativamente lento, solo se ejecutaría al inicio del juego, por lo que la decisión fue que \texttt{dirIniciar} dejara la pantalla limpia de verdad (sin rastro de la partida anterior ni de la comprobación) llamando a \texttt{mgIniciar} y a \texttt{grafIniciar}; y que el primer \texttt{mgPresentar} repintara la escena. El orden real de las llamadas, tanto en el primer lanzamiento como en el rearranque con Start, es:
+La decisión de las iteraciones anteriores fue que \texttt{dirIniciar} dejara la pantalla limpia de verdad (sin rastro de la partida anterior ni de la comprobación) llamando a \texttt{mgIniciar} y a \texttt{grafIniciar}; y que el primer \texttt{mgPresentar} repintara la escena. El orden real de las llamadas, tanto en el primer lanzamiento como en el rearranque con Start, es:
 
 \begin{lstlisting}[
 	frame=single, 
@@ -16,68 +14,99 @@ Además, aunque el CLS sea relativamente lento, solo se ejecutaría al inicio de
 	caption={El proceso de inicio.}, 
 	label={lst:F6I14Inicio}
 	]
-meIniciar();      // pone todo apagado (mgIniciar) y DEJA 
-                  // MARCADA la escena inicial: los fijos,
-                  // los adicionales, eljugador, los contadores
-                  // (mgFijarSegmento)
-dirIniciar(...);  // llama OTRA VEZ a mgIniciar (visible[] y
-                  // cambio[] a falso) y a grafIniciar (rellena
-                  // la pantalla)	
+meIniciar();     // pone todo apagado (mgIniciar) y DEJA
+                 // MARCADA la escena inicial: los fijos,
+                 // los adicionales, el jugador, los 
+                 // contadores (mgFijarSegmento)
+dirIniciar(...); // llama OTRA VEZ a mgIniciar (visible[]
+                 // y cambio[] a falso) y a grafIniciar
+                 // (rellena la pantalla)	
 \end{lstlisting}
 
 El segundo \texttt{mgIniciar} \textbf{borra las marcas} que acababa de dejar \texttt{meIniciar}. Con \texttt{cambio[]} a falso, el primer \texttt{mgPresentar} no encuentra nada que pintar: la pantalla queda limpia ---de ahí que el CLS «parezca» correcto--- pero la escena inicial (los segmentos fijos, el jugador, los contadores) no aparece hasta que cada segmento cambie por su cuenta. El razonamiento que sostenía la decisión mezclaba los dos estados: con \texttt{visible[]} y \texttt{cambio[]} a falso el motor gráfico \emph{no} repinta todo; repinta lo que tenga \texttt{cambio[]} a verdadero.
 
-Es un fallo de \textbf{orden}, no de un módulo: ni \texttt{meIniciar} ni \texttt{dirIniciar} ni \texttt{grafIniciar} hacen nada incorrecto por separado. La causa era pensar que \textbf{Nada que limpie las marcas de los segmentos puede ejecutarse después de \texttt{meIniciar}.}
+Es un fallo de \textbf{orden}, no de un módulo: ni \texttt{meIniciar} ni \texttt{dirIniciar} ni \texttt{grafIniciar} hacen nada incorrecto por separado. La causa es que en el código \textbf{Nada que limpie las marcas de los segmentos puede ejecutarse después de \texttt{meIniciar}}, lo que no es correcto.
+
 
 \subsection{La solución: el CLS sale del director}\label{sec:F6I15Solucion}
 
 \texttt{dirIniciar} vuelve a ser lo que decía su nombre en la sección~\ref{sec:F6I10Reloj}: el reloj, la semilla, la cola y el ajuste de velocidad; \textbf{ya no toca la pantalla ni los segmentos}. El CLS pasa a una función del programa, \texttt{jugar()}, con un orden fijo:
 
+\vspace{\baselineskip}
+\noindent
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[
-	float=htbp,
 	frame=single, 
 	breaklines=true, 
 	basicstyle=\ttfamily\small, 
 	language=JavaScript, 
-	caption={El nuevo proceso del juego.}, 
+	caption={El proceso de juego.}, 
 	label={lst:F6I14Juego}
 	]
-void jugar() {
-	dirIniciar(0, ajuste);         // reloj, semilla, cola, pausa
-	                               // (sin pantalla)
-	grafIniciar();                 // el CLS: rellena con el 
-	                               // color de fondo
-	meIniciar();                   // la escena inicial MARCADA 
-	                               // (y mgIniciar dentro)
-	mgPresentar();                 // se pinta ya, sin esperar a
-	                               // la primera pausa
-	while (!meTerminada()) {
-		dirPulsar(botonesLeer());   // la entrada, entre ticks
-		dirTick();                  // el reloj: decide si toca
-}
+	void jugar() {
+		dirIniciar(0, ajuste);   // reloj, semilla, cola, pausa 
+		// (sin pantalla)
+		grafIniciar();           // el CLS: rellena con el color
+		// de fondo
+		meIniciar();             // la escena inicial MARCADA (y
+		// mgIniciar dentro)
+		mgPresentar();           // se pinta ya, sin esperar a la
+		// primera pausa
+		while (!meTerminada()) {
+			dirPulsar(botonesLeer());   // la entrada, entre ticks
+			dirTick();                  // el reloj: decide si toca
+		}
+	}
 \end{lstlisting}
+\end{minipage}
+\vspace{\baselineskip}
 
 
 El \texttt{mgPresentar} extra tras \texttt{meIniciar} pinta la escena inicial en el momento, en lugar de esperar a que pase la primera pausa del reloj (500\,ms en el Parachute). Y como \texttt{jugar()} es la única entrada a una partida, el primer lanzamiento y los siguientes siguen exactamente el mismo camino: desaparecen el \texttt{static bool lanzada} de \texttt{loop()} y la rama de \texttt{dirTick()} que escuchaba Start para rearrancar (sección~\ref{sec:F6I12Fin}).
 
 \subsection{La estructura del bucle}\label{sec:F6I15Bucle}
 
-La estructura que se quiere es la de siempre en un programa de este tipo: un nivel por responsabilidad, cada uno con su bucle.
+La estructura que se quiere es la de siempre en un programa de este tipo: un nivel por responsabilidad, cada uno con su bucle. En C++ (el \texttt{setup()} y el \texttt{loop()} son las funciones de Arduino, que llama \texttt{loop()} una y otra vez):
 
-\begin{verbatim}
-	setup():  pantallaIniciar; pruebaBotones()    // solo al arrancar el aparato
-	loop():   selector(); juego();
+\vspace{\baselineskip}
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={El nuevo bucle}, 
+	label={lst:F6I14Nuevo bucle}
+	]
+	void setup() {
+		pantallaIniciar();
+		pruebaBotones();        // solo al arrancar el aparato
+	}
 	
-	juego():  
-	repetirPorSiempre
-	  r = pantallaArranque()   // nombre, CRC, comprobaciones, ajuste
-	  si r == SALIR: volver (al selector)
-	  jugar()
-	  pantallaFin()            // "FIN" y espera de Start
-\end{verbatim}
+	void loop() {
+		selector();             // elige y carga el cartucho
+		juego();                // las partidas de ese cartucho
+	}
+	
+	void juego() {
+		while (true) {
+			if (pantallaArranque() == SALIR)   // nombre, CRC,
+			                                   // comprobaciones, ajuste
+			return;                            // vuelve a loop(): 
+			                                   // al selector
+			jugar();
+			pantallaFin();                     // "FIN" y espera de Start
+		}
+	}
+\end{lstlisting}
+\end{minipage}
+\vspace{\baselineskip}
+
+\texttt{pantallaArranque()} devuelve \texttt{JUGAR} o \texttt{SALIR}. Como Arduino repite \texttt{loop()} sin parar, el \texttt{return} de \texttt{juego()} equivale a «volver al selector»: \texttt{loop()} llama otra vez a \texttt{selector()} y después a \texttt{juego()}.
 
 \begin{itemize}
-	\item \textbf{\texttt{selector()}:} el selector de cartuchos que todavía no existe. El provisional \textbf{no se queda vacío}: carga el cartucho de \texttt{gwc.h} (\texttt{validarCartucho} y \texttt{parsearCartucho}, que hoy hace \texttt{setup()}) y retorna. Cuando llegue el selector real, esa carga será suya y \texttt{juego()} no cambia.
+	\item \textbf{\texttt{selector()}:} el selector de cartuchos (F7-I01) todavía no existe. El provisional \textbf{no se queda vacío}: carga el cartucho de \texttt{gwc.h} (\texttt{validarCartucho} y \texttt{parsearCartucho}, que hoy hace \texttt{setup()}) y retorna. Cuando llegue el selector real, esa carga será suya y \texttt{juego()} no cambia.
 	\item \textbf{\texttt{juego()}} es un bucle del que se puede salir para volver a \texttt{main} y hacer otras cosas (el selector, el día de mañana). Se sale por \texttt{pantallaArranque()} con la opción de salir, que de momento no existe (sección~\ref{sec:F6I15Abiertos}).
 	\item \textbf{El contrato del reloj se mantiene.} Los bucles internos \emph{bloquean} la función pero no el programa: en cada vuelta atienden la entrada (\texttt{dirPulsar(botonesLeer())}) y llaman a \texttt{dirTick()}, que decide si toca el tick (sección~\ref{sec:F6I10Reloj}). En el ESP32 conviene un \texttt{yield()} en cada vuelta.
 	\item \textbf{\texttt{pantallaFin()}} hoy deja la pantalla congelada con la escena de la partida, escribe «FIN» en algún lugar y espera Start (la cola del director, sección~\ref{sec:F6I10Cola}); al pulsarlo se vuelve a la pantalla de arranque del cartucho. No hace nada más: cuando haya una pantalla de fin real, solo cambia esta función.
@@ -93,20 +122,19 @@ Depende solo de la máquina, así que se hace una vez, al encender, y sin obliga
 
 \begin{itemize}
 	\item Se presentan todos los botones que según el setup de la máquina (\texttt{gws.h}) deben existir, con su pin.
-	\item Cuando se pulsa uno se detecta cuál es y se enciende su OK, \textbf{se pueden pulsar en cualquier orden}.
-	\item La prueba termina de dos maneras:
+	\item Cuando se pulsa uno se detecta cuál es y se enciende su OK, \textbf{en cualquier orden}.
+	\item La prueba termina:
 	\begin{itemize}
-		\item 	cuando están todos en OK
-		\item 	Al pulsar A (el botón 6) sin estar marcado lo marca, y al pulsarlo estando ya marcado \textbf{sale sin más}. De esta manera salir sin completar es pulsar A dos veces.
-	\end{itemize}
-	\item Sigue usando la misma ruta que el juego (\texttt{botonesLeer}, bordes de bajada y la cola del director), de modo que verifica también el antirrebote.
+		\item Cuando están todos en OK; 
+		\item Al pulsar A (el botón 6) por segunda vez estando ya marcado el OK \textbf{se sale sin más}. Por tanto para salir sin completar la prueba solo es necesario pulsar A dos veces (será el sistema habitual, solo se verifican los botones la primera vez que se cambie el setup de la máquina).\footnote{Se deja como posible mejora guardar un check en la memoria Flash que indique que los botones ya han sido probados, de forma que solo se vuelva a lanzar la prueba si se ha cambiado la configuración de la máquina}
+	\end{itemize}	\item Sigue usando la misma ruta que el juego (\texttt{botonesLeer}, bordes de bajada y la cola del director), de modo que verifica también el antirrebote.
 \end{itemize}
 
 Cambia, por tanto, la regla de la sección~\ref{sec:F6I14Prueba}: allí se pedía cada botón en orden y un botón equivocado se rechazaba; ahora la prueba es informativa y no bloquea la máquina.
 
 \subsubsection{La pantalla de arranque del cartucho}
 
-Aquí van las comprobaciones que dependen del cartucho, que con el selector de cartuchos activo la información pueden variar de uno a otro:
+Aquí van las comprobaciones que dependen del cartucho, que con un selector pueden variar de uno a otro:
 
 \begin{itemize}
 	\item El nombre y el CRC del cartucho.
@@ -121,7 +149,7 @@ Al acabar la partida, \texttt{pantallaFin()} vuelve a esta pantalla con el ajust
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{|p{5cm}|p{9cm}|}
+	\begin{tabular}{|p{5cm}|p{10cm}|}
 		\hline
 		\textbf{Fichero} & \textbf{Cambio} \\
 		\hline
@@ -131,7 +159,7 @@ Al acabar la partida, \texttt{pantallaFin()} vuelve a esta pantalla con el ajust
 		\hline
 		\texttt{nucleo/comprobacion.cpp} & Se divide: la prueba de botones (libre, al arrancar) y la pantalla de arranque del cartucho (comprobaciones, ajuste y Start). Los errores dejan de ser fatales para la máquina. \\
 		\hline
-		\texttt{nucleo/estados.cpp},\newline motor gráfico,\newline plataforma & Sin cambios: \texttt{meIniciar} ya limpia las marcas y deja la escena inicial. \\
+		\makecell[tl]{\texttt{nucleo/estados.cpp}, \\ motor gráfico, \\ plataforma} & Sin cambios: \texttt{meIniciar} ya limpia las marcas y deja la escena inicial. \\
 		\hline
 	\end{tabular}
 	\caption{Lo que cambia en el código.}
@@ -168,3 +196,4 @@ Al acabar la partida, \texttt{pantallaFin()} vuelve a esta pantalla con el ajust
 	\item \textbf{El ESP32.} Su \texttt{grafIniciar} (con fondo y compositor, F6-I91) debe cumplir el mismo contrato: rellenar sin tocar las marcas, de modo que el orden de \texttt{jugar()} le valga sin cambios.
 	\item \textbf{Persistencia del ajuste} entre apagados: aparcada (sección~\ref{sec:F6I14Abiertos}).
 \end{itemize}
+

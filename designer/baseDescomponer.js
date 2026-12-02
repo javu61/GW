@@ -4997,7 +4997,7 @@ const baseDescomponer = (() => {
       fuente: { ancho: base.ancho, alto: base.alto }
     };
     baseDirector.avisar('Generando GWC…');
-    // A02: el fondo (img_f) viaja en el Bloque 5 del GWC, YA escalado a la
+    // F6-I91: el fondo (img_f) viaja en el Bloque 5 del GWC, YA escalado a la
     // pantalla declarada (el ESP32 no reescala). Sin fondo en memoria, el
     // bloque no existe (como en la v1).
     const gwc = baseCartucho.generarGWC(json, sprites, pantalla, baseDirector.imagenFondo());
@@ -5030,7 +5030,7 @@ const baseDescomponer = (() => {
     // memoria es la del Setup (solo se edita allí y es la que lleva el GWI);
     // sin memoria (o a 0) no hay texto. RAM usada = los DATOS del GWC (el
     // total MENOS el bloque del fondo: la imagen no se carga en RAM, irá a
-    // FLASH); FLASH usada = el bloque del fondo (A02: la img_f escalada ya
+    // FLASH); FLASH usada = el bloque del fondo (F6-I91: la img_f escalada ya
     // viaja en el GWC). Los informativos
     // «Último GWC calculado» y «Último fondo» del Setup salen de aquí mismo.
     const setupMem = baseDirector.datosSetup();

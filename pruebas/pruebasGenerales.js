@@ -14,15 +14,16 @@
 //                             «combinar» en el Bloque 0 y tamaños de los Bloques 0 y 1.
 //   G3 ColorFondo (ficha GWB) Destructiva: la ficha entrega el ColorFondo (el blanco no viaja) y un
 //                             GWB sin img_f lo guarda y pinta el fondo con él.
-//   G4 Bloque 5 Fondo (A02)   El fondo de img_f viaja como PNG YA escalado a la
-//                             pantalla declarada (mismo registro que los sprites); sin fondo, el
-//                             bloque no existe; el factor de escalado es declarada/img_f.
+//   G4 Bloque 5 Fondo (F6-I91) El fondo de img_f viaja YA escalado a la pantalla declarada,
+//                             en RGB565 o paleta (byte ALTO primero, 2 px por byte en 4 bits);
+//                             sin fondo, el bloque no existe; el factor de escalado es
+//                             declarada/img_f.
 //
 // FUNCIONES
 //   _pruebaCrcYLector         Prueba «G1 CRC y lector del GWC».
 //   _pruebaColorFondo         Prueba «G2 ColorFondo en el GWC».
 //   _pruebaColorFondoFicha    Prueba «G3 ColorFondo (ficha y GWB)».
-//   _pruebaFondoGWC           Prueba «G4 Bloque 5 Fondo (A02)».
+//   _pruebaFondoGWC           Prueba «G4 Bloque 5 Fondo (F6-I91)».
 //
 // USO
 //   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
@@ -136,13 +137,7 @@
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
     const { json: j, sprites, pantalla: pant } = Pruebas.util.cartuchoLaboratorio();
     const dirFondo = (gwc) => new DataView(gwc.bytes.buffer).getUint32(14 + 5 + 12 + 5 * 4, true);
-    const esPNG = (b) => !!b && b.length > 24 && b[0] === 0x89 && b[1] === 0x50 &&
-      b[2] === 0x4E && b[3] === 0x47 && b[4] === 0x0D && b[5] === 0x0A &&
-      b[6] === 0x1A && b[7] === 0x0A;
-    const dimsIHDR = (b) => ({
-      ancho: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19],
-      alto: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]
-    });
+    const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 
     // 1) Sin fondo: el Bloque 5 no existe y su dirección del Bloque 0 va a nulo.
     const g0 = baseCartucho.generarGWC(j, sprites, pant);
@@ -150,30 +145,35 @@
       dirFondo(g0) === 0xFFFFFFFF && g0.bloques.fondo === 0 &&
       baseCartucho.leerGWC(g0.bytes).fondoImagen === null, dirFondo(g0));
 
-    // 2) Con fondo del tamaño declarado: el Bloque 5 viaja con los bytes PNG
-    //    de la img_f (formato PROVISIONAL, F6 lo cambiará por el del ESP32).
+    // 2) Con fondo blanco y negro del tamaño declarado: paleta de 4 bits
+    //    (formato 2), dos colores, byte ALTO primero y 2 píxeles por byte.
     const fondo = document.createElement('canvas');
     fondo.width = 320; fondo.height = 240;
     const gg = fondo.getContext('2d');
     gg.fillStyle = '#FFFFFF'; gg.fillRect(0, 0, 320, 240);
     gg.fillStyle = '#000'; gg.fillRect(10, 10, 40, 20);
     const g1 = baseCartucho.generarGWC(j, sprites, pant, fondo);
-    const l1 = baseCartucho.leerGWC(g1.bytes);
-    const d1 = l1.fondoImagen && dimsIHDR(l1.fondoImagen.bytes);
-    ok('G4: con fondo, el Bloque 5 viaja con un PNG a la resolución declarada',
-      dirFondo(g1) !== 0xFFFFFFFF && !!l1.fondoImagen && esPNG(l1.fondoImagen.bytes) &&
-      d1.ancho === 320 && d1.alto === 240,
-      l1.fondoImagen ? (l1.fondoImagen.bytes.length + ' bytes, ' + d1.ancho + 'x' + d1.alto) : '(sin fondo)');
-    ok('G4: el tamaño del bloque es el del PNG más la cabecera del bloque',
-      !!l1.fondoImagen && g1.bloques.fondo === 5 + l1.fondoImagen.bytes.length,
-      g1.bloques.fondo + ' vs ' + (l1.fondoImagen ? 5 + l1.fondoImagen.bytes.length : '?'));
+    const f1 = baseCartucho.leerGWC(g1.bytes).fondoImagen;
+    ok('G4: con fondo B/N, el Bloque 5 viaja en formato 2 a la resolución declarada',
+      dirFondo(g1) !== 0xFFFFFFFF && !!f1 && f1.formato === 2 &&
+      f1.ancho === 320 && f1.alto === 240 && f1.numColores === 2,
+      f1 ? ('formato ' + f1.formato + ', ' + f1.ancho + 'x' + f1.alto + ', ' +
+        f1.numColores + ' colores') : '(sin fondo)');
+    const p1 = f1 && Array.from(f1.paleta);
+    ok('G4: la paleta viaja en RGB565 con el byte ALTO primero (FFFF, 0000)',
+      p1 && p1.length === 4 && p1[0] === 0xFF && p1[1] === 0xFF &&
+      p1[2] === 0x00 && p1[3] === 0x00, JSON.stringify(p1 || []));
+    const esperado1 = f1 ? 5 + 7 + f1.numColores * 2 + f1.datos.length : 0;
+    ok('G4: el tamaño del bloque es 7 + paleta + datos (2 píxeles por byte)',
+      !!f1 && g1.bloques.fondo === esperado1 && f1.datos.length === Math.ceil(320 * 240 / 2),
+      g1.bloques.fondo + ' vs ' + esperado1);
     ok('G4: el fondo entra bajo el CRC y en la estadística',
       g1.codigo !== g0.codigo && g1.bytes.length > g0.bytes.length &&
       baseCartucho.estadistica(g1).includes('Fondo ' + g1.bloques.fondo),
       baseCartucho.estadistica(g1));
 
     // 3) Fondo en tamaño ORIGINAL distinto de la declarada (un GWB descompuesto):
-    //    el generador lo escala A la declarada antes de empaquetar el PNG
+    //    el generador lo escala A la declarada antes de empaquetar el Bloque 5
     //    (la fuente del escalado es la propia img_f, nunca img_s).
     const fondo2 = document.createElement('canvas');
     fondo2.width = 160; fondo2.height = 120;
@@ -181,10 +181,39 @@
     gg2.fillStyle = '#FFFFFF'; gg2.fillRect(0, 0, 160, 120);
     gg2.fillStyle = '#000'; gg2.fillRect(10, 10, 20, 10);
     const f2 = baseCartucho.leerGWC(baseCartucho.generarGWC(j, sprites, pant, fondo2).bytes).fondoImagen;
-    const d2 = f2 && dimsIHDR(f2.bytes);
     ok('G4: fondo más pequeño que la declarada se escala A la declarada',
-      !!f2 && esPNG(f2.bytes) && d2.ancho === 320 && d2.alto === 240,
-      f2 ? (d2.ancho + 'x' + d2.alto) : '(sin fondo)');
+      !!f2 && f2.formato === 2 && f2.ancho === 320 && f2.alto === 240,
+      f2 ? (f2.ancho + 'x' + f2.alto) : '(sin fondo)');
+
+    // 4) Fondo con más de 256 colores EXACTOS: RGB565 crudo (formato 0, sin
+    //    paleta), 2 bytes por píxel y numColores a 0.
+    const fondo3 = document.createElement('canvas');
+    fondo3.width = 320; fondo3.height = 240;
+    const dd3 = fondo3.getContext('2d').createImageData(320, 240);
+    for (let i = 0; i < 300; i++) {
+      const x = i % 20, y = Math.floor(i / 20);
+      const p = (y * 320 + x) * 4;
+      dd3.data[p] = (i % 32) * 8;
+      dd3.data[p + 1] = Math.floor(i / 32) * 4;
+      dd3.data[p + 2] = 0;
+      dd3.data[p + 3] = 255;
+    }
+    fondo3.getContext('2d').putImageData(dd3, 0, 0);
+    const f3 = baseCartucho.leerGWC(baseCartucho.generarGWC(j, sprites, pant, fondo3).bytes).fondoImagen;
+    ok('G4: fondo con 300 colores viaja en RGB565 crudo (formato 0, sin paleta)',
+      !!f3 && f3.formato === 0 && f3.numColores === 0 && f3.paleta.length === 0 &&
+      f3.datos.length === 320 * 240 * 2,
+      f3 ? ('formato ' + f3.formato + ', ' + f3.numColores + ' colores, ' +
+        f3.datos.length + ' bytes de datos') : '(sin fondo)');
+    let bien3 = true;
+    for (let i = 0; i < 300 && bien3; i++) {
+      const x = i % 20, y = Math.floor(i / 20);
+      const p = (y * 320 + x) * 2;
+      const v = (f3.datos[p] << 8) | f3.datos[p + 1];
+      const esperado = rgb565((i % 32) * 8, Math.floor(i / 32) * 4, 0);
+      if (v !== esperado) bien3 = false;
+    }
+    ok('G4: los 300 colores viajan como RGB565 byte ALTO primero', bien3, '');
     return out;
   }
 
@@ -193,7 +222,7 @@
     { id: 'colorFondo', grupo: 'generales', nombre: 'G2 ColorFondo en el GWC', ejecutar: () => _pruebaColorFondo() },
     { id: 'colorFondoFicha', grupo: 'generales', nombre: 'G3 ColorFondo (ficha y GWB)', destructiva: true,
       ejecutar: (o) => _pruebaColorFondoFicha(o) },
-    { id: 'fondoGWC', grupo: 'generales', nombre: 'G4 Bloque 5 Fondo (A02)', ejecutar: () => _pruebaFondoGWC() }
+    { id: 'fondoGWC', grupo: 'generales', nombre: 'G4 Bloque 5 Fondo (F6-I91)', ejecutar: () => _pruebaFondoGWC() }
   ]);
 })();
 

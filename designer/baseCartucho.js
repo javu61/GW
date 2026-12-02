@@ -52,7 +52,7 @@
 //   _montarSprites          Bloque 2: máscaras de 1 bit escaladas.
 //   _montarSegmentos        Bloque 3: registros fijos de 32 bytes.
 //   _montarSecuencias       Bloque 4: la Secuencia (opcional).
-//   _montarFondo            Bloque 5: el fondo como PNG ya escalado (opcional, A02).
+//   _montarFondo            Bloque 5: el fondo en RGB565 o paleta, ya escalado (F6-I91).
 //   _montarDatosGenerales   Bloque 0: estilo, pantalla, conteos, fondo, reglas, direcciones.
 //   _montarCabecera         Cabecera con código «#HHHH#» y tamaño.
 //   validarTopes            Comprueba el tope de 255 elementos por índice.
@@ -77,7 +77,7 @@
 //   _leerSpritesGWC
 //   _leerSegmentosGWC
 //   _leerSecuenciasGWC      Un paso de la lectura cada una.
-//   _leerFondoGWC           Bloque 5: los bytes PNG del fondo (o null).
+//   _leerFondoGWC           Bloque 5: el fondo en RGB565 o paleta (o null).
 //
 //  Otras funciones internas (lista completada en F5-I14)
 //   _crearURL                     Crea una object URL para un fichero y la anota para revocarla al li…
@@ -1631,7 +1631,7 @@ var baseCartucho = (function () {
   const BLOQUE_SPRITES_GWC = 2;      // tabla de direcciones + máscaras 1 bit
   const BLOQUE_SEGMENTOS_GWC = 3;    // registros fijos de 32 bytes
   const BLOQUE_SECUENCIAS_GWC = 4;   // registros de 6 bytes (opcional)
-  const BLOQUE_FONDO_GWC = 5;        // PNG del fondo ya escalado (opcional, A02)
+  const BLOQUE_FONDO_GWC = 5;        // Fondo: RGB565 o paleta, ya escalado (F6-I91)
 
   // Los 20 enlaces del registro de segmento, en el ORDEN FIJO del formato.
   // Los inversos calculados (colisionDe, mostradoJunto) NO viajan: el
@@ -2328,16 +2328,18 @@ var baseCartucho = (function () {
   }
 
   /**
-   * Bloque 5 Fondo (OPCIONAL, PROVISIONAL — F6 lo revisará con el ESP32):
-   * los BYTES PNG de la img_f YA ESCALADA a la pantalla declarada. Si el
-   * fondo ya mide lo que declara la máquina, el canvas lo pinta sin
-   * escalar (copia directa); si no, se reescala en el momento de generar —
-   * la fuente del escalado es la PROPIA img_f (factor declarada/img_f),
-   * NUNCA img_s. El PNG es un formato provisional: el navegador lo
-   * decodifica nativo y cierra la fase sin trabajo, pero en el ESP32 no es
-   * lo adecuado; F6 lo sustituirá por el formato definitivo. Sin fondo
-   * devuelve null: el bloque no existe y su dirección del Bloque 0 viaja a
-   * nulo, como en los GWC de la v1.
+   * Bloque 5 Fondo (OPCIONAL, F6-I91): la img_f YA ESCALADA a la pantalla
+   * declarada, en el formato definitivo del ESP32. Cabecera de 7 bytes:
+   * formato (1), ancho u16 LE, alto u16 LE y numColores u16 LE; después la
+   * paleta en RGB565 con el byte ALTO primero (solo si el formato la usa)
+   * y los datos. Formato 0: RGB565 crudo (2 bytes por píxel). Formato 1:
+   * paleta de 8 bits (1 byte por píxel). Formato 2: paleta de 4 bits (2
+   * píxeles por byte, nibble ALTO primero, cadena continua sin rellenar
+   * filas). Se elige el formato más pequeño que conserve los colores
+   * EXACTOS (sin cuantizar ni difuminar): hasta 16 colores, formato 2;
+   * hasta 256, formato 1; si hay más, RGB565 crudo (formato 0, sin
+   * paleta). Sin fondo devuelve null: el bloque no existe y su dirección
+   * del Bloque 0 viaja a nulo, como en los GWC de la v1.
    * @param {?HTMLImageElement|?HTMLCanvasElement} imgF - Fondo en memoria.
    * @param {{ancho:number, alto:number}} pantalla - Pantalla declarada.
    * @returns {?Uint8Array} El Bloque 5 completo, o null.
@@ -2347,11 +2349,40 @@ var baseCartucho = (function () {
     const lienzo = document.createElement('canvas');
     lienzo.width = pantalla.ancho;
     lienzo.height = pantalla.alto;
-    lienzo.getContext('2d').drawImage(imgF, 0, 0, pantalla.ancho, pantalla.alto);
-    const binaria = atob(lienzo.toDataURL('image/png').split(',')[1]);
-    const png = new Uint8Array(binaria.length);
-    for (let i = 0; i < png.length; i++) png[i] = binaria.charCodeAt(i);
-    return bloque(BLOQUE_FONDO_GWC, png);
+    const ctx = lienzo.getContext('2d');
+    ctx.drawImage(imgF, 0, 0, pantalla.ancho, pantalla.alto);
+    const px = ctx.getImageData(0, 0, pantalla.ancho, pantalla.alto).data;
+    const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+    const claveDe = (i) => (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+    const colores = new Map();
+    for (let i = 0; i < px.length; i += 4) {
+      const clave = claveDe(i);
+      if (!colores.has(clave)) colores.set(clave, colores.size);
+    }
+    const formato = colores.size <= 16 ? 2 : (colores.size <= 256 ? 1 : 0);
+    const contenido = [formato, ..._u16LE(pantalla.ancho), ..._u16LE(pantalla.alto),
+      ..._u16LE(formato === 0 ? 0 : colores.size)];
+    if (formato !== 0) {
+      for (const clave of colores.keys()) {
+        const v = rgb565((clave >> 16) & 0xFF, (clave >> 8) & 0xFF, clave & 0xFF);
+        contenido.push((v >> 8) & 0xFF, v & 0xFF);
+      }
+    }
+    const indiceDe = (p) => colores.get(claveDe(p * 4));
+    const total = px.length / 4;
+    if (formato === 0) {
+      for (let p = 0; p < total; p++) {
+        const v = rgb565(px[p * 4], px[p * 4 + 1], px[p * 4 + 2]);
+        contenido.push((v >> 8) & 0xFF, v & 0xFF);
+      }
+    } else if (formato === 1) {
+      for (let p = 0; p < total; p++) contenido.push(indiceDe(p));
+    } else {
+      for (let p = 0; p < total; p += 2) {
+        contenido.push((indiceDe(p) << 4) | (p + 1 < total ? indiceDe(p + 1) : 0));
+      }
+    }
+    return bloque(BLOQUE_FONDO_GWC, new Uint8Array(contenido));
   }
 
   /**
@@ -2754,32 +2785,67 @@ var baseCartucho = (function () {
   }
 
   /**
-   * Bloque 5 (OPCIONAL): los bytes PNG del fondo, ya escalados a la
-   * pantalla declarada por el generador (A02, provisional — F6 lo
-   * revisará). Si su dirección del Bloque 0 va a nulo no hay fondo (los
-   * GWC de la v1 no lo traen: devuelve null).
+   * Bloque 5 (OPCIONAL, F6-I91): el fondo en RGB565 o paleta, ya escalado
+   * a la pantalla declarada por el generador. Si su dirección del Bloque 0
+   * va a nulo no hay fondo (los GWC de la v1 no lo traen: devuelve null).
+   * Valida el formato (0, 1 o 2), las medidas frente a la pantalla
+   * declarada, el número de colores y el tamaño exacto del bloque;
+   * devuelve vistas sobre los bytes del fichero (sin copiar).
    * @param {Uint8Array} bytes - El fichero completo.
    * @param {Object} lector - Lectores little-endian.
    * @param {number} posicion - Dirección del Bloque 5 (o NULO32_GWC).
-   * @returns {?{bytes:Uint8Array}} Los bytes PNG del fondo, o null si el
-   *          bloque no viaja.
+   * @param {{ancho:number, alto:number}} pantalla - Pantalla declarada.
+   * @returns {?{formato:number, ancho:number, alto:number, numColores:number,
+   *          paleta:Uint8Array, datos:Uint8Array}} El fondo, o null si el
+   *          bloque no viaja. La paleta viaja con el byte ALTO primero; en
+   *          el formato 2 hay dos píxeles por byte (nibble ALTO primero).
    */
-  function _leerFondoGWC(bytes, lector, posicion) {
+  function _leerFondoGWC(bytes, lector, posicion, pantalla) {
     if (posicion === NULO32_GWC) return null;
     const bloqueFondo = _abrirBloqueGWC(bytes, lector, posicion, BLOQUE_FONDO_GWC, 'Fondo');
-    const FIRMA = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    if (bloqueFondo.tam < FIRMA.length) {
-      throw new Error('el Bloque 5 de Fondo está incompleto (' + bloqueFondo.tam +
-        ' bytes; un PNG no baja de ' + FIRMA.length + ').');
+    const inicio = bloqueFondo.inicio;
+    if (bloqueFondo.tam < 7) {
+      throw new Error('el Bloque 5 de Fondo mide ' + bloqueFondo.tam +
+        ' bytes y su cabecera de formato ya son 7.');
     }
-    for (let i = 0; i < FIRMA.length; i++) {
-      if (bytes[bloqueFondo.inicio + i] !== FIRMA[i]) {
-        throw new Error('el Bloque 5 de Fondo no empieza con la firma PNG.');
+    const formato = lector.u8(inicio);
+    const ancho = lector.u16(inicio + 1);
+    const alto = lector.u16(inicio + 3);
+    const numColores = lector.u16(inicio + 5);
+    if (formato > 2) {
+      throw new Error('el Bloque 5 de Fondo declara el formato ' + formato +
+        ' (solo hay 0 RGB565, 1 paleta de 8 bits y 2 paleta de 4 bits).');
+    }
+    if (pantalla && (ancho !== pantalla.ancho || alto !== pantalla.alto)) {
+      throw new Error('el Bloque 5 de Fondo declara ' + ancho + 'x' + alto +
+        ' y la pantalla del cartucho es ' + pantalla.ancho + 'x' + pantalla.alto + '.');
+    }
+    if (formato === 0) {
+      if (numColores !== 0) {
+        throw new Error('el Bloque 5 de Fondo en RGB565 crudo declara ' +
+          numColores + ' colores (no lleva paleta).');
       }
+    } else if (numColores < 1) {
+      throw new Error('el Bloque 5 de Fondo en paleta declara 0 colores.');
+    } else if (numColores > (formato === 2 ? 16 : 256)) {
+      throw new Error('el Bloque 5 de Fondo declara ' + numColores +
+        ' colores y el formato ' + formato + ' admite como máximo ' +
+        (formato === 2 ? 16 : 256) + '.');
     }
-    const png = new Uint8Array(bloqueFondo.tam);
-    for (let i = 0; i < png.length; i++) png[i] = bytes[bloqueFondo.inicio + i];
-    return { bytes: png };
+    const datosEsperados = formato === 0 ? ancho * alto * 2
+      : (formato === 1 ? ancho * alto : Math.ceil(ancho * alto / 2));
+    const tamEsperado = 7 + (formato === 0 ? 0 : numColores * 2) + datosEsperados;
+    if (bloqueFondo.tam !== tamEsperado) {
+      throw new Error('el Bloque 5 de Fondo mide ' + bloqueFondo.tam +
+        ' bytes y con ' + ancho + 'x' + alto + ' y ' + numColores +
+        ' colores debía medir ' + tamEsperado + '.');
+    }
+    const tamPaleta = formato === 0 ? 0 : numColores * 2;
+    return {
+      formato: formato, ancho: ancho, alto: alto, numColores: numColores,
+      paleta: new Uint8Array(bytes.buffer, bytes.byteOffset + inicio + 7, tamPaleta),
+      datos: new Uint8Array(bytes.buffer, bytes.byteOffset + inicio + 7 + tamPaleta, datosEsperados)
+    };
   }
 
   /**
@@ -2792,12 +2858,14 @@ var baseCartucho = (function () {
    * devolver nada y quien llama conserva el cartucho anterior).
    * @param {Uint8Array|ArrayBuffer} datos - Los bytes del GWC.
    * @returns {{estilo:string, pantalla:Object, fondo:string,
-   *            fondoImagen:?{bytes:Uint8Array},
+   *            fondoImagen:?{formato:number, ancho:number, alto:number,
+   *            numColores:number, paleta:Uint8Array, datos:Uint8Array},
    *            pausas:Object, aceleracion:?Object, rutas:Object,
    *            fin:?Object, sprites:Array, segmentos:Array,
    *            secuencia:?Object, checksum:number, codigo:string}} Las
    *            listas y la configuración (codigo: el «#HHHH#» de la cabecera;
-   *            fondoImagen: los bytes PNG del Bloque 5, o null si no viaja).
+   *            fondoImagen: el Bloque 5 en RGB565 o paleta, o null si no
+   *            viaja).
    */
   function leerGWC(datos) {
     const bytes = (datos instanceof Uint8Array) ? datos : new Uint8Array(datos);
@@ -2810,7 +2878,8 @@ var baseCartucho = (function () {
     const sprites = _leerSpritesGWC(bytes, lector, direcciones[2], generales.nSprites);
     const segmentos = _leerSegmentosGWC(bytes, lector, direcciones[3], generales.nSegmentos, sprites);
     const secuencia = _leerSecuenciasGWC(bytes, lector, direcciones[4], generales.nSecuencias, generales.nSegmentos);
-    const fondoImagen = _leerFondoGWC(bytes, lector, direcciones[5]);
+    const fondoImagen = _leerFondoGWC(bytes, lector, direcciones[5],
+      { ancho: generales.ancho, alto: generales.alto });
 
     return {
       estilo: String(generales.estilo),

@@ -13,6 +13,8 @@
 //   4. JUEGO: ejecuta N ticks con el GWI y N con el GWC (mismo arranque, mismo generador de
 //      aleatorios, reloj sustituido por una cola que se vacía a mano) y compara, tick a tick,
 //      qué segmentos están encendidos.
+//   5. FONDO (F6-I91): si el GWI lleva img_f, genera OTRO GWC con ella, decodifica su Bloque 5
+//      (RGB565 o paleta) y compara píxel a píxel con la img_f llevada AMBAS a RGB565.
 //
 // USO
 //   NODE_PATH=$(npm root -g) node pruebas/equivalenciaGWC.js [setup.json] [gwi.zip] [ticks]
@@ -153,6 +155,49 @@ function jsonDelGWI(zip) {
     return d;
   }, { j: json, bytes: gwcBytes });
 
+  // --- FONDO (F6-I91): el Bloque 5 reproduce la img_f, ambos lados en RGB565 ---
+  const difFondo = await pg.evaluate(({ j, bytes }) => {
+    const imgF = baseDirector.imagenFondo();
+    if (!imgF) return null;
+    const sprites = baseDescomponer.sprites();
+    const d = [];
+    const ancho = j.resolucion.ancho, alto = j.resolucion.alto;
+    const pantalla = {
+      ancho: ancho, alto: alto, fuente: { ancho: ancho, alto: alto }
+    };
+    const conFondo = baseCartucho.generarGWC(j, sprites, pantalla, imgF);
+    const f = baseCartucho.leerGWC(conFondo.bytes).fondoImagen;
+    if (!f) { d.push('el GWC generado con fondo no trae el Bloque 5'); return d; }
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho; lienzo.height = alto;
+    const ctx = lienzo.getContext('2d');
+    ctx.drawImage(imgF, 0, 0, ancho, alto);
+    const px = ctx.getImageData(0, 0, ancho, alto).data;
+    const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+    if (f.ancho !== ancho || f.alto !== alto)
+      d.push('medidas del Bloque 5: ' + f.ancho + 'x' + f.alto + ' frente a ' + ancho + 'x' + alto);
+    const tabla = [];
+    if (f.formato !== 0) {
+      for (let i = 0; i < f.numColores; i++) tabla.push((f.paleta[i * 2] << 8) | f.paleta[i * 2 + 1]);
+    }
+    const vDe = (p) => f.formato === 0
+      ? ((f.datos[p * 2] << 8) | f.datos[p * 2 + 1])
+      : (f.formato === 1 ? tabla[f.datos[p]]
+        : ((p & 1) === 0 ? tabla[f.datos[p >> 1] >> 4] : tabla[f.datos[p >> 1] & 15]));
+    let primera = -1;
+    for (let p = 0; p < ancho * alto; p++) {
+      const esperado = rgb565(px[p * 4], px[p * 4 + 1], px[p * 4 + 2]);
+      if (vDe(p) !== esperado) {
+        if (primera < 0) primera = p;
+        if (d.length < 10) d.push('píxel ' + (p % ancho) + ',' + Math.floor(p / ancho) +
+          ': GWC=0x' + vDe(p).toString(16) + ' img_f=0x' + esperado.toString(16));
+      }
+    }
+    if (primera >= 0) d.unshift('primera diferencia en el píxel ' + primera +
+      ' (' + (primera % ancho) + ',' + Math.floor(primera / ancho) + ')');
+    return d;
+  }, { j: json, bytes: gwcBytes });
+
   // --- JUEGO: N ticks con cada cartucho y comparación tick a tick ---
   const jugar = async (cargar, semilla) => {
     await cargar();
@@ -173,11 +218,19 @@ function jsonDelGWI(zip) {
       return hist;
     }, [TICKS, semilla, !!process.env.SIN_PULSAR]);
   };
+  const informeFondo = (dif) => {
+    if (dif === null) console.log('Fondo: el cartucho no lleva img_f (sin Bloque 5 que comparar)');
+    else {
+      console.log('Fondo (Bloque 5 a RGB565): ' + (dif.length === 0 ? 'IGUAL' : dif.length + ' diferencia(s)'));
+      for (const x of dif.slice(0, 10)) console.log('  - ' + x);
+    }
+  };
+  informeFondo(difFondo);
   if (VARIANTE && !COMPLETO) {
     console.log('Datos: ' + (difs.length === 0 ? 'IGUALES (variante con rutas, aceleración, pausas y combinar)' : difs.length + ' diferencia(s)'));
     for (const x of difs.slice(0, 40)) console.log('  - ' + x);
     await navegador.close();
-    process.exit(difs.length === 0 && errores.length === 0 ? 0 : 1);
+    process.exit(difs.length === 0 && (difFondo === null || difFondo.length === 0) && errores.length === 0 ? 0 : 1);
   }
   let fallosJuego = 0;
   const grabadas = {};
@@ -213,5 +266,6 @@ function jsonDelGWI(zip) {
   }
   if (errores.length) console.log('Errores de página:', errores);
   await navegador.close();
-  process.exit(difs.length === 0 && fallosJuego === 0 && errores.length === 0 ? 0 : 1);
+  process.exit(difs.length === 0 && (difFondo === null || difFondo.length === 0) &&
+    fallosJuego === 0 && errores.length === 0 ? 0 : 1);
 })();

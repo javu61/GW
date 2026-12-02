@@ -89,10 +89,17 @@ static void calcular() {
   errorFatal = !(crcOk && resOk && botonesOk && startOk);
 }
 
+// Una linea de la lista de botones: el hueco (o el OK) al principio, y
+// detras el numero, el pin y el nombre corto del gws.h.
+static void pintaBoton(uint16_t y, uint8_t b, bool hecho) {
+  linea(y, COL_TEXTO, "%s B%d Pin %d (%s)",
+        hecho ? "OK" : "__", (int)b, (int)botonPuerto(b), botonTexto(b));
+}
+
 // ---------- La prueba de botones (al arrancar el aparato, F6-I15) ----------
 // Informativa y sin bloquear: se presenta cada boton del gws.h con su pin,
 // se marca su OK al pulsarlo (en cualquier orden) y se sale cuando estan
-// todos en OK o al pulsar Start (6) por segunda vez, ya marcado.
+// todos en OK o al pulsar A (el boton 6) por segunda vez, ya marcado.
 
 void pruebaBotones() {
   COL_TEXTO = pantallaColor(0, 0, 0);
@@ -103,10 +110,11 @@ void pruebaBotones() {
   uint16_t definidos = botonesDefinidos();
   for (uint8_t b = 0; b <= 8 && nLista < sizeof(lista); b++)
     if (definidos & ((uint16_t)1 << b)) lista[nLista++] = b;
-  linea(yLinea(0), COL_TEXTO, "Prueba de botones");
+  linea(yLinea(0), COL_TEXTO, "Prueba botones.");
+  linea(yLinea(1), COL_TEXTO, "Pulsa para verificarlos,");
+  linea(yLinea(2), COL_TEXTO, "A+A fin");
   for (uint8_t k = 0; k < nLista; k++)
-    linea(yLinea(1 + k), COL_TEXTO, "Pulsa %d (%s): pin %d",
-          (int)lista[k], botonTexto(lista[k]), (int)botonPuerto(lista[k]));
+    pintaBoton(yLinea(3 + k), lista[k], false);
   uint8_t quedan = nLista;
   for (;;) {
     dirPulsar(botonesLeer());
@@ -118,11 +126,10 @@ void pruebaBotones() {
       if (!ok[k]) {
         ok[k] = true;
         quedan--;
-        linea(yLinea(1 + k), COL_TEXTO, "Pulsa %d (%s): OK",
-              (int)lista[k], botonTexto(lista[k]));
+        pintaBoton(yLinea(3 + k), lista[k], true);   // el OK, al principio
       } else if (b == 6) {
-        return;                          // Start por segunda vez: se sale
-      }                                  // sin mas, acabada o no (F6-I15)
+        return;                          // A por segunda vez: se sale sin
+      }                                  // mas, acabada o no (F6-I15)
     }
     if (quedan == 0) return;             // todos en OK
     yield();

@@ -1,16 +1,15 @@
-// El juego (F6-I08/I10): el esqueleto real, el que ya no cambiara de forma
-// cuando lleguen los motores, solo de contenido. El director manda el
-// reloj (dirTick, sin bloquear el loop) y la entrada se atiende entre tick
-// y tick (dirPulsar): el contrato del simulador (F6-I10). La pausa, la
-// aceleracion y las rutas vienen del cartucho (Bloque 1); el GWC manda.
-// El motor de estados ya es el real (F6-I11): el jugador y las rutas.
-//
-// Antes de jugar, la pantalla de comprobacion (F6-I14): el CRC primero y,
-// si el cartucho valida, la resolucion y los botones contra el cartucho,
-// la prueba de los botones uno a uno y el ajuste de velocidad. Start en
-// la zona de ajuste lanza la partida con dirIniciar(0, compAjuste()).
-// El fin de partida vuelve al ajuste por su cuenta: el director queda a
-// la escucha del Start (F6-I12) y rearraanca con el ajuste conservado.
+// El juego (F6-I15): la estructura del bucle, un nivel por responsabilidad.
+// setup() inicia la pantalla y prueba los botones del aparato (una vez);
+// loop() repite selector() y juego(): el selector provisional carga el
+// cartucho de gwc.h (el real, F7-I01, sustituira solo esta funcion) y
+// juego() encadena las partidas de ese cartucho: pantalla de arranque,
+// partida y pantalla de fin. jugar() es la UNICA entrada a una partida,
+// con el orden fijo que exige el CLS: nada que limpie las marcas de los
+// segmentos puede ejecutarse despues de meIniciar, asi que el CLS
+// (grafIniciar) va antes; el director ya no toca la pantalla. Los bucles
+// internos bloquean la funcion pero no el programa: en cada vuelta atienden
+// la entrada (dirPulsar) y el reloj (dirTick), y el yield deja respirar al
+// ESP32 (F6-I15).
 
 #include <Arduino.h>
 #include <plataforma.h>
@@ -19,19 +18,68 @@
 #include <tablas.h>
 #include <director.h>
 
-void setup() {
-  Serial.begin(115200);
-  pantallaIniciar();                 // primero la pantalla: la comprobacion
-                                     // pide sus medidas ya con la rotacion
-  bool ok = validarCartucho();       // deja cartuchoValidado (F6-I14)
-  if (ok) ok = parsearCartucho();
-  if (!ok) Serial.println(F("Cartucho no valido o no interpretable"));
-                                     // en pantalla lo dice la comprobacion:
-                                     // CRC MAL y no se avanza (F6-I14)
-  mgIniciar();
+// El fin de partida (F6-I15): la escena queda congelada, se escribe FIN y
+// se espera Start por la cola del director; al pulsarlo, juego() vuelve a
+// pantallaArranque, con el ajuste que habia. Cuando haya una pantalla de
+// fin real, solo cambia esta funcion.
+static void pantallaFin() {
+  pantallaTexto((int16_t)((pantallaAncho() - 3 * 6 * PANTALLA_TAM_TEXTO) / 2),
+                (int16_t)(pantallaAlto() - 8 * PANTALLA_TAM_TEXTO - 8),
+                "FIN", pantallaColor(0, 0, 0));
+  for (;;) {
+    dirPulsar(botonesLeer());
+    while (dirHayPulsacion())
+      if (dirDesencolar() == 6) return;
+    yield();
+  }
+}
+
+// La partida (F6-I15): el orden fijo del CLS. dirIniciar no toca la
+// pantalla; grafIniciar rellena con el fondo SIN tocar marcas; meIniciar
+// deja la escena inicial MARCADA (y mgIniciar dentro); mgPresentar la
+// pinta ya, sin esperar a la primera pausa; grafPresentar la vuelca a la
+// placa (en el Mega no hace nada; el ESP32 lo necesitara, F6-I91).
+static void jugar() {
+  dirIniciar(0, ajusteVigente());
   grafIniciar();
   meIniciar();
-  compIniciar();                     // la pantalla previa decide si se juega
+  mgPresentar();
+  grafPresentar();
+  Serial.print(F("Pausa del cartucho: "));
+  Serial.print(dirPausaVigente());
+  Serial.println(F(" ms"));
+  while (!meTerminada()) {
+    dirPulsar(botonesLeer());          // la entrada, entre ticks
+    dirTick();                         // el reloj: decide si toca, no bloquea
+    yield();
+  }
+}
+
+// El bucle de las partidas de un cartucho (F6-I15): de pantallaArranque a
+// pantallaFin mientras no se salga al selector (la opcion SALIR, que
+// llegara con el selector real).
+static void juego() {
+  for (;;) {
+    if (pantallaArranque() == SALIR) return;
+    jugar();
+    pantallaFin();
+  }
+}
+
+// El selector provisional (F6-I15): carga el cartucho de gwc.h. Cuando
+// llegue el selector real (F7-I01) esta carga sera suya y juego() no cambia.
+static void selector() {
+  bool ok = validarCartucho();         // deja cartuchoValidado (F6-I14)
+  if (ok) ok = parsearCartucho();
+  if (!ok) Serial.println(F("Cartucho no valido o no interpretable"));
+                                       // en pantalla lo dice el CRC (F6-I14)
+}
+
+void setup() {
+  Serial.begin(115200);
+  pantallaIniciar();                 // primero la pantalla
+  pruebaBotones();                   // los botones del aparato, solo al
+                                     // arrancar y sin obligar (F6-I15)
 
   // La serie del PRNG con la semilla estatica: la comparacion con el
   // simulador es el criterio de equivalencia de la pieza (F6-I10).
@@ -45,27 +93,6 @@ void setup() {
 }
 
 void loop() {
-  dirPulsar(botonesLeer());          // la entrada, como siempre
-  if (!compListo()) { compTick(); return; }   // la pantalla de comprobacion
-
-  static bool lanzada = false;
-  if (!lanzada) {
-    dirIniciar(0, compAjuste());     // Start en la zona de ajuste (F6-I14); el CLS va dentro
-    lanzada = true;
-    Serial.print(F("Pausa del cartucho: "));
-    Serial.print(dirPausaVigente());
-    Serial.println(F(" ms"));
-  }
-  dirTick();                         // el reloj: decide si toca, no bloquea
-
-  // La cola la consume el motor de estados en cada tick (paso 1, F6-I11):
-  // el contador sera 0 casi siempre; si algo queda sin consumir entre
-  // dirPulsar y dirTick, se ve aqui.
-  static uint8_t antes = 255;
-  uint8_t pendientes = dirPendientes();
-  if (pendientes != antes) {
-    antes = pendientes;
-    Serial.print(F("Pulsaciones en cola: "));
-    Serial.println(pendientes);
-  }
+  selector();                        // elige y carga el cartucho
+  juego();                           // las partidas de ese cartucho
 }

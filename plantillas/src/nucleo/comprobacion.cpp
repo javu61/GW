@@ -1,14 +1,18 @@
-// comprobacion.cpp (F6-I14): la pantalla previa al juego. Comprueba el
-// aparato contra el cartucho y prueba los botones por la misma ruta que
-// el juego (la cola del director, F6-I10), de modo que verifica tambien
-// el antirrebote y no solo el pin. Sin #if: el nucleo no sabe en que
-// placa corre (F6-I08).
+// comprobacion.cpp (F6-I15): las pantallas de texto. La prueba de botones
+// depende solo del aparato: se hace una vez, al arrancar, y es
+// informativa (los botones del gws.h en cualquier orden; Start dos veces
+// se sale sin acabar). La pantalla de arranque depende del cartucho:
+// nombre y CRC, resolucion y botones, ajuste de velocidad y Start; con un
+// error de comprobacion Start no hace nada, pero la maquina no se bloquea
+// (con el selector la salida sera volver a el, F6-I15). Ambas van por la
+// misma ruta que el juego (botonesLeer, bordes de bajada y la cola del
+// director, F6-I10), de modo que verifican tambien el antirrebote.
 //
-// El orden de la pantalla manda: el CRC primero (F6-I14). Si el cartucho
-// no valida, se muestra el motivo y no se avanza: nada de lo que depende
-// de el (resolucion, estilo, nombre) merece confianza todavia. Solo
-// cuando el CRC pasa se muestran los datos del cartucho y se sigue con
-// la prueba de botones y el ajuste de velocidad.
+// La pantalla de arranque empieza con un CLS (grafIniciar, que no toca
+// las marcas de los segmentos): al volver de una partida, la escena no
+// puede quedar detras del texto (F6-I15). El ajuste de velocidad es una
+// variable del programa: se conserva entre partidas y vuelve a 0% al
+// apagar (F6-I15).
 //
 // Repintado: cada linea se escribe con anchura fija (se tapa a si misma
 // con espacios), asi que no hacen falta borrados ni recordar lo que habia.
@@ -22,204 +26,171 @@
 #include <string.h>
 #include <comprobacion.h>
 #include <plataforma.h>
+#include <grafico.h>
 #include <director.h>
 #include <tablas.h>
 
-// ---------- Las fases del flujo (F6-I14) ----------
-static const uint8_t FASE_COMPROB = 0;   // CRC y comprobaciones
-static const uint8_t FASE_PRUEBA = 1;    // los botones, uno a uno
-static const uint8_t FASE_AJUSTE = 2;    // la velocidad y el Start
+// La escala del texto la pone la plataforma (PANTALLA_TAM_TEXTO,
+// plataforma.h): la fuente base mide 6x8 por caracter, multiplicado por
+// ella. Las lineas se cuentan desde arriba, con su alto mas un respiro.
+static const uint8_t ALTO_LINEA = 8 * PANTALLA_TAM_TEXTO + 4;   // 20 con 2
+static const uint8_t ANCHO_CAR = 6 * PANTALLA_TAM_TEXTO;        // 12 con 2
 
-static uint8_t fase = FASE_COMPROB;
-static bool crcOk = false;               // la validacion entera (F6-I06)
-static bool resOk = false;               // resolucion, con la rotacion aplicada
-static bool botonesOk = false;           // botones de juego contra el estilo
-static bool startOk = false;             // el boton 6, obligatorio
-static bool mandoOk = false;             // los botones 0 y 4, para el ajuste
-static bool errorFatal = false;          // comprobacion fallida: no se avanza
-static bool listo = false;               // Start pulsado en la zona de ajuste
-static int8_t ajuste = 0;                // el porcentaje de velocidad
-static uint8_t nJuego = 0;               // botones de juego definidos (0 a 5)
-static uint8_t listaBotones[9];          // los definidos, en orden de numero
-static uint8_t nLista = 0, pruebaIdx = 0;
-static bool errorPrueba = false;         // llego un boton equivocado
-static uint8_t botonLlego = 0;           // el que llego, para el mensaje
-static bool sucio = false;               // hay que repintar la zona
+static const uint8_t L_CRC = 0, L_TITULO = 1, L_PANTALLA = 2, L_BOTONES = 3;
+static const uint8_t L_PUERTOS = 4;
+static const uint8_t L_VEL1 = 7, L_VEL2 = 8, L_START = 10;
 
 static uint16_t COL_TEXTO, COL_ERROR;
 
-// Las tres zonas de la pantalla, definidas al final del fichero.
-static void dibujarComprobacion();
-static void dibujarPrueba();
-static void dibujarAjuste();
+static uint16_t yLinea(uint8_t n) { return (uint16_t)n * ALTO_LINEA + 4; }
 
-// ---------- Las posiciones de las lineas (fuente base: 8 por linea) ----------
-static const uint8_t Y_CRC = 8, Y_TITULO = 20, Y_PANTALLA = 32, Y_BOTONES = 44;
-static const uint8_t Y_PUERTOS = 56;
-static const uint8_t Y_PRUEBA1 = 80, Y_PRUEBA2 = 92;
-static const uint8_t Y_VEL1 = 132, Y_VEL2 = 144, Y_START = 168;
-
-// El ancho fijo de las lineas, en caracteres de la fuente base (5x7 mas
-// espacio: 6 por caracter, 44 caben en los 320 del Mega de sobra).
-static const uint8_t ANCHO_LINEA = 44;
+// El ancho que cabe, en caracteres, dentro de la pantalla (y del buffer).
+static uint8_t anchoLinea() {
+  uint16_t ancho = (uint16_t)(pantallaAncho() - 4) / ANCHO_CAR;
+  if (ancho > 44) ancho = 44;
+  return (uint8_t)ancho;
+}
 
 // Escribe una linea completa, con relleno de espacios hasta el ancho fijo:
 // repintar encima tapa lo que habia, sin borrados.
 static void linea(uint16_t y, uint16_t color, const char *fmt, ...) {
-  char buf[ANCHO_LINEA + 1];
+  char buf[45];
   va_list args;
   va_start(args, fmt);
   vsnprintf(buf, sizeof(buf), fmt, args);
   va_end(args);
-  for (int8_t i = strlen(buf); i < ANCHO_LINEA; i++) buf[i] = ' ';
-  buf[ANCHO_LINEA] = 0;
+  uint8_t ancho = anchoLinea();
+  for (uint8_t i = strlen(buf); i < ancho; i++) buf[i] = ' ';
+  buf[ancho] = 0;
   pantallaTexto(4, y, buf, color);
 }
 
-void compIniciar() {
-  COL_TEXTO = pantallaColor(0, 0, 0);
-  COL_ERROR = pantallaColor(255, 0, 0);
+// El resultado de las comprobaciones contra el cartucho (F6-I14), lo que
+// muestra pantallaArranque. El ajuste NO se toca aqui: es del programa y
+// se conserva entre partidas (F6-I15).
+static void dibujarAjuste();           // la zona del ajuste, definida al final
 
-  // El CRC primero (F6-I14): lo puso validarCartucho al arrancar (F6-I06).
-  crcOk = cartuchoValidado;
+static bool crcOk, resOk, botonesOk, mandoOk, startOk, errorFatal;
+static int8_t ajuste = 0;
+static uint8_t nJuego = 0;
+
+static void calcular() {
+  crcOk = cartuchoValidado;              // lo dejo validarCartucho (F6-I06)
   resOk = (pantallaAncho() == anchoPantalla) &&
           (pantallaAlto() == altoPantalla);
-
   uint16_t definidos = botonesDefinidos();
-  nJuego = 0;                              // los de juego: numeros 0 a 5
+  nJuego = 0;                            // los de juego: numeros 0 a 5
   for (uint8_t b = 0; b <= 5; b++)
     if (definidos & ((uint16_t)1 << b)) nJuego++;
   botonesOk = (nJuego >= estiloCartucho);  // "menor o igual" es correcto
   mandoOk = ((definidos & ((uint16_t)1 << 0)) != 0) &&
             ((definidos & ((uint16_t)1 << 4)) != 0);
   startOk = ((definidos & ((uint16_t)1 << 6)) != 0);
-
-  nLista = 0;                              // la lista de la prueba, en orden
-  for (uint8_t b = 0; b <= 8 && nLista < sizeof(listaBotones); b++)
-    if (definidos & ((uint16_t)1 << b)) listaBotones[nLista++] = b;
-
-  ajuste = 0;                              // se parte siempre de 0% (F6-I14)
-  pruebaIdx = 0;
-  errorPrueba = false;
-  listo = false;
-  fase = FASE_COMPROB;
   errorFatal = !(crcOk && resOk && botonesOk && startOk);
-  sucio = true;
 }
 
-void compTick() {
-  if (errorFatal) {                        // no se avanza (el flujo, F6-I14)
-    if (sucio) { dibujarComprobacion(); sucio = false; }
-    return;
-  }
-  if (fase == FASE_COMPROB) {
-    if (!sucio) return;
-    dibujarComprobacion();
-    sucio = false;
-    fase = FASE_PRUEBA;                    // superada: a la prueba de botones
-    pruebaIdx = 0;
-    sucio = true;
-    return;
-  }
+// ---------- La prueba de botones (al arrancar el aparato, F6-I15) ----------
+// Informativa y sin bloquear: se presenta cada boton del gws.h con su pin,
+// se marca su OK al pulsarlo (en cualquier orden) y se sale cuando estan
+// todos en OK o al pulsar Start (6) por segunda vez, ya marcado.
 
-  // La entrada, por la misma ruta que el juego: la cola del director
-  // (F6-I10). Un boton ya apretado al empezar no cuenta: hace falta el
-  // borde de bajada, que es lo que encola dirPulsar.
-  while (dirHayPulsacion()) {
-    uint8_t b = dirDesencolar();
-    if (fase == FASE_PRUEBA) {
-      if (b == listaBotones[pruebaIdx]) {
-        errorPrueba = false;
-        pruebaIdx++;
-        if (pruebaIdx >= nLista) fase = FASE_AJUSTE;
-      } else {
-        errorPrueba = true;                // se sigue esperando el correcto
-        botonLlego = b;
-      }
-      sucio = true;
-    } else {                               // FASE_AJUSTE
-      if (mandoOk) {
-        if (b == 0 && ajuste > -50) { ajuste -= 10; sucio = true; }
-        else if (b == 4 && ajuste < 50) { ajuste += 10; sucio = true; }
-      }
-      if (b == 6) { listo = true; sucio = false; return; }   // a jugar
+void pruebaBotones() {
+  COL_TEXTO = pantallaColor(0, 0, 0);
+  COL_ERROR = pantallaColor(255, 0, 0);
+  grafIniciar();                         // la pantalla, limpia
+  uint8_t lista[9], nLista = 0;
+  bool ok[9] = {};
+  uint16_t definidos = botonesDefinidos();
+  for (uint8_t b = 0; b <= 8 && nLista < sizeof(lista); b++)
+    if (definidos & ((uint16_t)1 << b)) lista[nLista++] = b;
+  linea(yLinea(0), COL_TEXTO, "Prueba de botones");
+  for (uint8_t k = 0; k < nLista; k++)
+    linea(yLinea(1 + k), COL_TEXTO, "Pulsa %d (%s): pin %d",
+          (int)lista[k], botonTexto(lista[k]), (int)botonPuerto(lista[k]));
+  uint8_t quedan = nLista;
+  for (;;) {
+    dirPulsar(botonesLeer());
+    while (dirHayPulsacion()) {
+      uint8_t b = dirDesencolar();
+      uint8_t k = 0;
+      while (k < nLista && lista[k] != b) k++;
+      if (k == nLista) continue;         // un boton fuera del gws.h: nada
+      if (!ok[k]) {
+        ok[k] = true;
+        quedan--;
+        linea(yLinea(1 + k), COL_TEXTO, "Pulsa %d (%s): OK",
+              (int)lista[k], botonTexto(lista[k]));
+      } else if (b == 6) {
+        return;                          // Start por segunda vez: se sale
+      }                                  // sin mas, acabada o no (F6-I15)
+    }
+    if (quedan == 0) return;             // todos en OK
+    yield();
+  }
+}
+
+// ---------- La pantalla de arranque del cartucho (F6-I15) ----------
+// Por partida: el CLS, las comprobaciones y el ajuste; Start (6) devuelve
+// JUGAR. Con un error de comprobacion solo se muestra el CRC y el nombre
+// (nada de lo que depende del cartucho merece confianza, F6-I14) y Start
+// no hace nada: la salida sera volver al selector cuando exista SALIR.
+
+Arranque pantallaArranque() {
+  COL_TEXTO = pantallaColor(0, 0, 0);
+  COL_ERROR = pantallaColor(255, 0, 0);
+  calcular();
+  grafIniciar();                         // el CLS: sin la escena de la partida
+  if (crcOk) linea(yLinea(L_CRC), COL_TEXTO, "CRC  OK");
+  else linea(yLinea(L_CRC), COL_ERROR, "CRC  MAL (no valida)");
+  linea(yLinea(L_TITULO), COL_TEXTO, "GAME & WATCH %s", CARTUCHO_NOMBRE);
+  if (errorFatal) {
+    for (;;) {                           // Start sin efecto: no se juega
+      dirPulsar(botonesLeer());
+      yield();
     }
   }
-
-  if (sucio) {
-    if (fase == FASE_PRUEBA) dibujarPrueba(); else dibujarAjuste();
-    sucio = false;
-  }
-}
-
-bool compListo() { return listo; }
-int8_t compAjuste() { return ajuste; }
-
-// ---------- Las tres zonas de la pantalla ----------
-
-static void dibujarComprobacion() {
-  if (crcOk) linea(Y_CRC, COL_TEXTO, "CRC        OK");
-  else linea(Y_CRC, COL_ERROR, "CRC        MAL (cartucho no valido)");
-  linea(Y_TITULO, COL_TEXTO, "GAME & WATCH %s", CARTUCHO_NOMBRE);
-  if (errorFatal) return;                  // las zonas siguientes no aparecen
-  if (resOk)
-    linea(Y_PANTALLA, COL_TEXTO, "Pantalla   %dx%d  OK  (cartucho %dx%d)",
-          (int)pantallaAncho(), (int)pantallaAlto(),
-          (int)anchoPantalla, (int)altoPantalla);
-  else
-    linea(Y_PANTALLA, COL_ERROR, "Pantalla   %dx%d  MAL (cartucho %dx%d)",
-          (int)pantallaAncho(), (int)pantallaAlto(),
-          (int)anchoPantalla, (int)altoPantalla);
-  if (botonesOk)
-    linea(Y_BOTONES, COL_TEXTO, "Botones    %d  OK  (cartucho estilo %d)",
-          (int)nJuego, (int)estiloCartucho);
-  else
-    linea(Y_BOTONES, COL_ERROR, "Botones    %d  MAL (cartucho estilo %d)",
-          (int)nJuego, (int)estiloCartucho);
-  // Los puertos, a modo informativo (la prueba de botones es la que decide)
-  char buf[ANCHO_LINEA + 1];
-  uint16_t definidos = botonesDefinidos();
-  int n = snprintf(buf, sizeof(buf), "Puertos");
-  for (uint8_t b = 0; b <= 8 && n < (int)sizeof(buf) - 8; b++)
+  linea(yLinea(L_PANTALLA), COL_TEXTO, "Pantalla %dx%d OK",
+        (int)pantallaAncho(), (int)pantallaAlto());
+  linea(yLinea(L_BOTONES), COL_TEXTO, "Botones %d OK (est %d)",
+        (int)nJuego, (int)estiloCartucho);
+  char buf[45];                          // los puertos, informativos: la
+  uint16_t definidos = botonesDefinidos();   // prueba de botones es la que
+  int n = snprintf(buf, sizeof(buf), "Puertos");  // decide (F6-I14)
+  for (uint8_t b = 0; b <= 8 && n < (int)sizeof(buf) - 4; b++)
     if (definidos & ((uint16_t)1 << b))
-      n += snprintf(buf + n, sizeof(buf) - n, "  %d:%d",
-                    (int)b, (int)botonPuerto(b));
-  for (int8_t i = n; i < ANCHO_LINEA; i++) buf[i] = ' ';
-  buf[ANCHO_LINEA] = 0;
-  pantallaTexto(4, Y_PUERTOS, buf, COL_TEXTO);
-  if (!startOk)
-    linea(Y_PUERTOS + 12, COL_ERROR, "Falta el boton 6 (Start) en el GWS");
-}
-
-static void dibujarPrueba() {
-  linea(Y_PRUEBA1, COL_TEXTO, "Prueba de botones (%d de %d)",
-        (int)(pruebaIdx + 1), (int)nLista);
-  for (uint8_t k = 0; k < nLista; k++) {
-    uint8_t b = listaBotones[k];
-    if (k < pruebaIdx)                     // los superados, marcados
-      linea(Y_PRUEBA2 + 12 * k, COL_TEXTO, "Pulsa boton %d (%s): OK",
-            (int)b, botonTexto(b));
-    else if (k == pruebaIdx)               // el que se espera ahora
-      linea(Y_PRUEBA2 + 12 * k, COL_TEXTO, "Pulsa boton %d (%s): pin %d",
-            (int)b, botonTexto(b), (int)botonPuerto(b));
+      n += snprintf(buf + n, sizeof(buf) - n, " %d", (int)botonPuerto(b));
+  for (uint8_t i = n; i < anchoLinea(); i++) buf[i] = ' ';
+  buf[anchoLinea()] = 0;
+  pantallaTexto(4, yLinea(L_PUERTOS), buf, COL_TEXTO);
+  dibujarAjuste();
+  for (;;) {
+    dirPulsar(botonesLeer());
+    while (dirHayPulsacion()) {
+      uint8_t b = dirDesencolar();
+      if (mandoOk) {
+        if (b == 0 && ajuste > -50) { ajuste -= 10; dibujarAjuste(); }
+        else if (b == 4 && ajuste < 50) { ajuste += 10; dibujarAjuste(); }
+      }
+      if (b == 6) return JUGAR;
+    }
+    yield();
   }
-  if (errorPrueba && pruebaIdx < nLista)
-    linea(Y_PRUEBA2 + 12 * nLista, COL_ERROR,
-          "esperaba el %d (%s), llego el %d (%s)",
-          (int)listaBotones[pruebaIdx], botonTexto(listaBotones[pruebaIdx]),
-          (int)botonLlego, botonTexto(botonLlego));
 }
 
 static void dibujarAjuste() {
   if (mandoOk) {
-    linea(Y_VEL1, COL_TEXTO, "Velocidad (se ajusta con botones [0] y [4])");
+    linea(yLinea(L_VEL1), COL_TEXTO, "Velocidad [0] y [4]");
     // La pausa resultante, en milisegundos: lo que de verdad se nota
     // (F6-I14). La misma cuenta que hara dirIniciar, en 32 bits.
     uint16_t pausa = (uint16_t)(((uint32_t)dirPausaBase() *
                                  (uint32_t)(100 - ajuste)) / 100);
-    linea(Y_VEL2, COL_TEXTO, "< %+d%% >   pausa %d ms", (int)ajuste, (int)pausa);
+    linea(yLinea(L_VEL2), COL_TEXTO, "< %+d%% >  pausa %d ms",
+          (int)ajuste, (int)pausa);
   } else {
-    linea(Y_VEL1, COL_TEXTO, "Velocidad: sin botones 0 y 4, se lanza con 0%%");
+    linea(yLinea(L_VEL1), COL_TEXTO, "Sin botones 0 y 4: 0%");
   }
-  linea(Y_START, COL_TEXTO, "Pulsa [6] Start para jugar");
+  linea(yLinea(L_START), COL_TEXTO, "Pulsa [6] Start para jugar");
 }
+
+// El ajuste conservado: jugar() se lo pasa a dirIniciar en cada partida.
+int8_t ajusteVigente() { return ajuste; }

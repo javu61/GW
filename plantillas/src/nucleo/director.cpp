@@ -76,10 +76,7 @@ static unsigned long horaUltimo = 0;
 static uint16_t pausaBase = 500, pausaVig = 500;
 static uint16_t minimoVigente = 0;    // el minimo de la aceleracion, ya
                                       // escalado por el ajuste (F6-I14)
-static int8_t ajusteVigente = 0;      // el ajuste vigente, para el
-                                      // rearraanque del Start (F6-I14)
 static uint16_t ticksPartida = 0;
-static uint8_t tipoPartida = 0;
 
 // La pausa que declara el cartucho, sin el ajuste de usuario (F6-I14):
 // la pantalla de comprobacion la muestra escalada al valor elegido.
@@ -96,14 +93,10 @@ uint16_t dirPausaBase() {
 static uint16_t rutasLanzadas = 0, maxSimultaneas = 1;
 
 void dirIniciar(uint8_t tipo, int8_t ajustePct) {
-  // Iniciar el juego ES un CLS completo (F6-I12/I14): la pantalla queda
-  // limpia de verdad, sin rastro de la partida anterior ni de la
-  // comprobacion, y con visible[]/cambio[] a falso el primer mgPresentar
-  // repinta todo. Se hace una vez por partida, el coste da igual.
-  mgIniciar();
-  grafIniciar();
-  tipoPartida = tipo;                    // 0,1,2: Game A/B/R (de momento igual)
-  ajusteVigente = ajustePct;             // el rearraanque lo conserva (F6-I14)
+  // El director no toca la pantalla ni los segmentos (F6-I15): el CLS lo
+  // hace jugar() con grafIniciar ANTES de meIniciar, de modo que nada
+  // limpia las marcas de los segmentos despues de meIniciar.
+  (void)tipo;                            // 0,1,2: Game A/B/R (de momento igual)
   ticksPartida = 0;
   // El ajuste de usuario va ENCIMA de lo que declara el cartucho (F6-I14),
   // la primera excepcion acotada a la regla "el GWC manda". Un porcentaje
@@ -143,15 +136,9 @@ void dirTick() {
   unsigned long ahora = millis();
   if (ahora - horaUltimo < pausaVig) return;   // aun no toca
   horaUltimo = ahora;
-  if (meTerminada()) {
-    // Partida acabada (F6-I12): el reloj se detiene (los motores no se
-    // llaman y la aceleracion se para) y el director solo queda a la
-    // escucha del Start (boton 6), que rearraanca: meIniciar y dirIniciar
-    // (el CLS completo va dentro de dirIniciar, F6-I12).
-    while (dirHayPulsacion())
-      if (dirDesencolar() == 6) { meIniciar(); dirIniciar(tipoPartida, ajusteVigente); return; }
-    return;
-  }
+  if (meTerminada()) return;             // partida acabada (F6-I15): el reloj
+                                         // se detiene; jugar() sale del bucle y
+                                         // el rearranque pasa por pantallaArranque
   meTick();                                    // motor de estados
   mgPresentar();                               // motor grafico: las marcas
   grafPresentar();                             // el vuelco de la placa

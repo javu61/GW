@@ -9,14 +9,22 @@
 
 #include <Arduino.h>
 
+// El tamano del texto de las pantallas del nucleo (F6-I15): la fuente base
+// de Adafruit_GFX solo admite multiplicadores enteros; 2 = el doble (12x16
+// por caracter). En la pantalla de 2.5" el 1 se queda corto.
+#ifndef PANTALLA_TAM_TEXTO
+#define PANTALLA_TAM_TEXTO 2
+#endif
+
 void     pantallaIniciar();   // cada placa la suya (ID, SPI, pines)
 uint16_t pantallaAncho();
 uint16_t pantallaAlto();
 uint16_t pantallaColor(uint8_t r, uint8_t g, uint8_t b);  // a RGB565
 void     pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color);
-                                  // texto de la pantalla de comprobacion
-                                  // (F6-I14); la fuente propia del selector
-                                  // de F7-I01 sustituira a la base
+                                  // texto de las pantallas del nucleo (F6-I14,
+                                  // I15), a la escala PANTALLA_TAM_TEXTO; la
+                                  // fuente propia del selector de F7-I01
+                                  // sustituira a la base
 uint32_t ramLibre();          // la medida de RAM libre, de cada placa (F6-I09)
 uint16_t botonesLeer();       // los botones del aparato (F6-I10): un bit por
                               // numero fisico del GWS (bit n = boton n);

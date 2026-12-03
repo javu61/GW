@@ -1,0 +1,94 @@
+%%REVISADO|2026-12-03
+\section{Decimoséptima iteración de la Fase 6: El nombre del cartucho en el GWC}\label{sec:F6I17}
+
+La iteración anterior decidió dónde va el nombre del juego en el cartucho: al inicio del Bloque 0 del \textbf{GWC}, en 13 bytes de ASCII rellenos con ceros, pero se añadió manualmente en el fichero para las  pruebas. Esta iteración lo lleva al código JavaScript, de forma que el botón "Generar" lo escriba, se lee en la carga y se valida en la ficha. El firmware del Mega ya hemos probado que lo puede leer y procesar, por lo que eliminamos la constante \texttt{CARTUCHO\_NOMBRE}.
+
+Se hace en este momento para completar el paso anterior, antes de pasar al desarrollo para el ESP32, así tenemos completado oro cambio.
+
+\subsection{El formato}\label{sec:F6I17Formato}
+
+El Bloque 0 pasa de 36 a 49 bytes de contenido (de 41 a 54 con su cabecera de bloque de 5 bytes). El nombre ocupa los 13 primeros y todos los campos anteriores se desplazan 13 posiciones, como indica la tabla~\ref{tab:A02Bloque0}:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		\textbf{Campo} & \textbf{Antes} & \textbf{Ahora} & \textbf{Bytes} \\
+		\hline
+		Nombre & --- & 0 & 13 \\ \hline
+		Estilo & 0 & 13 & 1 \\ \hline
+		Ancho y alto & 1 & 14 & 2 + 2 \\ \hline
+		Sprites, segmentos y secuencias & 5 & 18 & 1 + 1 + 1 \\ \hline
+		Color de fondo (RGB) & 8 & 21 & 3 \\ \hline
+		Reglas & 11 & 24 & 1 \\ \hline
+		Direcciones de los 6 bloques & 12 & 25 & 6 $\times$ 4 \\ \hline
+	\end{tabular}
+	\caption{Posiciones de los campos dentro del contenido del Bloque 0.}
+	\label{tab:F6I17Posiciones}
+\end{table}
+
+Las direcciones de los bloques siguientes se calculan con el tamaño real del Bloque 0, por lo que se corrigen solas al usar la constante nueva.
+
+\subsection{Los cambios en el código}\label{sec:F6I17Codigo}
+
+\subsubsection{baseCartucho.js}
+
+\begin{itemize}
+	\item \textbf{Constantes:} \texttt{TAM\_NOMBRE\_GWC} = 13, \texttt{MAX\_NOMBRE\_GWC} = 12 y \texttt{TAM\_CONTENIDO\_DATOS\_GWC} pasa de 36 a 49.
+	\item \texttt{\_bytesDeNombre}: convierte el nombre en los 13 bytes. Si no cumple el formato lanza un error bloqueante, nunca lo recorta ni lo corrige en silencio.
+	\item \texttt{\_montarDatosGenerales}: añade el nombre antes del estilo. Las direcciones usan la constante nueva, así que no se tocan.
+	\item \texttt{\_leerDatosGeneralesGWC}: lee el nombre, comprueba que son caracteres imprimibles y que el byte 13 es cero, y lee el resto de campos con el desplazamiento de 13 bytes.
+	\item \texttt{leerGWC}: devuelve el nombre en el resultado.
+\end{itemize}
+
+%%MEMORIA|CODIGO||C5-F6|Conversión del nombre a 13 bytes y validación (JS)
+\begin{lstlisting}[language=JavaScript]
+	function _bytesDeNombre(nombre) {
+		const texto = String(nombre ?? '');
+		if (!/^[A-Za-z0-9 _-]{1,12}$/.test(texto)) {
+			throw new Error('nombre no valido para el GWC');
+		}
+		const bytes = [];
+		for (let i = 0; i < TAM_NOMBRE_GWC; i++) {
+			bytes.push(i < texto.length ? texto.charCodeAt(i) : 0);
+		}
+		return bytes;
+	}
+\end{lstlisting}
+%%MEMORIA|FIN
+
+\subsubsection{baseFicha.js}
+
+La ficha del cartucho ya exigía que el nombre no estuviera vacío. Ahora además:
+
+\begin{itemize}
+	\item El campo limita la entrada a 12 caracteres (\texttt{maxLength}).
+	\item Al aplicar o generar se comprueba que solo hay letras sin acento, números, espacio, guion y subrayado. Si no, aparece un error en la ficha y no se genera nada.
+\end{itemize}
+
+Se valida en dos sitios a propósito: la ficha avisa pronto, cuando el autor aún está editando, y el generador es la última barrera, por si el nombre llegara por otro camino (por ejemplo un GWB o GWI escrito a mano).
+
+\subsection{Decisiones}\label{sec:F6I17Decisiones}
+
+\begin{itemize}
+	\item \textbf{Sin subir la versión del formato:} la cabecera sigue siendo \texttt{GWC1}. Todavía no hay cartuchos que proteger, así que no merece la pena una versión nueva. Cuando existan cartuchos en uso, un cambio así exigiría \texttt{GWC2}.
+	\item \textbf{Lo que se lee con un formato incorrecto:} un cartucho del formato anterior no se detecta como tal, porque la cabecera es la misma. Se lee con los campos desplazados y falla en la comprobación del nombre o en alguna dirección. Se acepta por el motivo anterior.
+	\item \textbf{Un nombre inválido bloquea, no se arregla:} es la misma regla del resto del Designer, nada falla en silencio.
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F6I17Prueba}
+
+\begin{enumerate}
+	\item Generar el GWC del Parachute y leerlo con \texttt{leerGWC}: debe devolver el nombre y los mismos valores de antes en el resto de campos.
+	\item Comprobar en un volcado hexadecimal que el Bloque 0 mide 54 bytes y que el nombre ocupa los 13 primeros, terminado en ceros.
+	\item Probar nombres inválidos: vacío, de 13 caracteres, con acento y con carácter de control. Cada uno debe dar su error y no generar fichero.
+	\item Comprobar que las direcciones de los bloques 1 a 5 siguen apuntando al inicio de cada bloque.
+\end{enumerate}
+
+\subsection{Resultados de la prueba}\label{sec:F6I17Resultados}
+
+El GWC del Parachute con el nombre en el Bloque 0 empieza ese bloque con \texttt{Parachute} seguido de cuatro ceros. Al leerlo con \texttt{leerGWC} devuelve el nombre \texttt{Parachute}, estilo 2, resolución 320$\times$240 y fondo \texttt{\#70C5FF}.
+
+%%DIARIO|Pendiente de hacer a mano: pruebas 3 y 4 (nombres inválidos y direcciones) y volcado hexadecimal; solo se comprobó la lectura del GWC del repositorio; confirmar también que el resto de campos coincide con el GWC anterior al cambio.
+
+

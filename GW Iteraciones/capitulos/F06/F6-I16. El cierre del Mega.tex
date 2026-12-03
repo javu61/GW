@@ -1,6 +1,6 @@
 \section{Decimosexta iteración de la Fase 6: El cierre del Mega}\label{sec:F6I16}
 
-La anterior iteración (sección~\ref{sec:F6I15}) dejó el juego funcionando con el nuevo bucle, el texto mas grande de la carga inicial y la prueba de botones compacta, y anotó lo que quedaba en sus puntos abiertos. Esta iteración no añade código: es el plan de cierre del aparato Mega. Fija el orden de ese trabajo, toma la única decisión de diseño que condiciona el cableado (el botón de Salir) y define el criterio con el que el Mega se dará por cerrado, de modo que cuando el foco pase al ESP32 todo lo que debe hacer el programa y el manejo del aparato esté decidido y rematado. En el ESP solo habrá que cambiar el motor gráfico, el resto será copiado de lo desarrollado para el Mega.
+La anterior iteración dejó el juego funcionando con el nuevo bucle, el texto mas grande de la carga inicial y la prueba de botones compacta, y anotó lo que quedaba en sus puntos abiertos. Esta iteración no añade código: es el plan de cierre del aparato Mega. Fija el orden de ese trabajo, toma la única decisión de diseño que condiciona el cableado (el botón de Salir) y define el criterio con el que el Mega se dará por cerrado, de modo que cuando el foco pase al ESP32 todo lo que debe hacer el programa y el manejo del aparato esté decidido y rematado. En el ESP solo habrá que cambiar el motor gráfico, el resto será copiado de lo desarrollado para el Mega.
 
 \subsection{Los temas pendientes para el cierre}\label{sec:F6I16Plan}
 
@@ -35,11 +35,22 @@ La decisión es R (8), y no hay que cambiar mucho, pues el selector ya está pre
 
 De este modo, salir es terminar la partida y finalizar la función \texttt{juego()} con un return, lo que  vuelve a iniciar el bucle llamando al selector; hoy carga de nuevo el cartucho y mañana mostrará la pantalla de selección. De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la iteración anterior, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue.
 
-De esta manera al terminar la partida: 
-\begin{itemize}
-	\item \textbf{Pulsando A:} vuelve a iniciarse el juego que este cargado en memoria. 
-	\item \textbf{Pulsando R:} se vuelve al selector de cartuchos.
-\end{itemize}
+Como en este momento no hay un selector de cartuchos todavía ni analizado ni tampoco está programado, es de la Fase 7 posterior, y solo está previsto, para diferenciar mejor en que punto del programa estamos se añade una pantalla para el selector, que indica unicamente \textbf{Selector de Cartuchos}, al pulsar una tecla sale de esta pantalla y pasa a la de inicio del juego con el cambio de velocidad.
+
+Por tanto en este momento \textbf{la secuencia de manejo del aparato es}:
+
+\begin{enumerate}
+	\item En el arranque, aparece la pantalla de verificación, con la validación de los botones
+	\item Aparece el selector de cartuchos, se elije uno de los posibles (en este momento solo una pantalla esperando un botón)
+	\item Aparece el ajuste del juego que indica el nombre, características y permite ajustar la velocidad.
+	\item Se lanza el juego, al terminar la partida: 
+	\item 
+		\begin{itemize}
+			\item \textbf{Pulsando A:} vuelve a [3], se reinicia el juego que este cargado en memoria. 
+			\item \textbf{Pulsando R:} vuelve a [2], se presenta el selector de cartuchos.
+		\end{itemize}
+\end{enumerate}
+
 \subsection{El cableado y la prueba en el aparato}\label{sec:F6I16Cableado}
 
 El montaje completo está documentado en el anexo de conexión del Mega (sección~\ref{sec:A03}): el shield se enchufa sobre la placa sin cablear nada, y los cinco botones van a los pines 22 a 26, entre cada pin y \textbf{GND}, para lo que usaremos los pines de masa 44 y 45 que quedan fuera del shield, usando (\texttt{INPUT\_PULLUP} sin necesidad de resistencias externas. La prueba es doble: la pantalla de comprobación (sección~\ref{sec:F6I14}), que valida el CRC, el ajuste de velocidad y la lista de botones con su pin, y una partida entera del Parachute con el bucle de la sección~\ref{sec:F6I15Bucle}: lanzar, jugar, terminar y rearrancar. Con eso quedan cerrados los apartados pendientes de las iteraciones 10 y 14 de esta fase.

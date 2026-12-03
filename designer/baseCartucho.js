@@ -1246,6 +1246,29 @@ var baseCartucho = (function () {
       hallazgos.errores.push(id + ': el valor inicial (' + props.valorInicial + ') no cabe en 1 byte del GWC (máximo 255).');
     }
   }
+  /**
+   * Bloque 0 Datos Generales: estilo, pantalla declarada, conteos, color de
+   * F6-I17: el nombre del cartucho como 13 bytes ASCII rellenos de ceros
+   * por la derecha (cadena C terminada sin hacer nada en el firmware).
+   * Solo letras sin acento, números, espacio, guion y subrayado, de 1 a
+   * 12 caracteres: lo que no cumple es un error bloqueante, nunca se
+   * recorta ni se corrige en silencio.
+   * @param {string} nombre - Nombre del cartucho (json.nombre).
+   * @returns {number[]} Los 13 bytes.
+   */
+  function _bytesDeNombre(nombre) {
+    const texto = String(nombre === undefined || nombre === null ? '' : nombre);
+    if (!/^[A-Za-z0-9 _-]{1,12}$/.test(texto)) {
+      throw new Error('el nombre del cartucho «' + texto + '» no es válido para el GWC: de 1 a ' +
+        MAX_NOMBRE_GWC + ' caracteres entre letras sin acento, números, espacio, guion y subrayado.');
+    }
+    const bytes = [];
+    for (let i = 0; i < TAM_NOMBRE_GWC; i++) {
+      bytes.push(i < texto.length ? texto.charCodeAt(i) : 0);
+    }
+    return bytes;
+  }
+
 
   /**
    * Tipos adicionales (fuera del juego): su «siguiente» solo apunta a otro
@@ -1596,6 +1619,10 @@ var baseCartucho = (function () {
   const TAM_REGISTRO_SEGMENTO_GWC = 32;       // Bloque 3
   const TAM_REGISTRO_SECUENCIA_GWC = 6;       // Bloque 4: ticks + 5 índices
   const MAX_SEGMENTOS_SECUENCIA_GWC = 5;
+
+  const TAM_NOMBRE_GWC = 13;                  // F6-I17: nombre del cartucho, ASCII y ceros a la derecha
+  const MAX_NOMBRE_GWC = 12;                  // caracteres útiles (el byte 13 es siempre el cero final)
+
 
   // Tope de elementos direccionables con índices de 1 byte (0-254;
   // 0xFF reservado como nulo): sprites, segmentos y secuencias.
@@ -2601,7 +2628,7 @@ var baseCartucho = (function () {
     return { inicio: posicion + TAM_CABECERA_BLOQUE_GWC, tam: tamano };
   }
 
-  /** Bloque 0: estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques. */
+  /** Bloque 0: nombre, estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques. */
   function _leerDatosGeneralesGWC(bytes, lector) {
     const datos = _abrirBloqueGWC(bytes, lector, TAM_CABECERA_GWC, BLOQUE_DATOS_GWC, 'Datos Generales');
     if (datos.tam < TAM_CONTENIDO_DATOS_GWC) {

@@ -10,9 +10,10 @@
 #include <Arduino.h>
 
 enum Arranque { JUGAR, SALIR };
-                              // lo que devuelve pantallaArranque; SALIR no
-                              // tiene camino todavia: llegara con el selector
-                              // real (F7-I01), y de momento juego() no vuelve
+                              // lo que devuelve pantallaArranque (hoy siempre
+                              // JUGAR: su SALIR llegara con el selector real,
+                              // F7-I01); pantallaFin usa el mismo par: A (6)
+                              // repite la partida y R (8) es SALIR (F6-I16)
 
 void     pruebaBotones();     // la prueba del aparato, al arrancar: los
                               // botones del gws.h en cualquier orden, y

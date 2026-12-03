@@ -19,17 +19,20 @@
 #include <director.h>
 
 // El fin de partida (F6-I15): la escena queda congelada, se escribe FIN y
-// se espera Start por la cola del director; al pulsarlo, juego() vuelve a
-// pantallaArranque, con el ajuste que habia. Cuando haya una pantalla de
-// fin real, solo cambia esta funcion.
-static void pantallaFin() {
+// se espera por la cola del director: A (6) reinicia la partida y R (8)
+// sale al selector (F6-I16). Devuelve true si toca salir. Cuando haya una
+// pantalla de fin real, solo cambia esta funcion.
+static bool pantallaFin() {
   pantallaTexto((int16_t)((pantallaAncho() - 3 * 6 * PANTALLA_TAM_TEXTO) / 2),
                 (int16_t)(pantallaAlto() - 8 * PANTALLA_TAM_TEXTO - 8),
                 "FIN", pantallaColor(0, 0, 0));
   for (;;) {
     dirPulsar(botonesLeer());
-    while (dirHayPulsacion())
-      if (dirDesencolar() == 6) return;
+    while (dirHayPulsacion()) {
+      uint8_t b = dirDesencolar();
+      if (b == 8) return true;           // R: al selector (F6-I16)
+      if (b == 6) return false;          // A: otra partida
+    }
     yield();
   }
 }
@@ -56,13 +59,13 @@ static void jugar() {
 }
 
 // El bucle de las partidas de un cartucho (F6-I15): de pantallaArranque a
-// pantallaFin mientras no se salga al selector (la opcion SALIR, que
-// llegara con el selector real).
+// pantallaFin; al terminar, A (6) encadena otra partida y R (8) devuelve el
+// control al selector, que recarga el cartucho (F6-I16).
 static void juego() {
   for (;;) {
     if (pantallaArranque() == SALIR) return;
     jugar();
-    pantallaFin();
+    if (pantallaFin()) return;
   }
 }
 

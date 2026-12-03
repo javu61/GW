@@ -4,33 +4,36 @@
 
 \section*{Temas pendientes (03/12/2026)}
 
-Estado al cierre: I15 está implementado (el CLS sale del director, nuevo
-bucle del juego con \texttt{jugar()}, texto al doble y lista de botones
-compacta) e I16 tiene escrito el plan de cierre del Mega (PA01 a PA05).
-El nombre del juego ya viaja en el GWC (PA05) por el lado del C++ del
-Mega; falta la parte JavaScript (Designer y simulador).
+Estado al cierre: el Mega queda CERRADO. PA01 a PA03 están resueltos
+(PRs mezclados \#93 a \#95), PA04 tiene sus dos partes (verificación de
+rutas con datos reales y traza de equivalencia entregada, F6-I16) y PA05
+está completo en los dos lados: el nombre del juego viaja en el Bloque 0
+del GWC y el Designer lo escribe y lo lee. Solo queda EJECUTAR la traza
+en el aparato (el orden, en PA04).
 
 \subsection*{Orden sugerido}
-PA01 (cablear y probar I14 e I15 en el aparato; el botón R (8) ya está
-decidido en I16) $\to$ PA03a, PA03b, PA03d y PA03e $\to$ PA04 (rutas y traza)
-$\to$ PB01 (no necesita hardware) mientras llegan pantalla y botones. De PA05
-solo falta la parte JavaScript (Designer y simulador).
+Cerrar PA04 ejecutando la traza en el aparato (compilar
+\texttt{traza-mega}, capturar la serie y lanzar \texttt{compararTraza.py})
+$\to$ PB01 (no necesita hardware) mientras llega el resto del material del
+ESP32.
 
 
-\subsection*{PA. Cerrar el Mega}
+\subsection*{PA. Cerrar el Mega --- RESUELTO}
 \begin{itemize}
-	\item \textbf{PA01.} Cablear los botones y probar mejor I14 e I15 en el aparato. Con eso se cierran los PENDIENTE de I10 e I14.
+	\item \textbf{PA01.} Cableado y pruebas de I14 e I15 en el aparato: resuelto (I14/I15 funcionando; PRs \#93 a \#95).
 
-	\item \textbf{PA03.} Restos de I15.
+	\item \textbf{PA02.} Botón de Salir decidido y aplicado: R (8) vuelve al selector; al terminar la partida, A (6) reinicia y R (8) sale (F6-I16).
+
+	\item \textbf{PA03.} Restos de I15: todos resueltos. Texto al doble verificado en el aparato; la traza serie «Pulsaciones en cola» ya no existe en el código; Estado.md actualizado por el usuario.
+
+	\item \textbf{PA04.} Resuelto en dos partes:
 	\begin{itemize}
-		\item \textbf{PA03a.} Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega. Confirmar en el aparato y, si se superpone, añadir fondo al \texttt{pantallaTexto}.
-		\item \textbf{PA03b.} Reentrada de \texttt{parsearCartucho}: solo importa cuando exista SALIR/selector (análisis corto).
-		\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola».
-		\item \textbf{PA03e.} Actualizar Estado.md.
+		\item Parte 1 (formato, verificada con datos reales): las rutas del Parachute caben; la Secuencia del GWI son 5 segmentos y el Bloque 4 lleva exactamente esos 5 índices, en orden 1:1 con el GWI filtrado; la ruta más larga (9 segmentos) viaja entera en el Bloque 3, en su registro de 32 bytes. No hay que ampliar el formato.
+		\item Parte 2 (traza de equivalencia, F6-I16): referencia generada con el flujo de \texttt{equivalenciaGWC.js} (\texttt{pruebas/traza\_parachute.json}: semilla 6699, partida de 37 ticks con los 54 segmentos en el orden del Bloque 3; verificado en el sandbox que GWI y GWC producen la MISMA partida tick a tick); entorno nuevo \texttt{traza-mega} que reproduce el flujo de \texttt{jugar()} y vuelca por serie una línea \texttt{t <bits>} por tick con el mismo guion de pulsaciones; comparador \texttt{pruebas/compararTraza.py}.
 	\end{itemize}
-	
-	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
-	
+	Pendiente solo de EJECUTAR en el aparato: \texttt{pio run -e traza-mega -t upload}, guardar la salida del monitor (\texttt{pio device monitor > volcado.txt}) y lanzar \texttt{python3 pruebas/compararTraza.py pruebas/traza\_parachute.json volcado.txt}. Con la comparación en IGUAL, PA04 queda cerrado y el Mega con él.
+
+	\item \textbf{PA05.} Resuelto en los dos lados: el C++ lee el nombre (13 bytes al inicio del Bloque 0, PR \#93) y ahora el JavaScript también lo escribe y lo lee (Bloque 0 de 49 bytes en \texttt{baseCartucho.js}: nombre truncado a 12, ASCII imprimible, relleno de ceros; los GWC antiguos de 36 bytes siguen cargando por el tamaño).
 \end{itemize}
 
 \subsection*{PB. El ESP32}
@@ -49,7 +52,7 @@ solo falta la parte JavaScript (Designer y simulador).
 		
 		\item \textbf{PB08b.} En el Mega, en iteraciones pequeñas (espejo de la Fase 3): botones y estados A/B/R $\to$ segmentos de jugador movidos por teclado $\to$ rutas y secuencias $\to$ aleatorios (la tabla en PROGMEM) $\to$ colisiones $\to$ contadores y fin de juego. Cada una se prueba sola.
 		
-		\item \textbf{PB08c.} Trazas contra el simulador: el simulador de JavaScript es determinista (el azar es una tabla fija); se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce en el PC, y se comparan. Es la traza de equivalencia de PA04.
+		\item \textbf{PB08c.} Trazas contra el simulador: el simulador de JavaScript es determinista (el azar es una tabla fija); se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce en el PC, y se comparan. Es la traza de equivalencia de PA04. \textbf{Resuelta} (F6-I16): la traza del Mega ya está entregada (referencia, entorno \texttt{traza-mega} y comparador); para el ESP32 bastará portar el mismo volcado.
 		
 		\item \textbf{PB08d.} Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM: es lo que protege los 8~KB.
 		
@@ -59,13 +62,13 @@ solo falta la parte JavaScript (Designer y simulador).
 
 \subsection*{PC. Cerrar js}
 \begin{itemize}
-	\item \textbf{PC01.} Añadir el nombre del juego en el GWC desde el generador.
+	\item \textbf{PC01.} RESUELTO (F6-I16): el generador del Designer escribe el nombre del juego (\texttt{json.nombre}) en los 13 primeros bytes del Bloque 0 y \texttt{leerGWC} lo devuelve; los GWC antiguos (36 bytes) siguen cargando.
 \end{itemize}
 
 
 \subsection*{PD. Consolidar}
 \begin{itemize}
-	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio.
+	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio. En F6-I16, G1, G2 y G4 de \texttt{pruebasGenerales} se actualizaron al Bloque 0 de 49 bytes (nombre del juego) y quedan en verde.
 	\item \textbf{PD02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
 	\item \textbf{PD03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
 	\begin{itemize}

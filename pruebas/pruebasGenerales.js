@@ -66,7 +66,7 @@
       ok(nombre, re.test(m), m || '(no falló)');
     };
     const dv = new DataView(g0.bytes.buffer);
-    const dir = (n) => dv.getUint32(14 + 5 + 12 + n * 4, true);
+    const dir = (n) => dv.getUint32(14 + 5 + 13 + 12 + n * 4, true);   // F6-I16: +13 del nombre
     const regSeg0 = dir(3) + 5;
     falla('G1: sprite fuera de rango', c => { c[regSeg0 + 5] = 9; }, /sprite 9/);
     falla('G1: enlace fuera de rango', c => { c[regSeg0 + 6] = 50; }, /segmento 50/);
@@ -76,7 +76,7 @@
     const cfgIni = dir(1) + 5;
     falla('G1: mecanismo de fin desconocido', c => { c[cfgIni + 12] = 9; c[cfgIni + 13] = 0; },
       /fin desconocido/);
-    falla('G1: tabla de sprites que no cabe', c => { c[14 + 5 + 5] = 250; }, /sprite|segmento/);
+    falla('G1: tabla de sprites que no cabe', c => { c[14 + 5 + 13 + 5] = 250; }, /sprite|segmento/);
     return out;
   }
 
@@ -93,13 +93,14 @@
     ok('G2: ColorFondo viaja al GWC', l1.fondo === '#336699', l1.fondo);
     ok('G2: ColorFondo cambia el código del GWC', g0.codigo !== g1.codigo,
       g0.codigo + ' / ' + g1.codigo);
-    // F5-I14 (P06): el bit «combinar» viaja en el Bloque 0 (36 bytes); el Bloque 1 mide 16.
+    // F5-I14 (P06): el bit «combinar» viaja en el Bloque 0; F6-I16: el
+    // Bloque 0 mide 49 (los 13 bytes del nombre delante) y el Bloque 1, 16.
     const gc = baseCartucho.generarGWC(Object.assign({}, j, { combinar: true }), sprites, pant);
     ok('G2: combinar viaja en el Bloque 0',
       baseCartucho.leerGWC(gc.bytes).combinar === true && baseCartucho.leerGWC(g0.bytes).combinar === false);
     const dv = new DataView(g0.bytes.buffer);
-    ok('G2: Bloque 0 de 36 bytes y Bloque 1 de 16 bytes',
-      dv.getUint32(14 + 1, true) === 36 && dv.getUint32(14 + 5 + 36 + 1, true) === 16);
+    ok('G2: Bloque 0 de 49 bytes (con nombre) y Bloque 1 de 16 bytes',
+      dv.getUint32(14 + 1, true) === 49 && dv.getUint32(14 + 5 + 49 + 1, true) === 16);
     return out;
   }
 
@@ -136,7 +137,7 @@
     const out = [];
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
     const { json: j, sprites, pantalla: pant } = Pruebas.util.cartuchoLaboratorio();
-    const dirFondo = (gwc) => new DataView(gwc.bytes.buffer).getUint32(14 + 5 + 12 + 5 * 4, true);
+    const dirFondo = (gwc) => new DataView(gwc.bytes.buffer).getUint32(14 + 5 + 13 + 12 + 5 * 4, true);   // F6-I16: +13 del nombre
     const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 
     // 1) Sin fondo: el Bloque 5 no existe y su dirección del Bloque 0 va a nulo.

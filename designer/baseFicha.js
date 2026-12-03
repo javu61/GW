@@ -337,7 +337,7 @@ const baseFicha = (function () {
     const datos = _crearElemento('section', 'fichaSeccion');
     datos.appendChild(_crearElemento('h3', null, 'Datos del GWB'));
     const rejilla = _crearElemento('div', 'fichaRejilla');
-    campos.nombre = _campo(rejilla, 'Nombre del Cartucho', _entrada('text', { placeholder: 'Nombre del cartucho', maxLength: 12 }));
+    campos.nombre = _campo(rejilla, 'Nombre del Cartucho', _entrada('text', { placeholder: 'Nombre del cartucho' }));
     // F5-I17 (M13): descripción del cartucho (opcional), mismo significado
     // que en el GWS; viaja a nivel superior en GWB y GWI (el GWC no lleva
     // textos). Su uso en pantalla llegará con el selector de máquinas.
@@ -450,7 +450,7 @@ const baseFicha = (function () {
    *        hallazgos en la ficha.
    * @returns {{errores:string[], avisos:string[]}} Los hallazgos.
    */
-  // function verificar(opciones) {s
+  function verificar(opciones) {
     const opt = opciones || {};
     const errores = [], avisos = [];
     _asegurar();
@@ -465,14 +465,7 @@ const baseFicha = (function () {
     if (opt.generar && sucio) {
       errores.push('La ficha del cartucho tiene cambios sin aplicar: pulsa Aplicar en la pestaña Cartucho antes de generar.');
     }
-
-    // F6-I17: el nombre viaja en el Bloque 0 del GWC (13 bytes, ASCII).
-    if (e.nombre === '') 
-		errores.push('Falta el nombre del cartucho.');
-    else if (!/^[A-Za-z0-9 _-]{1,12}$/.test(e.nombre)) {
-      errores.push('El nombre del cartucho admite como máximo 12 caracteres usando letras sin acento, ' +
-        'números, espacio, guion y subrayado.');
-    }
+    if (e.nombre === '') errores.push('Falta el nombre del cartucho.');
 
     // Estilo (opcional): si no está, tiene que haber setup que lo dé.
     const estilo = e.estilo || delSetup;

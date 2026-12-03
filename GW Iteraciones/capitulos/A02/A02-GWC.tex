@@ -117,10 +117,10 @@ Este bloque define los datos generales del cartucho y el juego, siendo una estru
 		Tamaño & Num & 4 & Tamaño del bloque. \sout{35} 36 fijo\footnote{Se añade el byte de reglas, ver \ref{sec:F5I14Reglas}.} \\
 		\hline
 		
-		Contenido & Variable & \sout{35} 36 & Contenido del bloque \\
+		Contenido & Variable & \sout{35} \sout{36} 54 & Contenido del bloque \\
 		
 		\hline\hline
-		\multicolumn{4}{c}{\textbf{Tamaño: \sout{40} 41 Bytes}} \\ \hline
+		\multicolumn{4}{c}{\textbf{Tamaño: \sout{40} \sout{41} 59 Bytes}} \\ \hline
 	\end{tabular}
 	\caption{Bloque de Datos Generales.}
 \end{table}
@@ -135,17 +135,18 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} & \textbf{Bloque} \\
 		\hline
 		
+		Nombre\footnotemark & Char & 13 & Nombre del cartucho, 12 caracteres en ASCII puro \texttt{[a-z][A-Z][0-9][ ][-][\_]} (números y letras con espacio, guion y subrayado, pero sin ñ o ç)& -  \\ \hline
 		Estilo & Num & 1 & Estilo necesario: Se comprueba que el cartucho es adecuado para esa máquina & -  \\ \hline
 		Ancho & Num & 2 & Ancho de la pantalla al que el generador ha escalado el cartucho & -  \\ \hline
 		Alto & Num & 2 & Igual para el alto de la pantalla & -  \\ \hline
 		Sprites & Num & 1 & Número de sprites en el cartucho & -  \\ \hline
 		Segmentos & Num & 1 & Número de segmentos en el cartucho & -  \\ \hline
 		Secuencias & Num & 1 & Número de secuencias en el cartucho: 0 o 1 (hoy el cartucho admite una sola secuencia; sin ella el Bloque 4 no viaja) & - \\ \hline
-		Fondo & Num & 3 & Color de fondo en RGB (campo \texttt{ColorFondo} del cartucho, blanco por defecto)\footnotemark. & - \\ \hline
-		Reglas & Num & 1 & Campo de bits con las reglas del juego:
+		Fondo\footnotemark & Num & 3 & Color de fondo en RGB (campo \texttt{ColorFondo} del cartucho, blanco por defecto) & - \\ \hline
+		Reglas\footnotemark & Num & 1 & Campo de bits con las reglas del juego:
 		\begin{itemize}
-			\item  el bit 0 es la regla \textbf{combinar}: su valor es el del campo \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva; 0 = no combinar, 1 = combinar);
-			\item los demás bits están reservados y valen 0\footnotemark
+			\item bit 0: regla \textbf{combinar}: su valor es el del campo \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva; 0 = no combinar, 1 = combinar);
+			\item los demás bits están reservados y valen 0
 		\end{itemize} & - \\ \hline
 		Inicio Bloque 0 & Num & 4 & Inicio del bloque 0 & Ob. \\ \hline
 		Inicio Bloque 1 & Num & 4 & Inicio del bloque 1 & Ob. \\ \hline
@@ -155,14 +156,16 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 		Inicio Bloque 5 & Num & 4 & Inicio del bloque 5 o \textbf{nulo} & Opc \\
 		
 		\hline\hline
-		\multicolumn{5}{c}{\textbf{Tamaño: \sout{35} 36 Bytes}} \\ \hline
+		\multicolumn{5}{c}{\textbf{Tamaño: \sout{35} \sout{36} 54 Bytes}} \\ \hline
 	\end{tabular}
 	\caption{Bloque 0: Datos Generales.}
 	\label{tab:A02Bloque0}
 \end{table}
 
 % Ajuste del contador para que coincidan los números de las dos notas
-\addtocounter{footnote}{-1}
+\addtocounter{footnote}{-3}
+\footnotetext{Se añade en la Iteración 16 de la Fase 6, ver \ref{sec:F6I16Nombre}.}
+\stepcounter{footnote}
 \footnotetext{Se define desde el cartucho en la iteración \ref{sec:F5I14Fondo}; antes valía siempre blanco.}
 \stepcounter{footnote}
 \footnotetext{Antes era el valor 08 del Bloque 1, ver \ref{sec:F5I14Reglas}.}

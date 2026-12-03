@@ -1247,12 +1247,11 @@ var baseCartucho = (function () {
     }
   }
   /**
-   * Bloque 0 Datos Generales: estilo, pantalla declarada, conteos, color de
-   * F6-I17: el nombre del cartucho como 13 bytes ASCII rellenos de ceros
-   * por la derecha (cadena C terminada sin hacer nada en el firmware).
-   * Solo letras sin acento, números, espacio, guion y subrayado, de 1 a
-   * 12 caracteres: lo que no cumple es un error bloqueante, nunca se
-   * recorta ni se corrige en silencio.
+   * F6-I17: el nombre del cartucho como los 13 bytes del nombre del
+   * Bloque 0: ASCII (letras sin acento, números, espacio, guion y
+   * subrayado) relleno de ceros por la derecha, cadena C terminada sin
+   * hacer nada en el firmware. De 1 a 12 caracteres: lo que no cumple es
+   * un error bloqueante, nunca se recorta ni se corrige en silencio.
    * @param {string} nombre - Nombre del cartucho (json.nombre).
    * @returns {number[]} Los 13 bytes.
    */
@@ -1612,17 +1611,14 @@ var baseCartucho = (function () {
   const TAM_CABECERA_GWC = 14;
   const TAM_CABECERA_BLOQUE_GWC = 5;          // tipo (1) + tamaño del contenido (4)
   const TAM_CONTENIDO_DATOS_GWC = 36;         // Bloque 0 (F5-I14: + byte de reglas)
-  const TAM_NOMBRE_GWC = 13;                  // nombre del juego: 12 caracteres y cero final
+  const TAM_NOMBRE_GWC = 13;                  // nombre del cartucho (F6-I17): 12 y cero final
+  const MAX_NOMBRE_GWC = 12;                  // caracteres utiles (el byte 13 es siempre el cero)
   const TAM_CONTENIDO_DATOS_NOMBRE_GWC = TAM_CONTENIDO_DATOS_GWC + TAM_NOMBRE_GWC;  // 49, con nombre
   const TAM_CONTENIDO_CONFIG_GWC = 16;        // Bloque 1: 8 valores uint16 (F5-I14: el 08 queda libre)
   const BIT_REGLA_COMBINAR_GWC = 0x01;        // Bloque 0, byte de reglas, bit 0: regla «combinar»
   const TAM_REGISTRO_SEGMENTO_GWC = 32;       // Bloque 3
   const TAM_REGISTRO_SECUENCIA_GWC = 6;       // Bloque 4: ticks + 5 índices
   const MAX_SEGMENTOS_SECUENCIA_GWC = 5;
-
-  const TAM_NOMBRE_GWC = 13;                  // F6-I17: nombre del cartucho, ASCII y ceros a la derecha
-  const MAX_NOMBRE_GWC = 12;                  // caracteres útiles (el byte 13 es siempre el cero final)
-
 
   // Tope de elementos direccionables con índices de 1 byte (0-254;
   // 0xFF reservado como nulo): sprites, segmentos y secuencias.
@@ -2432,22 +2428,6 @@ var baseCartucho = (function () {
    * @param {?Uint8Array} bloqueFondo - Bloque 5 montado (o null).
    * @returns {Uint8Array} El Bloque 0 completo.
    */
-  /**
-   * El nombre del juego como los 13 bytes del Bloque 0 (F6-I16): ASCII
-   * imprimible (0x20-0x7E) truncado a 12 caracteres y relleno de ceros,
-   * igual que lo espera el C++ (cadena C tratada con seguridad).
-   * @param {?string} nombre - El nombre del GWI (o ausente: vacío).
-   * @returns {number[]} Los 13 bytes.
-   */
-  function _nombreGWC(nombre) {
-    const limpio = String(nombre || '').replace(/[^\x20-\x7E]/g, '').slice(0, 12);
-    const bytes = [];
-    for (let i = 0; i < TAM_NOMBRE_GWC; i++) {
-      bytes.push(i < limpio.length ? limpio.charCodeAt(i) : 0);
-    }
-    return bytes;
-  }
-
   function _montarDatosGenerales(json, viaja, pantalla, bloqueConfig, bloqueSprites,
     bloqueSegmentos, bloqueSecuencias, bloqueFondo) {
     const direccionBloque0 = TAM_CABECERA_GWC;
@@ -2463,7 +2443,7 @@ var baseCartucho = (function () {
       : NULO32_GWC;
 
     const contenido = [];
-    contenido.push(..._nombreGWC(json.nombre));   // F6-I16: 13 bytes al inicio (12 y cero final)
+    contenido.push(..._bytesDeNombre(json.nombre));   // F6-I17: 13 bytes al inicio (12 y cero final)
     contenido.push(..._byteDe(Number(json.estilo) || 0));
     contenido.push(..._u16LE(pantalla.ancho), ..._u16LE(pantalla.alto));
     contenido.push(..._byteDe(viaja.sprites.length), ..._byteDe(viaja.segmentos.length));

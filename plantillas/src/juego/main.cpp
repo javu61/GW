@@ -2,6 +2,7 @@
 // setup() inicia la pantalla y prueba los botones del aparato (una vez);
 // loop() repite selector() y juego(): el selector provisional carga el
 // cartucho de gwc.h (el real, F7-I01, sustituira solo esta funcion) y
+// presenta la pantalla de selector (F6-I16), que espera una tecla;
 // juego() encadena las partidas de ese cartucho: pantalla de arranque,
 // partida y pantalla de fin. jugar() es la UNICA entrada a una partida,
 // con el orden fijo que exige el CLS: nada que limpie las marcas de los
@@ -12,6 +13,7 @@
 // ESP32 (F6-I15).
 
 #include <Arduino.h>
+#include <string.h>
 #include <plataforma.h>
 #include <grafico.h>
 #include <comprobacion.h>
@@ -69,13 +71,39 @@ static void juego() {
   }
 }
 
-// El selector provisional (F6-I15): carga el cartucho de gwc.h. Cuando
-// llegue el selector real (F7-I01) esta carga sera suya y juego() no cambia.
+// La pantalla del selector provisional (F6-I16): para distinguir en el
+// aparato el momento de elegir del de jugar. Muestra SELECTOR y debajo el
+// nombre del juego, que viaja en el Bloque 0 del GWC (F6-I16), y espera
+// cualquier tecla. Con el selector real (F7-I01) cambiara por la lista de
+// cartuchos.
+static void pantallaSelector() {
+  grafIniciar();                       // el CLS: limpia la partida anterior
+  const uint8_t ANCHO_CAR = 6 * PANTALLA_TAM_TEXTO;
+  uint16_t y = (uint16_t)(pantallaAlto() / 2 - 8 * PANTALLA_TAM_TEXTO * 2);
+  pantallaTexto((int16_t)((pantallaAncho() - 8 * ANCHO_CAR) / 2), (int16_t)y,
+                "SELECTOR", pantallaColor(0, 0, 0));
+  pantallaTexto((int16_t)((pantallaAncho() - strlen(nombreCartucho) * ANCHO_CAR) / 2),
+                (int16_t)(y + 8 * PANTALLA_TAM_TEXTO * 2), nombreCartucho,
+                pantallaColor(0, 0, 0));
+  for (;;) {
+    dirPulsar(botonesLeer());
+    if (dirHayPulsacion()) {           // cualquier tecla sigue adelante
+      while (dirHayPulsacion()) dirDesencolar();
+      return;
+    }
+    yield();
+  }
+}
+
+// El selector provisional (F6-I15): carga el cartucho de gwc.h y presenta
+// la pantalla de selector. Cuando llegue el selector real (F7-I01) la
+// carga y la eleccion seran suyas y juego() no cambia.
 static void selector() {
   bool ok = validarCartucho();         // deja cartuchoValidado (F6-I14)
   if (ok) ok = parsearCartucho();
   if (!ok) Serial.println(F("Cartucho no valido o no interpretable"));
                                        // en pantalla lo dice el CRC (F6-I14)
+  pantallaSelector();
 }
 
 void setup() {

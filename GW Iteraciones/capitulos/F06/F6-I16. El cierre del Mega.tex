@@ -1,0 +1,66 @@
+\section{Decimosexta iteración de la Fase 6: El cierre del Mega}\label{sec:F6I16}
+
+La decimoquinta iteración (sección~\ref{sec:F6I15}) dejó el juego funcionando con el nuevo bucle, el texto al doble y la prueba de botones compacta, y anotó lo que quedaba en sus puntos abiertos (sección~\ref{sec:F6I15Abiertos}); el I99 lo recoge con los códigos PA01 a PA05. Esta iteración no añade código: es el plan de cierre del aparato Mega. Fija el orden de ese trabajo, toma la única decisión de diseño que condiciona el cableado (el botón de Salir) y define el criterio con el que el Mega se dará por cerrado, de modo que cuando el foco pase al ESP32 (secciones~\ref{sec:F6I91} y~\ref{sec:F6I92}) el aparato de referencia esté rematado.
+
+\subsection{El orden del cierre}\label{sec:F6I16Plan}
+
+El I99 lleva los códigos; aquí se fija el orden, que va de lo que decide a lo que se comprueba:
+
+\begin{enumerate}
+	\item \textbf{PA02}, el botón de Salir: es la decisión que condiciona el cableado (sección~\ref{sec:F6I16Salir}).
+	\item \textbf{PA01}, cablear los botones y probar I14 e I15 en el aparato; con eso se cierran los PENDIENTE de I10 e I14 (sección~\ref{sec:F6I16Cableado}).
+	\item \textbf{PA03}, los restos de I15, en huecos: PA03a a PA03e (sección~\ref{sec:F6I16Restos}).
+	\item \textbf{PA04}, las rutas del Parachute contra los 5 segmentos del Bloque 4 y, después, la traza de equivalencia simulador/Mega (sección~\ref{sec:F6I16Rutas}).
+	\item \textbf{PA05}, el nombre del juego: se decide dónde va, aunque se aplique junto al selector (sección~\ref{sec:F6I16Nombre}).
+\end{enumerate}
+
+\subsection{El botón de Salir (PA02)}\label{sec:F6I16Salir}
+
+Las tres opciones que apuntaba la decimoquinta iteración, con su precio:
+
+\begin{itemize}
+	\item \textbf{B (7), la propuesta.} Es la tecla 2 del GWS, el equivalente al B del trío A/B/R del simulador. Se cablea como los demás y se detecta igual: un borde de bajada, sin mecanismos nuevos. La pantalla de arranque puede anunciarla.
+	\item \textbf{Pulsación larga de Start.} La cola del director solo guarda bordes de bajada (sección~\ref{sec:F6I15Bucle}): medir la duración exige contar ticks con la tecla apretada dentro de \texttt{dirTick}, un mecanismo que hoy no existe.
+	\item \textbf{IZQ+DER a la vez.} También barato de detectar, pero poco descubrible y complica la prueba de botones, que comprueba los pulsos uno a uno.
+\end{itemize}
+
+La decisión es B (7). De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la decimoquinta, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue (PB07 del I99).
+
+\subsection{El cableado y la prueba en el aparato (PA01)}\label{sec:F6I16Cableado}
+
+El montaje completo está documentado en el anexo de conexión del Mega (sección~\ref{sec:A03}): el shield se enchufa sobre la placa sin cablear nada, y los cinco botones van a los pines 22 a 26, entre pin y GND (\texttt{INPUT\_PULLUP}, sin resistencias externas). La prueba es doble: la pantalla de comprobación (sección~\ref{sec:F6I14}), que valida el CRC, el ajuste de velocidad y la lista de botones con su pin, y una partida entera del Parachute con el bucle de la sección~\ref{sec:F6I15Bucle}: lanzar, jugar, terminar y rearrancar. Con eso quedan cerrados los PENDIENTE de I10 e I14.
+
+\subsection{Los restos de I15 (PA03)}\label{sec:F6I16Restos}
+
+Trabajo pequeño, pensado para huecos, cada uno con su código del I99:
+
+\begin{itemize}
+	\item \textbf{PA03a.} El texto sin color de fondo: confirmar en el aparato la superposición de las líneas que se repintan (el ajuste, los milisegundos) y, si se confirma, fijar también el color de fondo en \texttt{pantallaTexto}.
+	\item \textbf{PA03b.} La reentrada de \texttt{parsearCartucho}: comprobar que llamarla más de una vez no duplica ni pierde las tablas de RAM. Solo importa cuando exista el selector, y el análisis es corto.
+	\item \textbf{PA03c.} El cartucho incompatible sin salida: se resuelve con PA02 (sección~\ref{sec:F6I16Salir}).
+	\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola», que ya cumplió su papel en la puesta a punto del director.
+	\item \textbf{PA03e.} Actualizar Estado.md al cerrar la iteración.
+\end{itemize}
+
+\subsection{Las rutas y los cinco segmentos (PA04)}\label{sec:F6I16Rutas}
+
+El Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI. Antes de la Etapa Completa (PB08) hay que comprobar que las rutas del Parachute caben: contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, el GWC no contendría lo mismo que el GWI y habría que ampliar el formato, con el principio de F5-I13. Después viene la traza de equivalencia simulador/Mega, con el método de PB08c del I99: el simulador de JavaScript es determinista (el azar es una tabla fija), se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce para compararlas.
+
+\subsection{El nombre del juego (PA05)}\label{sec:F6I16Nombre}
+
+Hoy el nombre es una constante escrita a mano: \texttt{CARTUCHO\_NOMBRE} en \texttt{plantillas/include/config.h} («Parachute»); la usa la comprobación (sección~\ref{sec:F6I14}) y el Generador solo la escribe en un comentario. Para el selector (F7-I01) y el futuro menú de cartuchos hace falta que viaje en el GWC, con un máximo de 12 caracteres. Es un cambio de formato ---el sitio natural sería el Bloque 0, con 12 bytes fijos rellenos de NULOs, aunque también podría ser un campo propio--- y arrastra tras de sí el CRC y los lectores del simulador y del C++. La decisión que lleva esta iteración: el nombre viaja en el Bloque 0 como propuesta de partida; se aplica junto con el selector, no antes.
+
+\subsection{El criterio de cierre}\label{sec:F6I16Cierre}
+
+El Mega se da por cerrado cuando se cumple todo esto:
+
+\begin{itemize}
+	\item La partida completa corre en el aparato cableado: comprobación, juego, fin y rearranque (PA01).
+	\item La salida está decidida y con hueco hecho: B (7) como Salir (PA02, PA03c).
+	\item Los restos de I15 están resueltos: fondo del texto verificado, reentrada comprobada, traza serie fuera (PA03a, PA03b, PA03d) y Estado.md al día (PA03e).
+	\item Las rutas del Parachute caben en los 5 segmentos (o el formato está ampliado) y la traza de equivalencia coincide (PA04).
+	\item El sitio del nombre está decidido (PA05), pendiente de aplicarlo junto al selector.
+\end{itemize}
+
+Entonces el foco pasa al ESP32. Lo primero, sin esperar al hardware, es PB01 del I99: leer el GWC de una partición, validar el CRC y sacarlo por serie. El montaje del protoboard está documentado en el anexo de conexión del ESP32 (sección~\ref{sec:A04}).
+

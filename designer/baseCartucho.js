@@ -53,7 +53,7 @@
 //   _montarSegmentos        Bloque 3: registros fijos de 32 bytes.
 //   _montarSecuencias       Bloque 4: la Secuencia (opcional).
 //   _montarFondo            Bloque 5: el fondo en RGB565 o paleta, ya escalado (F6-I91).
-//   _montarDatosGenerales   Bloque 0: estilo, pantalla, conteos, fondo, reglas, direcciones.
+//   _montarDatosGenerales   Bloque 0: nombre, estilo, pantalla, conteos, fondo, reglas, direcciones.
 //   _montarCabecera         Cabecera con código «#HHHH#» y tamaño.
 //   validarTopes            Comprueba el tope de 255 elementos por índice.
 //   _viajanEnGWC            Qué segmentos y sprites viajan al GWC.
@@ -1611,7 +1611,9 @@ var baseCartucho = (function () {
   // Tamaños fijos del formato.
   const TAM_CABECERA_GWC = 14;
   const TAM_CABECERA_BLOQUE_GWC = 5;          // tipo (1) + tamaño del contenido (4)
-  const TAM_CONTENIDO_DATOS_GWC = 49;         // Bloque 0: nombre (13) + 36 (F5-I14: + byte de reglas)
+  const TAM_CONTENIDO_DATOS_GWC = 36;         // Bloque 0 (F5-I14: + byte de reglas)
+  const TAM_NOMBRE_GWC = 13;                  // nombre del juego: 12 caracteres y cero final
+  const TAM_CONTENIDO_DATOS_NOMBRE_GWC = TAM_CONTENIDO_DATOS_GWC + TAM_NOMBRE_GWC;  // 49, con nombre
   const TAM_CONTENIDO_CONFIG_GWC = 16;        // Bloque 1: 8 valores uint16 (F5-I14: el 08 queda libre)
   const BIT_REGLA_COMBINAR_GWC = 0x01;        // Bloque 0, byte de reglas, bit 0: regla «combinar»
   const TAM_REGISTRO_SEGMENTO_GWC = 32;       // Bloque 3
@@ -2430,10 +2432,26 @@ var baseCartucho = (function () {
    * @param {?Uint8Array} bloqueFondo - Bloque 5 montado (o null).
    * @returns {Uint8Array} El Bloque 0 completo.
    */
+  /**
+   * El nombre del juego como los 13 bytes del Bloque 0 (F6-I16): ASCII
+   * imprimible (0x20-0x7E) truncado a 12 caracteres y relleno de ceros,
+   * igual que lo espera el C++ (cadena C tratada con seguridad).
+   * @param {?string} nombre - El nombre del GWI (o ausente: vacío).
+   * @returns {number[]} Los 13 bytes.
+   */
+  function _nombreGWC(nombre) {
+    const limpio = String(nombre || '').replace(/[^\x20-\x7E]/g, '').slice(0, 12);
+    const bytes = [];
+    for (let i = 0; i < TAM_NOMBRE_GWC; i++) {
+      bytes.push(i < limpio.length ? limpio.charCodeAt(i) : 0);
+    }
+    return bytes;
+  }
+
   function _montarDatosGenerales(json, viaja, pantalla, bloqueConfig, bloqueSprites,
     bloqueSegmentos, bloqueSecuencias, bloqueFondo) {
     const direccionBloque0 = TAM_CABECERA_GWC;
-    const direccionBloque1 = direccionBloque0 + TAM_CABECERA_BLOQUE_GWC + TAM_CONTENIDO_DATOS_GWC;
+    const direccionBloque1 = direccionBloque0 + TAM_CABECERA_BLOQUE_GWC + TAM_CONTENIDO_DATOS_NOMBRE_GWC;
     const direccionBloque2 = direccionBloque1 + bloqueConfig.length;
     const direccionBloque3 = direccionBloque2 + bloqueSprites.length;
     const direccionBloque4 = bloqueSecuencias
@@ -2445,7 +2463,7 @@ var baseCartucho = (function () {
       : NULO32_GWC;
 
     const contenido = [];
-	contenido.push(..._bytesDeNombre(json.nombre));   // F6-I17: nombre, 13 bytes
+    contenido.push(..._nombreGWC(json.nombre));   // F6-I16: 13 bytes al inicio (12 y cero final)
     contenido.push(..._byteDe(Number(json.estilo) || 0));
     contenido.push(..._u16LE(pantalla.ancho), ..._u16LE(pantalla.alto));
     contenido.push(..._byteDe(viaja.sprites.length), ..._byteDe(viaja.segmentos.length));
@@ -2617,39 +2635,32 @@ var baseCartucho = (function () {
       throw new Error('el Bloque 0 de Datos Generales está incompleto (' + datos.tam +
         ' de ' + TAM_CONTENIDO_DATOS_GWC + ' bytes).');
     }
+    const conNombre = datos.tam >= TAM_CONTENIDO_DATOS_NOMBRE_GWC;   // F6-I16
+    const base = conNombre ? TAM_NOMBRE_GWC : 0;
     const p = datos.inicio;
-    const colorFondo = '#' + [lector.u8(p + 8), lector.u8(p + 9), lector.u8(p + 10)]
-
-	// F6-I17: nombre en los 13 primeros bytes; el resto de campos, desplazados 13.
     let nombre = '';
-    for (let i = 0; i < MAX_NOMBRE_GWC; i++) {
-      const c = lector.u8(p + i);
-      if (c === 0) break;
-      if (c < 32 || c > 126) {
-        throw new Error('el nombre del cartucho del GWC tiene un carácter no válido (byte ' + c +
-          ' en la posición ' + i + ').');
+    if (conNombre) {
+      let fin = 0;
+      while (fin < 12 && lector.u8(p + fin) !== 0) fin++;
+      nombre = String.fromCharCode(...Array.from({length: fin}, (_, i) => lector.u8(p + i)));
+      if (nombre.replace(/[^\x20-\x7E]/g, '').length !== nombre.length) {
+        throw new Error('el nombre del juego del Bloque 0 tiene caracteres no imprimibles.');
       }
-      nombre += String.fromCharCode(c);
     }
-    if (lector.u8(p + MAX_NOMBRE_GWC) !== 0) {
-      throw new Error('el nombre del cartucho del GWC no termina en cero.');
-    }
-    const q = p + TAM_NOMBRE_GWC;
-    const colorFondo = '#' + [lector.u8(q + 8), lector.u8(q + 9), lector.u8(q + 10)]
-	
-      .map(v => v.toString(16).toUpperCase().padStart(2, '0')).join('');
+    const colorFondo = '#' + [lector.u8(p + base + 8), lector.u8(p + base + 9),
+      lector.u8(p + base + 10)].map(v => v.toString(16).toUpperCase().padStart(2, '0')).join('');
     const direcciones = [];
-    const reglas = lector.u8(q + 11);
-    for (let i = 0; i < 6; i++) direcciones.push(lector.u32(q + 12 + i * 4));
+    const reglas = lector.u8(p + base + 11);
+    for (let i = 0; i < 6; i++) direcciones.push(lector.u32(p + base + 12 + i * 4));
 
     return {
- 	  nombre: nombre,
-      estilo: lector.u8(p),
-      ancho: lector.u16(p + 1),
-      alto: lector.u16(p + 3),
-      nSprites: lector.u8(p + 5),
-      nSegmentos: lector.u8(p + 6),
-      nSecuencias: lector.u8(p + 7),
+      nombre: nombre,
+      estilo: lector.u8(p + base),
+      ancho: lector.u16(p + base + 1),
+      alto: lector.u16(p + base + 3),
+      nSprites: lector.u8(p + base + 5),
+      nSegmentos: lector.u8(p + base + 6),
+      nSecuencias: lector.u8(p + base + 7),
       fondo: colorFondo,
       combinar: (reglas & BIT_REGLA_COMBINAR_GWC) !== 0,
       direcciones: direcciones
@@ -2929,7 +2940,7 @@ var baseCartucho = (function () {
       { ancho: generales.ancho, alto: generales.alto });
 
     return {
- 	  nombre: generales.nombre,
+      nombre: generales.nombre,         // F6-I16: el nombre del juego (o vacío)
       estilo: String(generales.estilo),
       resolucion: { ancho: generales.ancho, alto: generales.alto },
       fondo: generales.fondo,

@@ -1,3 +1,4 @@
+%%REVISADO|2026-12-03
 \section{Sexta iteración de la Fase 1: Diseñador Gráfico}
 \label{sec:DiseñadorGrafico}
 
@@ -11,6 +12,95 @@ En esta iteración modificamos el sistema para seguir los nuevos requerimientos 
 \end{itemize}
 
 Esto requere cambiar todos los elementos anteriores: index.html, estilos.css, director.js y estractor.js requieren pequeñas modificaciones, mientras que creamos un nuevo JavaScript llamado descomponer.js para el manejo de los gráficos.
+
+\subsection{Descomposición de la imagen en segmentos}
+\label{sec:DescomposicionSegmentos}
+
+Es la parte más importante de la iteración. La imagen \textbf{img\_s} aporta solo la \textbf{geometría}: no hay colores con significado, y las relaciones entre segmentos (uniones, secuencias, tipos) las define después el usuario desde el panel. Por tanto el algoritmo es el del extractor de la Fase~1 (Sección~\ref{sec:segunda_iteracion}) simplificado: sin puentes rojos, y con las uniones como dato externo.
+
+Se realiza en dos pasos independientes, ambos en \texttt{baseExtractor.js}:
+
+\begin{enumerate}
+	\item \texttt{extraerBN}: verifica que la imagen es blanco y negro puros, construye la máscara negra y obtiene las \textbf{componentes elementales}. Solo depende de la imagen, por lo que se calcula una vez.
+	\item \texttt{reagrupar}: aplica la lista de \textbf{uniones} y produce los grupos y los sprites únicos. Se vuelve a ejecutar cada vez que el usuario une o separa segmentos, sin releer la imagen.
+\end{enumerate}
+
+%%MEMORIA|CODIGO||C5-F1|Seudocódigo de extraerBN: verificación B/N, máscara, componentes conexas, ruido e índice píxel-componente
+\begin{algorithm}[H]
+	\caption{Extracción de componentes elementales (\texttt{extraerBN})}
+	\label{alg:extraerBN}
+	
+	\KwData{Imagen \textbf{img\_s} de $ancho \times alto$ píxeles}
+	\KwResult{Lista \textit{base} de componentes, \textit{indicePixel} y número de píxeles de ruido descartados}
+	
+	\BlankLine
+	\tcp{1. Verificación: solo blanco y negro}
+	$intrusos \leftarrow$ colores distintos de blanco y negro\;
+	\If{$intrusos \neq \emptyset$}{
+		\Return{Error bloqueante con la lista de intrusos (máximo 8)}\;
+	}
+	\BlankLine
+	\tcp{2. Componentes conexas negras (conectividad-8)}
+	$indicePixel[p] \leftarrow -1$ para todo píxel $p$\;
+	\ForEach{píxel negro $p$ no visitado}{
+		$pila \leftarrow [p]$;\quad $c \leftarrow$ nueva componente\;
+		\While{$pila \neq \emptyset$}{
+			$q \leftarrow$ sacar de $pila$\;
+			Añadir $q$ a $c$ y actualizar la caja englobante de $c$\;
+			Apilar los vecinos negros no visitados de $q$ (8 direcciones)\;
+		}
+		\uIf{$\text{superficie}(c) < \text{UMBRAL\_RUIDO}$}{
+			Descartar $c$ y contar su ruido\;
+		}
+		\Else{
+			Añadir $c$ a \textit{base} y $indicePixel[q] \leftarrow \text{índice}(c)$ para cada $q \in c$\;
+		}
+	}
+	\Return{$base$, $indicePixel$, ruido}\;
+\end{algorithm}
+%%MEMORIA|FIN
+
+El umbral de ruido (\texttt{UMBRAL\_RUIDO} $=4$ píxeles) evita que una mota suelta del editor se convierta en un segmento. El ruido nunca se descarta en silencio: se cuenta y se avisa al usuario.
+
+Con las componentes ya extraídas, \texttt{reagrupar} las fusiona según las uniones y elimina los sprites repetidos, con el mismo criterio de huella píxel-exacta de la Sección~\ref{sec:segunda_iteracion}:
+
+%%MEMORIA|CODIGO||C5-F1|Seudocódigo de reagrupar: union-find, grupos ordenados, sprites únicos por huella
+\begin{algorithm}[H]
+	\caption{Reagrupado de componentes en segmentos (\texttt{reagrupar})}
+	\label{alg:reagrupar}
+	
+	\KwData{\textit{base} (componentes) y lista de \textit{uniones} (pares de componentes)}
+	\KwResult{Lista de \textit{grupos} (segmentos) y de \textit{sprites} únicos}
+	
+	\BlankLine
+	\tcp{1. Union-find: la raíz es siempre el índice menor}
+	\ForEach{$(a, b) \in uniones$}{
+		$\text{unir}(a, b)$\;
+	}
+	\BlankLine
+	\tcp{2. Un grupo por raíz}
+	\ForEach{componente $c$ de \textit{base}}{
+		Añadir $c$ a los miembros del grupo de $\text{buscar}(c)$\;
+	}
+	\ForEach{grupo $g$}{
+		$g.caja \leftarrow$ caja englobante de las cajas de sus miembros\;
+	}
+	Ordenar los grupos por ($y$, $x$) de su caja\;
+	\BlankLine
+	\tcp{3. Sprites únicos por huella}
+	\ForEach{grupo $g$ en orden}{
+		$huella \leftarrow (ancho, alto, \text{mapa de píxeles en blanco y negro})$\;
+		\If{$huella$ no está en $vistas$}{
+			$vistas[huella] \leftarrow \text{img\_NNN}$ (por primera aparición)\;
+			Crear el sprite (imagen blanco y negro de $g$)\;
+		}
+		$g.sprite \leftarrow vistas[huella]$\;
+	}
+	\Return{$grupos$, $sprites$}\;
+\end{algorithm}
+%%MEMORIA|FIN
+
+Que \texttt{reagrupar} sea una función pura de (\textit{base}, \textit{uniones}) es lo que hace barato el ciclo de edición: unir, separar y deshacer solo cambian la lista de uniones, y los grupos se reconstruyen a partir de ella. Al ordenar siempre por ($y$, $x$) la numeración es determinista: la misma imagen y las mismas uniones dan siempre los mismos \texttt{seg\_NNN} e \texttt{img\_NNN}.
 
 \subsection{Carga de la imagen de base}
 
@@ -88,8 +178,88 @@ Recorriendo las lista de elementos podemos averiguar cual es el primer elemento 
 \subsubsection{Al salvarse/Al morir va a}
 Cuando un segmento colisiona con un segmento del jugador, si este esta en ese lugar será una vida (en caso de parachute)  o una muerte (en caso de Donkey Kong). De la misma manera si no esta será lo contrario. Podemos asociar una secuencia diferente de segmentos en cada caso, en nuestro ejemplo al morir lo enlazamos con la animación de muerte que tenga debajo, que recorrerá hasta llegar a los tres tiburones y el MISS.
 
+\subsection{Recuadros sobre la imagen y gestión del clic}
+\label{sec:RecuadrosClic}
+
+\subsubsection{Dibujo de los recuadros}
+
+Cada vez que cambia algo, el mapa se repinta completo (\texttt{\_pintarMapa}): primero los segmentos y después, sobre ellos, el recuadro y el número de cada grupo. El recuadro es la caja englobante del grupo, y su \textbf{color} informa del estado:
+
+\begin{tabularx}{\textwidth}{l X}
+	\toprule
+	\textbf{Color} & \textbf{Significado} \\
+	\midrule
+	rojo intenso (trazo grueso) & segmento seleccionado, o marcados por recuadro de selección múltiple \\
+	azul & segmentos \emph{hacia} los que va el seleccionado (siguiente, ramas) \\
+	magenta & segmentos que \emph{apuntan} al seleccionado \\
+	verde azulado & puntos de colisión (más una línea discontinua hasta su jugador) \\
+	color del tipo & resto (los de la tabla de tipos: negro, rojo, verde, naranja\ldots) \\
+	\bottomrule
+\end{tabularx}
+
+El número va en la esquina superior izquierda del recuadro, o a su derecha si no cabe, con un borde blanco para que se lea sobre la imagen. Las piezas agrupadas dentro de otra (dígitos y contadores) no se dibujan por separado, solo se ve la pieza que las contiene.
+
+\subsubsection{Qué segmento hay bajo el cursor}
+
+El clic llega en coordenadas de pantalla y se convierte a coordenadas de imagen dividiendo por la escala del mapa (\texttt{\_puntoDe}). Para saber a qué segmento pertenece ese punto \textbf{no se comparan cajas}: se consulta el \texttt{indicePixel} que calculó \texttt{extraerBN}, que da en tiempo constante la componente de cada píxel, y de ahí su grupo (\texttt{\_grupoDelPixel}). Así, dos segmentos cuyas cajas se solapan se distinguen bien, ya que solo cuenta el píxel realmente pulsado. Un píxel sin componente (fondo) devuelve ``ninguno''.
+
+Si el grupo es parte de una pieza mayor (una barra de un dígito, o un segmento unido a otro), la selección sube hasta la pieza visible (\texttt{\_piezaDe}), de forma que pulsar en cualquier parte de un ``8'' selecciona el dígito completo.
+
+\subsubsection{Clic y recuadro de selección}
+
+La interacción se gestiona con tres eventos del puntero sobre el mapa (\texttt{pointerdown}, \texttt{pointermove} y \texttt{pointerup}). Lo que se hace depende de si el puntero se ha movido entre pulsar y soltar, por lo que la acción ocurre \textbf{al soltar}:
+
+%%MEMORIA|CODIGO||C5-F1|Gestión del clic y del recuadro de selección múltiple en el mapa de segmentos
+\begin{algorithm}[H]
+	\caption{Gestión del puntero sobre el mapa de segmentos}
+	\label{alg:clic_mapa}
+	
+	\KwData{Eventos \textit{pulsar}, \textit{mover} y \textit{soltar} del puntero}
+	\KwResult{Selección actualizada y panel de propiedades}
+	
+	\BlankLine
+	\tcp{Al pulsar}
+	$p \leftarrow$ coordenadas de imagen del puntero\;
+	\uIf{hay elección pendiente (p.\,ej. ``elegir siguiente'')}{
+		Aplicar la elección a la pieza de $\text{grupoDelPixel}(p)$ y terminar\;
+	}
+	\Else{
+		$arrastre \leftarrow (p, p, \text{movido}=\text{falso})$\;
+	}
+	\BlankLine
+	\tcp{Al mover con el botón pulsado}
+	Actualizar el extremo del $arrastre$; si se aleja más de 1 píxel, $movido \leftarrow$ cierto\;
+	Repintar el mapa con el recuadro elástico (azul discontinuo)\;
+	\BlankLine
+	\tcp{Al soltar}
+	\uIf{$arrastre.movido$}{
+		$marcados \leftarrow$ grupos visibles cuya caja corta el recuadro (total o parcialmente)\;
+		$seleccion \leftarrow$ el grupo, si es uno solo; si no, nada\;
+		Mostrar el panel de selección múltiple (``Unir'')\;
+	}
+	\uElseIf{hay $marcados$}{
+		Vaciar $marcados$ (el clic solo desmarca)\;
+	}
+	\uElseIf{$\text{grupoDelPixel}(p) = \text{ninguno}$}{
+		Seleccionar la ficha del cartucho\;
+	}
+	\Else{
+		$seleccion \leftarrow \text{piezaDe}(\text{grupoDelPixel}(p))$\;
+		Mostrar el panel de propiedades de $seleccion$\;
+	}
+	Repintar el mapa\;
+\end{algorithm}
+%%MEMORIA|FIN
+
+Cuatro detalles de diseño merecen explicación:
+
+\begin{itemize}
+	\item \textbf{La acción se hace al soltar}, no al pulsar: un mismo gesto puede ser un clic simple o el inicio de un recuadro, y solo se sabe cuál al terminar. El umbral de 1 píxel evita que un temblor de la mano convierta un clic en arrastre.
+	\item \textbf{El recuadro usa cajas, el clic usa píxeles}. Con el recuadro se quiere marcar ``todo lo que toque esta zona'', y con el clic ``exactamente este segmento''.
+	\item \textbf{Un clic con marcas desmarca}, sin seleccionar nada, para que salir de una selección múltiple no abra otro panel por accidente.
+	\item \textbf{Un clic en el vacío abre la ficha del cartucho}, que no se dibuja en el mapa: así no ocupa sitio ni se esconde tras la imagen.
+\end{itemize}
+
+%%DIARIO|Revisar si los detalles de agrupación (dígitos, contadores, uniones con piezas ficticias) pertenecen a F3/F4 y enlazar desde aquí. Comprobar que las figuras c05-I010 a I013 reflejan el aspecto de esta iteración.
+
 \clearpage
-
-
-
-

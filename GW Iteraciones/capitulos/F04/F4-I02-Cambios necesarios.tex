@@ -1,7 +1,7 @@
-\subsection{Segunda iteración de la Fase 4: Cambios necesarios}
+\section{Segunda iteración de la Fase 4: Cambios necesarios}
 \label{subsec:F4I2}
 
-\subsubsection{Velocidades por plataforma}
+\subsection{Velocidades por plataforma}
 
 \begin{itemize}
 	\item El GWI gana el campo \texttt{pausas\{simulador, externo\}}: un
@@ -27,7 +27,7 @@
 	el motor sin guardar ni recargar.
 \end{itemize}
 
-\subsubsection{Aceleración del juego}
+\subsection{Aceleración del juego}
 
 \begin{itemize}
 	\item El GWI gana el campo
@@ -53,7 +53,7 @@
 	velocidad creciente.
 \end{itemize}
 
-\subsubsection{Política de lanzamiento de rutas}
+\subsection{Política de lanzamiento de rutas}
 
 \begin{itemize}
 	\item El GWI gana el campo \texttt{Nº para aumentar rutas}
@@ -78,12 +78,12 @@
 	caso particular de \emph{máximo de rutas simultáneas = 1}.
 \end{itemize}
 
-\subsubsection{Combinación de pulsaciones del teclado}
+\subsection{Combinación de pulsaciones del teclado}
 Este era un tema pendiente, se creó para permitir combinar teclas para ejecutar saltos. La regla \texttt{combinar} decide cómo se procesan las pulsaciones encoladas del teclado: con ella activa, el buffer se reduce a ejes y el jugador da un paso por eje (dos pulsaciones iguales en la misma ventana cuentan como una, y las opuestas se anulan, permitiendo el movimiento diagonal); sin ella, cada pulsación es un paso independiente por orden de llegada. Hoy esta regla vive únicamente en el \emph{setup}, fuera del cartucho, de modo que no es editable desde el diseñador gráfico ni viaja en el GWI: un cartucho definitivo no puede reproducir el comportamiento de su teclado.
 
 Pero es un tema que solo usaban algunos cartuchos de última generación, por lo que finalmente \underline{la decisión ha sido dejarlo como posible ampliación del proyecto}.
 
-\subsubsection{Validación de los cambios}
+\subsection{Validación de los cambios}
 
 \begin{itemize}
 	\item \textbf{Contador de rutas vivas atascado en la decisión inmediata

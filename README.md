@@ -133,3 +133,71 @@ Se usa VSC en ambos proyectos
 ## 7. Siguiente Paso Inmediato
 
 1. Confirmar el estado de ambos mains (GW y GWme).
+
+
+
+
+# Marcas para pasar contenido a la memoria
+
+El diario (GW Iteraciones) es el historial; la memoria final recoge el qué y el
+porqué del resultado. Para no olvidar nada, los LaTeX llevarán marcas en
+comentarios, con un prefijo único, de lo que sea importante y deba estar en 
+la memoria, literalmente o resumido según se vea. 
+El prefijo `%%` a secas NO sirve: los preámbulos ya lo usan en sus comentarios, 
+se añaden campos separados por |
+
+## Las cuatro marcas
+
+    %%REVISADO|Fecha                            -> fichero ya revisado en que fecha (primera línea)
+    %%MEMORIA|TIPO|etiqueta|destino|nota        -> Pasar a la memoria
+    %%DIARIO|nota breve                         -> falta escribir algo aquí
+
+- TIPO (lista cerrada): 
+  `CODIGO`      (algoritmo, pseudocódigo o función principal importante),
+  `PROBLEMA`    (problema con su solución y lección), 
+  `DECISION`    (con las alternativas descartadas), 
+  `IMPORTANTE`  (resultado o idea clave), 
+  `PRUEBA`      (resultado medido) y 
+  `FUTURO`      (limitaciones y trabajo futuro, para C7).
+- destino: capítulo de la memoria: `C4`, `C5-F1`, `C6`, `C7`, `A1`, `A2`, o `?`.
+- etiqueta: En cual se ha incluir en en la memoria, si no se ha incluido todavía queda vacío.
+
+
+## Alcance y colocación
+
+- La marca se aplica a lo que sigue inmediatamente: un entorno (`\begin...\end`),
+  un párrafo (hasta la línea en blanco) o, si va justo debajo de un `\subsection`,
+  toda la subsección.
+- Para tramos que no encajan: `%%MEMORIA|INI|...` y `%%MEMORIA|FIN`.
+- Siempre FUERA de `lstlisting`, `verbatim` y `algorithm` (dentro, el `%` es literal).
+
+## Procedimiento al revisar cada fichero
+
+1. Leerlo entero sin editar contenido.
+2. Marcar lo que cumpla algún criterio: algoritmo o función principal, problema
+   con solución, decisión con alternativas, cifra o resultado medido, figura o
+   tabla clave, limitación o trabajo futuro.
+3. Si falta contenido que debería existir (por ejemplo, pseudocódigo), poner
+   `%%DIARIO` y seguir; no escribirlo durante la revisión.
+4. Cerrar el fichero con `%%REVISADO|fecha`.
+5. Segundo pase: escribir lo marcado con `%%DIARIO`.
+6. Tercer pase: pasar a la memoria cada `%%MEMORIA|` y cambiarla a `%%MEMORIA-OK|`.
+
+## Pseudocódigo
+
+- Con `algorithm2e` (spanish, onelanguage, ruled, vlined, linesnumbered), como
+  F5-I09 y F6-I06, para que pase a la memoria sin reescribirlo.
+- `GW Memoria/main.tex` no lo carga todavía: añadirlo al pasar el primer algoritmo.
+
+## Búsquedas en VS Code (Ctrl+Mayús+F)
+
+Sin expresiones regulares:
+
+    MEMORIA|CODIGO||        pendientes de un tipo (repetir para cada tipo)
+    MEMORIA|                todas las marcas
+    DIARIO|                 pendientes de escribir en el diario
+    REVISADO                ficheros ya revisados
+
+Con expresiones regulares (Alt+R):
+
+    %%MEMORIA\|[^|]*\|\|    pendientes de cualquier tipo

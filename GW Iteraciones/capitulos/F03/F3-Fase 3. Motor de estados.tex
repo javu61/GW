@@ -1,4 +1,4 @@
-\section{Fase 3: El motor de estados}
+\section*{Fase 3: El motor de estados}
 \label{sec:FaseTres}
 
 La Fase 2 dejó la \emph{presentación} resuelta: el reloj late, el motor de
@@ -9,7 +9,7 @@ cae al agua presentando sus segmentos en bucle, y las dos etapas del sistema
 
 Pero lo que lo controla es todavía una \emph{demostración}: una secuencia fija definida en el código, sin entrada, sin reglas, sin jugador, solo sirve para el desarrollo del motor gráfico. La \textbf{Fase 3} construye la parte más compleja del simulador: \textbf{el motor de estados} --- el juego de verdad.
 
-\subsection{Qué es un motor de estados en una máquina Game \& Watch}
+\subsection*{Qué es un motor de estados en una máquina Game \& Watch}
 \label{subsec:QueEsMotorEstados}
 
 El contrato fundacional de la Fase 2 ---«la lista ES el estado»--- definió la forma de
@@ -19,7 +19,7 @@ LCD del ESP32). El motor de estados es, por tanto, \emph{la pieza que piensa}: e
 lee las pulsaciones pendientes, aplica las reglas del juego y decide qué segmentos están
 encendidos y dónde, si hay colision con el jugador aumentando o disminuyendo contadores y controlando la vida restante. La Fase 3 se desarrolla desde su forma actual (una secuencia fija solo para prueba) hasta un motor capaz de ejecutar un cartucho: entrada de botones, posiciones del jugador, movimiento, y reglas.
 
-\subsection{La parte delicada: colisiones con segmentos separados}
+\subsection*{La parte delicada: colisiones con segmentos separados}
 \label{subsec:ColisionesDelicadas}
 
 La dificultad propia de esta fase no es mover figuras: es \textbf{el control de colisiones}, y es delicado por una razón de fondo del modelo físico elegido: los segmentos de un cartucho Game \& Watch son \emph{piezas separadas}, cada una con su sprite completamente independiente y su posición no es un recuadro, no hay por tanto un tablero de celdas ni una escena continua. En las máquinas reales la colisión ni siquiera se calcula: el cristal líquido enciende lo que el juego le dice, y es el \emph{firmware} original el que, en su ROM de unos pocos kilobytes, decide con tablas y comparaciones cuándo el paracaidista toca el tiburón. Aquí el motor tendrá que hacer ese
@@ -42,7 +42,7 @@ trabajo de forma explícita:
 	responsabilidad y su complejidad.
 \end{itemize}
 
-\subsection{Enlaces y cambios}
+\subsection*{Enlaces y cambios}
 \label{subsec:AlcanceFaseTres}
 
 El motor de estados debe ser independiente, lo que recibe del director es el tick únicamente para arrancar, el resto de datos se manejará a partir del módulo de listas de datos que definimos anteriormente, y no debe interactuar con nadie mas, por tanto habrá que cambiar el modulo \emph{baseDirector}, que es el que maneja realmente las pulsaciones de los botones definidas en el fichero \emph{Index.html}.

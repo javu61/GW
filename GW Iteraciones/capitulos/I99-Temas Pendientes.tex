@@ -4,9 +4,16 @@
 
 \section*{Temas pendientes (02/12/2026)}
 
-Estado al cierre: I15 está implementado: el CLS
-sale del director, nuevo bucle del juego con \texttt{jugar()}, texto al
-doble y lista de botones compacta).
+Estado al cierre: I15 está implementado (el CLS sale del director, nuevo
+bucle del juego con \texttt{jugar()}, texto al doble y lista de botones
+compacta) e I16 tiene escrito el plan de cierre del Mega (PA01 a PA05).
+
+\subsection*{Orden sugerido}
+PA01 (cablear y probar I14 e I15 en el aparato; el botón B (7) ya está
+decidido en I16) $\to$ PA03a, PA03b, PA03d y PA03e $\to$ PA04 (rutas y traza)
+$\to$ PB01 (no necesita hardware) mientras llegan pantalla y botones. PA05 se
+aplica junto con el selector (PB07).
+
 
 \subsection*{PA. Cerrar el Mega}
 \begin{itemize}
@@ -16,29 +23,34 @@ doble y lista de botones compacta).
 	\begin{itemize}
 		\item \textbf{PA03a.} Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega. Confirmar en el aparato y, si se superpone, añadir fondo al \texttt{pantallaTexto}.
 		\item \textbf{PA03b.} Reentrada de \texttt{parsearCartucho}: solo importa cuando exista SALIR/selector (análisis corto).
-		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 y PA03b.
+		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 (B como Salir).
 		\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola».
 		\item \textbf{PA03e.} Actualizar Estado.md.
 	\end{itemize}
-	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; comprobar que las rutas del Parachute caben y, si no, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
-	\item \textbf{PA05.} El nombre del juego en el GWC, que necesita el selector (máximo 12 caracteres). Hoy \texttt{CARTUCHO\_NOMBRE} es una constante escrita a mano en \texttt{plantillas/include/config.h} («Parachute»), la usa la comprobación y el Generador solo la escribe en un comentario; añadirlo al GWC es un cambio de formato (Bloque 0 o campo nuevo, con el CRC y los lectores detrás): decidir primero dónde va.
+	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
+	\item \textbf{PA05.} El nombre del juego en el GWC (máximo 12 caracteres), que necesita el selector. Hoy \texttt{CARTUCHO\_NOMBRE} es una constante escrita a mano en \texttt{plantillas/include/config.h} («Parachute»), la usa la comprobación y el Generador solo la escribe en un comentario. Decidido en I16: viaja en el Bloque 0 (12 bytes fijos rellenos de NULOs); se aplica junto con el selector (PB07), con el CRC y los lectores del simulador y del C++ detrás.
 \end{itemize}
 
 \subsection*{PB. El ESP32}
 \begin{itemize}
 	\item \textbf{PB01.} ESP32 sin pantalla: leer el GWC de una partición, validar el CRC y escribir por serie lo que lee; prueba el mapeo de la flash y la tabla de particiones ANTES de que llegue el hardware.
-	\item \textbf{PB02.} El Bloque 5 del GWC lleva ahora el PNG solo para pruebas, debe estudiarse el mejro formato y añadirlo (RGB565 crudo, paleta de 8 bits, paleta de 4 bits, byte ALTO primero, nibble ALTO primero, colores EXACTOS), con generador en el Designer, lector validado en el simulador y prueba de equivalencia del fondo.
+	\item \textbf{PB02.} Bloque 5 del GWC con el fondo definitivo (RGB565 o paleta, ahora incluye el PNG solo para pruebas): implementado en el PR \#89 (F6-I91). Queda comprobar que el generador del Designer, el lector del simulador y la prueba de equivalencia del fondo están completos, y validar el fondo en el ESP32 (PB03, PB04).
 	\item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el SPI con la ILI9341; la prueba del segmento móvil, reducida por las posiciones discretas de I92. Los entornos esp32 de \texttt{plantillas/} ya tienen esqueleto (\texttt{src/esp/}, ILI9341, pioarduino 55.03.313).
 	\item \textbf{PB04.} \texttt{grafIniciar} del ESP32 con fondo y compositor, cumpliendo el contrato de I15 (rellenar sin tocar las marcas; el orden de \texttt{jugar()} ya le vale sin cambios).
 	\item \textbf{PB05.} Que el Generador tenga plantilla válida para ESP + Prueba (hoy, solo Mega + Prueba).
 	\item \textbf{PB06.} Compilar y probar \texttt{juego-esp32} con el núcleo común. Pines del \texttt{gws.h} evitando GPIO 0, 2, 12, 15, 6--11 y 34--39, como F7-I01, y medir la RAM real.
 	\item \textbf{PB07.} Selector de cartuchos completo (F7-I01); necesita PA02.
+	
 	\item \textbf{PB08.} Etapa Completa del Generador: el selector GWC queda fijo; empaquetar la plantilla de juego (\texttt{juego-mega} ya existe como entorno).
 	\begin{itemize}
-		\item \textbf{PB08a.} Decidir qué genera: el motor vive como código fuente en módulos (director, motor de estados, lector del GWC, motor gráfico) y el Generador produce solo el cartucho (\texttt{gwc.gwc} y una configuración pequeña). El \texttt{.ino} monolítico de la prueba es un andamiaje y se queda como tal; para la Etapa Completa y el ESP32, \texttt{.cpp} con módulos.
+		\item \textbf{PB08a.} Decidir qué generapara la plantilla de juego: solo el cartucho (\texttt{gwc.gwc} o \texttt{gwc.h}) y \texttt{config.h}; el motor vive como código fuente en módulos (F6-I08).
+		
 		\item \textbf{PB08b.} En el Mega, en iteraciones pequeñas (espejo de la Fase 3): botones y estados A/B/R $\to$ segmentos de jugador movidos por teclado $\to$ rutas y secuencias $\to$ aleatorios (la tabla en PROGMEM) $\to$ colisiones $\to$ contadores y fin de juego. Cada una se prueba sola.
+		
 		\item \textbf{PB08c.} Trazas contra el simulador: el simulador de JavaScript es determinista (el azar es una tabla fija); se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce en el PC, y se comparan. Es la traza de equivalencia de PA04.
+		
 		\item \textbf{PB08d.} Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM: es lo que protege los 8~KB.
+		
 		\item \textbf{PB08e.} El \texttt{gwc.gwc}/\texttt{gwc.h} debe generarse en la carpeta GWC para que los sketch los puedan incluir.
 	\end{itemize}
 \end{itemize}
@@ -58,8 +70,15 @@ doble y lista de botones compacta).
 
 \subsection*{PD. Memoria}
 C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias; y revisar
-C1 a C4. Escribir C6 y C7 mientras se avanza en PB, y enviar borrador a los
+C1 a C4 (los anexos A3 y A4, del montaje del Mega y del ESP32, ya están
+escritos). Escribir C6 y C7 mientras se avanza en PB, y enviar borrador a los
 tutores.
+\begin{itemize}
+	\item \textbf{PD01.} Revisar todos los LaTeX con la convención de marcas \verb+%%MEMORIA+, \verb+%%DIARIO+ y \verb+%%REVISADO+ (descrita en el README).
+	\item \textbf{PD02.} F1-I02: añadir el pseudocódigo del algoritmo de detección de segmentos y de las funciones principales de \texttt{extractor.js}, con \texttt{algorithm2e}, marcado como \verb+%%MEMORIA|CODIGO|C5-F1+.
+	\item \textbf{PD03.} Cargar \texttt{algorithm2e} (spanish, onelanguage, ruled, vlined, linesnumbered) en el preámbulo de \texttt{GW Memoria/main.tex} al pasar el primer algoritmo.
+	\item \textbf{PD04.} Pasar a la memoria cada \verb+%%MEMORIA|+ pendiente y cambiarla a \verb+%%MEMORIA-OK|+.
+\end{itemize}
 
 \subsection*{PE. Aparcado}
 \begin{itemize}
@@ -67,11 +86,6 @@ tutores.
 	\item Depuración en el ESP: ESP-PROG. No ahora. Con la serie y las trazas en el PC debería bastar; solo si aparece un fallo de concurrencia en el ESP32, decisión futura.
 \end{itemize}
 
-\subsection*{Orden sugerido}
-Mezclar y probar el PR \#89 (cierra PB02) $\to$ PA02 (decidir el Salir antes
-de cablear) y PA01 (probar I14/I15 en el aparato) $\to$ PA03d, PA03e y PA05
-(pequeños; PA05 toca formato, decidir primero dónde va el nombre) $\to$ PB01
-(no necesita hardware) mientras llegan pantalla y botones.
 
 % =====================================================================
 % =====================================================================

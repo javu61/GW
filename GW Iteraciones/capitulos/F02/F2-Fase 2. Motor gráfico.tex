@@ -1,4 +1,4 @@
-\section{Fase 2: Motor gráfico}
+\section*{Fase 2: Motor gráfico}
 \label{sec:Fase2_MotorGrafico}
 
 La \textbf{Fase 1 (Editor Gráfico)} dejó el entorno de autoría cerrado y probado: el diseñador compone cartuchos intermedios (\texttt{GWI}) donde cada segmento conoce su posición, su tipo y sus relaciones. Pero hasta ahora la pantalla del aparato ha sido siempre una \emph{fotografía}: una composición estática que se pinta una vez (fondo con los segmentos encendidos en su estado base) y no vuelve a tocarse hasta que el usuario rehace algo. 
@@ -15,7 +15,7 @@ Desde el inicio del diseño ya se definió que se usaría un director y dos moto
 	\item \textbf{El motor gráfico}: se limita a dibujar en la pantalla según si ha cambiado el estado de visible de cada segmento y si ha cambiado, sin pensar como o porque están o no activados. Este motor es el que hay que cambiar para cada uno de los sistemas.
 \end{itemize}
 
-\subsection{El problema del borrado}
+\subsection*{El problema del borrado}
 \label{subsec:ProblemaBorrado}
 
 Un motor de juego LCD no \emph{dibuja} la pantalla en cada fotograma como haría un motor de \textit{sprites} tradicional: el cristal líquido es una malla de píxeles que \textbf{se enciende y se apaga por partes}. Cuando un segmento cambia de posición, la pantalla queda con su silueta anterior en la posición antigua, por lo que hay que restaurar en esa posición el arte que había debajo. El historial de la Fase 1 ya resolvió \emph{a su manera} las dos caras de ese problema en el editor:
@@ -28,7 +28,7 @@ Un motor de juego LCD no \emph{dibuja} la pantalla en cada fotograma como haría
 
 Pero la escritura directa, que en el editor es gratis (el aparato se repinta \emph{completo} desde el fondo cada vez que algo cambia), tiene un precio oculto en un motor: \textbf{quitar un segmento exige restaurar lo que había debajo}, y lo que había debajo es el arte fijo \texttt{img\_f} recortado en la caja exacta que el segmento ocupaba. Además los segmentos se moverán: la caja cambia en cada paso, y dos segmentos pueden solaparse, no físicamente su silueta, pero si los recuadros que los incluyen, de modo que restaurar el fondo no siempre basta si debajo hay otro segmento encendido. En resumen, el borrado correcto exige conocer, para cada píxel, el estado \emph{completo} de la escena.
 
-\subsection{Soluciones posibles y su evaluación}
+\subsection*{Soluciones posibles y su evaluación}
 \label{subsec:SolucionesBorrado}
 
 Las alternativas consideradas para la presentación dinámica son las clásicas del asunto, evaluadas aquí, todas las opciones son posibles en el PC por disponer de memoria y potencia adecuadas, pero hay que considerarlas bien para su manejo en el ESP32):
@@ -46,7 +46,7 @@ Las alternativas consideradas para la presentación dinámica son las clásicas 
 	
 \end{enumerate}
 
-\subsection{Decisión: abordar ahora en el PC, diferir para el ESP}
+\subsection*{Decisión: abordar ahora en el PC, diferir para el ESP}
 \label{subsec:DecisionDobleVia}
 
 Vemos que no hay una opción que sea la mejor para ambos sistemas, por lo que la conclusión del análisis es doble:

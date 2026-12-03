@@ -1,3 +1,4 @@
+%%REVISADO|2026-12-03
 \section{Segunda iteración de la Fase 1: Extraer segmentos}
 \label{sec:segunda_iteracion}
 
@@ -75,15 +76,67 @@ Debajo de la pantalla se presentan los segmentos detectados, debajo de cada uno 
 
 Un fichero separado con una sola responsabilidad, extraer los segmentos y preparar las listas. Expone el objeto global \texttt{Extractor.extraerSprites(img)}.
 
-Algoritmo:
+Funciones principales del fichero:
 
-\begin{enumerate}
-	\item Clasificación de píxeles por cercanía a los tres colores teóricos (tolerante a desvíos pequeños).
-	\item Componentes conexas negras = segmentos elementales; rojas = puentes (BFS con pila).
-	\item Union-find: fusiones en cadena (A–B–C acaban en un mismo sprite).
-	\item Ruido: componentes negras $<$ 4 px descartadas con aviso.
-	\item Por grupo: caja englobante de sus segmentos e imagen del sprite en \textbf{solo blanco y negro}.
-\end{enumerate}
+\begin{itemize}
+	\item \texttt{clasificar}: asigna a cada píxel uno de los tres colores teóricos (negro, blanco, rojo) por mínima distancia, tolerando desvíos pequeños.
+	\item \texttt{componentes}: busca las componentes conexas (conectividad-8) de un color, con pila explícita, y calcula su caja englobante.
+	\item \texttt{agrupar}: une con union-find las componentes negras que toca cada puente rojo.
+	\item \texttt{extraerSprites}: función pública que encadena todo lo anterior y devuelve las dos listas.
+\end{itemize}
+
+El Algoritmo~\ref{alg:extraer_segmentos} resume el proceso completo.
+
+\begin{algorithm}[H]
+	\caption{Detección de segmentos y sprites a partir de \textbf{img\_s}}
+	\label{alg:extraer_segmentos}
+	
+	\KwData{Imagen \textbf{img\_s} con fondo blanco, segmentos negros y puentes rojos}
+	\KwResult{Grupos de segmentos (sprites) con su caja englobante e imagen en blanco y negro, y avisos de autoría}
+	
+	\BlankLine
+	\tcp{1. Clasificación de píxeles}
+	\ForEach{píxel $p$ de la imagen}{
+		$clase[p] \leftarrow$ color teórico (negro, blanco o rojo) más cercano a $p$\;
+	}
+	\BlankLine
+	\tcp{2. Componentes conexas (conectividad-8, pila explícita)}
+	$negras \leftarrow \text{componentes}(clase, negro)$\;
+	$rojas \leftarrow \text{componentes}(clase, rojo)$\;
+	\BlankLine
+	\tcp{3. Ruido}
+	\ForEach{$c \in negras$}{
+		\If{$\text{superficie}(c) < 4$}{
+			Descartar $c$ y avisar de ruido\;
+		}
+	}
+	\BlankLine
+	\tcp{4. Puentes: unión de segmentos (union-find)}
+	\ForEach{$r \in rojas$}{
+		$tocadas \leftarrow$ componentes negras en contacto con $r$\;
+		\uIf{$tocadas = \emptyset$}{
+			Avisar: puente suelto\;
+		}
+		\uElseIf{$|tocadas| = 1$}{
+			Avisar: puente que solo toca un segmento\;
+		}
+		\Else{
+			\ForEach{$c \in tocadas \setminus \{primera\}$}{
+				$\text{unir}(primera, c)$\;
+			}
+		}
+	}
+	\BlankLine
+	\tcp{5. Grupos y sprites}
+	\ForEach{raíz $g$ del union-find}{
+		$caja \leftarrow$ caja englobante de los segmentos de $g$\;
+		$imagen \leftarrow$ recorte de $caja$ con solo los píxeles negros de $g$ (blanco y negro puros)\;
+	}
+	\Return{grupos con $caja$ e $imagen$}\;
+\end{algorithm}
+%%MEMORIA|FIN
+
+Los puentes rojos no aparecen nunca en la imagen del sprite, y las fusiones en cadena (A--B--C) acaban en un mismo grupo gracias al union-find.
 
 \textbf{Avisos de autoría} en consola: puente suelto (no toca nada), puente que solo toca un segmento (no agrupa nada), ruido descartado. Todo fallo visible; nunca silencioso.
 
@@ -101,6 +154,26 @@ Si un sprite se repite (p. ej. el tiburón que marca las vidas), su imagen se gu
 \end{itemize}
 \textbf{Huella de igualdad} = dimensiones + estructura de segmentos + mapa de píxeles idénticos. 
 Es píxel-exacta a propósito: sprites ``casi iguales'' \textbf{no} se fusionan (será tarea del usuario que crea la imagen el ajustarlos), y dos idénticos con distinta segmentación interna tampoco (se comportarían distinto en el motor). Esto provoca una ganancia ya que el cartucho tiene menos imágenes, lo que es importante para su pase al ESP32.
+
+%%MEMORIA|CODIGO||C5-F1|Deduplicado de sprites por huella píxel-exacta
+\begin{algorithm}[H]
+	\caption{Deduplicado de sprites por huella}
+	\label{alg:huella_sprites}
+	
+	\KwData{Grupos ordenados arriba-abajo e izquierda-derecha}
+	\KwResult{Listas \textit{sprites} y \textit{segmentos}}
+	
+	\BlankLine
+	\ForEach{grupo $g$ en orden}{
+		$huella \leftarrow (ancho, alto, \text{estructura de segmentos}, \text{mapa de píxeles})$\;
+		\If{$huella$ no está en $vistas$}{
+			$vistas[huella] \leftarrow \text{nuevoId}(\text{``img''})$\;
+			Añadir a \textit{sprites} el sprite con ese id\;
+		}
+		Añadir a \textit{segmentos}: $\{id: \text{nuevoId}(\text{``seg''}),\ sprite: vistas[huella],\ fila,\ columna\}$\;
+	}
+\end{algorithm}
+%%MEMORIA|FIN
 
 \subsection{IDs deterministas y etiquetas}
 
@@ -136,3 +209,5 @@ Con esto se puede ya procesar la simulación sobre la base de sprites ya constru
 \end{enumerate}
 
 \clearpage
+
+%%DIARIO|Este algoritmo (tres colores y puentes rojos) se sustituyó en la Fase 5 por img\_s estrictamente en blanco y negro con uniones explícitas (baseExtractor.js: extraerBN y reagrupar). Añadir referencia cruzada y seudocódigo de la versión final.

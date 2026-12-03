@@ -1,6 +1,7 @@
 \section{Quinta iteración de la Fase 1: Nuevo análisis del sistema gráfico}
 \label{sec:NuevoAnalisisSistemaGráfico}
 
+%%MEMORIA|PROBLEMA||C5|Problema en el uso de colores, importante para la memoria
 La interacción anterior ha detectado un problema en el diseño: el sistema de autoría descansaba íntegramente en el gráfico coloreado (img\_s): los colores clasificaban (jugador/juego/fondo), conectaban (puente rojo, secuencia azul) y dirigían el flujo (inicio, bifurcación, indicador). El objetivo declarado era correcto en dos pasos: 'un cartucho se dibuja, no se programa', y luego 'el sistema extrae los datos del gráfico'. Dibujar líneas de colores en un editor gráfico es muy sencillo, pero tras las pruebas se demuestra que la segunda parte no lo es tanto.
 
 Siempre he pensado que el ciclo de vida que compañías como \textbf{Microsoft} con su \textbf{SureStep} proponen tiene un problema de ejecución en las empresas españolas, una vez has decidido un camino no se cambia, ya que lo has acordado antes de empezar con el cliente. Esto encierra dos riesgos:
@@ -79,13 +80,6 @@ La nueva secuencia de trabajo a implementar es la siguiente:
 	\item Al pulsar un segmento: lista de datos a definir (unión, tipo, anterior/siguiente, rama de muerte, indicador de vidas...).
 	\item Con un botón final: revisar que todo esté definido (avisos si algo falta) y, si es correcto, guardar en disco (segmentos/ con las imágenes y el \texttt{JSON} del GWI).
 \end{itemize}
-
-
-
-
-
-
-
 
 \clearpage
 

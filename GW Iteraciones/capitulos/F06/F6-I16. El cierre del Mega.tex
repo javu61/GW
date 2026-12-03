@@ -19,12 +19,12 @@ El I99 lleva los códigos; aquí se fija el orden, que va de lo que decide a lo 
 Las tres opciones que apuntaba la decimoquinta iteración, con su precio:
 
 \begin{itemize}
-	\item \textbf{B (7), la propuesta.} Es la tecla 2 del GWS, el equivalente al B del trío A/B/R del simulador. Se cablea como los demás y se detecta igual: un borde de bajada, sin mecanismos nuevos. La pantalla de arranque puede anunciarla.
+	\item \textbf{R (8), la decisión.} El trío de sistema del simulador es 6-7-8 = A/B/R, como GAME A / GAME B / TIME en las máquinas reales (F5-I10): la R es ahí el botón del reloj. Ni el Mega ni el ESP32 llevan RTC, así que ese papel está vacío y el botón queda libre para otra cosa: será el Salir, el que vuelve a la pantalla de selección de juegos. Se cablea y se detecta como los demás (un borde de bajada, sin mecanismos nuevos) y la B (7) queda reservada para el futuro Game B de las máquinas reales.
 	\item \textbf{Pulsación larga de Start.} La cola del director solo guarda bordes de bajada (sección~\ref{sec:F6I15Bucle}): medir la duración exige contar ticks con la tecla apretada dentro de \texttt{dirTick}, un mecanismo que hoy no existe.
 	\item \textbf{IZQ+DER a la vez.} También barato de detectar, pero poco descubrible y complica la prueba de botones, que comprueba los pulsos uno a uno.
 \end{itemize}
 
-La decisión es B (7). De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la decimoquinta, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue (PB07 del I99).
+La decisión es R (8). El selector ya está preparado para ello: el bucle del juego es \texttt{selector(); juego();} (\texttt{main.cpp}), de modo que salir es terminar la partida y volver a llamar al selector; hoy carga el cartucho provisional y mañana, con PB07 del I99, mostrará la pantalla de selección. De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la decimoquinta, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue.
 
 \subsection{El cableado y la prueba en el aparato (PA01)}\label{sec:F6I16Cableado}
 
@@ -56,7 +56,7 @@ El Mega se da por cerrado cuando se cumple todo esto:
 
 \begin{itemize}
 	\item La partida completa corre en el aparato cableado: comprobación, juego, fin y rearranque (PA01).
-	\item La salida está decidida y con hueco hecho: B (7) como Salir (PA02, PA03c).
+	\item La salida está decidida y con hueco hecho: R (8) como Salir, el botón que en las máquinas reales sería el del reloj (PA02, PA03c).
 	\item Los restos de I15 están resueltos: fondo del texto verificado, reentrada comprobada, traza serie fuera (PA03a, PA03b, PA03d) y Estado.md al día (PA03e).
 	\item Las rutas del Parachute caben en los 5 segmentos (o el formato está ampliado) y la traza de equivalencia coincide (PA04).
 	\item El sitio del nombre está decidido (PA05), pendiente de aplicarlo junto al selector.

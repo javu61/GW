@@ -1246,6 +1246,29 @@ var baseCartucho = (function () {
       hallazgos.errores.push(id + ': el valor inicial (' + props.valorInicial + ') no cabe en 1 byte del GWC (máximo 255).');
     }
   }
+  /**
+   * Bloque 0 Datos Generales: estilo, pantalla declarada, conteos, color de
+   * F6-I17: el nombre del cartucho como 13 bytes ASCII rellenos de ceros
+   * por la derecha (cadena C terminada sin hacer nada en el firmware).
+   * Solo letras sin acento, números, espacio, guion y subrayado, de 1 a
+   * 12 caracteres: lo que no cumple es un error bloqueante, nunca se
+   * recorta ni se corrige en silencio.
+   * @param {string} nombre - Nombre del cartucho (json.nombre).
+   * @returns {number[]} Los 13 bytes.
+   */
+  function _bytesDeNombre(nombre) {
+    const texto = String(nombre === undefined || nombre === null ? '' : nombre);
+    if (!/^[A-Za-z0-9 _-]{1,12}$/.test(texto)) {
+      throw new Error('el nombre del cartucho «' + texto + '» no es válido para el GWC: de 1 a ' +
+        MAX_NOMBRE_GWC + ' caracteres entre letras sin acento, números, espacio, guion y subrayado.');
+    }
+    const bytes = [];
+    for (let i = 0; i < TAM_NOMBRE_GWC; i++) {
+      bytes.push(i < texto.length ? texto.charCodeAt(i) : 0);
+    }
+    return bytes;
+  }
+
 
   /**
    * Tipos adicionales (fuera del juego): su «siguiente» solo apunta a otro
@@ -1588,12 +1611,16 @@ var baseCartucho = (function () {
   // Tamaños fijos del formato.
   const TAM_CABECERA_GWC = 14;
   const TAM_CABECERA_BLOQUE_GWC = 5;          // tipo (1) + tamaño del contenido (4)
-  const TAM_CONTENIDO_DATOS_GWC = 36;         // Bloque 0 (F5-I14: + byte de reglas)
+  const TAM_CONTENIDO_DATOS_GWC = 49;         // Bloque 0: nombre (13) + 36 (F5-I14: + byte de reglas)
   const TAM_CONTENIDO_CONFIG_GWC = 16;        // Bloque 1: 8 valores uint16 (F5-I14: el 08 queda libre)
   const BIT_REGLA_COMBINAR_GWC = 0x01;        // Bloque 0, byte de reglas, bit 0: regla «combinar»
   const TAM_REGISTRO_SEGMENTO_GWC = 32;       // Bloque 3
   const TAM_REGISTRO_SECUENCIA_GWC = 6;       // Bloque 4: ticks + 5 índices
   const MAX_SEGMENTOS_SECUENCIA_GWC = 5;
+
+  const TAM_NOMBRE_GWC = 13;                  // F6-I17: nombre del cartucho, ASCII y ceros a la derecha
+  const MAX_NOMBRE_GWC = 12;                  // caracteres útiles (el byte 13 es siempre el cero final)
+
 
   // Tope de elementos direccionables con índices de 1 byte (0-254;
   // 0xFF reservado como nulo): sprites, segmentos y secuencias.
@@ -2418,6 +2445,7 @@ var baseCartucho = (function () {
       : NULO32_GWC;
 
     const contenido = [];
+	contenido.push(..._bytesDeNombre(json.nombre));   // F6-I17: nombre, 13 bytes
     contenido.push(..._byteDe(Number(json.estilo) || 0));
     contenido.push(..._u16LE(pantalla.ancho), ..._u16LE(pantalla.alto));
     contenido.push(..._byteDe(viaja.sprites.length), ..._byteDe(viaja.segmentos.length));
@@ -2582,7 +2610,7 @@ var baseCartucho = (function () {
     return { inicio: posicion + TAM_CABECERA_BLOQUE_GWC, tam: tamano };
   }
 
-  /** Bloque 0: estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques. */
+  /** Bloque 0: nombre, estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques. */
   function _leerDatosGeneralesGWC(bytes, lector) {
     const datos = _abrirBloqueGWC(bytes, lector, TAM_CABECERA_GWC, BLOQUE_DATOS_GWC, 'Datos Generales');
     if (datos.tam < TAM_CONTENIDO_DATOS_GWC) {
@@ -2591,12 +2619,31 @@ var baseCartucho = (function () {
     }
     const p = datos.inicio;
     const colorFondo = '#' + [lector.u8(p + 8), lector.u8(p + 9), lector.u8(p + 10)]
+
+	// F6-I17: nombre en los 13 primeros bytes; el resto de campos, desplazados 13.
+    let nombre = '';
+    for (let i = 0; i < MAX_NOMBRE_GWC; i++) {
+      const c = lector.u8(p + i);
+      if (c === 0) break;
+      if (c < 32 || c > 126) {
+        throw new Error('el nombre del cartucho del GWC tiene un carácter no válido (byte ' + c +
+          ' en la posición ' + i + ').');
+      }
+      nombre += String.fromCharCode(c);
+    }
+    if (lector.u8(p + MAX_NOMBRE_GWC) !== 0) {
+      throw new Error('el nombre del cartucho del GWC no termina en cero.');
+    }
+    const q = p + TAM_NOMBRE_GWC;
+    const colorFondo = '#' + [lector.u8(q + 8), lector.u8(q + 9), lector.u8(q + 10)]
+	
       .map(v => v.toString(16).toUpperCase().padStart(2, '0')).join('');
     const direcciones = [];
-    const reglas = lector.u8(p + 11);
-    for (let i = 0; i < 6; i++) direcciones.push(lector.u32(p + 12 + i * 4));
+    const reglas = lector.u8(q + 11);
+    for (let i = 0; i < 6; i++) direcciones.push(lector.u32(q + 12 + i * 4));
 
     return {
+ 	  nombre: nombre,
       estilo: lector.u8(p),
       ancho: lector.u16(p + 1),
       alto: lector.u16(p + 3),
@@ -2882,6 +2929,7 @@ var baseCartucho = (function () {
       { ancho: generales.ancho, alto: generales.alto });
 
     return {
+ 	  nombre: generales.nombre,
       estilo: String(generales.estilo),
       resolucion: { ancho: generales.ancho, alto: generales.alto },
       fondo: generales.fondo,

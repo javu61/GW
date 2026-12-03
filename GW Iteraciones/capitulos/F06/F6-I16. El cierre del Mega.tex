@@ -33,9 +33,13 @@ La decisión es R (8), y no hay que cambiar mucho, pues el selector ya está pre
 						end Bucle
 		\end{verbatim}
 
+De este modo, salir es terminar la partida y finalizar la función \texttt{juego()} con un return, lo que  vuelve a iniciar el bucle llamando al selector; hoy carga de nuevo el cartucho y mañana mostrará la pantalla de selección. De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la iteración anterior, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue.
 
-De este modo, salir es terminar la partida y finalizar la función \texttt{juego()} con un return, lo que  vuelve a iniciar el bucle llamando al selector; hoy carga de nuevo el cartucho y mañana mostrará la pantalla de selección. De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la decimoquinta, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue.
-
+De esta manera al terminar la partida: 
+\begin{itemize}
+	\item \textbf{Pulsando A:} vuelve a iniciarse el juego que este cargado en memoria. 
+	\item \textbf{Pulsando R:} se vuelve al selector de cartuchos.
+\end{itemize}
 \subsection{El cableado y la prueba en el aparato}\label{sec:F6I16Cableado}
 
 El montaje completo está documentado en el anexo de conexión del Mega (sección~\ref{sec:A03}): el shield se enchufa sobre la placa sin cablear nada, y los cinco botones van a los pines 22 a 26, entre cada pin y \textbf{GND}, para lo que usaremos los pines de masa 44 y 45 que quedan fuera del shield, usando (\texttt{INPUT\_PULLUP} sin necesidad de resistencias externas. La prueba es doble: la pantalla de comprobación (sección~\ref{sec:F6I14}), que valida el CRC, el ajuste de velocidad y la lista de botones con su pin, y una partida entera del Parachute con el bucle de la sección~\ref{sec:F6I15Bucle}: lanzar, jugar, terminar y rearrancar. Con eso quedan cerrados los apartados pendientes de las iteraciones 10 y 14 de esta fase.

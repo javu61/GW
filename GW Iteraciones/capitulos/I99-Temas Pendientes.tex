@@ -20,17 +20,17 @@ solo falta la parte JavaScript (Designer y simulador).
 \subsection*{PA. Cerrar el Mega}
 \begin{itemize}
 	\item \textbf{PA01.} Cablear los botones y probar mejor I14 e I15 en el aparato. Con eso se cierran los PENDIENTE de I10 e I14.
-	\item \textbf{PA02.} RESUELTO en I16: Salir será R (8) (en el trío de sistema 6--7--8 = A/B/R la R es el botón del reloj y ni el Mega ni el ESP32 llevan RTC, así que queda libre; la B (7) se reserva para el futuro Game B). Resuelve PA03c.
+
 	\item \textbf{PA03.} Restos de I15.
 	\begin{itemize}
 		\item \textbf{PA03a.} Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega. Confirmar en el aparato y, si se superpone, añadir fondo al \texttt{pantallaTexto}.
 		\item \textbf{PA03b.} Reentrada de \texttt{parsearCartucho}: solo importa cuando exista SALIR/selector (análisis corto).
-		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 (R como Salir).
 		\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola».
 		\item \textbf{PA03e.} Actualizar Estado.md.
 	\end{itemize}
+	
 	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
-	\item \textbf{PA05.} El nombre del juego en el GWC (máximo 12 caracteres), que necesita el selector. Decidido en I16 y APLICADO en el C++ (2026 12 03): viaja en 13 bytes al inicio del Bloque 0 (12 caracteres ASCII y el cero final garantizado; el bloque pasa de 36 a 49 bytes de contenido). \texttt{parsearCartucho} distingue por tamaño (contenido de 49 o más: layout nuevo; menos: antiguo) y deja el nombre en \texttt{nombreCartucho} (\texttt{tablas.h}), que muestra la comprobación; \texttt{CARTUCHO\_NOMBRE} ha desaparecido de \texttt{config.h}. El GWC de prueba (\texttt{gwc.h}/\texttt{gwc.gwc}) lleva «Parachute» con el CRC recalculado (\#1F18\#). PENDIENTE en JavaScript: que el Designer escriba el nombre al generar el GWC (truncando a 12 y rellenando de ceros), que el lector del simulador lo lea y valide (ASCII imprimible) y sus pruebas.
+	
 \end{itemize}
 
 \subsection*{PB. El ESP32}
@@ -57,17 +57,23 @@ solo falta la parte JavaScript (Designer y simulador).
 	\end{itemize}
 \end{itemize}
 
-\subsection*{PC. Consolidar}
+\subsection*{PC. Cerrar js}
 \begin{itemize}
-	\item \textbf{PC01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio.
-	\item \textbf{PC02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
-	\item \textbf{PC03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
+	\item \textbf{PC01.} Añadir el nombre del juego en el GWC desde el generador.
+\end{itemize}
+
+
+\subsection*{PD. Consolidar}
+\begin{itemize}
+	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio.
+	\item \textbf{PD02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
+	\item \textbf{PD03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
 	\begin{itemize}
 		\item F5-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
 		\item Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los \texttt{Juego*.js} y quitar los \texttt{@since}.
 		\item F5-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
 	\end{itemize}
-	\item \textbf{PC04.} Análisis de A03 (F5, aparcado): el botón Aplicar en Setup y Cartucho. Se puede aplazar; no bloquea nada, pero cuanto más tarde, más pruebas dependen del botón. (El cosmético de \texttt{basePack.js} ya está resuelto en el main, 2026 12 02 E.)
+	\item \textbf{PD04.} Análisis de A03 (F5, aparcado): el botón Aplicar en Setup y Cartucho. Se puede aplazar; no bloquea nada, pero cuanto más tarde, más pruebas dependen del botón. (El cosmético de \texttt{basePack.js} ya está resuelto en el main, 2026 12 02 E.)
 \end{itemize}
 
 \subsection*{PD. Memoria}

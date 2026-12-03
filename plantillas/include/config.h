@@ -12,13 +12,10 @@
 // del Bloque 1 (F6-I10).
 const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones del banco (F6-I02)
 
-// ---------- El nombre del cartucho (F6-I14) ----------
-// Lo muestra la pantalla de comprobacion, tras el CRC (F6-I14). El GWC no
-// trae campo para el nombre (se olvidó incluirlo al fijar el formato, A02): de
-// momento va fijo aqui, como los tamanos de las tablas. PENDIENTE incluir
-// el nombre del juego en el formato del GWC y que el boton Generar lo
-// emita con el identificador del GWI (F6-I03).
-const char CARTUCHO_NOMBRE[] = "Parachute";
+// ---------- El nombre del cartucho (F6-I16) ----------
+// Ya no vive aqui: viaja en el GWC, 13 bytes al inicio del Bloque 0, y el
+// nucleo lo deja en nombreCartucho (tablas.h). La pantalla de comprobacion
+// lo muestra tras el CRC (F6-I14).
 
 // ---------- La pantalla (F6-I04, F6-I08) ----------
 // La ROTACION y el ID del shield ya no viven aqui: son de la maquina y

@@ -149,7 +149,7 @@ Arranque pantallaArranque() {
   grafIniciar();                         // el CLS: sin la escena de la partida
   if (crcOk) linea(yLinea(L_CRC), COL_TEXTO, "CRC  OK");
   else linea(yLinea(L_CRC), COL_ERROR, "CRC  MAL (no valida)");
-  linea(yLinea(L_TITULO), COL_TEXTO, "GAME & WATCH %s", CARTUCHO_NOMBRE);
+  linea(yLinea(L_TITULO), COL_TEXTO, "GAME & WATCH %s", nombreCartucho);
   if (errorFatal) {
     for (;;) {                           // Start sin efecto: no se juega
       dirPulsar(botonesLeer());

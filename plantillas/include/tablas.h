@@ -93,6 +93,9 @@ extern bool cartuchoValidado;   // el resultado de validarCartucho (F6-I14):
                                 // pantalla de comprobacion lo muestra
 extern uint8_t estiloCartucho;  // el estilo del Bloque 0: los botones de
                                 // juego que pide el cartucho (F6-I14)
+extern char nombreCartucho[13]; // el nombre del juego: 13 bytes al inicio
+                                // del Bloque 0 del GWC (F6-I16), 12
+                                // caracteres ASCII y el cero final
 
 void mgIniciar();                               // estados a falso (F6-I06)
 void mgFijarSegmento(uint8_t i, bool v);        // como el simulador

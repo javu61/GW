@@ -2,33 +2,35 @@
 % =====================================================================
 % =====================================================================
 
-\section*{Temas pendientes (02/12/2026)}
+\section*{Temas pendientes (03/12/2026)}
 
 Estado al cierre: I15 está implementado (el CLS sale del director, nuevo
 bucle del juego con \texttt{jugar()}, texto al doble y lista de botones
 compacta) e I16 tiene escrito el plan de cierre del Mega (PA01 a PA05).
+El nombre del juego ya viaja en el GWC (PA05) por el lado del C++ del
+Mega; falta la parte JavaScript (Designer y simulador).
 
 \subsection*{Orden sugerido}
-PA01 (cablear y probar I14 e I15 en el aparato; el botón B (7) ya está
+PA01 (cablear y probar I14 e I15 en el aparato; el botón R (8) ya está
 decidido en I16) $\to$ PA03a, PA03b, PA03d y PA03e $\to$ PA04 (rutas y traza)
-$\to$ PB01 (no necesita hardware) mientras llegan pantalla y botones. PA05 se
-aplica junto con el selector (PB07).
+$\to$ PB01 (no necesita hardware) mientras llegan pantalla y botones. De PA05
+solo falta la parte JavaScript (Designer y simulador).
 
 
 \subsection*{PA. Cerrar el Mega}
 \begin{itemize}
 	\item \textbf{PA01.} Cablear los botones y probar mejor I14 e I15 en el aparato. Con eso se cierran los PENDIENTE de I10 e I14.
-	\item \textbf{PA02.} Decidir el botón de Salir antes de cablear (PA01). Propuesta: B (7). Alternativas: pulsación larga de Start (la cola solo guarda bordes de bajada) o IZQ+DER a la vez. Decisión de diseño pendiente; resuelve PA03c.
+	\item \textbf{PA02.} RESUELTO en I16: Salir será R (8) (en el trío de sistema 6--7--8 = A/B/R la R es el botón del reloj y ni el Mega ni el ESP32 llevan RTC, así que queda libre; la B (7) se reserva para el futuro Game B). Resuelve PA03c.
 	\item \textbf{PA03.} Restos de I15.
 	\begin{itemize}
 		\item \textbf{PA03a.} Texto sin color de fondo: con el texto ahora al doble, las líneas que se repintan (ajuste, milisegundos) podrían superponerse en el Mega. Confirmar en el aparato y, si se superpone, añadir fondo al \texttt{pantallaTexto}.
 		\item \textbf{PA03b.} Reentrada de \texttt{parsearCartucho}: solo importa cuando exista SALIR/selector (análisis corto).
-		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 (B como Salir).
+		\item \textbf{PA03c.} Cartucho incompatible sin salida: se resuelve con PA02 (R como Salir).
 		\item \textbf{PA03d.} Quitar la traza serie «Pulsaciones en cola».
 		\item \textbf{PA03e.} Actualizar Estado.md.
 	\end{itemize}
 	\item \textbf{PA04.} Punto a verificar antes de la Etapa Completa: el Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI; contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, ampliar el formato (principio de F5-I13). Después, la traza de equivalencia simulador/Mega (el método, en PB08c).
-	\item \textbf{PA05.} El nombre del juego en el GWC (máximo 12 caracteres), que necesita el selector. Hoy \texttt{CARTUCHO\_NOMBRE} es una constante escrita a mano en \texttt{plantillas/include/config.h} («Parachute»), la usa la comprobación y el Generador solo la escribe en un comentario. Decidido en I16: viaja en el Bloque 0 (12 bytes fijos rellenos de NULOs); se aplica junto con el selector (PB07), con el CRC y los lectores del simulador y del C++ detrás.
+	\item \textbf{PA05.} El nombre del juego en el GWC (máximo 12 caracteres), que necesita el selector. Decidido en I16 y APLICADO en el C++ (2026 12 03): viaja en 13 bytes al inicio del Bloque 0 (12 caracteres ASCII y el cero final garantizado; el bloque pasa de 36 a 49 bytes de contenido). \texttt{parsearCartucho} distingue por tamaño (contenido de 49 o más: layout nuevo; menos: antiguo) y deja el nombre en \texttt{nombreCartucho} (\texttt{tablas.h}), que muestra la comprobación; \texttt{CARTUCHO\_NOMBRE} ha desaparecido de \texttt{config.h}. El GWC de prueba (\texttt{gwc.h}/\texttt{gwc.gwc}) lleva «Parachute» con el CRC recalculado (\#1F18\#). PENDIENTE en JavaScript: que el Designer escriba el nombre al generar el GWC (truncando a 12 y rellenando de ceros), que el lector del simulador lo lea y valide (ASCII imprimible) y sus pruebas.
 \end{itemize}
 
 \subsection*{PB. El ESP32}

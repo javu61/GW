@@ -42,6 +42,7 @@ SecuenciaCartucho secuenciaCartucho = {0, 0, {255, 255, 255, 255, 255}};
 bool cartuchoValidado = false;   // lo deja validarCartucho, para la
                                  // pantalla de comprobacion (F6-I14)
 uint8_t estiloCartucho = 0;      // lo deja parsearCartucho (Bloque 0, F6-I14)
+char nombreCartucho[13] = "";    // lo deja parsearCartucho (Bloque 0, F6-I16)
 
 static bool validarCartuchoAhora();
 
@@ -100,16 +101,28 @@ bool parsearCartucho() {
       }
     }
     if (tipo == 0) {                         // Datos Generales
-      estiloCartucho = byteEn(contenido + 0);
-      anchoPantalla = u16En(contenido + 1);
-      altoPantalla = u16En(contenido + 3);
-      nSprites = byteEn(contenido + 5);
-      nSegmentos = byteEn(contenido + 6);
-      colorFondoRGB[0] = byteEn(contenido + 8);
-      colorFondoRGB[1] = byteEn(contenido + 9);
-      colorFondoRGB[2] = byteEn(contenido + 10);
-      dirSprites = u32En(contenido + 20);    // direcciones absolutas (Bloque 0)
-      dirSegmentos = u32En(contenido + 24);
+      nombreCartucho[0] = 0;
+      uint32_t base = 0;                     // sin nombre: el layout antiguo
+      if (tam >= 49) {                       // con nombre (F6-I16): 13 bytes
+        base = 13;                           // al inicio del contenido
+        uint8_t n = 0;
+        for (uint8_t i = 0; i < 12; i++) {   // 12 caracteres y cero final
+          char c = (char)byteEn(contenido + i);
+          if (c == 0) break;
+          if (c >= 0x20 && c <= 0x7E) nombreCartucho[n++] = c;
+        }
+        nombreCartucho[n] = 0;
+      }
+      estiloCartucho = byteEn(contenido + base + 0);
+      anchoPantalla = u16En(contenido + base + 1);
+      altoPantalla = u16En(contenido + base + 3);
+      nSprites = byteEn(contenido + base + 5);
+      nSegmentos = byteEn(contenido + base + 6);
+      colorFondoRGB[0] = byteEn(contenido + base + 8);
+      colorFondoRGB[1] = byteEn(contenido + base + 9);
+      colorFondoRGB[2] = byteEn(contenido + base + 10);
+      dirSprites = u32En(contenido + base + 20);    // direcciones absolutas
+      dirSegmentos = u32En(contenido + base + 24);  // (Bloque 0)
     }
     posicion = contenido + tam;
   }

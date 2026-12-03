@@ -3,14 +3,14 @@ No son codigo y cambian con cada cartucho: los genera el Designer.
 
   gwc.h      el GWC completo como const uint8_t GWC[] PROGMEM (la via del .h,
              la recomendada para el Mega, F6-I02). Lo incluye UNICAMENTE el
-             modulo de carga (F6-I08)
+             modulo de carga (F6-I08). El nombre del juego viaja en el
+             Bloque 0: 13 bytes al inicio (F6-I16)
   gws.h      el setup del aparato (F6-I10): lo propio de cada placa por su
              lado (pines de botones, ID del shield, rotacion, pines SPI).
              Lo incluyen UNICAMENTE los ficheros de plataforma. PENDIENTE en
              el JS: que el boton Generar lo emita (F6-I10; hoy va a mano)
   config.h   lo del banco de medidas: PAUSA_MS y el tamano de las tablas
-             (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06), y el nombre del
-             cartucho (CARTUCHO_NOMBRE, F6-I14). El andamiaje de la
+             (GWC_SPRITES_N, GWC_SEGMENTOS_N, F6-I06). El andamiaje de la
              Secuencia ya no vive aqui: el recorrido viene del Bloque 3 del
              cartucho, por enlaces (F6-I11). La ROTACION y el ID del shield
              tampoco: son de la maquina y van al gws.h (F6-I10)
@@ -43,6 +43,7 @@ y el codigo hace #include <gwc.h>, #include <gws.h> y #include <config.h>
 con nombres fijos, de modo que cambiar de cartucho o de aparato es
 reemplazar estos ficheros y recompilar, sin tocar el codigo.
 
-Estado inicial: cartucho Parachute, pantalla 320x240, 52 sprites,
-54 segmentos, CRC #0A83# (el del Designer, #EE6F#, con el fondo retocado
-a azul cielo para la prueba del Mega, F6-I09).
+Estado inicial: cartucho Parachute (el nombre viaja en el Bloque 0,
+F6-I16), pantalla 320x240, 52 sprites, 54 segmentos, 7356 bytes, CRC
+#1F18#; gwc.h y gwc.gwc llevan lo mismo, con el fondo azul cielo del
+retoque del F6-I09.

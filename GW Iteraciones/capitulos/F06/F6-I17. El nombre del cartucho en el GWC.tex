@@ -1,5 +1,5 @@
 %%REVISADO|2026-12-03
-\section{Decimoséptima iteración de la Fase 6:  Cambios en el generador}\label{sec:F6I17}
+\section{Decimoséptima iteración de la Fase 6: Cambios en el generador de JavaScript}\label{sec:F6I17}
 
 La iteración anterior decidió dónde va el nombre del juego en el cartucho: al inicio del Bloque 0 del \textbf{GWC}, en 13 bytes de ASCII rellenos con ceros, pero se añadió manualmente en el fichero para las  pruebas. Esta iteración lo lleva al código JavaScript, de forma que el botón "Generar" lo escriba, se lee en la carga y se valida en la ficha. El firmware del Mega ya hemos probado que lo puede leer y procesar, por lo que eliminamos la constante \texttt{CARTUCHO\_NOMBRE}. También se independiza el GWC.h del generador completo, ya que son temas independientes.
 

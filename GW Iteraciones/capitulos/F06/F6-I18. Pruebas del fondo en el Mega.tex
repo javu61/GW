@@ -1,0 +1,150 @@
+%%REVISADO|2026-12-04
+\section{Decimoctava iteración de la Fase 6: Pruebas del fondo en el Mega}\label{sec:F6I18}
+
+Cerrado el desarrollo para el Arduino Mega con fondo liso (sección~\ref{sec:F6I16}), esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tano aquñi se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
+
+\subsection{Lo que se quiere probar}\label{sec:F6I18Objetivo}
+
+\begin{enumerate}
+	\item Cargar la imagen de fondo \texttt{img\_f} en el Bloque 5 del GWC, en sus dos formas: el fichero \texttt{.gwc} y el \texttt{gwc.h}.
+	\item Pintar el fondo una vez, al arrancar el juego (el \texttt{grafIniciar} definido en la iteración I15: rellena la pantalla sin tocar las marcas de los segmentos).
+	\item Seguir pintando los segmentos en negro y borrándolos con el color de fondo del Bloque 0, sin recomponer el fondo.
+	\item En las primeras pruebas, ese color de fondo será \textbf{blanco}, para que se vea con claridad dónde un segmento borrado deja un hueco sobre la imagen (los solapes). Después se cambia al gris real de la imagen desde la pestaña del cartucho, sin necesidad de tocar el código.
+\end{enumerate}
+
+Esto no es el compositor definitivo del ESP32 (en donde el motor gráfico recompone el fondo bajo cada segmento), sino una prueba intermedia que sirve para medir cuánto estorba el solape y qué formato de imagen conviene para ahorrar espacio en memoria.
+
+\subsection{Nuevo contenido del bloque 5}\label{sec:F6I18NuevoBloque}
+
+El espacio para el Bloque 5 se reservó, pero sin definir nada, se rellenó con el .png para que el simulador pudiera sacar el fondo. La cabecera general sigue igual (tipo=5, tamaño y contenido), pero cambiamos el contenido con este nuevo formato:
+
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		
+		Tipo del bloque & Num & 1 & Número fijo: 5 \\ \hline
+		
+		Tamaño & Num & 4 & El tamaño total del bloque. \\ \hline
+		
+		Contenido & Variable & Variable & La imagen completa de la pantalla \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
+	\end{tabular}
+	\caption{Bloque de la imagen del fondo.}
+\end{table}
+
+En el contenido tenemos el tipo de formato en que hemos guardado la imagen, eltamaño de la iamgen y la imagen en sí. El tamaño de esta no es realmente necesario guardarlo, será el tamaño del bloque menos los bytes de cabecera (en este momento 1), pero lo mantenemos por si se añaden mas cosas en cabecera.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		
+		Formato & Num & 1 & 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits, 10 = PNG. \\ \hline
+		
+		Tamaño & Num & 4 & El tamaño total de la imagen. \\ \hline
+		
+		Contenido & Variable & Variable & La imagen completa en el formato definido \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
+	\end{tabular}
+	\caption{Contenido del bloque de la imagen del fondo.}
+\end{table}
+
+Los posibles formatos son limitantes. Los tres primeros serán los específicos: 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits. Los formatos del 10 en adelante solo para el simulador, el 10 es un fichero PNG tal cual, que es lo que manejamos en este momento, pero se podrá incluir otros, como 11 para una imagen jpeg, en definitiva cualquiera que el emulador pueda manejar directamente. Si se intenta usar en un aparato externo, el generador dará un error bloqueante.
+
+El Designer, en función de la imagen de fondo, elegirá el formato más pequeño que conserve los colores \textbf{exactos}: hasta 16 colores, 4 bits; hasta 256, 8 bits; si hay más, RGB565 crudo. No cuantiza ni difumina por su cuenta.
+
+El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora, en esta iteración cambiamos ese manejo.
+
+
+\subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}
+
+El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mide 213$\times$136 píxeles y contiene 7\,025 colores distintos, 1\,746 una vez pasados a RGB565. El tono más frecuente es \texttt{\#869995}. Dos consecuencias:
+
+\begin{itemize}
+	\item Con tantos colores no hay paleta exacta posible: el formato automático sería RGB565 crudo, 153\,600 bytes a 320$\times$240.
+	\item El Designer escala la imagen a la resolución del Setup. Si el escalado interpola, aparecen colores intermedios nuevos, y la imagen tendría aún más colores que la original (la misma lección que el antialiasing de F5-I05).
+\end{itemize}
+
+\subsection{Las opciones de formato}\label{sec:F6I18Formato}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{p{3.6cm}p{4.4cm}p{5.4cm}}
+		\toprule
+		Opción & A favor & En contra \\
+		\midrule
+		RGB565 crudo (formato 1) & El mas sencillo de procesar, sin pérdida visible; sin consulta de tabla por píxel. & 153\,600 bytes. En el Mega no cabe. \\
+		Paleta exacta (formatos 2 y 3) & Muy pequeño. & Solo sirve si la imagen tiene 256 colores o menos, y la actual tiene miles. \\
+		Paleta reducida por el usuario & 4 bits son 38\,432 bytes; 8 bits, 77\,312. Cabe en el Mega con 4 bits. & Hay que programar la reducción en el Designer; cambia los colores de la imagen. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Formatos posibles del fondo para las pruebas}
+	\label{tab:F6I18Formatos}
+\end{table}
+
+\textbf{Decisión propuesta}, para confirmar después de medir:
+
+\begin{itemize}
+	\item \textbf{ESP32:} RGB565 crudo. La flash es abundante y no hay que reducir nada.
+	\item \textbf{Reducción de colores como opción explícita del usuario,} nunca automática (coherente con I91): un campo en la ficha del cartucho con tres valores, \emph{exactos} (por defecto), \emph{reducir a 16} y \emph{reducir a 256}. La reducción elige una paleta representativa de la imagen y asigna cada píxel al color más cercano; la imagen resultante se ve en la ficha antes de generar.
+	\item \textbf{Mega:} solo con paleta de 4 bits. El cargador actual lee con \texttt{pgm\_read\_byte(\&GWC[i])}, que direcciona con 16 bits y no alcanza más allá de los primeros 64\,KB de la flash. Un fondo de 153\,600 bytes obligaría a cambiar el cargador a direccionamiento \emph{far}. Con 38\,432 bytes más los 7\,356 del GWC se queda en unos 46\,KB; hay que confirmar con el mapa del enlazador que el array queda por debajo de los 64\,KB.
+\end{itemize}
+
+\subsection{El color de borrado}\label{sec:F6I18Borrado}
+
+Borrar un segmento con el color de fondo deja un hueco si ese color no es el de la imagen en esa zona. Para las pruebas:
+
+\begin{itemize}
+	\item \textbf{Primera fase, blanco:} cualquier hueco sobre la imagen se ve con claridad. Sirve para medir los solapes reales entre segmentos y fondo.
+	\item \textbf{Segunda fase, el gris de la imagen:} ya con el tono dominante de la zona de juego. El tono más frecuente es \texttt{\#869995}.
+	\item \textbf{Sugerencia automática:} el Designer puede calcular el color más frecuente de la imagen en las zonas por donde pasan los segmentos y proponerlo en la ficha, y avisar de los píxeles de esas zonas que difieran de él. Es la comprobación de ``zona de juego plana'' que ya se pensó para el Mega.
+\end{itemize}
+
+\subsection{Los cambios necesarios}\label{sec:F6I18Cambios}
+
+\begin{enumerate}
+	\item \textbf{Designer, generador del \texttt{.h}:} una casilla ``con fondo'' junto al botón «Generar .h» (y en el Generador de plantilla), que pasa \texttt{conFondo: true} a \texttt{prepararGWC}.
+	\item \textbf{Designer, ficha del cartucho:} el campo de reducción de colores y, si se hace, la sugerencia del color de fondo.
+	\item \textbf{Escalado de \texttt{img\_f}:} desactivar la interpolación (\texttt{imageSmoothingEnabled = false}) para no crear colores nuevos, o exigir que \texttt{img\_f} se entregue a la resolución del Setup.
+	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} que valida su tamaño según el formato, y la deja disponible al motor gráfico (dirección y formato; el motor no copia la imagen a RAM).
+	\item \textbf{Motor gráfico de cada placa:} \texttt{grafIniciar} pinta el fondo desde la flash por filas, sin tocar las marcas, y los segmentos se borran con \texttt{colorFondoRGB} como hoy.
+\end{enumerate}
+
+\subsection{La prueba}\label{sec:F6I18Prueba}
+
+\begin{enumerate}
+	\item Generar el GWC y el \texttt{.h} con fondo y comprobar en un volcado que el Bloque 5 está donde dice el Bloque 0 y que su tamaño coincide con el formato elegido.
+	\item Arrancar el juego: el fondo aparece completo, sin parpadeo apreciable ni mezcla con la pantalla anterior.
+	\item Jugar una partida con el color de borrado blanco y anotar dónde quedan huecos.
+	\item Repetir con el tono dominante de la imagen y comprobar que los huecos desaparecen, o cuáles quedan.
+	\item Medir el tiempo de pintar el fondo y la flash ocupada.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F6I18Criterios}
+
+\begin{itemize}
+	\item El fondo se ve completo y sin errores de color visibles al arrancar.
+	\item Los segmentos aparecen y desaparecen igual que sin fondo, y la traza de equivalencia no cambia.
+	\item Con el color de borrado correcto, los huecos son inapreciables o limitados a zonas identificadas.
+	\item Se conoce el espacio que ocupa y el tiempo que tarda el fondo en cada placa.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F6I18Abiertos}
+
+\begin{itemize}
+	\item Si el fondo en el Mega merece la pena, o si queda solo para el ESP32, donde se resuelve con el compositor.
+	\item El algoritmo de reducción de colores (paleta fija o adaptada a la imagen).
+	\item Si el \texttt{.h} con fondo debe ser siempre opcional, para no gastar flash en el Mega.
+\end{itemize}
+
+%%DIARIO|Medir antes de decidir el formato del Mega: el mapa del enlazador (donde cae el array del GWC) y la imagen real a 320x240; los datos del análisis salen del parachute_f.png del repositorio, comprobar que es la imagen definitiva.

@@ -17,7 +17,8 @@
        la carga unificada, F5-I19, y el de la carpeta del Generador, F6-I03)
        y la línea de estado, siempre visible. -->
   <div id="controles">
-    <input type="file" id="ficheroCartucho" accept=".json,.gws,.zip,.gwc,application/json,application/zip" multiple class="oculto">
+    <input type="file" id="ficheroCartucho" accept=".json,.gws,.zip,.gwc,application/json,application/zip" multiple
+      class="oculto">
     <input type="file" id="carpetaCartucho" webkitdirectory class="oculto">
     <input type="file" id="carpetaGenerador" webkitdirectory class="oculto">
     <span id="estado">Sin setup cargado.</span>
@@ -47,12 +48,15 @@
        o de un cartucho ya cargado). -->
   <div id="vistaCarga">
     <div class="barraBotones">
-      <button id="btnCargarFicheros" title="Abre el selector: .json (GWS), .zip (GWB/GWI) o .gwc">Cargar ficheros</button>
+      <button id="btnCargarFicheros" title="Abre el selector: .json (GWS), .zip (GWB/GWI) o .gwc">Cargar
+        ficheros</button>
       <button id="btnCargarCarpeta" title="Carga la carpeta de un cartucho de autoría (GWB)">Cargar carpeta</button>
-      <button id="btnLimpiarCarga" title="Vacía la memoria: sin setup, sin cartucho, máquina oculta (para cargar otro cartucho limpio)">Limpiar</button>
+      <button id="btnLimpiarCarga"
+        title="Vacía la memoria: sin setup, sin cartucho, máquina oculta (para cargar otro cartucho limpio)">Limpiar</button>
     </div>
     <div id="panelCarga">
-      <p>Arrastra aquí ficheros o una carpeta, o pega con Ctrl+V. El tipo lo decide el contenido (F5-I9): un GWS pobla Setup; un GWB o un GWI
+      <p>Arrastra aquí ficheros o una carpeta, o pega con Ctrl+V. El tipo lo decide el contenido (F5-I9): un GWS pobla
+        Setup; un GWB o un GWI
         poblan Setup y Cartucho y traen su máquina; un GWC solo juega con la máquina ya construida.</p>
     </div>
   </div>
@@ -125,7 +129,8 @@
     <div class="barraBotones">
       <button id="btnGuardar" disabled title="Verifica el GWI en memoria y lo guarda como ZIP">Guardar GWI</button>
       <button id="btnGenerar" disabled
-        title="Genera todos los cartuchos: el GWS del setup vigente, el GWB (ZIP), el GWI (ZIP) y el GWC">Guardar GWC</button>
+        title="Genera todos los cartuchos: el GWS del setup vigente, el GWB (ZIP), el GWI (ZIP) y el GWC">Guardar
+        GWC</button>
       <button id="btnDeshacer" disabled title="Ctrl+Z">Deshacer</button>
       <button id="btnRehacer" disabled title="Ctrl+Y">Rehacer</button>
     </div>
@@ -153,7 +158,8 @@
     <div class="barraBotones">
       <button id="btnAplicarCartucho" disabled
         title="Aplica la ficha: descarta los datos del Editor y de Sprites y los extrae de nuevo">Aplicar</button>
-      <button id="btnGuardarGWB" disabled title="Verifica la ficha y guarda el ZIP con el nombre del cartucho (F5-I17 M10)">Guardar GWB</button>
+      <button id="btnGuardarGWB" disabled
+        title="Verifica la ficha y guarda el ZIP con el nombre del cartucho (F5-I17 M10)">Guardar GWB</button>
     </div>
     <div id="fichaCartucho"></div>
   </div>
@@ -164,7 +170,8 @@
   <div id="vistaGenerador" class="oculto">
     <div class="barraBotones">
       <button id="btnGeneradorGenerar" disabled
-        title="Genera lo que necesita el destino y la etapa elegidos (Mega + Prueba)">Generar</button>
+        title="Genera lo que necesita el destino y la etapa elegidos para compilar el programa">Generar</button>
+      <button id="btnGeneradorH" disabled title="Genera solo el fichero gwc.h del cartucho en memoria">Generar .h</button>
     </div>
     <div id="fichaGenerador"></div>
   </div>
@@ -204,7 +211,8 @@
   <script src="designer/baseCartucho.js"></script> <!-- Manejo de Cartuchos -->
   <script src="designer/baseSetup.js"></script> <!-- La ficha de la pestaña Setup (F5-I12, no depende de nadie). -->
   <script src="designer/baseFicha.js"></script> <!-- La ficha de la pestaña Cartucho (no depende de nadie). -->
-  <script src="designer/baseGenerador.js"></script> <!-- La ficha de la pestaña Generador (F6-I03, no depende de nadie). -->
+  <script src="designer/baseGenerador.js"></script>
+  <!-- La ficha de la pestaña Generador (F6-I03, no depende de nadie). -->
   <script src="designer/baseDirector.js"></script>
   <script src="designer/juegoMotorEstados.js"></script>
   <script src="designer/juegoMotorGrafico.js"></script>

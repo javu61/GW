@@ -69,9 +69,9 @@
 //    (el botón) Abre el selector de carpeta; con la carpeta entregada,
 //               empaqueta plantilla + datos del cartucho en un ZIP.
 //  Internas
-//    _crearElemento   _campo     _lleno    _identificador  _combinacion
-//    _ajustaGWC       _textoH    _textoConfig    _combinacion
-//    _alGenerar       _alElegirCarpeta        _pintaNotaCarpeta
+//    _crearElemento   _campo        _lleno               _identificador          _combinacion
+//    _ajustaGWC       _textoH       _textoConfig         _combinacion
+//    _alGenerar       _alGenerarH   _alElegirCarpeta     _pintaNotaCarpeta
 // ====================================================================================================
 
 const baseGenerador = (function () {
@@ -159,7 +159,7 @@ const baseGenerador = (function () {
   function _textoH(p, id) {
     const gwc = p.gwc;
     const lineas = [];
-    lineas.push('// GWC de prueba para el Mega (F6-I02), generado por el Designer (F6-I03).');
+    lineas.push('// GWC de prueba para el Mega o el ESP (F6-I02), generado por el Designer (F6-I03).');
     lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
     lineas.push('// CRC ' + gwc.codigo + ' - ' + gwc.nSprites + ' sprite(s) - ' +
       gwc.nSegmentos + ' segmento(s) - ' + gwc.bytes.length + ' bytes.');
@@ -265,6 +265,33 @@ const baseGenerador = (function () {
   }
 
   /**
+   * El clic del botón «Generar .h» (F6-I16): el Generador crea el fichero
+   * gwc.h del cartucho en memoria y lo descarga, SIN tocar la plantilla ni
+   * empaquetar nada. Si no hay cartucho en memoria, avisa y no genera nada.
+   * @returns {void}
+   */
+  /**
+   * «Generar .h»: descarga solo el gwc.h del cartucho en memoria, sin
+   * plantilla (F6-I17). Usa los mismos datos que el ZIP del Generador.
+   * @returns {void}
+   */
+  function _alGenerarH() {
+    let p;
+    try {
+      p = baseDescomponer.prepararGWC({ conFondo: false });
+    } catch (e) {
+      console.error(e);
+      baseDirector.avisarError('No se generó el gwc.h: ' + e.message);
+      return;
+    }
+    if (!p) return;                          // cambios sin aplicar: ya se avisó
+    const id = _identificador(p.json.nombre || 'cartucho');
+    basePack.descargarBlob(
+      new Blob([_textoH(p, id)], { type: 'text/plain' }), 'gwc.h');
+    baseDirector.avisar('Generado gwc.h: ' + baseCartucho.estadistica(p.gwc));
+  }
+
+  /**
    * La carpeta de la plantilla ya está elegida (F6-I03): el navegador
    * entrega sus ficheros con su ruta relativa (webkitRelativePath). Lee el
    * manifest.json de la RAÍZ de la carpeta (destino, etapa, formato y
@@ -367,14 +394,20 @@ const baseGenerador = (function () {
     if (!p) return;                          // cambios sin aplicar: ya se avisó
     const id = _identificador(p.json.nombre || 'cartucho');
     if (formato === 'GWC') {
-      entradas.push({ nombre: 'data/gwc.gwc',
-        contenido: new Blob([p.gwc.bytes], { type: 'application/octet-stream' }) });
+      entradas.push({
+        nombre: 'data/gwc.gwc',
+        contenido: new Blob([p.gwc.bytes], { type: 'application/octet-stream' })
+      });
     } else {
-      entradas.push({ nombre: 'include/gwc.h',
-        contenido: new Blob([_textoH(p, id)], { type: 'text/plain' }) });
+      entradas.push({
+        nombre: 'include/gwc.h',
+        contenido: new Blob([_textoH(p, id)], { type: 'text/plain' })
+      });
     }
-    entradas.push({ nombre: 'include/config.h',
-      contenido: new Blob([_textoConfig(p, id)], { type: 'text/plain' }) });
+    entradas.push({
+      nombre: 'include/config.h',
+      contenido: new Blob([_textoConfig(p, id)], { type: 'text/plain' })
+    });
     const nombreBase = id + '_' + nombreCarpeta;
     try {
       const tamano = await basePack.guardarPACK(entradas, nombreBase);
@@ -437,6 +470,9 @@ const baseGenerador = (function () {
 
     const btn = document.getElementById('btnGeneradorGenerar');
     if (btn) btn.addEventListener('click', _alGenerar);
+    const btnH = document.getElementById('btnGeneradorH');
+    if (btnH) btnH.addEventListener('click', _alGenerarH);
+
     const input = document.getElementById('carpetaGenerador');
     if (input) input.addEventListener('change', _alElegirCarpeta);
     // La nota de la carpeta es VIVA (F6-I03): sigue a los tres selectores.
@@ -453,8 +489,10 @@ const baseGenerador = (function () {
    */
   function estado() {
     if (!selDestino || !selEtapa) return null;
-    return { destino: selDestino.value, etapa: selEtapa.value,
-      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null) };
+    return {
+      destino: selDestino.value, etapa: selEtapa.value,
+      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null)
+    };
   }
 
   return {

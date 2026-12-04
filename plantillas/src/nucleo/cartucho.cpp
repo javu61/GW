@@ -210,7 +210,7 @@ bool parsearCartucho() {
     uint8_t tipo = byteEn(posicion);
     uint32_t tam = u32En(posicion + 1);
     uint32_t contenido = posicion + TAM_CABECERA_BLOQUE;
-    
+
     if (contenido + tam > cargaTamano()) return false;
     switch (tipo) {
       case 0:

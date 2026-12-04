@@ -17,19 +17,18 @@ Cerrar PA04 ejecutando la traza en el aparato (compilar
 $\to$ PB01 (no necesita hardware) mientras llega el resto del material del
 ESP32.
 
-
-\subsection*{PA. Cerrar el Mega --- RESUELTO}
+\subsection*{F. Fotor para añadir mas adelante}
 \begin{itemize}
-	\item \textbf{PA01.} Cableado y pruebas de I14 e I15 en el aparato: resuelto (I14/I15 funcionando; PRs \#93 a \#95).
+	\item \textbf{F01.} Cableado del Mega.
+	\item \textbf{F02.} Pantallas reales del Mega
+	\item \textbf{F03.} Cableado del ESP
+	\item \textbf{F04.} Pantallas reales del ESP en B/N
+	\item \textbf{F05.} Pantallas reales del ESP en color
+\end{itemize}
 
-	\item \textbf{PA04.} Resuelto en dos partes:
-	\begin{itemize}
-		\item Parte 1 (formato, verificada con datos reales): las rutas del Parachute caben; la Secuencia del GWI son 5 segmentos y el Bloque 4 lleva exactamente esos 5 índices, en orden 1:1 con el GWI filtrado; la ruta más larga (9 segmentos) viaja entera en el Bloque 3, en su registro de 32 bytes. No hay que ampliar el formato.
-		\item Parte 2 (traza de equivalencia, F6-I16): referencia generada con el flujo de \texttt{equivalenciaGWC.js} (\texttt{pruebas/traza\_parachute.json}: semilla 6699, partida de 37 ticks con los 54 segmentos en el orden del Bloque 3; verificado en el sandbox que GWI y GWC producen la MISMA partida tick a tick); entorno nuevo \texttt{traza-mega} que reproduce el flujo de \texttt{jugar()} y vuelca por serie una línea \texttt{t <bits>} por tick con el mismo guion de pulsaciones; comparador \texttt{pruebas/compararTraza.py}.
-	\end{itemize}
+\subsection*{PA. Cerrar el Mega --- RESUELTO, falta la traza}
+\begin{itemize}
 	Pendiente solo de EJECUTAR en el aparato: \texttt{pio run -e traza-mega -t upload}, guardar la salida del monitor (\texttt{pio device monitor > volcado.txt}) y lanzar \texttt{python3 pruebas/compararTraza.py pruebas/traza\_parachute.json volcado.txt}. Con la comparación en IGUAL, PA04 queda cerrado y el Mega con él.
-
-	\item \textbf{PA05.} Resuelto en los dos lados: el C++ lee el nombre (13 bytes al inicio del Bloque 0, PR \#93) y ahora el JavaScript también lo escribe y lo lee (Bloque 0 de 49 bytes en \texttt{baseCartucho.js}: nombre truncado a 12, ASCII imprimible, relleno de ceros; los GWC antiguos de 36 bytes siguen cargando por el tamaño).
 \end{itemize}
 
 \subsection*{PB. El ESP32}

@@ -1,7 +1,7 @@
 %%REVISADO|2026-12-04
 \section{Decimoctava iteración de la Fase 6: Pruebas del fondo en el Mega}\label{sec:F6I18}
 
-Cerrado el desarrollo para el Arduino Mega con fondo liso (sección~\ref{sec:F6I16}), esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tano aquñi se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
+Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de análisis y pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tanto, aquí se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
 
 \subsection{Lo que se quiere probar}\label{sec:F6I18Objetivo}
 
@@ -38,7 +38,7 @@ El espacio para el Bloque 5 se reservó, pero sin definir nada, se rellenó con 
 	\caption{Bloque de la imagen del fondo.}
 \end{table}
 
-En el contenido tenemos el tipo de formato en que hemos guardado la imagen, eltamaño de la iamgen y la imagen en sí. El tamaño de esta no es realmente necesario guardarlo, será el tamaño del bloque menos los bytes de cabecera (en este momento 1), pero lo mantenemos por si se añaden mas cosas en cabecera.
+En el contenido tenemos el tipo de formato en que se ha guardado la imagen, el tamaño de los datos de la imagen y los datos en sí. El tamaño no es estrictamente necesario, porque es el tamaño del bloque menos los 5 bytes de la cabecera del contenido (formato y tamaño), pero se mantiene por si se añaden más campos a la cabecera.
 
 \begin{table}[H]
 	\centering
@@ -47,11 +47,15 @@ En el contenido tenemos el tipo de formato en que hemos guardado la imagen, elta
 		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
 		\hline
 		
-		Formato & Num & 1 & 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits, 10 = PNG. \\ \hline
+		Formato & Num & 1 & 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits, 10 = PNG (solo simulador). \\ \hline
+					
+		Tamaño & Num & 4 & El tamaño de los datos de la imagen (lo que sigue a estos dos campos opcionales). \\ \hline
 		
-		Tamaño & Num & 4 & El tamaño total de la imagen. \\ \hline
+		Colores & Num & 2 & Opcional. Número de colores de la paleta. Solo en los formatos 2 y 3. \\ \hline
 		
-		Contenido & Variable & Variable & La imagen completa en el formato definido \\
+		Paleta & Variable & Colores $\times$ 2 & Opcional. Colores en RGB565, con el byte alto primero. Solo en los formatos 2 y 3. \\ \hline
+		
+		Imagen & Variable & Variable & Los píxeles, por filas, en el formato indicado. \\
 		
 		\hline\hline
 		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
@@ -59,45 +63,69 @@ En el contenido tenemos el tipo de formato en que hemos guardado la imagen, elta
 	\caption{Contenido del bloque de la imagen del fondo.}
 \end{table}
 
-Los posibles formatos son limitantes. Los tres primeros serán los específicos: 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits. Los formatos del 10 en adelante solo para el simulador, el 10 es un fichero PNG tal cual, que es lo que manejamos en este momento, pero se podrá incluir otros, como 11 para una imagen jpeg, en definitiva cualquiera que el emulador pueda manejar directamente. Si se intenta usar en un aparato externo, el generador dará un error bloqueante.
-
-El Designer, en función de la imagen de fondo, elegirá el formato más pequeño que conserve los colores \textbf{exactos}: hasta 16 colores, 4 bits; hasta 256, 8 bits; si hay más, RGB565 crudo. No cuantiza ni difumina por su cuenta.
-
-El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora, en esta iteración cambiamos ese manejo.
-
-
-\subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}
-
-El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mide 213$\times$136 píxeles y contiene 7\,025 colores distintos, 1\,746 una vez pasados a RGB565. El tono más frecuente es \texttt{\#869995}. Dos consecuencias:
+El tamaño de la cabecera es variable, se conoce restando el tamaño indicado en la cabecera del informado en el contenido. El ancho y el alto de la imagen no se guardan: son los de la pantalla declarada en el Bloque 0, y el Designer entrega siempre la imagen a esa resolución. Cada formato guarda los píxeles así:
 
 \begin{itemize}
-	\item Con tantos colores no hay paleta exacta posible: el formato automático sería RGB565 crudo, 153\,600 bytes a 320$\times$240.
-	\item El Designer escala la imagen a la resolución del Setup. Si el escalado interpola, aparecen colores intermedios nuevos, y la imagen tendría aún más colores que la original (la misma lección que el antialiasing de F5-I05).
+	\item \textbf{1 = RGB565 crudo:} 2 bytes por píxel, con el byte alto primero, que es el orden que espera la pantalla. Ocupa $ancho \times alto \times 2$ bytes.
+	\item \textbf{2 = paleta de 8 bits:} 1 byte por píxel, que es el índice de la paleta.
+	\item \textbf{3 = paleta de 4 bits:} 2 píxeles por byte, el primero en el nibble alto, en una cadena continua sin rellenar entre filas.
 \end{itemize}
 
-\subsection{Las opciones de formato}\label{sec:F6I18Formato}
+Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el 10 es un fichero PNG tal cual, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el 11 para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor 0 no es válido.
+
+El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.
+
+\subsection{El formato lo elige el usuario}\label{sec:F6I18Selector}
+
+El Designer \textbf{no elige} el formato ni toca los colores de la imagen: lo elige el usuario en un selector nuevo, «Formato del fondo», de la pestaña del Generador. Sus valores son «0=Sin fondo», «1=RGB565 crudo», «2=paleta de 8 bits» y «3=paleta de 4 bits». Con «Sin fondo» el Bloque 5 no existe y su dirección del Bloque 0 viaja a nulo, como hasta ahora.
+
+El generador cuenta los colores de la imagen y da un \textbf{error bloqueante} si el formato elegido no los admite:
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{p{3.6cm}p{4.4cm}p{5.4cm}}
+	\begin{tabular}{llp{6cm}}
 		\toprule
-		Opción & A favor & En contra \\
+		Formato & Colores admitidos & Error \\
 		\midrule
-		RGB565 crudo (formato 1) & El mas sencillo de procesar, sin pérdida visible; sin consulta de tabla por píxel. & 153\,600 bytes. En el Mega no cabe. \\
-		Paleta exacta (formatos 2 y 3) & Muy pequeño. & Solo sirve si la imagen tiene 256 colores o menos, y la actual tiene miles. \\
-		Paleta reducida por el usuario & 4 bits son 38\,432 bytes; 8 bits, 77\,312. Cabe en el Mega con 4 bits. & Hay que programar la reducción en el Designer; cambia los colores de la imagen. \\
+		1, RGB565 crudo & Cualquier número & Ninguno. \\
+		2, paleta de 8 bits & Hasta 256 & Más de 256 colores distintos. \\
+		3, paleta de 4 bits & Hasta 16 & Más de 16 colores distintos. \\
 		\bottomrule
 	\end{tabular}
-	\caption{Formatos posibles del fondo para las pruebas}
+	\caption{Colores admitidos por formato.}
 	\label{tab:F6I18Formatos}
 \end{table}
 
-\textbf{Decisión propuesta}, para confirmar después de medir:
+\begin{itemize}
+	\item \textbf{Mega:} el selector solo admite «Sin fondo» o el formato 3, igual que el selector GWC queda fijo con la etapa Completa. Es el único que cabe: el cargador actual direcciona la flash con 16 bits (\texttt{pgm\_read\_byte(\&GWC[i])}) y no alcanza más allá de los primeros 64\,KB. Un fondo de 38\,432 bytes más los 7\,356 del GWC se queda en unos 46\,KB, pero hay que confirmarlo con el mapa del enlazador. Uno de 153\,600 bytes obligaría a cambiar el cargador a direccionamiento \emph{far}.
+	\item \textbf{ESP32:} el formato 1 no tiene límite de colores y la flash tiene un tamaño abundante.
+	\item \textbf{Cuenta de colores:} se hace sobre los colores ya convertidos a RGB565, que son los que guarda la paleta, y sobre la imagen ya escalada a la resolución del Setup. Así dos tonos que solo difieren en los bits bajos cuentan como uno.
+	\item \textbf{Mensaje:} debe decir cuántos colores tiene la imagen, qué formato se eligió y cuántos admite. Por ejemplo: «El fondo tiene 7\,025 colores y el formato 3 (paleta de 4 bits) admite 16. Reduce los colores con un editor gráfico, en modo indexado y sin tramado, y exporta el PNG a la resolución del Setup». Además, se indicará cual es el color mas habitual en la imagen, que debe ser la elegida para el fondo.
+\end{itemize}
+
+\subsubsection{La reducción de colores no se hace en el Designer}
+
+El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error y el ajuste se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto.
+
+\subsubsection{El escalado}
+
+\textbf{Se recomienda tener la imagen ya escalada en el GWB}, para evitar discrepancias, es mejor usar un editor gráfico adecuado, que ajuste el tamaño y reduzca los colores y se vea el resultado directamente, así es mucho mas efectivo.
+
+Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no los colores. El primer intento es dibujar la imagen en un canvas con \texttt{imageSmoothingEnabled = false}, que usa el vecino más cercano y no crea colores nuevos. Hay que comprobar con una imagen de pocos colores que el número de colores es el mismo antes y después. Hay dos riesgos:
 
 \begin{itemize}
-	\item \textbf{ESP32:} RGB565 crudo. La flash es abundante y no hay que reducir nada.
-	\item \textbf{Reducción de colores como opción explícita del usuario,} nunca automática (coherente con I91): un campo en la ficha del cartucho con tres valores, \emph{exactos} (por defecto), \emph{reducir a 16} y \emph{reducir a 256}. La reducción elige una paleta representativa de la imagen y asigna cada píxel al color más cercano; la imagen resultante se ve en la ficha antes de generar.
-	\item \textbf{Mega:} solo con paleta de 4 bits. El cargador actual lee con \texttt{pgm\_read\_byte(\&GWC[i])}, que direcciona con 16 bits y no alcanza más allá de los primeros 64\,KB de la flash. Un fondo de 153\,600 bytes obligaría a cambiar el cargador a direccionamiento \emph{far}. Con 38\,432 bytes más los 7\,356 del GWC se queda en unos 46\,KB; hay que confirmar con el mapa del enlazador que el array queda por debajo de los 64\,KB.
+	\item \textbf{Gamma y perfil de color:} un PNG con gamma o perfil de color puede cambiar sus valores al dibujarse en un canvas, según el navegador. Si las pruebas lo confirman, el Designer dará un error pidiendo exportar el PNG sin perfil ni gamma desde el editor gráfico. No se corrige por programa.
+	\item \textbf{Proporciones:} la imagen del repositorio mide 213$\times$136 (1,57) y la pantalla 320$\times$240 (1,33), así que quedaría deformada. Lo recomendable es entregar \texttt{img\_f} ya a la resolución del Setup.
+\end{itemize}
+
+\subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}
+
+El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mide 213$\times$136 píxeles y contiene 7\,025 colores distintos, 1\,746 una vez pasados a RGB565. El tono más frecuente es \texttt{\#869995}. Consecuencias:
+
+\begin{itemize}
+	\item Con tantos colores no cabe en ninguna paleta: solo serviría el formato 1, RGB565 crudo, con 153\,600 bytes a 320$\times$240.
+	\item Para el Mega, que solo admite el formato 3, la imagen debe reducirse a 16 colores con un editor gráfico antes de cargarla.
+	\item Hay que comprobar que este fichero es la imagen definitiva del fondo.
 \end{itemize}
 
 \subsection{El color de borrado}\label{sec:F6I18Borrado}
@@ -113,11 +141,13 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 \subsection{Los cambios necesarios}\label{sec:F6I18Cambios}
 
 \begin{enumerate}
-	\item \textbf{Designer, generador del \texttt{.h}:} una casilla ``con fondo'' junto al botón «Generar .h» (y en el Generador de plantilla), que pasa \texttt{conFondo: true} a \texttt{prepararGWC}.
-	\item \textbf{Designer, ficha del cartucho:} el campo de reducción de colores y, si se hace, la sugerencia del color de fondo.
-	\item \textbf{Escalado de \texttt{img\_f}:} desactivar la interpolación (\texttt{imageSmoothingEnabled = false}) para no crear colores nuevos, o exigir que \texttt{img\_f} se entregue a la resolución del Setup.
-	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} que valida su tamaño según el formato, y la deja disponible al motor gráfico (dirección y formato; el motor no copia la imagen a RAM).
+	\item \textbf{Designer, Generador:} el selector «Formato del fondo» (Sin fondo, 1, 2, 3), fijo en 3 o Sin fondo con el destino Mega. El botón «Generar .h» y el generador de plantilla pasan \texttt{conFondo} a \texttt{prepararGWC} según el selector.
+	\item \textbf{Designer, Bloque 5:} \texttt{\_montarFondo} escribe el formato nuevo (los códigos 1, 2 y 3, y el tamaño), cuenta los colores en RGB565 sobre la imagen escalada y da el error de la tabla~\ref{tab:F6I18Formatos}.
+	\item \textbf{Escalado de \texttt{img\_f}:} sin interpolación, y aviso si la imagen no tiene la proporción del Setup.
+	\item \textbf{Lectura del Designer:} \texttt{leerGWC} acepta los formatos 1, 2 y 3 (y el 10 en el simulador) y rechaza cualquier otro.
+	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} comprueba su tamaño según el formato, rechaza los formatos distintos de 1, 2 y 3 y deja disponible para el motor gráfico la dirección, el formato y la paleta, sin copiar la imagen a RAM.
 	\item \textbf{Motor gráfico de cada placa:} \texttt{grafIniciar} pinta el fondo desde la flash por filas, sin tocar las marcas, y los segmentos se borran con \texttt{colorFondoRGB} como hoy.
+	\item \textbf{Documentación:} actualizar la sección~\ref{sec:F6I91Analisis} y el anexo de formatos con los códigos 1, 2, 3 y 10 y el contenido nuevo del Bloque 5.
 \end{enumerate}
 
 \subsection{La prueba}\label{sec:F6I18Prueba}
@@ -143,7 +173,8 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 
 \begin{itemize}
 	\item Si el fondo en el Mega merece la pena, o si queda solo para el ESP32, donde se resuelve con el compositor.
-	\item El algoritmo de reducción de colores (paleta fija o adaptada a la imagen).
+	\item Si el gamma o el perfil de color de los PNG alteran los colores al escalar; en ese caso, el error pedirá exportar sin ellos.
+	\item Una reducción de colores propia del Designer (ampliación, no objetivo).
 	\item Si el \texttt{.h} con fondo debe ser siempre opcional, para no gastar flash en el Mega.
 \end{itemize}
 

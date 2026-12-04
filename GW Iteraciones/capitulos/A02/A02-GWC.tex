@@ -490,7 +490,7 @@ La imagen de fondo no existe en todas las máquinas reales, por ejemplo en Ball 
 
 Si el bloque existe se usará como imagen de fondo, si no existe el fondo será una pantalla con el color indicado en el campo \textbf{Fondo} del Bloque 0, que es el blanco por defecto.
 
-El formato de la imagen inicialmente usará el formato \textbf{RGB565} directo: 2 bytes por píxel en little-endian, $\text{Ancho} \times \text{Alto}$ píxeles según lo indicado en el Bloque 0, sin compresión ni decodificador — el formato nativo del TFT del ESP32, listo para volcar.
+El formato de la imagen usará el formato \textbf{RGB565} directo: 2 bytes por píxel con el byte alto primero, $\text{Ancho} \times \text{Alto}$ píxeles según lo indicado en el Bloque 0, sin compresión ni decodificador — el formato nativo del TFT del ESP32, listo para volcar. El contenido completo se define en la sección \ref{sec:F6I18}.
 
 Pero reservaremos una iteración solo para buscar la mejor técnica para poder optimizar la ocupación de las imágenes, como usar compresión RLE, usar paletas de colores separadas de la imagen, o ya que la mayor parte de la pantalla no tiene nada en el fondo, ya que taparía a los segmentos, es muy prometedor usar Skip RLE, con un color de fondo predominante y guardar solo las áreas con otros colores.
 

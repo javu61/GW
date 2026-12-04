@@ -18,8 +18,8 @@
 //   proyecto PlatformIO escrito y probado aparte) y le añade los DATOS del
 //   cartucho, con nombres fijos para que el programa no cambie:
 //     - include/gwc.h: el GWC completo como const uint8_t GWC[] PROGMEM
-//       (la vía recomendada para el Mega, F6-I02), SIN el bloque del fondo
-//       (la prueba va con fondo liso).
+//       (la vía recomendada para el Mega, F6-I02), con o SIN el bloque del
+//       fondo según el selector «Fondo» (F6-I18; por defecto, sin fondo).
 //     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
 //       como constante, sus ticks, la pausa y la pantalla (ID y rotación).
 //   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
@@ -70,7 +70,7 @@
 //               empaqueta plantilla + datos del cartucho en un ZIP.
 //  Internas
 //    _crearElemento   _campo        _lleno               _identificador          _combinacion
-//    _ajustaGWC       _textoH       _textoConfig         _combinacion
+//    _ajustaGWC       _ajustaFondo  _opcionesFondo       _textoH    _textoConfig
 //    _alGenerar       _alGenerarH   _alElegirCarpeta     _pintaNotaCarpeta
 // ====================================================================================================
 
@@ -80,6 +80,7 @@ const baseGenerador = (function () {
   let selDestino = null;    // el select de destino
   let selEtapa = null;      // el select de etapa
   let selGWC = null;        // el select del formato de los datos (GWC / h)
+  let selFondo = null;      // el select del formato del fondo del Bloque 5 (F6-I18)
   let nota = null;          // la línea informativa de la ficha
 
   const DESTINOS = [['mega', 'Mega'], ['esp', 'ESP']];
@@ -88,6 +89,11 @@ const baseGenerador = (function () {
   // elige entre el GWC completo (binario) y el .h para su carga directa;
   // con la etapa Completa el valor es fijo GWC.
   const FORMATOS = [['GWC', 'GWC'], ['h', 'h']];
+  // El formato del Bloque 5 del fondo (F6-I18): 0 sin fondo (por defecto;
+  // la prueba del Mega va con fondo liso) o 1/2/3 para forzar el formato.
+  // Con destino Mega SOLO 0 o 3: el fondo del Mega viaja en paleta de 4 bits.
+  const FONDOS = [['0', 'Sin fondo'], ['1', 'RGB565 crudo'],
+    ['2', 'Paleta de 8 bits'], ['3', 'Paleta de 4 bits']];
   // El formato del GWC que genera este Designer (cabecera «GWC» + versión):
   // el manifiesto de la plantilla ha de declarar el mismo (F6-I03).
   const FORMATO_GWC = 'GWC1';
@@ -163,7 +169,9 @@ const baseGenerador = (function () {
     lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
     lineas.push('// CRC ' + gwc.codigo + ' - ' + gwc.nSprites + ' sprite(s) - ' +
       gwc.nSegmentos + ' segmento(s) - ' + gwc.bytes.length + ' bytes.');
-    lineas.push('// Sin el bloque del fondo: la prueba del Mega va con fondo liso (F6-I02).');
+    lineas.push((gwc.bloques && gwc.bloques.fondo)
+      ? '// Con el bloque del fondo (F6-I18): el Bloque 5 viaja dentro del GWC.'
+      : '// Sin el bloque del fondo: la prueba del Mega va con fondo liso (F6-I02).');
     lineas.push('');
     lineas.push('#include <avr/pgmspace.h>');
     lineas.push('');
@@ -278,7 +286,7 @@ const baseGenerador = (function () {
   function _alGenerarH() {
     let p;
     try {
-      p = baseDescomponer.prepararGWC({ conFondo: false });
+      p = baseDescomponer.prepararGWC(_opcionesFondo());
     } catch (e) {
       console.error(e);
       baseDirector.avisarError('No se generó el gwc.h: ' + e.message);
@@ -385,7 +393,7 @@ const baseGenerador = (function () {
     // como binario en data/ (la vía de la partición de datos, uploadfs).
     let p;
     try {
-      p = baseDescomponer.prepararGWC({ conFondo: false });
+      p = baseDescomponer.prepararGWC(_opcionesFondo());
     } catch (e) {
       console.error(e);
       baseDirector.avisarError('No se generó la prueba del Mega: ' + e.message);
@@ -434,6 +442,38 @@ const baseGenerador = (function () {
   }
 
   /**
+   * El selector del fondo sigue al destino (F6-I18): con destino Mega el
+   * fondo SOLO puede ser «Sin fondo» o paleta de 4 bits (formato 3, el
+   * que el Mega lee), así que las opciones 1 y 2 se deshabilitan y, si
+   * estaba elegida una de ellas, se cae a 3. Con destino ESP quedan todas.
+   * @returns {void}
+   */
+  function _ajustaFondo() {
+    if (!selFondo || !selDestino) return;
+    const mega = selDestino.value === 'mega';
+    for (const o of selFondo.options) {
+      o.disabled = mega && (o.value === '1' || o.value === '2');
+    }
+    if (mega && selFondo.value !== '0' && selFondo.value !== '3') {
+      selFondo.value = '3';
+    }
+  }
+
+  /**
+   * Las opciones del fondo para prepararGWC (F6-I18): el valor del
+   * selector «Fondo» («0»: sin fondo; «1», «2» o «3»: con fondo y su
+   * formato forzado; sin selector: sin fondo, el comportamiento previo).
+   * @returns {{conFondo:boolean, formatoFondo:(number|undefined)}} Las
+   *          opciones para baseDescomponer.prepararGWC.
+   */
+  function _opcionesFondo() {
+    const fondo = selFondo ? selFondo.value : '0';
+    return (fondo === '0')
+      ? { conFondo: false }
+      : { conFondo: true, formatoFondo: Number(fondo) };
+  }
+
+  /**
    * Construye la ficha (la primera vez) en el contenedor y cablea el botón
    * «Generar» de la barra (F6-I04) y el input de carpeta (F6-I03), que
    * viven en index.html.
@@ -461,6 +501,11 @@ const baseGenerador = (function () {
     _lleno(selGWC, FORMATOS);
     selGWC.value = 'h';                     // por defecto, la vía del .h (F6-I02)
     _campo(rejilla, 'GWC', selGWC, 'Cómo viajan los datos: el .h para su carga directa o el GWC completo en data/.');
+    selFondo = document.createElement('select');
+    selFondo.id = 'genFondo';
+    _lleno(selFondo, FONDOS);
+    selFondo.value = '0';                   // por defecto, sin fondo (F6-I18)
+    _campo(rejilla, 'Fondo', selFondo, 'El bloque 5 del fondo: sin fondo, RGB565 crudo (1), paleta de 8 bits (2) o paleta de 4 bits (3). Con destino Mega solo sin fondo o 3.');
     raiz.appendChild(rejilla);
 
     nota = _crearElemento('p', 'fichaNota', '');
@@ -475,11 +520,13 @@ const baseGenerador = (function () {
 
     const input = document.getElementById('carpetaGenerador');
     if (input) input.addEventListener('change', _alElegirCarpeta);
-    // La nota de la carpeta es VIVA (F6-I03): sigue a los tres selectores.
-    selDestino.addEventListener('change', _pintaNotaCarpeta);
+    // La nota de la carpeta es VIVA (F6-I03): sigue a los cuatro selectores.
+    selDestino.addEventListener('change', () => { _ajustaFondo(); _pintaNotaCarpeta(); });
     selGWC.addEventListener('change', _pintaNotaCarpeta);
+    selFondo.addEventListener('change', _pintaNotaCarpeta);
     selEtapa.addEventListener('change', () => { _ajustaGWC(); _pintaNotaCarpeta(); });
     _ajustaGWC();
+    _ajustaFondo();
     _pintaNotaCarpeta();
   }
 
@@ -491,7 +538,8 @@ const baseGenerador = (function () {
     if (!selDestino || !selEtapa) return null;
     return {
       destino: selDestino.value, etapa: selEtapa.value,
-      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null)
+      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null),
+      fondo: selFondo ? selFondo.value : '0'
     };
   }
 

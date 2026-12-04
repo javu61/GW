@@ -467,7 +467,7 @@ Los enlaces usan el convenio definido: \textbf{nulo} = ausente.
 \subsection{Bloque de la imagen de Fondo}
 \label{sec:A02GWCFondo}
 
-La imagen de fondo no existe en todas las máquinas reales, por ejemplo en Ball no existe, y aunque tampoco es imprescindible ya que es más un adorno, pero si queremos replicar un juego al máximo será conveniente incluirla. Para añadir la imagen de fondo usaremos un bloque con estos datos:
+La imagen de fondo no existe en todas las máquinas reales, por ejemplo en Ball no existe, y aunque tampoco es imprescindible ya que es más un adorno, si queremos replicar un juego al máximo será conveniente incluirla. Para añadir la imagen de fondo usaremos un bloque con estos datos:
 
 \begin{table}[H]
 	\centering
@@ -493,3 +493,28 @@ Si el bloque existe se usará como imagen de fondo, si no existe el fondo será 
 El formato de la imagen inicialmente usará el formato \textbf{RGB565} directo: 2 bytes por píxel en little-endian, $\text{Ancho} \times \text{Alto}$ píxeles según lo indicado en el Bloque 0, sin compresión ni decodificador — el formato nativo del TFT del ESP32, listo para volcar.
 
 Pero reservaremos una iteración solo para buscar la mejor técnica para poder optimizar la ocupación de las imágenes, como usar compresión RLE, usar paletas de colores separadas de la imagen, o ya que la mayor parte de la pantalla no tiene nada en el fondo, ya que taparía a los segmentos, es muy prometedor usar Skip RLE, con un color de fondo predominante y guardar solo las áreas con otros colores.
+
+El contenido no estuvo bien definido inicialmente, solo previsto usar este bloque para la imagen. Se define definitivamente el contenido en la sección \ref{sec:F6I18}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		
+		Formato & Num & 1 & 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits, 10 = PNG (solo simulador). \\ \hline
+		
+		Tamaño & Num & 4 & El tamaño de los datos de la imagen (lo que sigue a estos dos campos opcionales). \\ \hline
+		
+		Colores & Num & 2 & Opcional. Número de colores de la paleta. Solo en los formatos 2 y 3. \\ \hline
+		
+		Paleta & Variable & Colores $\times$ 2 & Opcional. Colores en RGB565, con el byte alto primero. Solo en los formatos 2 y 3. \\ \hline
+		
+		Imagen & Variable & Variable & Los píxeles, por filas, en el formato indicado. \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
+	\end{tabular}
+	\caption{Contenido del bloque de la imagen del fondo.}
+\end{table}

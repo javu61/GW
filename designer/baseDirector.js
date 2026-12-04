@@ -77,7 +77,7 @@
 //   _procesarGWC              Binario: leerGWC + puente + presentación.
 //   _fondoDeColor             Fondo plano del ColorFondo (null si es blanco).
 //   _fabricarFondoColor       Canvas plano del color del Bloque 0.
-//   _fabricarFondoDeBloque5   Canvas del Bloque 5 (RGB565 o paleta, F6-I91).
+//   _fabricarFondoDeBloque5   Canvas del Bloque 5 (formatos 1/2/3 y 10 PNG, F6-I18).
 //   _fabricarSprite           Imagen de una máscara de 1 bit.
 //
 //  Edición, teclado y juego
@@ -1836,9 +1836,9 @@ var baseDirector = (function () {
     pintarInfo();
     // F5-I21: el GWC cargado manda su propio «último GWC calculado»: los
     // DATOS (el total MENOS el bloque del fondo) en RAM y el fondo en FLASH.
-    const fondoBytes = leido.fondoImagen
-      ? 12 + leido.fondoImagen.numColores * 2 + leido.fondoImagen.datos.length
-      : 0;
+    // F6-I18: el lector devuelve ya el tamaño COMPLETO del Bloque 5 (total),
+    // que es justo lo que NO va a RAM del Mega.
+    const fondoBytes = leido.fondoImagen ? leido.fondoImagen.total : 0;
     baseSetup.informarUltimos({ gwc: fichero.size - fondoBytes, fondo: fondoBytes,
       memoria: setupGWS ? setupGWS.memoria : null });
     // F5-I21: la ficha de Cartucho también enseña el CRC y los tamaños
@@ -1917,14 +1917,18 @@ var baseDirector = (function () {
 
   /**
    * Fabrica la IMAGEN del fondo de un GWC a partir de su Bloque 5
-   * (F6-I91): RGB565 crudo (formato 0) o paleta de 8 o 4 bits (formatos
-   * 1 y 2), ya escalado el generador a la pantalla declarada. Cada color
+   * (F6-I18): RGB565 crudo (formato 1) o paleta de 8 o 4 bits (formatos
+   * 2 y 3), ya escalado el generador a la pantalla declarada. Cada color
    * se lleva a RGB888 replicando los bits de la pantalla (5 bits de rojo y
    * azul: (v<<3)|(v>>2); 6 de verde: (v<<2)|(v>>4)), que es lo que va a
    * pintar la pantalla real: así el simulador y el ESP32 muestran lo
-   * mismo. La paleta viaja con el byte ALTO primero; en el formato 2 hay
-   * dos píxeles por byte, nibble ALTO primero. Es SÍNCRONO (sin img ni
-   * blob): el lector devuelve vistas sobre los bytes del fichero.
+   * mismo. La paleta viaja con el byte ALTO primero; en el formato 3 hay
+   * dos píxeles por byte, nibble ALTO primero. El formato 10 es un PNG
+   * tal cual (solo simulador): se decodifica con Image y data URL y se
+   * pinta sobre el canvas EN CUANTO CARGA (asíncrono; nada lo genera
+   * todavía: el I19 lo deja previsto). Para los formatos 1, 2 y 3 es
+   * SÍNCRONO (sin img ni blob): el lector devuelve vistas sobre los
+   * bytes del fichero.
    * @param {{formato:number, ancho:number, alto:number, numColores:number,
    *          paleta:Uint8Array, datos:Uint8Array}} fondo - Bloque 5 leído.
    * @returns {HTMLCanvasElement} El canvas del fondo.
@@ -1934,11 +1938,28 @@ var baseDirector = (function () {
     c.width = fondo.ancho;
     c.height = fondo.alto;
     const ctx = c.getContext('2d');
+    if (fondo.formato === 10) {
+      // F6-I18: PNG tal cual (solo simulador). Data URL + Image: el
+      // canvas se devuelve ya y se pinta cuando la imagen carga.
+      let binario = '';
+      const TROZO = 8192;
+      for (let i = 0; i < fondo.datos.length; i += TROZO) {
+        binario += String.fromCharCode.apply(null,
+          fondo.datos.subarray(i, Math.min(i + TROZO, fondo.datos.length)));
+      }
+      const img = new Image();
+      img.onload = () => {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = 'data:image/png;base64,' + btoa(binario);
+      return c;
+    }
     const d = ctx.createImageData(fondo.ancho, fondo.alto);
     const bit5 = (v) => (v << 3) | (v >> 2);
     const bit6 = (v) => (v << 2) | (v >> 4);
     const tabla = new Array(fondo.numColores);
-    if (fondo.formato !== 0) {
+    if (fondo.formato !== 1) {
       for (let i = 0; i < fondo.numColores; i++) {
         const v = (fondo.paleta[i * 2] << 8) | fondo.paleta[i * 2 + 1];
         tabla[i] = [bit5((v >> 11) & 0x1F), bit6((v >> 5) & 0x3F), bit5(v & 0x1F)];
@@ -1950,12 +1971,12 @@ var baseDirector = (function () {
       d.data[p + 3] = 255;
     };
     const total = fondo.ancho * fondo.alto;
-    if (fondo.formato === 0) {
+    if (fondo.formato === 1) {
       for (let i = 0; i < total; i++) {
         const v = (fondo.datos[i * 2] << 8) | fondo.datos[i * 2 + 1];
         pinta(i, [bit5((v >> 11) & 0x1F), bit6((v >> 5) & 0x3F), bit5(v & 0x1F)]);
       }
-    } else if (fondo.formato === 1) {
+    } else if (fondo.formato === 2) {
       for (let i = 0; i < total; i++) pinta(i, tabla[fondo.datos[i]]);
     } else {
       for (let i = 0; i < total; i++) {

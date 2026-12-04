@@ -155,7 +155,7 @@ function jsonDelGWI(zip) {
     return d;
   }, { j: json, bytes: gwcBytes });
 
-  // --- FONDO (F6-I91): el Bloque 5 reproduce la img_f, ambos lados en RGB565 ---
+  // --- FONDO (F6-I18): el Bloque 5 reproduce la img_f (formatos 1/2/3) ---
   const difFondo = await pg.evaluate(({ j, bytes }) => {
     const imgF = baseDirector.imagenFondo();
     if (!imgF) return null;
@@ -177,12 +177,12 @@ function jsonDelGWI(zip) {
     if (f.ancho !== ancho || f.alto !== alto)
       d.push('medidas del Bloque 5: ' + f.ancho + 'x' + f.alto + ' frente a ' + ancho + 'x' + alto);
     const tabla = [];
-    if (f.formato !== 0) {
+    if (f.formato !== 1) {          // los formatos de paleta (2 y 3) viajan con el byte ALTO primero
       for (let i = 0; i < f.numColores; i++) tabla.push((f.paleta[i * 2] << 8) | f.paleta[i * 2 + 1]);
     }
-    const vDe = (p) => f.formato === 0
+    const vDe = (p) => f.formato === 1
       ? ((f.datos[p * 2] << 8) | f.datos[p * 2 + 1])
-      : (f.formato === 1 ? tabla[f.datos[p]]
+      : (f.formato === 2 ? tabla[f.datos[p]]
         : ((p & 1) === 0 ? tabla[f.datos[p >> 1] >> 4] : tabla[f.datos[p >> 1] & 15]));
     let primera = -1;
     for (let p = 0; p < ancho * alto; p++) {

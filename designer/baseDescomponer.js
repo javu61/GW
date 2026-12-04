@@ -4882,7 +4882,7 @@ const baseDescomponer = (() => {
    * del Editor, es un build para un destino. El fondo solo viaja si el
    * destino lo pide (la prueba del Mega va con fondo liso: Bloque 5
    * vacío, F6-I02).
-   * @param {Object} [opciones] - { conFondo:boolean }.
+   * @param {Object} [opciones] - { conFondo:boolean, formatoFondo:number }.
    * @returns {?Object} { json, gwc, pantalla, secuencia, ticks } — el
    *          GWI montado, el GWC (baseCartucho.generarGWC), la pantalla
    *          declarada, la Secuencia como ÍNDICES del GWC (los que no
@@ -4892,6 +4892,8 @@ const baseDescomponer = (() => {
    */
   function prepararGWC(opciones) {
     const conFondo = !!(opciones && opciones.conFondo);
+    // F6-I18: formato del Bloque 5 (1, 2 o 3); ausente: auto.
+    const formatoFondo = (opciones && opciones.formatoFondo) || undefined;
     if (!base || grupos.length === 0)
       throw new Error('no hay cartucho descompuesto que generar.');
     if (_cambiosSinAplicar()) return null;
@@ -4918,7 +4920,7 @@ const baseDescomponer = (() => {
       fuente: { ancho: base.ancho, alto: base.alto }
     };
     const gwc = baseCartucho.generarGWC(json, sprites, pantalla,
-      conFondo ? baseDirector.imagenFondo() : null);
+      conFondo ? baseDirector.imagenFondo() : null, formatoFondo);
     const viaja = baseCartucho.viajanEnGWC(json);
     const indiceDeSegmento = new Map(viaja.segmentos.map((s, i) => [s.id, i]));
     const secuencia = (((json.secuencia || {}).segmentos) || [])

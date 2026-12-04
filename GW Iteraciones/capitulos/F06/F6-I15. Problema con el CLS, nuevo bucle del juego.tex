@@ -1,3 +1,4 @@
+%%REVISADO 2026/12/04
 \section{Decimoquinta iteración de la Fase 6: El bucle del juego y el CLS}\label{sec:F6I15}
 
 Con la pantalla de comprobación y el motor de estados completos (secciones~\ref{sec:F6I14} y~\ref{sec:F6I12}), el juego ya se puede lanzar, jugar y rearrancar con Start. Pero al ejecutarlo apareció un fallo con el \textbf{CLS} ---la limpieza de la pantalla al empezar una partida--- y, al buscar su causa, se vio que el fallo no era un descuido suelto sino la señal de que el control de la partida estaba repartido en demasiados sitios: unos \texttt{static} de \texttt{loop()}, una rama escondida dentro de \texttt{dirTick()} y una decisión («iniciar el juego es un CLS completo dentro de \texttt{dirIniciar}») que no se sostiene. Esta iteración documenta el problema y rehace la estructura del bucle, que además es la base sobre la que entrará el futuro selector de cartuchos.

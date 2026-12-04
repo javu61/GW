@@ -38,7 +38,7 @@ El espacio para el Bloque 5 se reservó, pero sin definir nada, se rellenó con 
 	\caption{Bloque de la imagen del fondo.}
 \end{table}
 
-En el contenido tenemos el tipo de formato en que se ha guardado la imagen, el tamaño de los datos de la imagen y los datos en sí. El tamaño no es estrictamente necesario, porque es el tamaño del bloque menos los 5 bytes de la cabecera del contenido (formato y tamaño), pero se mantiene por si se añaden más campos a la cabecera.
+En el contenido tenemos el tipo de formato en que se ha guardado la imagen, el tamaño de los datos de la imagen y los datos en sí. De esos campos, el \textbf{Tamaño} (4 bytes) es fijo y viaja siempre; los \textbf{opcionales} son solo \textbf{Colores} y \textbf{Paleta}, que acompañan únicamente a los formatos de paleta (2 y 3). El campo Tamaño no es estrictamente necesario, porque se puede deducir del tamaño del bloque menos su cabecera, pero se mantiene por si se añaden más campos a la cabecera.
 
 \begin{table}[H]
 	\centering
@@ -63,7 +63,7 @@ En el contenido tenemos el tipo de formato en que se ha guardado la imagen, el t
 	\caption{Contenido del bloque de la imagen del fondo.}
 \end{table}
 
-El tamaño de la cabecera es variable, se conoce restando el tamaño indicado en la cabecera del informado en el contenido. El ancho y el alto de la imagen no se guardan: son los de la pantalla declarada en el Bloque 0, y el Designer entrega siempre la imagen a esa resolución. Cada formato guarda los píxeles así:
+La cabecera del contenido es de tamaño variable: 5 bytes en los formatos sin paleta (formato y tamaño) y 7 más dos bytes por color en los de paleta (formato, tamaño, colores y paleta). El ancho y el alto de la imagen no se guardan: son los de la pantalla declarada en el Bloque 0, y el Designer entrega siempre la imagen a esa resolución. Cada formato guarda los píxeles así:
 
 \begin{itemize}
 	\item \textbf{1 = RGB565 crudo:} 2 bytes por píxel, con el byte alto primero, que es el orden que espera la pantalla. Ocupa $ancho \times alto \times 2$ bytes.
@@ -71,9 +71,11 @@ El tamaño de la cabecera es variable, se conoce restando el tamaño indicado en
 	\item \textbf{3 = paleta de 4 bits:} 2 píxeles por byte, el primero en el nibble alto, en una cadena continua sin rellenar entre filas.
 \end{itemize}
 
-Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el 10 es un fichero PNG tal cual, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el 11 para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor 0 no es válido.
+Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el 10 es un fichero PNG tal cual, ya escalado a la resolución del Setup como los demás formatos, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el 11 para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor 0 no es válido.
 
 El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.
+
+\textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F6I91Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
 
 \subsection{El formato lo elige el usuario}\label{sec:F6I18Selector}
 
@@ -116,6 +118,7 @@ Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no
 \begin{itemize}
 	\item \textbf{Gamma y perfil de color:} un PNG con gamma o perfil de color puede cambiar sus valores al dibujarse en un canvas, según el navegador. Si las pruebas lo confirman, el Designer dará un error pidiendo exportar el PNG sin perfil ni gamma desde el editor gráfico. No se corrige por programa.
 	\item \textbf{Proporciones:} la imagen del repositorio mide 213$\times$136 (1,57) y la pantalla 320$\times$240 (1,33), así que quedaría deformada. Lo recomendable es entregar \texttt{img\_f} ya a la resolución del Setup.
+	\item \textbf{Canal alfa:} un PNG con transparencias altera los colores: el canvas premultiplica los RGB por el alfa y la cuenta de colores y la paleta salen falseadas. Es un \textbf{error bloqueante}: el generador pide exportar el PNG opaco, sin canal alfa, a la resolución del Setup.
 \end{itemize}
 
 \subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}

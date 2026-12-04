@@ -24,7 +24,7 @@ Las tres opciones que apuntaba la decimoquinta iteración, con su precio:
 	\item \textbf{IZQ+DER a la vez:} También barato de detectar, pero hay que modificar el sistema como en el punto anterior para que encole pulsaciones simultáneas como una sola tecla, y además complica la prueba de botones que comprueba los pulsos uno a uno.
 \end{itemize}
 
-La decisión es R (8), y no hay que cambiar mucho, pues el selector ya está preparado para ello: el bucle del juego definido en (\texttt{main.cpp}) es:
+La decisión es usar R (8), y no hay que cambiar mucho pues el selector ya está preparado para ello: el bucle del juego definido en (\texttt{main.cpp}) es:
 
 		\begin{verbatim}
 						Bucle
@@ -79,7 +79,7 @@ Se limita a un máximo de 12 caracteres para que quepa bien en las pantallas. Pa
 \begin{itemize}
 	\item \textbf{Se usarán 13 bytes:} Se guarda en un espacio de 13 bytes rellenos a ceros por la derecha, ya que esto define perfectamente una cadena en C/C++ sin necesidad de hacer nada. Se necesitan 13 posiciones para asegurar el cero final siempre.
 	
-	\item \textbf{Posición:} al inicio del Bloque 0. Los 36 bytes actuales (estilo, ancho, alto, colores, reglas, las 6 direcciones u32) se desplazan. Es un cambio aditivo: Bloque 0 pasa de 41 a 54 bytes (todavía no hay cartuchos generados mas que para pruebas, por lo que no hace falta verificar versiones para su tratamiento).
+	\item \textbf{Posición:} al inicio del Bloque 0. Los 36 bytes actuales (estilo, ancho, alto, colores, reglas, las 6 direcciones u32) se desplazan. Es un cambio aditivo: el tamaño del   contenido del  Bloque 0 pasa de 41 a 54 bytes (todavía no hay cartuchos generados mas que para pruebas, por lo que no hace falta verificar versiones para su tratamiento).
 	
 	\item \textbf{Solo ASCII:} validado en el Designer. La fuente usada en las pantallas es ASCII; si el campo se limita en el editor a letras/números/guiones (y maxlength 12), te ahorras UTF-8 multibyte en el C++ y nombres raros en la pantalla. El CRC-16 del GWC cubre la integridad de los 13 bytes, y el lector del simulador puede además rechazar caracteres de control.
 \end{itemize}

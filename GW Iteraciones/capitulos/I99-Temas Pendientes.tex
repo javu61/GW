@@ -22,10 +22,6 @@ ESP32.
 \begin{itemize}
 	\item \textbf{PA01.} Cableado y pruebas de I14 e I15 en el aparato: resuelto (I14/I15 funcionando; PRs \#93 a \#95).
 
-	\item \textbf{PA02.} Botón de Salir decidido y aplicado: R (8) vuelve al selector; al terminar la partida, A (6) reinicia y R (8) sale (F6-I16).
-
-	\item \textbf{PA03.} Restos de I15: todos resueltos. Texto al doble verificado en el aparato; la traza serie «Pulsaciones en cola» ya no existe en el código; Estado.md actualizado por el usuario.
-
 	\item \textbf{PA04.} Resuelto en dos partes:
 	\begin{itemize}
 		\item Parte 1 (formato, verificada con datos reales): las rutas del Parachute caben; la Secuencia del GWI son 5 segmentos y el Bloque 4 lleva exactamente esos 5 índices, en orden 1:1 con el GWI filtrado; la ruta más larga (9 segmentos) viaja entera en el Bloque 3, en su registro de 32 bytes. No hay que ampliar el formato.
@@ -60,10 +56,6 @@ ESP32.
 	\end{itemize}
 \end{itemize}
 
-\subsection*{PC. Cerrar js}
-\begin{itemize}
-	\item \textbf{PC01.} RESUELTO (F6-I16): el generador del Designer escribe el nombre del juego (\texttt{json.nombre}) en los 13 primeros bytes del Bloque 0 y \texttt{leerGWC} lo devuelve; los GWC antiguos (36 bytes) siguen cargando.
-\end{itemize}
 
 
 \subsection*{PD. Consolidar}

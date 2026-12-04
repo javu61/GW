@@ -97,6 +97,7 @@ El fichero comienza por una cabecera de tamaño fijo que lo identifica unívocam
 	\caption{Campos de la cabecera del GWC.}
 	\label{tab:A02CabeceraGWC}
 \end{table}
+\addtocounter{footnote}{-1} % Retrocede el contador para la nota
 \footnotetext{Se incluye en la generación del GWI el campo «CódigoGWC» que incluye este mismo valor como referencia de que ambos se han generado desde el mismo código.}
 
 
@@ -105,7 +106,7 @@ El fichero comienza por una cabecera de tamaño fijo que lo identifica unívocam
 
 Este bloque define los datos generales del cartucho y el juego, siendo una estructura de tamaño fijo:
 
-\begin{table}[htbp]
+Ä\begin{table}[htbp]
 	\centering
 	\begin{tabular}{|l|c|c|p{8.4cm}|}
 		\hline
@@ -114,16 +115,22 @@ Este bloque define los datos generales del cartucho y el juego, siendo una estru
 		Tipo del bloque & Num & 1 & Número fijo: 0\\
 		\hline
 		
-		Tamaño & Num & 4 & Tamaño del bloque. \sout{35} 36 fijo\footnote{Se añade el byte de reglas, ver \ref{sec:F5I14Reglas}.} \\
+		Tamaño & Num & 4 & Tamaño del bloque. \sout{35}\footnotemark{} \sout{36} \footnotemark{} 49 fijo\\
 		\hline
 		
-		Contenido & Variable & \sout{35} \sout{36} 54 & Contenido del bloque \\
+		Contenido & Variable & \sout{35} \sout{36} 49 & Contenido del bloque \\
 		
 		\hline\hline
-		\multicolumn{4}{c}{\textbf{Tamaño: \sout{40} \sout{41} 59 Bytes}} \\ \hline
+		\multicolumn{4}{c}{\textbf{Tamaño: \sout{40} \sout{41} 54 Bytes}} \\ \hline
 	\end{tabular}
 	\caption{Bloque de Datos Generales.}
 \end{table}
+
+\addtocounter{footnote}{-1} % Retrocede el contador para la primera nota
+\footnotetext{Se añade el byte de reglas, ver \ref{sec:F5I14Reglas}.}
+\stepcounter{footnote} % Avanza el contador para la segunda nota
+\footnotetext{Se añade el nombre del cartucho, ver \ref{sec:F6I17}.}
+
 
 La estructura de este bloque está pensada para que el ESP32 la lea entera en una
 estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamente los bloques obligatorios y los opcionales):
@@ -163,7 +170,7 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 \end{table}
 
 % Ajuste del contador para que coincidan los números de las dos notas
-\addtocounter{footnote}{-3}
+\addtocounter{footnote}{-2}
 \footnotetext{Se añade en la Iteración 16 de la Fase 6, ver \ref{sec:F6I16Nombre}.}
 \stepcounter{footnote}
 \footnotetext{Se define desde el cartucho en la iteración \ref{sec:F5I14Fondo}; antes valía siempre blanco.}

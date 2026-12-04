@@ -71,74 +71,86 @@ static uint16_t nuloA0(uint16_t v) { return (uint16_t)((v == 0xFFFF) ? 0 : v); }
 
 ConfigCartucho configCartucho = {0, 0, 0, 0, 0, 0, 255, 0};
 
-// Recorre los bloques y rellena las tablas (el Bloque 5, si existiera, se ignora).
-bool parsearCartucho() {
-  unsigned int dirSprites = 0, dirSegmentos = 0;
-  uint32_t posicion = TAM_CABECERA;
-  while (posicion + TAM_CABECERA_BLOQUE <= cargaTamano()) {
-    uint8_t tipo = byteEn(posicion);
-    uint32_t tam = u32En(posicion + 1);
-    uint32_t contenido = posicion + TAM_CABECERA_BLOQUE;
-    if (contenido + tam > cargaTamano()) return false;
-    if (tipo == 1 && tam >= 16) {            // Bloque 1: Configuracion (F6-I10)
-      configCartucho.pausaSimulador = nuloA0(u16En(contenido + 0));
-      configCartucho.pausaExterna   = nuloA0(u16En(contenido + 2));
-      configCartucho.acelCada       = nuloA0(u16En(contenido + 4));
-      configCartucho.acelResta      = nuloA0(u16En(contenido + 6));
-      configCartucho.acelMinimo     = nuloA0(u16En(contenido + 8));
-      configCartucho.rutasCada      = nuloA0(u16En(contenido + 10));
-      uint16_t fin = u16En(contenido + 12);
-      configCartucho.finMecanismo   = (fin == 0xFFFF) ? 255 : (uint8_t)fin;
-      configCartucho.finContador    = nuloA0(u16En(contenido + 14));
-    }
-    if (tipo == 4 && tam >= 6) {             // Bloque 4: la Secuencia (F6-I12)
-      secuenciaCartucho.ticks = byteEn(contenido + 0);
-      secuenciaCartucho.n = 0;
-      for (uint8_t s = 0; s < 5; s++) {      // hasta cinco indices, 255 = nulo
-        uint8_t idx = byteEn(contenido + 1 + s);
-        if (idx == 255) break;
-        secuenciaCartucho.segmentos[secuenciaCartucho.n++] = idx;
-      }
-    }
-    if (tipo == 0) {                         // Datos Generales
-      nombreCartucho[0] = 0;
-      uint32_t base = 0;                     // sin nombre: el layout antiguo
-      if (tam >= 49) {                       // con nombre (F6-I16): 13 bytes
-        base = 13;                           // al inicio del contenido
-        uint8_t n = 0;
-        for (uint8_t i = 0; i < 12; i++) {   // 12 caracteres y cero final
-          char c = (char)byteEn(contenido + i);
-          if (c == 0) break;
-          if (c >= 0x20 && c <= 0x7E) nombreCartucho[n++] = c;
-        }
-        nombreCartucho[n] = 0;
-      }
-      estiloCartucho = byteEn(contenido + base + 0);
-      anchoPantalla = u16En(contenido + base + 1);
-      altoPantalla = u16En(contenido + base + 3);
-      nSprites = byteEn(contenido + base + 5);
-      nSegmentos = byteEn(contenido + base + 6);
-      colorFondoRGB[0] = byteEn(contenido + base + 8);
-      colorFondoRGB[1] = byteEn(contenido + base + 9);
-      colorFondoRGB[2] = byteEn(contenido + base + 10);
-      dirSprites = u32En(contenido + base + 20);    // direcciones absolutas
-      dirSegmentos = u32En(contenido + base + 24);  // (Bloque 0)
-    }
-    posicion = contenido + tam;
+// ---------- La lectura por bloques (F6-I17) ----------
+//
+// parsearCartucho recorre los bloques y llama a una funcion por tipo. Cada
+// funcion comprueba lo PRIMERO el tamano de su bloque y devuelve false si no
+// es el esperado o si no ha podido leerlo; un false hace fallar la carga.
+// Los tipos que no se conocen se saltan (el Bloque 5, el fondo, no se usa
+// en el Mega). Si cambia el formato de un bloque, cambia la version del
+// GWC ("GWC1" de la cabecera, que valida validarCartucho).
+
+const uint32_t TAM_BLOQUE0 = 49;     // nombre (13) + 36
+const uint32_t TAM_BLOQUE1 = 16;     // 8 valores uint16
+const uint32_t TAM_BLOQUE4 = 6;      // ticks + 5 indices
+const uint32_t TAM_REGISTRO_SEGMENTO = 32;
+
+// Bloque 0: Datos Generales. Deja el nombre, el estilo, la pantalla, el
+// fondo y los conteos, y las direcciones de los bloques 2 y 3.
+static bool procesarBloque_0(uint32_t tam, uint32_t contenido,
+                            uint32_t &dirSprites, uint32_t &dirSegmentos) {
+  if (tam != TAM_BLOQUE0) return false;
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 12; i++) {         // 12 caracteres y cero final
+    char c = (char)byteEn(contenido + i);
+    if (c == 0) break;
+    if (c >= 0x20 && c <= 0x7E) nombreCartucho[n++] = c;
   }
-  if (dirSprites == 0 || dirSegmentos == 0) return false;
+  nombreCartucho[n] = 0;
+  estiloCartucho = byteEn(contenido + 13);
+  anchoPantalla = u16En(contenido + 14);
+  altoPantalla = u16En(contenido + 16);
+  nSprites = byteEn(contenido + 18);
+  nSegmentos = byteEn(contenido + 19);
+  colorFondoRGB[0] = byteEn(contenido + 21);
+  colorFondoRGB[1] = byteEn(contenido + 22);
+  colorFondoRGB[2] = byteEn(contenido + 23);
+  dirSprites = u32En(contenido + 33);        // direcciones absolutas
+  dirSegmentos = u32En(contenido + 37);
   if (nSprites > GWC_SPRITES_N || nSegmentos > GWC_SEGMENTOS_N)
     return false;                            // config.h no va con este GWC (F6-I06)
-  unsigned int contenidoSprites = dirSprites + TAM_CABECERA_BLOQUE;
-  for (uint8_t i = 0; i < nSprites; i++) {   // tabla de direcciones + mascaras
-    unsigned int registro = contenidoSprites + u32En(contenidoSprites + 4 * i);
-    sprites[i].ancho = u16En(registro);
-    sprites[i].alto = u16En(registro + 2);
+  return true;
+}
+
+// Bloque 1: Configuracion (F6-I10).
+static bool procesarBloque_1(uint32_t tam, uint32_t contenido) {
+  if (tam != TAM_BLOQUE1) return false;
+  configCartucho.pausaSimulador = nuloA0(u16En(contenido + 0));
+  configCartucho.pausaExterna   = nuloA0(u16En(contenido + 2));
+  configCartucho.acelCada       = nuloA0(u16En(contenido + 4));
+  configCartucho.acelResta      = nuloA0(u16En(contenido + 6));
+  configCartucho.acelMinimo     = nuloA0(u16En(contenido + 8));
+  configCartucho.rutasCada      = nuloA0(u16En(contenido + 10));
+  uint16_t fin = u16En(contenido + 12);
+  configCartucho.finMecanismo   = (fin == 0xFFFF) ? 255 : (uint8_t)fin;
+  configCartucho.finContador    = nuloA0(u16En(contenido + 14));
+  return true;
+}
+
+// Bloque 2: los sprites (tabla de direcciones + mascaras). Necesita los
+// conteos del Bloque 0, que siempre va el primero.
+static bool procesarBloque_2(uint32_t tam, uint32_t contenido) {
+  if (tam < 4UL * nSprites) return false;
+  for (uint8_t i = 0; i < nSprites; i++) {
+    uint32_t desplazamiento = u32En(contenido + 4UL * i);
+    if (desplazamiento + 4 > tam) return false;
+    uint32_t registro = contenido + desplazamiento;
+    uint16_t ancho = u16En(registro);
+    uint16_t alto = u16En(registro + 2);
+    uint32_t mascara = (uint32_t)((ancho + 7) / 8) * alto;
+    if (desplazamiento + 4 + mascara > tam) return false;
+    sprites[i].ancho = ancho;
+    sprites[i].alto = alto;
     sprites[i].registro = registro;
   }
-  unsigned int contenidoSegmentos = dirSegmentos + TAM_CABECERA_BLOQUE;
-  for (uint8_t i = 0; i < nSegmentos; i++) { // registros fijos de 32 bytes
-    unsigned int registro = contenidoSegmentos + 32 * i;
+  return true;
+}
+
+// Bloque 3: los segmentos, registros fijos de 32 bytes.
+static bool procesarBloque_3(uint32_t tam, uint32_t contenido) {
+  if (tam != TAM_REGISTRO_SEGMENTO * nSegmentos) return false;
+  for (uint8_t i = 0; i < nSegmentos; i++) {
+    unsigned int registro = contenido + TAM_REGISTRO_SEGMENTO * i;
     segmentos[i].tipo = byteEn(registro);
     segmentos[i].x = u16En(registro + 1);
     segmentos[i].y = u16En(registro + 3);
@@ -168,6 +180,67 @@ bool parsearCartucho() {
     segmentos[i].valorInicial = byteEn(registro + 30);
     segmentos[i].ruta = byteEn(registro + 31);
   }
+  return true;
+}
+
+// Bloque 4: la Secuencia (F6-I12).
+static bool procesarBloque_4(uint32_t tam, uint32_t contenido) {
+  if (tam != TAM_BLOQUE4) return false;
+  secuenciaCartucho.ticks = byteEn(contenido + 0);
+  secuenciaCartucho.n = 0;
+  for (uint8_t s = 0; s < 5; s++) {          // hasta cinco indices, 255 = nulo
+    uint8_t idx = byteEn(contenido + 1 + s);
+    if (idx == 255) break;
+    secuenciaCartucho.segmentos[secuenciaCartucho.n++] = idx;
+  }
+  return true;
+}
+
+// Recorre los bloques y rellena las tablas. Devuelve false si falta un
+// bloque obligatorio, si alguno no tiene el tamano esperado o si las
+// direcciones del Bloque 0 no coinciden con donde estan los bloques.
+bool parsearCartucho() {
+  uint32_t dirSprites = 0, dirSegmentos = 0;           // las que declara el Bloque 0
+  uint32_t posSprites = 0, posSegmentos = 0;           // donde estan de verdad
+  uint32_t tamSprites = 0, tamSegmentos = 0;
+  bool hayBloque0 = false;
+  nombreCartucho[0] = 0;
+  uint32_t posicion = TAM_CABECERA;
+  while (posicion + TAM_CABECERA_BLOQUE <= cargaTamano()) {
+    uint8_t tipo = byteEn(posicion);
+    uint32_t tam = u32En(posicion + 1);
+    uint32_t contenido = posicion + TAM_CABECERA_BLOQUE;
+    
+    if (contenido + tam > cargaTamano()) return false;
+    switch (tipo) {
+      case 0:
+        if (!procesarBloque_0(tam, contenido, dirSprites, dirSegmentos)) return false;
+        hayBloque0 = true;
+        break;
+      case 1:
+        if (!procesarBloque_1(tam, contenido)) return false;
+        break;
+      case 2:                                // se lee despues: necesita el Bloque 0
+        posSprites = posicion;
+        tamSprites = tam;
+        break;
+      case 3:                                // se lee despues: necesita el Bloque 0
+        posSegmentos = posicion;
+        tamSegmentos = tam;
+        break;
+      case 4:
+        if (!procesarBloque_4(tam, contenido)) return false;
+        break;
+      default:                               // el Bloque 5 (fondo) y los desconocidos
+        break;
+    }
+    posicion = contenido + tam;
+  }
+  if (!hayBloque0 || posSprites == 0 || posSegmentos == 0) return false;
+  if (dirSprites != posSprites || dirSegmentos != posSegmentos) return false;
+  if (!procesarBloque_2(tamSprites, posSprites + TAM_CABECERA_BLOQUE)) return false;
+  if (!procesarBloque_3(tamSegmentos, posSegmentos + TAM_CABECERA_BLOQUE)) return false;
+
   return true;
 }
 

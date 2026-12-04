@@ -1,11 +1,11 @@
 %%REVISADO|2026-12-03
-\section{Decimoséptima iteración de la Fase 6: El nombre del cartucho en el GWC}\label{sec:F6I17}
+\section{Decimoséptima iteración de la Fase 6:  Cambios en el generador}\label{sec:F6I17}
 
-La iteración anterior decidió dónde va el nombre del juego en el cartucho: al inicio del Bloque 0 del \textbf{GWC}, en 13 bytes de ASCII rellenos con ceros, pero se añadió manualmente en el fichero para las  pruebas. Esta iteración lo lleva al código JavaScript, de forma que el botón "Generar" lo escriba, se lee en la carga y se valida en la ficha. El firmware del Mega ya hemos probado que lo puede leer y procesar, por lo que eliminamos la constante \texttt{CARTUCHO\_NOMBRE}.
+La iteración anterior decidió dónde va el nombre del juego en el cartucho: al inicio del Bloque 0 del \textbf{GWC}, en 13 bytes de ASCII rellenos con ceros, pero se añadió manualmente en el fichero para las  pruebas. Esta iteración lo lleva al código JavaScript, de forma que el botón "Generar" lo escriba, se lee en la carga y se valida en la ficha. El firmware del Mega ya hemos probado que lo puede leer y procesar, por lo que eliminamos la constante \texttt{CARTUCHO\_NOMBRE}. También se independiza el GWC.h del generador completo, ya que son temas independientes.
 
-Se hace en este momento para completar el paso anterior, antes de pasar al desarrollo para el ESP32, así tenemos completado oro cambio.
+Se hace en este momento para completar el paso anterior, antes de pasar al desarrollo para el ESP32, así tenemos completado otro cambio.
 
-\subsection{El formato}\label{sec:F6I17Formato}
+\subsection{El cambio en el formato del GWC}\label{sec:F6I17Formato}
 
 El Bloque 0 pasa de 36 a 49 bytes de contenido (de 41 a 54 con su cabecera de bloque de 5 bytes). El nombre ocupa los 13 primeros y todos los campos anteriores se desplazan 13 posiciones, como indica la tabla~\ref{tab:A02Bloque0}:
 
@@ -68,13 +68,20 @@ La ficha del cartucho ya exigía que el nombre no estuviera vacío. Ahora ademá
 
 Se valida en dos sitios a propósito: la ficha avisa pronto, cuando el autor aún está editando, y el generador es la última barrera, por si el nombre llegara por otro camino (por ejemplo un GWB o GWI escrito a mano).
 
-\subsection{Decisiones}\label{sec:F6I17Decisiones}
+\subsection{Decisiones en el cambio}\label{sec:F6I17Decisiones}
 
 \begin{itemize}
-	\item \textbf{Sin subir la versión del formato:} la cabecera sigue siendo \texttt{GWC1}. Todavía no hay cartuchos que proteger, así que no merece la pena una versión nueva. Cuando existan cartuchos en uso, un cambio así exigiría \texttt{GWC2}.
+	\item \textbf{Sin subir la versión del formato:} la cabecera sigue siendo \texttt{GWC1}. Todavía no hay cartuchos que proteger pues estamos en desarrollo y no hay cartuchos de varias versiones, así que no merece la pena una versión nueva.
+	\vspace{0.5\baselineskip}
+	\noindent\fbox{\parbox{\linewidth}{\textbf{Nota importante:} Cuando existan cartuchos en uso, un cambio así exigiría hacerlo.}}
+.
 	\item \textbf{Lo que se lee con un formato incorrecto:} un cartucho del formato anterior no se detecta como tal, porque la cabecera es la misma. Se lee con los campos desplazados y falla en la comprobación del nombre o en alguna dirección. Se acepta por el motivo anterior.
 	\item \textbf{Un nombre inválido bloquea, no se arregla:} es la misma regla del resto del Designer, nada falla en silencio.
 \end{itemize}
+
+\subsection{Generar gwc.h}\label{sec:F6I17GWCH}
+
+Al aplicar el cambio se ve que generar los ficheros que se compilan para el firmware es un trabajo independiente de generar los ficheros del cartucho, sobre todo en esta fase de desarrollo y pruebas. Se añade en la pestaña del generador un botón «Generar .h» que produce el fichero gwc.h a partir del cartucho que hay en memoria, sin generar ni descargar GWB, GWI y GWC. Usa los mismos bytes que el GWC, volcados como un array, y pasa por la misma verificación: si el cartucho no es válido no se genera nada. Mientras el cartucho viaje compilado junto con el firmware, este es el camino para probarlo en el aparato.
 
 \subsection{La prueba}\label{sec:F6I17Prueba}
 

@@ -40,7 +40,7 @@
 //       botón Generar de la barra, los CUATRO selectores (Destino, Etapa,
 //       GWC y Fondo, con su restricción del Mega) y la nota, indicativo VIVO
 //       de la combinación elegida.
-//   D13 (F6-I18, la plantilla la busca el índice) Generación Mega + Prueba
+//   D13 (F6-I19, la plantilla la busca el índice) Generación Mega + Prueba
 //       + h: Generar descarga sistemas_externos/index.json y toma EL PRIMERO
 //       que case con los cuatro selectores; su manifiesto es la ÚNICA fuente:
 //       si trae «sinContenido» (su valor es el motivo), si su formatoGWC no
@@ -49,13 +49,18 @@
 //       paquete ZIP con SOLO sus ficheros + include/gwc.h (el GWC sin bloque
 //       de fondo, revalidado con leerGWC) + include/config.h, SIN el
 //       manifiesto. Los casos de error con índice/manifiesto simulados.
+//   D14 (F6-I18) Cambiar el fondo o la portada SIN limpiar: con la misma
+//       img_s, el Aplicar de la pestaña Cartucho actúa EN CALIENTE (fondo
+//       y portada en memoria, datos no destructivos de la ficha) y los
+//       segmentos y su autoría quedan como estaban; cambiar img_s sigue
+//       reconstruyendo el cartucho y limpiando la memoria.
 //
 // FUNCIONES
 //   _estado              Lo que ve el usuario: tipo y nombre del cartucho, botones y pestañas.
 //   _gwbModificado       El GWB de ejemplo con el JSON y la imagen img_s cambiados (en memoria).
-//   _pruebaD1 ... _pruebaD13
+//   _pruebaD1 ... _pruebaD14
 //                        Una función por prueba (D5/D6/D7/D8: F5-I19; D9: F5-I20;
-//                        D10: F5-I21; D11: A02; D12 y D13: F6-I18).
+//                        D10: F5-I21; D11: A02; D12 y D13: F6-I19; D14: F6-I18).
 //
 // USO
 //   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
@@ -486,7 +491,7 @@
     return out;
   }
 
-  // F6-I18: la plantilla la BUSCA EL INDICE. Generar descarga
+  // F6-I19: la plantilla la BUSCA EL INDICE. Generar descarga
   // sistemas_externos/index.json, toma EL PRIMERO que case con los CUATRO
   // selectores (Destino, Etapa, GWC y Fondo; '*' vale para cualquiera),
   // descarga su manifiesto, lo valida y baja SOLO los ficheros que lista
@@ -741,6 +746,69 @@
     return out;
   }
 
+  // F6-I18 (cambiar el fondo o la portada sin limpiar): con la misma
+  // img_s, el Aplicar de la pestaña Cartucho NO reconstruye el cartucho:
+  // sustituye el fondo y la portada en memoria y los segmentos y su
+  // autoría quedan como estaban. Cambiar img_s sigue siendo destructivo.
+  async function _pruebaD14() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    const estado = () => document.getElementById('estado').textContent;
+    // Un PNG de un color liso, como File (lo que entrega el selector).
+    const pngDeColor = async (rgb) => {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 240;
+      const g = c.getContext('2d'); g.fillStyle = rgb; g.fillRect(0, 0, 320, 240);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      return U.fichero('fondo.png', await blob.arrayBuffer(), 'image/png');
+    };
+    const ficheroDeTarjeta = async (indice, fichero) => {
+      const input = document.querySelectorAll('#fichaCartucho input[type=file]')[indice];
+      const dt = new DataTransfer(); dt.items.add(fichero);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await U.esperar(400);
+    };
+    await U.cargarEn('ficheroCartucho',
+      [U.fichero('setup2.json', await U.traerBytes('pruebas/cartuchos/setup2.json'))], 500);
+    await U.cargarEn('ficheroCartucho',
+      [U.fichero('g.zip', await U.traerBytes('pruebas/cartuchos/cartucho_GWI.zip'))], 3500);
+    const antes = _estado();
+    const cambiosAntes = baseDescomponer.numeroDeCambios();
+    const segsAntes = baseDescomponer.resumen().segmentos;
+    ok('D14 (previo): el GWI cargado tiene autoría y segmentos',
+      antes.tipo === 'GWI' && cambiosAntes > 0 && segsAntes > 0,
+      'cambios=' + cambiosAntes + ' segmentos=' + segsAntes);
+    // 1) Cambiar SOLO el fondo en la ficha y aplicar: EN CALIENTE.
+    await ficheroDeTarjeta(1, await pngDeColor('#336699'));   // tarjeta img_f
+    ok('D14 (previo): la ficha queda como borrador tras cargar el fondo',
+      baseFicha.hayCambios(), String(baseFicha.hayCambios()));
+    document.getElementById('btnAplicarCartucho').click();
+    await U.esperar(1500);
+    ok('D14: Aplicar con la misma img_s avisa del cambio en caliente',
+      /fondo y portada cambiados/.test(estado()), estado());
+    ok('D14: los segmentos siguen en memoria',
+      baseDescomponer.resumen().segmentos === segsAntes,
+      'segmentos=' + baseDescomponer.resumen().segmentos + ' (antes ' + segsAntes + ')');
+    ok('D14: la autoría no se toca',
+      baseDescomponer.numeroDeCambios() === cambiosAntes,
+      'cambios=' + baseDescomponer.numeroDeCambios() + ' (antes ' + cambiosAntes + ')');
+    ok('D14: el cartucho sigue siendo el mismo GWI',
+      _estado().tipo === 'GWI' && _estado().nombre === antes.nombre, JSON.stringify(_estado()));
+    ok('D14: el fondo en memoria es el nuevo (img_f sustituido)',
+      !!baseDirector.imagenFondo() &&
+      baseDirector.imagenFondo() === baseFicha.imagenesEnMemoria().img_f, '');
+    ok('D14: la ficha queda aplicada (sin cambios sin aplicar)',
+      !baseFicha.hayCambios(), String(baseFicha.hayCambios()));
+    // 2) Cambiar img_s: destructivo, reconstruye y limpia como siempre.
+    await ficheroDeTarjeta(0, await pngDeColor('#000000'));   // tarjeta img_s
+    document.getElementById('btnAplicarCartucho').click();
+    await U.esperar(2500);
+    ok('D14: cambiar img_s reconstruye el cartucho y limpia la memoria',
+      /descarta el historial/.test(estado()) &&
+      baseDescomponer.numeroDeCambios() < cambiosAntes, estado());
+    return out;
+  }
+
   Pruebas.registrar([
     // F5-I19: d5 y d6 necesitan la página RECIÉN cargada: d5 PRIMERO.
     { id: 'd5', grupo: 'director', nombre: 'D5 GWC sin máquina (requiere página recién cargada)', destructiva: false, ejecutar: () => _pruebaD5() },
@@ -755,7 +823,8 @@
     { id: 'd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
     { id: 'd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
     { id: 'd12', grupo: 'director', nombre: 'D12 la pestaña Generador (F6-I18)', destructiva: true, ejecutar: () => _pruebaD12() },
-    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con el manifiesto del índice (F6-I18)', destructiva: true, ejecutar: () => _pruebaD13() }
+    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con el manifiesto del índice (F6-I19)', destructiva: true, ejecutar: () => _pruebaD13() },
+    { id: 'd14', grupo: 'director', nombre: 'D14 fondo y portada sin limpiar (F6-I18)', destructiva: true, ejecutar: () => _pruebaD14() }
   ]);
 })();
 

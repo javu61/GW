@@ -8,21 +8,53 @@
   "fondo": "0",
   "formatoGWC": "GWC1",
   "ficheros": [
-    "+platformio.ini",
-    "+include/carga.h",
-    "+include/comprobacion.h",
-    "+include/director.h",
-    "+include/grafico.h",
-    "+include/gws.h",
-    "+include/plataforma.h",
-    "+include/tablas.h",
-    "+src/carga_h/carga_h.cpp",
-    "+src/nucleo/cartucho.cpp",
-    "+src/nucleo/comprobacion.cpp",
-    "+src/nucleo/director.cpp",
-    "+src/nucleo/estados.cpp",
-    "+src/mega/grafico_mega.cpp",
-    "+src/mega/plataforma_mega.cpp",
-    "+src/juego/main.cpp"
+    {
+      "nombre": "platformio.ini"
+    },
+    {
+      "nombre": "include/carga.h"
+    },
+    {
+      "nombre": "include/comprobacion.h"
+    },
+    {
+      "nombre": "include/director.h"
+    },
+    {
+      "nombre": "include/grafico.h"
+    },
+    {
+      "nombre": "include/gws.h"
+    },
+    {
+      "nombre": "include/plataforma.h"
+    },
+    {
+      "nombre": "include/tablas.h"
+    },
+    {
+      "nombre": "src/carga_h/carga_h.cpp"
+    },
+    {
+      "nombre": "src/nucleo/cartucho.cpp"
+    },
+    {
+      "nombre": "src/nucleo/comprobacion.cpp"
+    },
+    {
+      "nombre": "src/nucleo/director.cpp"
+    },
+    {
+      "nombre": "src/nucleo/estados.cpp"
+    },
+    {
+      "nombre": "src/mega/grafico_mega.cpp"
+    },
+    {
+      "nombre": "src/mega/plataforma_mega.cpp"
+    },
+    {
+      "nombre": "src/juego/main.cpp"
+    }
   ]
 }

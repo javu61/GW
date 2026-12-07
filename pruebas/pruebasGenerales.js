@@ -174,6 +174,13 @@
       g1.codigo !== g0.codigo && g1.bytes.length > g0.bytes.length &&
       baseCartucho.estadistica(g1).includes('Fondo ' + g1.bloques.fondo),
       baseCartucho.estadistica(g1));
+    ok('G4: la estadística cierra con el color más habitual (#RRGGBB) en lugar del código GWC',
+      /color más habitual #[0-9A-F]{6}\./.test(baseCartucho.estadistica(g1)) &&
+      baseCartucho.estadistica(g1).indexOf('código GWC') < 0,
+      baseCartucho.estadistica(g1));
+    ok('G4: sin fondo, la estadística mantiene el código GWC',
+      /código GWC #[0-9A-F]{4}#\./.test(baseCartucho.estadistica(g0)),
+      baseCartucho.estadistica(g0));
 
     // 3) Fondo en tamaño ORIGINAL distinto de la declarada (un GWB descompuesto):
     //    el generador lo escala A la declarada antes de empaquetar el Bloque 5

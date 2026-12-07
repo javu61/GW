@@ -2132,8 +2132,10 @@ var baseCartucho = (function () {
    *        formato del Bloque 5; ausente: auto (el más pequeño que
    *        conserve los colores exactos).
    * @returns {{bytes:Uint8Array, checksum:number, codigo:string,
-   *            bloques:Object, nSprites:number, nSegmentos:number}} El
-   *            fichero y su descomposición por bloques (para estadistica).
+   *            colorFondo:(string|null), bloques:Object, nSprites:number,
+   *            nSegmentos:number}} El fichero y su descomposición por
+   *            bloques (para estadistica); colorFondo: el color más
+   *            habitual del fondo en «#RRGGBB», o null sin fondo.
    */
   function generarGWC(json, spritesConImagen, pantalla, imgF, formatoFondo) {
     if (!validarTopes(json)) {
@@ -2167,7 +2169,8 @@ var baseCartucho = (function () {
     const bloqueSprites = _montarSprites(viaja, imagenDeSprite, pantalla);
     const bloqueSegmentos = _montarSegmentos(viaja, indiceDeSprite, indiceDeSegmento, escala.x, escala.y);
     const bloqueSecuencias = _montarSecuencias(json, indiceDeSegmento);
-    const bloqueFondo = _montarFondo(imgF, pantalla, formatoFondo);
+    const fondoMontado = _montarFondo(imgF, pantalla, formatoFondo);
+    const bloqueFondo = fondoMontado ? fondoMontado.bloque : null;
     const bloqueDatos = _montarDatosGenerales(json, viaja, pantalla, bloqueConfiguracion, bloqueSprites,
       bloqueSegmentos, bloqueSecuencias, bloqueFondo);
 
@@ -2201,6 +2204,7 @@ var baseCartucho = (function () {
       bytes: cabecera.bytes,
       checksum: cabecera.checksum,
       codigo: cabecera.codigo,          // el Código GWC «#HHHH#», para el par del GWI
+      colorFondo: fondoMontado ? fondoMontado.color : null,
       ahorroSprites: ahorroSprites,     // bytes ahorrados por la deduplicación
       nSprites: viaja.sprites.length,
       nSegmentos: viaja.segmentos.length,
@@ -2376,7 +2380,10 @@ var baseCartucho = (function () {
    * @param {{ancho:number, alto:number}} pantalla - Pantalla declarada.
    * @param {number} [formatoFondo] - 1, 2 o 3 para forzar el formato;
    *        ausente o null: auto.
-   * @returns {?Uint8Array} El Bloque 5 completo, o null.
+   * @returns {?{bloque:Uint8Array, color:string}} El Bloque 5 completo y el
+   *          color más habitual del fondo en «#RRGGBB» (el RGB565
+   *          dominante, expandido a 8 bits por canal: el candidato al color
+   *          de borrado del Bloque 0), o null.
    */
   function _montarFondo(imgF, pantalla, formatoFondo) {
     if (!imgF) return null;
@@ -2453,6 +2460,18 @@ var baseCartucho = (function () {
         contenido.push((clave >> 8) & 0xFF, clave & 0xFF);
       }
     }
+    // El color más habitual del fondo (F6-I20): el RGB565 con más
+    // píxeles, expandido a 8 bits por canal y en «#RRGGBB» para el
+    // selector del color de borrado.
+    let dominante = 0, maxUsos = -1;
+    for (const [clave, n] of usos) {
+      if (n > maxUsos) { maxUsos = n; dominante = clave; }
+    }
+    const canal = (v, bits, desplazamiento) =>
+      ('0' + ((((v >> desplazamiento) & ((1 << bits) - 1)) << (8 - bits))
+        .toString(16).toUpperCase())).slice(-2);
+    const colorDominante = '#' + canal(dominante, 5, 11) +
+      canal(dominante, 6, 5) + canal(dominante, 5, 0);
     const indiceDe = new Map();
     let siguiente = 0;
     for (const clave of usos.keys()) indiceDe.set(clave, siguiente++);
@@ -2469,7 +2488,10 @@ var baseCartucho = (function () {
         contenido.push((indiceEn(p) << 4) | (p + 1 < total ? indiceEn(p + 1) : 0));
       }
     }
-    return bloque(BLOQUE_FONDO_GWC, new Uint8Array(contenido));
+    return {
+      bloque: bloque(BLOQUE_FONDO_GWC, new Uint8Array(contenido)),
+      color: colorDominante
+    };
   }
 
   /**
@@ -2580,12 +2602,17 @@ var baseCartucho = (function () {
    */
   function estadistica(gwc) {
     const bloques = gwc.bloques;
+    // Con fondo, el cierre es el color más habitual del fondo (F6-I20), en
+    // «#RRGGBB» para pegarlo directo en el selector del color de borrado;
+    // sin fondo no hay color y se queda el Código GWC de siempre.
+    const cierre = gwc.colorFondo
+      ? ' · color más habitual ' + gwc.colorFondo + '.'
+      : ' · código GWC ' + gwc.codigo + '.';
     return 'GWC generado: ' + gwc.bytes.length + ' bytes — Datos ' +
       bloques.datos + ' · Configuración ' + bloques.configuracion + ' · Sprites ' +
       bloques.sprites + ' (' + gwc.nSprites + ') · Segmentos ' + bloques.segmentos +
       ' (' + gwc.nSegmentos + ') · Secuencias ' + bloques.secuencias +
-      ' · Fondo ' + (bloques.fondo || 0) +
-      ' · código GWC ' + gwc.codigo + '.';
+      ' · Fondo ' + (bloques.fondo || 0) + cierre;
   }
 
   // ---------------- Lectura del GWC ----------------

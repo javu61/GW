@@ -48,8 +48,10 @@
 //     - Sin lista cargada o sin manifiesto elegido: ERROR.
 //     - tipo/version que no sean GWM/1: ERROR (no deberían llegar: la carga
 //       ya los descarta).
-//     - Con «sinContenido»: ERROR con ese texto (el manifiesto explica el
-//       motivo; hoy lo llevan las vías GWC, que aún no tienen programa).
+//     - Cada entrada de «ficheros» lleva sus atributos JUNTO al nombre
+//       (F6-I19): «+origen» es OBLIGATORIO (si falta o está vacío, ERROR y
+//       no se genera nada); sin «+», el fichero es opcional (si falta,
+//       aviso y no viaja).
 //     - Si el formatoGWC del manifiesto no es el que genera el Designer
 //       (GWC1): ERROR.
 //     - Si un fichero listado no está en el directorio cargado: ERROR y no
@@ -62,7 +64,7 @@
 //   «Generar manifiesto» (botón de la parte de abajo) deriva del directorio
 //   cargado la lista de ficheros de la combinación elegida (la base común,
 //   los de la placa y el programa de la etapa; en la vía GWC, los de
-//   src/carga_sd/ si existen, y «sinContenido» si no), comprueba que todos
+//   src/carga_sd/ si existen), todas las entradas con «+» de obligatorias,
 //   existan y baja el .json (<destino>_<etapa>_<gwc>.json) para guardarlo
 //   en sistemas_externos/.
 //   La nota de la ficha es el indicativo VIVO: describe el manifiesto
@@ -150,8 +152,6 @@ const baseGenerador = (function () {
     prueba: 'src/pruebas/main.cpp',
     completa: 'src/juego/main.cpp'
   };
-  // El motivo estándar de una vía GWC sin programa (F6-I03, F6-I19).
-  const SIN_CARGA_SD = 'el programa que lee el GWC de la tarjeta SD no se ha desarrollado todavia (la via del .h es la utilizable, F6-I19).';
 
   /**
    * Crea un elemento con clase y texto opcionales.
@@ -356,7 +356,7 @@ const baseGenerador = (function () {
     const formato = (man.etapa === 'completa') ? 'GWC' : man.gwc;
     return String(man.nombre || e.fichero) + ' — ' +
       _combinacion(destino, man.etapa, man.etapa === 'completa' ? null : formato) +
-      ', fondo ' + man.fondo + (man.sinContenido ? ' (sin contenido)' : '');
+      ', fondo ' + man.fondo;
   }
 
   /**
@@ -456,7 +456,7 @@ const baseGenerador = (function () {
   /**
    * El clic del botón «Generar Programa» (F6-I19): el Generador EMPAQUETA, no
    * escribe código. Toma el manifiesto elegido, lo valida (GWM/1,
-   * formatoGWC, sinContenido), lee del directorio cargado los ficheros que
+   * formatoGWC y los atributos de cada entrada), lee del directorio cargado los ficheros que
    * lista, genera los datos del cartucho en memoria y empaqueta todo en un
    * único ZIP (sin el manifiesto: no hace falta para compilar). El fondo lo
    * decide el manifiesto (siempre explícito). Cualquier fallo avisa y no
@@ -475,14 +475,6 @@ const baseGenerador = (function () {
         throw new Error('el manifiesto «' + elegido.fichero + '» no es GWM/1 (tipo ' + man.tipo +
           ', version ' + man.version + ').');
       }
-      // «sinContenido» marca una combinación mantenida pero aún sin programa:
-      // el VALOR del campo es el motivo (F6-I03).
-      if (man.sinContenido) {
-        throw new Error('el manifiesto «' + elegido.fichero + '» está sin contenido: ' +
-          (typeof man.sinContenido === 'string'
-            ? man.sinContenido
-            : (man.motivo || 'el manifiesto no da el motivo.')));
-      }
       if (man.formatoGWC !== FORMATO_GWC) {
         throw new Error('el manifiesto trabaja con el formato de GWC ' +
           man.formatoGWC + ' y el Designer genera ' + FORMATO_GWC + '.');
@@ -494,26 +486,43 @@ const baseGenerador = (function () {
       if (ficheros.size === 0) {
         throw new Error('no hay directorio cargado: pulsa Cargar directorio (los ficheros del manifiesto salen de él).');
       }
-      // Los ficheros del manifiesto, del directorio cargado. Una entrada
-      // «origen >> destino» viaja con otra ruta dentro del ZIP (F6-I19);
-      // sin separador, cada fichero viaja con su misma ruta.
+      // Los ficheros del manifiesto, del directorio cargado. Cada entrada
+      // lleva sus atributos JUNTO al nombre (F6-I19): «+origen» es
+      // OBLIGATORIO (debe existir y tener contenido; si falta o está vacío,
+      // ERROR); sin «+», el fichero es opcional (si falta, aviso y no
+      // viaja). Una entrada «origen >> destino» viaja con otra ruta dentro
+      // del ZIP; sin separador, cada fichero viaja con su misma ruta.
       const entradas = [];
+      const omitidos = [];
       for (const entrada of listados) {
-        const partes = String(entrada).split('>>').map(t => t.trim());
+        const texto = String(entrada);
+        const obligatorio = texto.charAt(0) === '+';
+        const partes = texto.slice(obligatorio ? 1 : 0).split('>>').map(t => t.trim());
         if (partes.length > 2 || !partes[0] || (partes.length === 2 && !partes[1])) {
-          throw new Error('la entrada «' + entrada + '» del manifiesto «' + elegido.fichero +
-            '» no es una ruta válida: «origen» u «origen >> destino».');
+          throw new Error('la entrada «' + texto + '» del manifiesto «' + elegido.fichero +
+            '» no es una ruta válida: «[+]origen» u «[+]origen >> destino».');
         }
         const f = _ficheroDeRuta(partes[0]);
         if (!f) {
-          throw new Error('no se encontró ' + partes[0] + ' en el directorio cargado.');
+          if (obligatorio) {
+            throw new Error(partes[0] + ' es obligatorio (marcado con +) y no está en el directorio cargado.');
+          }
+          omitidos.push(partes[0]);
+          continue;
+        }
+        const contenido = await _bytesDeFichero(f);
+        if (obligatorio && contenido.length === 0) {
+          throw new Error(partes[0] + ' es obligatorio (marcado con +) y está sin contenido (0 bytes).');
         }
         entradas.push({
           nombre: partes[1] || partes[0],
-          contenido: await _bytesDeFichero(f)
+          contenido: contenido
         });
       }
-      // El fondo lo decide el manifiesto (F6-I19): el que declara, siempre
+      const omision = (omitidos.length > 0)
+        ? ' (se omiten ' + omitidos.length + ' fichero(s) opcional(es) por no estar en el directorio: ' +
+          omitidos.join(', ') + ')'
+        : '';      // El fondo lo decide el manifiesto (F6-I19): el que declara, siempre
       // explícito (0-3), NUNCA el selector «Fondo» de la parte de abajo.
       const opciones = (man.fondo !== undefined && man.fondo !== '')
         ? _opcionesDeFondo(String(man.fondo))
@@ -550,7 +559,7 @@ const baseGenerador = (function () {
       const tamano = await basePack.guardarPACK(entradas, nombreBase);
       baseDirector.avisar('Generado ' + basePack.nombreFichero(nombreBase) +
         ' (manifiesto ' + elegido.fichero + ', ' + tamano + ' bytes): ' +
-        baseCartucho.estadistica(p.gwc));
+        baseCartucho.estadistica(p.gwc) + omision);
       nota.textContent = 'Generado ' + basePack.nombreFichero(nombreBase) +
         ': descomprímelo en sistemas_externos_fuentes y compila y carga desde ahí (pio run -t upload).';
     } catch (e) {
@@ -560,11 +569,12 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El clic del botón «Generar manifiesto» (F6-I19): deriva del directorio
-   * cargado la lista de ficheros de la combinación elegida (base común,
-   * placa y programa de la etapa; en la vía GWC, los de src/carga_sd/ si
-   * existen, y «sinContenido» si no), comprueba que todos existan y baja el
-   * .json para guardarlo en sistemas_externos/.
+   * El clic del botón «Generar manifiesto» (F6-I19): deriva de las listas
+   * fijas la lista de ficheros de la combinación elegida (base común,
+   * placa y programa de la etapa; en la vía GWC, los de src/carga_sd/ si el
+   * directorio cargado los trae), comprueba que todos existan y baja el
+   * .json con TODAS las entradas marcadas como obligatorias (+), junto al
+   * nombre, para guardarlo en sistemas_externos/.
    * @returns {Promise<void>}
    */
   async function _generarManifiesto() {
@@ -580,13 +590,11 @@ const baseGenerador = (function () {
       const lista = BASE_FICHEROS.slice();
       lista.push(...(FICHEROS_PLACA[destino] || []));
       if (FICHEROS_ETAPA[etapa]) lista.push(FICHEROS_ETAPA[etapa]);
-      let sinContenido = null;
       if (gwc === 'GWC') {
         // La vía GWC necesita el programa que lee el GWC de la tarjeta SD:
         // con el directorio cargado se descubre si trae src/carga_sd/ (se
-        // lista y hay contenido); sin directorio queda sinContenido, que es
-        // lo honesto mientras el programa no exista (se regenera cuando haya
-        // que añadirlo, con el directorio cargado).
+        // lista, con «+» de obligatorio como todos); sin directorio el
+        // manifiesto no los trae (se regenera cuando haya que añadirlos).
         const deCargaSD = [];
         for (const rel of ficheros.keys()) {
           if (/(^|\/)src\/carga_sd\/[^/]+$/.test(rel)) {
@@ -596,8 +604,6 @@ const baseGenerador = (function () {
         }
         if (deCargaSD.length > 0) {
           lista.push(...deCargaSD.sort());
-        } else {
-          sinContenido = SIN_CARGA_SD;
         }
       }
       if (ficheros.size > 0) {
@@ -618,9 +624,8 @@ const baseGenerador = (function () {
         gwc: gwc,
         fondo: (selFondo ? selFondo.value : '0'),   // el fondo elegido, explícito (F6-I19)
         formatoGWC: FORMATO_GWC,
-        ficheros: lista
+        ficheros: lista.map(ruta => '+' + ruta)
       };
-      if (sinContenido) man.sinContenido = sinContenido;
       const nombre = destino + '_' + etapa + '_' + gwc.toLowerCase() + '.json';
       basePack.descargarBlob(new Blob([JSON.stringify(man, null, 2) + '\n'],
         { type: 'application/json' }), nombre);

@@ -47,9 +47,9 @@
 //       simulado con los ficheros REALES del repositorio y
 //       webkitRelativePath), se queda con los .json de tipo GWM y version 1
 //       y descarta el resto; el manifiesto elegido es la ÚNICA fuente: si
-//       su formatoGWC no es GWC1, o si un fichero OBLIGATORIO (marcado con
-//       «+» junto al nombre) falta o está sin contenido, da ERROR y no
-//       genera (las entradas sin «+» son opcionales: aviso y no viajan);
+//       su formatoGWC no es GWC1, o si un fichero OBLIGATORIO (entrada sin
+//       «opcional») falta o está sin contenido, da ERROR y no genera (una
+//       entrada «opcional» que falta solo avisa y no viaja);
 //       el manifiesto bueno (sistemas_externos/mega_prueba_h.json)
 //       baja UN paquete ZIP con SOLO sus ficheros + include/gwc.h (el GWC sin
 //       bloque de fondo, revalidado con leerGWC) + include/config.h, SIN el
@@ -632,9 +632,9 @@
     // webkitRelativePath que entrega el selector de directorios.
     const man = JSON.parse(new TextDecoder().decode(
       await U.traerBytes('sistemas_externos/mega_prueba_h.json')));
-    // Los manifiestos van con «+» delante de cada fichero (F6-I19): los
-    // ficheros reales del directorio se cargan SIN el prefijo.
-    const rutasReales = man.ficheros.map(f => f.replace(/^\+/, ''));
+    // Las entradas de ficheros son objetos {nombre, opcional?, renombrar?}
+    // (F6-I19): las rutas reales del directorio salen del campo nombre.
+    const rutasReales = man.ficheros.map(e => e.nombre);
     const deCarpeta = async (ruta, bytes) => {
       const f = U.fichero(ruta.split('/').pop(), bytes);
       Object.defineProperty(f, 'webkitRelativePath', { value: 'sistemas_externos/' + ruta });
@@ -655,7 +655,7 @@
       /sin directorio: no se comprueba la existencia/.test(estado().textContent),
       primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
     // La vía GWC sin directorio: ya SIN sinContenido (F6-I19), fondo 0 y
-    // todas las entradas con + (sin los de carga_sd, que no hay directorio).
+    // todas las entradas objetos obligatorios (sin los de carga_sd).
     document.getElementById('genGWC').value = 'GWC';
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorManifiesto').click();
@@ -673,11 +673,12 @@
       });
       try { primerGWC = JSON.parse(texto); } catch (e) { primerGWC = null; }
     }
-    ok('D13: el manifiesto GWC sin directorio NO lleva sinContenido, fondo 0 y todo con +',
+    ok('D13: el manifiesto GWC sin directorio NO lleva sinContenido, fondo 0 y entradas objetos obligatorios',
       !!primerGWC && primerGWC.fondo === '0' && !primerGWC.sinContenido &&
       primerGWC.ficheros.length > 0 &&
-      primerGWC.ficheros.every(f => f.charAt(0) === '+') &&
-      !primerGWC.ficheros.some(f => f.indexOf('carga_sd') >= 0),
+      primerGWC.ficheros.every(e => e && typeof e === 'object' && !Array.isArray(e) &&
+        typeof e.nombre === 'string' && !e.opcional && !e.renombrar) &&
+      !primerGWC.ficheros.some(e => e.nombre.indexOf('carga_sd') >= 0),
       primerGWC ? JSON.stringify({ fondo: primerGWC.fondo, ficheros: primerGWC.ficheros.length }) : 'no se parsea');
     document.getElementById('genGWC').value = 'h';
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
@@ -710,7 +711,7 @@
       } else if (nombre === 'malo_falta.json') {
         texto = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Malo falta',
           destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
-          formatoGWC: 'GWC1', ficheros: ['+platformio.ini', '+lib/leeme.h'] });
+          formatoGWC: 'GWC1', ficheros: [{ nombre: 'platformio.ini' }, { nombre: 'lib/leeme.h' }] });
       } else if (nombre === 'ajeno.json') {
         texto = JSON.stringify({ tipo: 'GWI', version: 1, nombre: 'Ajeno' });
       } else {
@@ -844,25 +845,26 @@
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(1500);
     ok('D13: si falta un fichero OBLIGATORIO del manifiesto, error y no genera',
-      /lib\/leeme\.h es obligatorio \(marcado con \+\)/.test(estado().textContent),
+      /lib\/leeme\.h es obligatorio y no está en el directorio cargado/.test(estado().textContent),
       estado().textContent);
-    // 5) Los atributos junto al nombre (F6-I19): un + sobre un fichero vacío
-    //    da ERROR; una entrada sin + que falta, aviso y NO viaja.
+    // 5) Los atributos junto al fichero (F6-I19): un obligatorio vacío da
+    //    ERROR; una entrada opcional que falta, aviso y NO viaja.
     ficherosDir.push(await deCarpeta('lib/vacio.h', new Uint8Array(0).buffer));
     const obligVacio = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Obligatorio vacio',
       destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
-      formatoGWC: 'GWC1', ficheros: ['+lib/vacio.h'] });
+      formatoGWC: 'GWC1', ficheros: [{ nombre: 'lib/vacio.h' }] });
     ficherosDir.push(await deCarpeta('oblig_vacio.json', new TextEncoder().encode(obligVacio).buffer));
     const opcionalFalta = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Opcional falta',
       destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
-      formatoGWC: 'GWC1', ficheros: ['platformio.ini', 'lib/nosea.h'] });
+      formatoGWC: 'GWC1',
+      ficheros: [{ nombre: 'platformio.ini' }, { nombre: 'lib/nosea.h', opcional: true }] });
     ficherosDir.push(await deCarpeta('opcional_falta.json', new TextEncoder().encode(opcionalFalta).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
     document.getElementById('genManifiesto').value = '8';    // oblig_vacio
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(1500);
-    ok('D13: un + sobre un fichero vacío da ERROR de obligatorio sin contenido',
+    ok('D13: un obligatorio vacío da ERROR de obligatorio sin contenido',
       /lib\/vacio\.h es obligatorio/.test(estado().textContent) &&
       /sin contenido/.test(estado().textContent),
       estado().textContent);
@@ -937,7 +939,7 @@
     // 7) El renombrado dentro de la propia lista (F6-I19): «origen >> destino».
     const renombre = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Renombre',
       destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
-      formatoGWC: 'GWC1', ficheros: ['+platformio.ini >> plataforma.ini'] });
+      formatoGWC: 'GWC1', ficheros: [{ nombre: 'platformio.ini', renombrar: 'plataforma.ini' }] });
     ficherosDir.push(await deCarpeta('renombre.json', new TextEncoder().encode(renombre).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
     document.getElementById('genManifiesto').value = '11';   // renombre

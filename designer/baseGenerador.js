@@ -48,10 +48,11 @@
 //     - Sin lista cargada o sin manifiesto elegido: ERROR.
 //     - tipo/version que no sean GWM/1: ERROR (no deberían llegar: la carga
 //       ya los descarta).
-//     - Cada entrada de «ficheros» lleva sus atributos JUNTO al nombre
-//       (F6-I19): «+origen» es OBLIGATORIO (si falta o está vacío, ERROR y
-//       no se genera nada); sin «+», el fichero es opcional (si falta,
-//       aviso y no viaja).
+//     - Cada entrada de «ficheros» es un objeto JSON con los atributos
+//       JUNTO al fichero (F6-I19): «nombre» (la ruta), «opcional» (true:
+//       si falta, aviso y no viaja) y «renombrar» (otra ruta dentro del
+//       ZIP). Sin «opcional», el fichero es OBLIGATORIO (si falta o está
+//       vacío, ERROR y no se genera nada).
 //     - Si el formatoGWC del manifiesto no es el que genera el Designer
 //       (GWC1): ERROR.
 //     - Si un fichero listado no está en el directorio cargado: ERROR y no
@@ -64,7 +65,8 @@
 //   «Generar manifiesto» (botón de la parte de abajo) deriva del directorio
 //   cargado la lista de ficheros de la combinación elegida (la base común,
 //   los de la placa y el programa de la etapa; en la vía GWC, los de
-//   src/carga_sd/ si existen), todas las entradas con «+» de obligatorias,
+//   src/carga_sd/ si existen), todas las entradas obligatorias (solo con
+//   su «nombre»),
 //   existan y baja el .json (<destino>_<etapa>_<gwc>.json) para guardarlo
 //   en sistemas_externos/.
 //   La nota de la ficha es el indicativo VIVO: describe el manifiesto
@@ -487,37 +489,41 @@ const baseGenerador = (function () {
         throw new Error('no hay directorio cargado: pulsa Cargar directorio (los ficheros del manifiesto salen de él).');
       }
       // Los ficheros del manifiesto, del directorio cargado. Cada entrada
-      // lleva sus atributos JUNTO al nombre (F6-I19): «+origen» es
-      // OBLIGATORIO (debe existir y tener contenido; si falta o está vacío,
-      // ERROR); sin «+», el fichero es opcional (si falta, aviso y no
-      // viaja). Una entrada «origen >> destino» viaja con otra ruta dentro
-      // del ZIP; sin separador, cada fichero viaja con su misma ruta.
+      // es un objeto JSON con los atributos JUNTO al fichero (F6-I19):
+      // «nombre» (la ruta), «opcional» (true: si falta, aviso y no viaja)
+      // y «renombrar» (otra ruta dentro del ZIP). Sin «opcional», el
+      // fichero es OBLIGATORIO: debe existir y tener contenido (si falta o
+      // está vacío, ERROR y no se genera nada).
       const entradas = [];
       const omitidos = [];
       for (const entrada of listados) {
-        const texto = String(entrada);
-        const obligatorio = texto.charAt(0) === '+';
-        const partes = texto.slice(obligatorio ? 1 : 0).split('>>').map(t => t.trim());
-        if (partes.length > 2 || !partes[0] || (partes.length === 2 && !partes[1])) {
-          throw new Error('la entrada «' + texto + '» del manifiesto «' + elegido.fichero +
-            '» no es una ruta válida: «[+]origen» u «[+]origen >> destino».');
+        if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada) ||
+            typeof entrada.nombre !== 'string' || entrada.nombre.trim() === '') {
+          throw new Error('la entrada «' + JSON.stringify(entrada) + '» del manifiesto «' +
+            elegido.fichero + '» no es un objeto con «nombre» (los atributos van junto al ' +
+            'fichero: nombre, opcional y renombrar).');
         }
-        const f = _ficheroDeRuta(partes[0]);
+        const ruta = entrada.nombre.trim();
+        const obligatorio = !entrada.opcional;
+        if (entrada.renombrar !== undefined &&
+            (typeof entrada.renombrar !== 'string' || entrada.renombrar.trim() === '')) {
+          throw new Error('la entrada «' + ruta + '» del manifiesto «' + elegido.fichero +
+            '» tiene «renombrar» vacío.');
+        }
+        const destino = entrada.renombrar ? entrada.renombrar.trim() : ruta;
+        const f = _ficheroDeRuta(ruta);
         if (!f) {
           if (obligatorio) {
-            throw new Error(partes[0] + ' es obligatorio (marcado con +) y no está en el directorio cargado.');
+            throw new Error(ruta + ' es obligatorio y no está en el directorio cargado.');
           }
-          omitidos.push(partes[0]);
+          omitidos.push(ruta);
           continue;
         }
         const contenido = await _bytesDeFichero(f);
         if (obligatorio && contenido.length === 0) {
-          throw new Error(partes[0] + ' es obligatorio (marcado con +) y está sin contenido (0 bytes).');
+          throw new Error(ruta + ' es obligatorio y está sin contenido (0 bytes).');
         }
-        entradas.push({
-          nombre: partes[1] || partes[0],
-          contenido: contenido
-        });
+        entradas.push({ nombre: destino, contenido: contenido });
       }
       const omision = (omitidos.length > 0)
         ? ' (se omiten ' + omitidos.length + ' fichero(s) opcional(es) por no estar en el directorio: ' +
@@ -573,8 +579,8 @@ const baseGenerador = (function () {
    * fijas la lista de ficheros de la combinación elegida (base común,
    * placa y programa de la etapa; en la vía GWC, los de src/carga_sd/ si el
    * directorio cargado los trae), comprueba que todos existan y baja el
-   * .json con TODAS las entradas marcadas como obligatorias (+), junto al
-   * nombre, para guardarlo en sistemas_externos/.
+   * .json con TODAS las entradas obligatorias (objetos solo con su
+   * «nombre»), para guardarlo en sistemas_externos/.
    * @returns {Promise<void>}
    */
   async function _generarManifiesto() {
@@ -624,7 +630,7 @@ const baseGenerador = (function () {
         gwc: gwc,
         fondo: (selFondo ? selFondo.value : '0'),   // el fondo elegido, explícito (F6-I19)
         formatoGWC: FORMATO_GWC,
-        ficheros: lista.map(ruta => '+' + ruta)
+        ficheros: lista.map(ruta => ({ nombre: ruta }))
       };
       const nombre = destino + '_' + etapa + '_' + gwc.toLowerCase() + '.json';
       basePack.descargarBlob(new Blob([JSON.stringify(man, null, 2) + '\n'],

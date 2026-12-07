@@ -116,12 +116,12 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
     data/gwc.gwc, según el manifiesto) en UN ZIP; **Generar .h** solo el gwc.h.
   - Abajo, *Manifiesto nuevo*: cuatro selectores (Destino, Etapa, GWC y Fondo) y
     **Generar manifiesto**, que NO necesita directorio (listas fijas; con directorio
-    comprueba la existencia y descubre src/carga_sd/; TODAS sus entradas con +).
+    comprueba la existencia y descubre src/carga_sd/; todas sus entradas obligatorias).
   - El fondo es SIEMPRE explícito en el manifiesto (0-3, sin comodines) y es el que
-    manda al generar el ZIP. Atributos JUNTO al fichero en cada entrada de `ficheros`:
-    `+origen` obligatorio (si falta o está vacío, error), sin `+` opcional (aviso y no
-    viaja), `origen >> destino` renombra dentro del ZIP (combinable con `+`).
-    `sinContenido` queda RETIRADO.
+    manda al generar el ZIP. Cada entrada de `ficheros` es un objeto con los atributos
+    JUNTO al fichero: `nombre` (la ruta), `opcional: true` (puede faltar: aviso y no
+    viaja) y `renombrar` (otra ruta dentro del ZIP); sin `opcional`, obligatorio (si
+    falta o está vacío, error). `sinContenido` queda RETIRADO.
 - **Orden vigente del capítulo F06**: I18 imágenes, I19 manifiestos, I20 fondo
   (LaTeX) y I21 fondo (JavaScript), pendientes.
 - **GWme RETIRADO** (2026 12 02): todo el firmware vive en `sistemas_externos/`.

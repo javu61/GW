@@ -115,6 +115,9 @@ const baseGenerador = (function () {
   let manifiestos = [];
   // El directorio cargado (F6-I19): ruta relativa (webkitRelativePath) -> File.
   let ficheros = new Map();
+  // «Generar manifiesto» pulsado SIN directorio: queda a la espera y el
+  // manifiesto se genera en cuanto se cargue el directorio (F6-I19).
+  let manifiestoPendiente = false;
 
   const DESTINOS = [['mega', 'Mega'], ['esp', 'ESP']];
   const ETAPAS = [['prueba', 'Prueba'], ['completa', 'Completa']];
@@ -427,6 +430,11 @@ const baseGenerador = (function () {
         (descartados > 0 ? ' (' + descartados + ' .json descartado(s) por no ser GWM/1)' : '') + '.');
     }
     _pintaNota();
+    // Si «Generar manifiesto» quedó a la espera del directorio, ahora le toca.
+    if (manifiestoPendiente) {
+      manifiestoPendiente = false;
+      await _generarManifiesto();
+    }
   }
 
   /**
@@ -571,7 +579,18 @@ const baseGenerador = (function () {
     if (!nota) return;
     try {
       if (ficheros.size === 0) {
-        throw new Error('carga primero el directorio con Cargar directorio: el manifiesto se deriva de lo que hay en él.');
+        // Sin directorio NO hay error: se pide aquí mismo y el manifiesto se
+        // genera en cuanto se cargue, sin pasar antes por Cargar directorio
+        // (el primer manifiesto nace con un clic y una carpeta, F6-I19).
+        const carpeta = document.getElementById('carpetaGenerador');
+        if (!carpeta) {
+          throw new Error('no hay selector de directorio en la página.');
+        }
+        manifiestoPendiente = true;
+        carpeta.click();
+        baseDirector.avisar('Generador: elige el directorio del sistema externo ' +
+          '(p. ej. sistemas_externos): el manifiesto se genera en cuanto se cargue.');
+        return;
       }
       const destino = selDestino ? selDestino.value : null;
       const etapa = selEtapa ? selEtapa.value : null;

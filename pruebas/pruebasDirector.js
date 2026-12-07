@@ -637,13 +637,31 @@
       return f;
     };
     const ficherosDir = [];
-    // 0) Un directorio SIN NINGUN manifiesto: el aviso es informativo, el
-    //    directorio queda cargado y Generar manifiesto crea el primero.
+    // 0) Generar manifiesto SIN directorio cargado: NO hay error; pide el
+    //    directorio y el manifiesto se genera en cuanto se cargue (F6-I19).
+    document.getElementById('btnGeneradorManifiesto').click();
+    await U.esperar(500);
+    ok('D13: sin directorio, Generar manifiesto pide el directorio sin error',
+      /elige el directorio del sistema externo/.test(estado().textContent) &&
+      /el manifiesto se genera en cuanto se cargue/.test(estado().textContent) &&
+      !/no hay lista/.test(estado().textContent),
+      estado().textContent);
+    // El directorio (sin ningun manifiesto) se carga y el pendiente se genera.
     const sinManifiestos = [await deCarpeta('platformio.ini',
       await U.traerBytes('sistemas_externos/platformio.ini'))];
     for (const ruta of man.ficheros) {
       sinManifiestos.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
     }
+    const primeros = [];
+    const db0 = basePack.descargarBlob;
+    basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
+    await U.cargarEn('carpetaGenerador', sinManifiestos, 2500);
+    ok('D13: el manifiesto pendiente se genera al cargar el directorio (mega_prueba_h.json)',
+      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json' &&
+      /Generado el manifiesto mega_prueba_h\.json/.test(estado().textContent) &&
+      baseGenerador.estado().manifiestos === 0,
+      primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
+    // Recargado sin pendiente: el aviso es informativo y el selector queda vacío.
     await U.cargarEn('carpetaGenerador', sinManifiestos, 2500);
     ok('D13: un directorio sin manifiestos avisa SIN error y deja el selector vacío',
       /no hay ningún manifiesto GWM/.test(estado().textContent) &&
@@ -651,18 +669,7 @@
       baseGenerador.estado().manifiestos === 0 &&
       document.getElementById('genManifiesto').disabled,
       estado().textContent);
-    const primeros = [];
-    const db0 = basePack.descargarBlob;
-    basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
-    try {
-      document.getElementById('btnGeneradorManifiesto').click();
-      await U.esperar(1500);
-    } finally {
-      basePack.descargarBlob = db0;
-    }
-    ok('D13: sin ningún manifiesto, Generar manifiesto crea el primero (mega_prueba_h.json)',
-      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json',
-      primeros.map(b => b.nombre).join(', '));
+    basePack.descargarBlob = db0;
     // Los manifiestos (el primero queda elegido), dos malos de laboratorio,
     // un .json ajeno (que la carga ha de descartar) y los ficheros listados.
     const nombresManifiestos = ['mega_prueba_h.json', 'mega_prueba_gwc.json',

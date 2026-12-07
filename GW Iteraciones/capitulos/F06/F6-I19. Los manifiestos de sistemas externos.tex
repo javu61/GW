@@ -1,17 +1,17 @@
 \section{Decimonovena iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I19}
 
-El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación: el \texttt{.h} se genera y basta. Esta iteración vuelve un poco atrás y ordena mejor el sistema de generación con la familia de directorios \texttt{sistemas\_externos*} y devuelve los manifiestos a su sitio: el botón \emph{Cargar lista} pide el directorio, lee de él los manifiestos y un selector elige con cuál se genera.
+El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación durante el desarrollo, posponiendo el manejo de los \texttt{manifest.json}. Esta iteración vuelve un poco atrás y ordena mejor el sistema de generación con la familia de directorios \texttt{sistemas\_externos*} y devuelve los manifiestos a su sitio: el botón \emph{Cargar lista} pide el directorio, lee de él los manifiestos y un selector elige con cuál se genera.
 
-Antes de nada, el encuadre: \textbf{todo esto es principalmente para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD. El incluirlo en un .h y en el ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa, si más adelante se decide seguir usándolo se estudiará mejor el tema.
+El gwc.h es provisional, pues la vía definitiva para llevar el cartucho al aparato debe ser la tarjeta SD. El incluirlo en un .h y en el ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más cambios, si más adelante se decide seguir usándolo se estudiará mejor coo usar este tema.
 
 \subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I19Directorio}
 
-Tres directorios hermanos en la raíz del proyecto, uno por cada papel; los manifiestos viven en el primero, y cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
+Cambiamos el directorio \texttt{Plantillas} por tres directorios en la raíz del proyecto, uno por cada papel; los manifiestos viven en el primero, y cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
 
 \begin{itemize}
-	\item \textbf{\texttt{sistemas\_externos/}:} el que se mantiene a mano. Es el proyecto PlatformIO completo (\texttt{platformio.ini}, \texttt{src/} con su \texttt{nucleo/}, \texttt{mega/}, \texttt{esp/}, \texttt{carga\_h/}, \texttt{carga\_sd/}, \texttt{pruebas/}, \texttt{juego/} y \texttt{traza/}, e \texttt{include/} con los headers de código y los datos generados), y en su raíz viven los manifiestos: un \texttt{.json} por combinación que exista. Compila donde está, y los \texttt{ficheros} que lista cada manifiesto son lo que viaja al ZIP. \texttt{plantillas/} se retira: su contenido pasa a ser este directorio.
-	\item \textbf{\texttt{sistemas\_externos\_fuentes/}:} donde se descomprimen los ZIP que genera el Designer, para compilarlos tal cual (\texttt{pio run -e <entorno> -t upload}). El repositorio no guarda su contenido: es material de trabajo por cartucho.
-	\item \textbf{\texttt{sistemas\_externos\_binarios/}:} para el compilado que se suba directo al aparato, sin pasar por los fuentes. Queda creado y vacío: llenarlo es pendiente de una iteración futura.
+	\item \textbf{\texttt{sistemas\_externos/}:} donde se guardan los programas desarrollados para los sistemas externos. Es el proyecto PlatformIO completo (\texttt{platformio.ini}, \texttt{src/} con su \texttt{nucleo/}, \texttt{mega/}, \texttt{esp/}, \texttt{carga\_h/}, \texttt{carga\_sd/}, \texttt{pruebas/}, \texttt{juego/} y \texttt{traza/}, e \texttt{include/} con los headers de código y los datos generados), y en su raíz viven los manifiestos: un \texttt{.json} por combinación que exista. Compila donde está, y los \texttt{ficheros} que lista cada manifiesto son lo que viaja al ZIP. \texttt{plantillas/} se retira: su contenido pasa a ser este directorio.
+	\item \textbf{\texttt{sistemas\_externos\_fuentes/}:} aerá el lugar donde se descomprimen los ZIP que genera el Designer, para poder compilarlos tal cual (\texttt{pio run -e <entorno> -t upload}). Es el repositorio desde donde se puede compilar una combinación específica de máquia y propiedades, y poder luego cargarlo. Todo lo que se incluye debe poder compilarse sin necesitar mas que lo incluido.
+	\item \textbf{\texttt{sistemas\_externos\_binarios/}:} espacio reservado para el compilado que se suba directo al aparato, sin pasar por los fuentes y su compilación. Queda creado y vacío: llenarlo es tarea de una futura iteración.
 \end{itemize}
 
 De esta forma, el sistema queda así:
@@ -37,7 +37,7 @@ Los datos del cartucho NO van en la lista de \texttt{ficheros}: los genera el De
 
 \subsection{El formato del manifiesto}\label{sec:F6I19Indice}
 
-Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_externos/}, con los mismos campos de identidad que el resto de cartuchos (\texttt{tipo} y \texttt{version}, en minúscula): el tipo de un manifiesto es \texttt{GWM} y su versión es \texttt{1}. Al cargar la lista solo se admiten los \texttt{.json} que los declaren; el resto (los JSON de los cartuchos, cualquier otro) se descarta. Así el Designer sabe qué ficheros del directorio son manifiestos utilizables sin índice alguno: el navegador no puede listar un directorio, así que es el usuario quien se lo da.
+Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_externos/}, con los mismos campos de identidad que el resto de cartuchos (\texttt{tipo} y \texttt{version}, en minúscula): el tipo de un manifiesto es \texttt{GWM} y su versión es actualmente  \texttt{1}. Al cargar la lista solo se admiten los \texttt{.json} que declaren como tipo \texttt{GWM}; el resto (los JSON de los cartuchos o cualquier otro fichero) se descarta. Así el Designer sabe qué ficheros del directorio son manifiestos utilizables sin necesidad de más. Como el navegador no puede listar un directorio, se solicitará al usuario cual desea utilizar.
 
 \begin{table}[H]
 	\centering
@@ -47,10 +47,10 @@ Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_ex
 		\texttt{tipo} & Fijo \texttt{GWM}: la familia de los manifiestos de sistemas externos. \\ \hline
 		\texttt{version} & Fijo \texttt{1}: la versión del formato, numérica como en el resto de cartuchos. \\ \hline
 		\texttt{nombre} & El nombre legible del manifiesto, para el selector y los mensajes. \\ \hline
-		\texttt{destino} & \texttt{mega} o \texttt{esp}. \\ \hline
+		\texttt{destino} & \texttt{mega} o \texttt{esp} actualmente, no se descartan otros. \\ \hline
 		\texttt{etapa} & \texttt{prueba} o \texttt{completa}. \\ \hline
-		\texttt{gwc} & \texttt{h} (include/gwc.h) o \texttt{GWC} (data/gwc.gwc). \\ \hline
-		\texttt{fondo} & \texttt{0}, \texttt{1}, \texttt{2} o \texttt{3} si el manifiesto fija el formato del Bloque 5; \texttt{*} si vale para cualquier fondo (lo elige el selector \emph{Fondo} de la pestaña al generar). \\ \hline
+		\texttt{gwc} & \texttt{h} (\texttt{include/gwc.h}) o \texttt{GWC} (\texttt{data/gwc.gwc}). \\ \hline
+		\texttt{fondo} & \texttt{0}, \texttt{1}, \texttt{2} o \texttt{3} según el formato elegido para el Bloque 5.\footnotemark \\ \hline
 		\texttt{formatoGWC} & La versión del GWC que reconoce la plantilla (\texttt{GWC1}); ha de coincidir con la del Designer. \\ \hline
 		\texttt{ficheros} & La lista de ficheros que viajan al paquete, con rutas relativas a \texttt{sistemas\_externos/} (los fuentes, el \texttt{platformio.ini} y, en la vía GWC, los de \texttt{src/carga\_sd/} cuando existan). \\ \hline
 		\texttt{destinos} & Opcional: renombrados al meterlos en el ZIP (p.~ej. \texttt{datos/gwc.gwc} viaja como \texttt{data/gwc.gwc}). Sin él, cada fichero viaja con su misma ruta. \\ \hline
@@ -59,30 +59,44 @@ Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_ex
 	\caption{Los campos del manifiesto GWM.}
 	\label{tab:F6I19Manifiesto}
 \end{table}
+\footnotetext{Se puede pensar en usar \texttt{*} si vale para cualquier fondo.}
+
 
 \subsection{La pestaña Generador}\label{sec:F6I19Flujo}
 
 La pestaña queda en DOS partes, arriba la acción de cada día y abajo la definición de un manifiesto nuevo, con cuatro botones repartidos entre la barra y la ficha:
 
 \begin{itemize}
-	\item \textbf{Arriba, \emph{Manifiestos}:} el selector de los manifiestos cargados y la nota que describe el elegido. \textbf{Cargar lista} (barra) abre el selector de directorios: lee los \texttt{.json} del directorio, se queda con los de tipo \texttt{GWM} y versión \texttt{1} y llena el selector; el resto se descarta, con aviso de cuántos. Ya no hay \texttt{index.json} ni petición alguna, y eso funciona igual por \texttt{file://} que por \texttt{http}.
-	\item \textbf{Generar C++} (barra): toma el manifiesto elegido, valida su \texttt{formatoGWC} y su \texttt{sinContenido}, lee del MISMO directorio cargado los ficheros que lista (\texttt{destinos} los renombra al meterlos en el ZIP), genera los datos del cartucho en memoria (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}) y baja UN ZIP con todo, sin el manifiesto (no hace falta para compilar). El fondo lo decide el manifiesto: un valor fijo (0--3) se impone y deshabilita el selector; \texttt{*} deja elegir con el selector \emph{Fondo} de abajo. Si un fichero del manifiesto no está en el directorio cargado, ERROR y no genera nada.
-	\item \textbf{Generar .h} (barra): como antes (F6-I16), el \texttt{gwc.h} del cartucho en memoria, con el selector \emph{Fondo}; no depende de ningún manifiesto.
-	\item \textbf{Abajo, \emph{Manifiesto nuevo}:} los cuatro selectores de siempre (Destino, Etapa, GWC y Fondo) y el botón \textbf{Generar manifiesto}: deriva del directorio cargado la lista de ficheros de la combinación elegida (la base común, los de la placa y el programa de la etapa; en la vía GWC, los de \texttt{src/carga\_sd/} si existen, y \texttt{sinContenido} si no), comprueba que todos existan y baja el \texttt{.json} con nombre \texttt{<destino>\_<etapa>\_<gwc>.json}, para guardarlo en \texttt{sistemas\_externos/}.
+	\item \textbf{Arriba irá la lista de \emph{Manifiestos}:} el selector de los manifiestos cargados y la nota que describe el elegido. \textbf{Cargar lista} será un nuevo botçon para cargar los manifiestos.
+
+	\item \textbf{Abajo irá la creación de un \emph{Manifiesto nuevo}:} los cuatro selectores de siempre (Destino, Etapa, GWC y Fondo) y el botón \textbf{Generar manifiesto}: deriva del directorio cargado la lista de ficheros de la combinación elegida (la base común, los de la placa y el programa de la etapa; en la vía GWC, los de \texttt{src/carga\_sd/} si existen, y \texttt{sinContenido} si no), comprueba que todos existan y baja el \texttt{.json} con nombre \texttt{<destino>\_<etapa>\_<gwc>.json}, para guardarlo en \texttt{sistemas\_externos/}.
+\end{itemize}
+
+En cuanto a los botones, ahora serán:
+
+\begin{itemize}
+	\item \textbf{Cargar lista}: abre el selector de directorios, lee los \texttt{.json} del directorio, se queda con los de tipo \texttt{GWM} y rellena el selector; el resto de ficheros se descarta, con aviso de cuántos lo hacen. Eso funciona igual por \texttt{file://} que por \texttt{http}.
+	
+	\item \textbf{Generar Programa}: toma el manifiesto elegido, valida su \texttt{formatoGWC} y si lo tiene el campo \texttt{sinContenido}, lee del MISMO directorio cargado los ficheros que lista (\texttt{destinos} los renombra al meterlos en el ZIP), genera los datos del cartucho en memoria (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}) y baja UN ZIP con todo, sin el manifiesto (no hace falta para compilar).\footnote{Como mejora, como se ha indicado antes, el fondo puede ser \texttt{*}} Si un fichero del manifiesto no está en el directorio cargado, ERROR y no genera nada.
+	
+	\item \textbf{Generar Manifiesto}: Genera un fichero de manifiesto nuevo usando los datos de los selectores, se descarga y el usuario debe ubicarlo en el directorio. Esta acción hay que ejecutarla siempre que hayan cambios en los programas del sistema externo, que impliquen usar nuevos ficheros. Si solo cambia el contenido del programa el manifiesto sigue siendo el mismo, solo habrá que volver a generar el Programa.
+
+	\item \textbf{Generar .h}: como antes (F6-I16), el \texttt{gwc.h} del cartucho en memoria, con el selector \emph{Fondo}; no depende de ningún manifiesto.
+	
 \end{itemize}
 
 \subsection{Los cambios}\label{sec:F6I19Cambios}
 
 \begin{enumerate}
 	\item \textbf{Repositorio:} renombrar \texttt{plantillas/} como \texttt{sistemas\_externos/} y añadir en su raíz los manifiestos de las combinaciones reales, todos con \texttt{tipo GWM} y \texttt{version 1} (el \texttt{index.json} desaparece); crear \texttt{sistemas\_externos\_fuentes/} y \texttt{sistemas\_externos\_binarios/} vacíos, cada uno con su README, y sustituir \texttt{plantillas.code-workspace} por \texttt{sistemas\_externos.code-workspace}.
-	\item \textbf{Designer, Generador:} la pestaña en DOS partes (los manifiestos cargados arriba y el manifiesto nuevo abajo) con los botones \emph{Cargar lista}, \emph{Generar C++}, \emph{Generar .h} y \emph{Generar manifiesto}; los manifiestos declaran \texttt{tipo} y \texttt{version} y solo se admiten los \texttt{GWM}/1; ya no hay \texttt{index.json} ni peticiones de red: el directorio lo entrega el usuario y los ficheros salen del directorio cargado.
+	\item \textbf{Designer, Generador:} la pestaña estará dividia en dos zonas (los manifiestos cargados arriba y el manifiesto nuevo a generar abajo) con los botones \emph{Cargar lista}, \emph{Generar Programa}, \emph{Generar .h} y \emph{Generar manifiesto}; los manifiestos declaran \texttt{tipo} y \texttt{version} y solo se admiten los \texttt{GWM}/1; ya no hay \texttt{index.json} ni peticiones de red: el directorio lo entrega el usuario y los ficheros salen del directorio cargado.
 	\item \textbf{Pruebas:} D12 y D13 se reescriben a la pestaña en dos partes y a la carga del directorio (D13 quedaba rota desde que desaparecieron las carpetas de plantilla).
 \end{enumerate}
 
 \subsection{La prueba}\label{sec:F6I19Prueba}
 
 \begin{enumerate}
-	\item Con cada manifiesto de la lista, Generar C++ produce un ZIP que compila y carga tal cual (pio run -t upload) en su destino.
+	\item Con cada manifiesto de la lista, Generar Programa produce un ZIP que compila y carga tal cual (pio run -t upload) en su destino.
 	\item Con el directorio de \texttt{sistemas\_externos/} cargado, el selector solo trae los \texttt{.json} de tipo \texttt{GWM} y versión \texttt{1} (el resto se descarta); un manifiesto con \texttt{sinContenido}, con otro \texttt{formatoGWC} o que liste un fichero que no está en el directorio da el error y no genera nada.
 \end{enumerate}
 
@@ -90,7 +104,7 @@ La pestaña queda en DOS partes, arriba la acción de cada día y abajo la defin
 
 \begin{itemize}
 	\item \texttt{plantillas/} desaparece y \texttt{sistemas\_externos/} contiene todo lo necesario para montar las pruebas.
-	\item Cargar lista funciona igual por \texttt{file://} que por \texttt{http}, y Generar C++ no hace ninguna petición de red: todo sale del directorio cargado.
+	\item Cargar lista funciona igual por \texttt{file://} que por \texttt{http}, y Generar programa no hace ninguna petición de red: todo sale del directorio cargado.
 	\item Las suites no muestran regresiones.
 \end{itemize}
 

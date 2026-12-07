@@ -14,12 +14,14 @@
   <h1>Simulador Game &amp; Watch</h1>
 
   <!-- Línea de estado (F5-I12): aquí quedan los inputs ocultos (los DOS de
-       la carga unificada, F5-I19, y el de la carpeta del Generador, F6-I03)
-       y la línea de estado, siempre visible. -->
+       la carga unificada, F5-I19, el de la carpeta del Generador, F6-I03, y
+       el de la lista de manifiestos, F6-I19) y la línea de estado, siempre
+       visible. -->
   <div id="controles">
     <input type="file" id="ficheroCartucho" accept=".json,.gws,.zip,.gwc,application/json,application/zip" multiple
       class="oculto">
     <input type="file" id="carpetaCartucho" webkitdirectory class="oculto">
+    <input type="file" id="carpetaGenerador" webkitdirectory class="oculto">
     <span id="estado">Sin setup cargado.</span>
   </div>
 
@@ -163,13 +165,16 @@
     <div id="fichaCartucho"></div>
   </div>
 
-  <!-- Vista GENERADOR (F6-I03): los selectores de Destino y Etapa y el
-       botón «Generar» en la barra superior (F6-I04): lo que hace
-       el botón vive en baseGenerador.js. -->
+  <!-- Vista GENERADOR (F6-I03, pantalla de dos partes en F6-I19): la barra
+       trae Cargar lista (el directorio con los manifiestos), Generar C++ (el
+       ZIP del manifiesto elegido) y Generar .h; lo que hacen vive en
+       baseGenerador.js. -->
   <div id="vistaGenerador" class="oculto">
     <div class="barraBotones">
+      <button id="btnGeneradorLista"
+        title="Carga un directorio (p. ej. sistemas_externos) y llena el selector con sus manifiestos GWM">Cargar lista</button>
       <button id="btnGeneradorGenerar" disabled
-        title="Genera lo que necesita el destino y la etapa elegidos para compilar el programa">Generar</button>
+        title="Genera el ZIP con los ficheros del manifiesto elegido y los datos del cartucho, para compilar el programa">Generar C++</button>
       <button id="btnGeneradorH" disabled title="Genera solo el fichero gwc.h del cartucho en memoria">Generar .h</button>
     </div>
     <div id="fichaGenerador"></div>

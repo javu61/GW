@@ -2393,7 +2393,8 @@ var baseDirector = (function () {
       'pesSprites', 'pesCartucho', 'pesGenerador', 'pesPruebas',
       'vistaCarga', 'vistaSetup', 'vistaSimulador', 'vistaEditor',
       'vistaSprites', 'vistaCartucho', 'vistaGenerador', 'fichaSetup',
-      'fichaCartucho', 'fichaGenerador', 'btnGeneradorGenerar', 'lienzoEditor']
+      'fichaCartucho', 'fichaGenerador', 'btnGeneradorGenerar',
+      'btnGeneradorLista', 'carpetaGenerador', 'lienzoEditor']
       .concat(BOTONES_CARGA, BOTONES_SETUP, BOTONES_CARTUCHO, BOTONES_AUTORIA);
     const faltan = necesarios.filter(id => _$(id) === null);
     if (faltan.length > 0) {

@@ -1,34 +1,37 @@
 \section{Decimoctava iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I18}
 
-El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación: el \texttt{.h} se genera y basta. Esta iteración vuelve un poco atrás y ordena mejor el sisteme de generación con un directorio único, \texttt{sistemas\_externos/}, y devuelve los manifiestos a su sitio: un índice que el botón \emph{Generar} consulta solo, sin selector de carpetas.
+El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación: el \texttt{.h} se genera y basta. Esta iteración vuelve un poco atrás y ordena mejor el sistema de generación con la familia de directorios \texttt{sistemas\_externos*} y devuelve los manifiestos a su sitio: un índice que el botón \emph{Generar} consulta solo, sin selector de carpetas.
 
 Antes de nada, el encuadre: \textbf{todo esto es andamio para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD. El ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa, si más adelante se decide seguir usándolo, se estudiará el tema.
 
 \subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I18Directorio}
 
-Un solo directorio en la raíz del proyecto, con los manifiestos juntos y el contenido separado por clases, cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
+Tres directorios hermanos en la raíz del proyecto, uno por cada papel; los manifiestos viven en el primero, y cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
 
 \begin{itemize}
-	\item \textbf{\texttt{index.json}:} el índice de manifiestos disponibles (abajo).
-	\item \textbf{Manifiestos \texttt{.json}:} uno por combinación que exista, junto al índice.
-	\item \textbf{\texttt{fuentes/}:} el proyecto PlatformIO completo (\texttt{platformio.ini}, \texttt{src/} con su \texttt{nucleo/}, \texttt{mega/}, \texttt{esp/}, \texttt{carga\_h/}, \texttt{pruebas/} y \texttt{juego/}, e \texttt{include/} con los headers de código). Es lo único que se mantiene a mano, y compila donde está.
-	\item \textbf{\texttt{datos/}:} el \texttt{gwc.gwc} vigente, para la vía de la partición de datos del ESP32.
-	\item Más adelante tendrá un subdirectorio \texttt{binario/} para el compilado que se sube directo al aparato: queda pendiente en este momento.
-	\item \textbf{\texttt{include/} y el \texttt{gwc.h}:} el \texttt{gwc.h} generado vive en \texttt{fuentes/include/gwc.h}, que es donde el compilador lo encuentra sin trucos de rutas. En la vía GWC el manifiesto simplemente no lo lista, así que no viaja. \texttt{plantillas/} se retira: su contenido pasa a \texttt{sistemas\_externos/fuentes/}.
+	\item \textbf{\texttt{sistemas\_externos/}:} el que se mantiene a mano. Es el proyecto PlatformIO completo (\texttt{platformio.ini}, \texttt{src/} con su \texttt{nucleo/}, \texttt{mega/}, \texttt{esp/}, \texttt{carga\_h/}, \texttt{carga\_sd/}, \texttt{pruebas/}, \texttt{juego/} y \texttt{traza/}, e \texttt{include/} con los headers de código y los datos generados), y en su raíz viven el índice y los manifiestos: \texttt{index.json} más un \texttt{.json} por combinación que exista. Compila donde está, y los \texttt{ficheros} que lista cada manifiesto son lo que viaja al ZIP. \texttt{plantillas/} se retira: su contenido pasa a ser este directorio.
+	\item \textbf{\texttt{sistemas\_externos\_fuentes/}:} donde se descomprimen los ZIP que genera el Designer, para compilarlos tal cual (\texttt{pio run -e <entorno> -t upload}). El repositorio no guarda su contenido: es material de trabajo por cartucho.
+	\item \textbf{\texttt{sistemas\_externos\_binarios/}:} para el compilado que se suba directo al aparato, sin pasar por los fuentes. Queda creado y vacío: llenarlo es pendiente de una iteración futura.
 \end{itemize}
 
-De esta forma, el sistema quedará así:
+De esta forma, el sistema queda así:
 
 \dirtree{%
 	.1 /.
 	.2 index.html.
 	.2 sistemas\_externos/.
 	.3 index.json.
-	.3 manifest1.json.
-	.3 manifest2.json.
-	.3 programa1/.
-	.3 programa2/.
+	.3 mega\_prueba\_h.json.
+	.3 mega\_prueba\_gwc.json.
+	.3 (... los demás manifiestos .json).
+	.3 platformio.ini.
+	.3 src/.
+	.3 include/.
+	.2 sistemas\_externos\_fuentes/.
+	.2 sistemas\_externos\_binarios/.
 }
+
+Los datos del cartucho NO van en la lista de \texttt{ficheros}: los genera el Designer en memoria y los añade al paquete con nombres fijos (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}), que es donde el compilador los encuentra sin trucos de rutas. Por eso el mismo manifiesto vale para cualquier fondo: el fondo va dentro de los datos generados, según el selector.
 
 
 \subsection{El índice y los manifiestos}\label{sec:F6I18Indice}
@@ -63,6 +66,7 @@ El manifiesto al que apunta cada entrada añade las listas de ficheros:
 		\texttt{formatoGWC} & La versión del GWC que reconoce la plantilla (\texttt{GWC1}); ha de coincidir con el del Designer. \\ \hline
 		\texttt{ficheros} & La lista de ficheros que viajan al paquete, con rutas relativas a \texttt{sistemas\_externos/} (los fuentes, el \texttt{platformio.ini} y, en la vía GWC, el \texttt{datos/gwc.gwc}). \\ \hline
 		\texttt{destinos} & Opcional: renombrados al meterlos en el ZIP (p.~ej. \texttt{datos/gwc.gwc} viaja como \texttt{data/gwc.gwc}). Sin él, cada fichero viaja con su misma ruta. \\ \hline
+		\texttt{sinContenido} & Opcional: si existe, la combinación está SIN programa y su valor es el motivo; el Generador da error con él. Hoy la llevan las vías GWC, porque ningún entorno lee aún \texttt{data/gwc.gwc}. \\ \hline
 	\end{tabular}
 	\caption{Los campos del manifiesto.}
 	\label{tab:F6I18Manifiesto}
@@ -95,7 +99,7 @@ Durante las pruebas, se ha visto que la cambiar cualquier fichero en la pestaña
 \subsection{Los cambios}\label{sec:F6I18Cambios}
 
 \begin{enumerate}
-	\item \textbf{Repositorio:} crear \texttt{sistemas\_externos/} con \texttt{index.json}, los manifiestos de las combinaciones reales, y \texttt{fuentes/} (lo que hoy es \texttt{plantillas/}) y \texttt{datos/}. Retirar \texttt{plantillas/}.
+	\item \textbf{Repositorio:} renombrar \texttt{plantillas/} como \texttt{sistemas\_externos/} y añadir en su raíz \texttt{index.json} y los manifiestos de las combinaciones reales; crear \texttt{sistemas\_externos\_fuentes/} y \texttt{sistemas\_externos\_binarios/} vacíos, cada uno con su README, y sustituir \texttt{plantillas.code-workspace} por \texttt{sistemas\_externos.code-workspace}.
 	\item \textbf{Designer, Generador:} sustituir el selector de carpeta por el flujo del índice (descargar, casar, descargar, empaquetar); el mensaje de error del «no hay plantilla» lista las combinaciones del índice.
 	\item \textbf{Designer, Cartucho:} los tratamientos de \texttt{img\_f} y portada dejan de limpiar la memoria y registran el cambio en la autoría; solo \texttt{img\_s} limpia.
 	\item \textbf{Pruebas:} D12 y D13 se reescriben al flujo del índice (D13 quedaba rota desde que desaparecieron las carpetas de plantilla); caso nuevo: cambiar el fondo conserva segmentos e historial.
@@ -123,5 +127,5 @@ Durante las pruebas, se ha visto que la cambiar cualquier fichero en la pestaña
 
 \begin{itemize}
 	\item \textbf{La vía definitiva es la SD:} el cartucho viajará en la tarjeta y el aparato lo leerá de ahí. El ZIP del Generador queda definido y utilizable, no se sobre-ingenieriza.
-	\item El subdirectorio \texttt{binario/} para el compilado que se sube directo: pendiente.
+	\item El directorio \texttt{sistemas\_externos\_binarios/} está creado y vacío: lo que lo llene (compilado que se sube directo al aparato) queda pendiente.
 \end{itemize}

@@ -1,0 +1,26 @@
+{
+  "nombre": "Mega + Prueba + h",
+  "destino": "mega",
+  "etapa": "prueba",
+  "gwc": "h",
+  "fondo": "*",
+  "formatoGWC": "GWC1",
+  "ficheros": [
+    "platformio.ini",
+    "include/carga.h",
+    "include/comprobacion.h",
+    "include/director.h",
+    "include/grafico.h",
+    "include/gws.h",
+    "include/plataforma.h",
+    "include/tablas.h",
+    "src/carga_h/carga_h.cpp",
+    "src/nucleo/cartucho.cpp",
+    "src/nucleo/comprobacion.cpp",
+    "src/nucleo/director.cpp",
+    "src/nucleo/estados.cpp",
+    "src/mega/grafico_mega.cpp",
+    "src/mega/plataforma_mega.cpp",
+    "src/pruebas/main.cpp"
+  ]
+}

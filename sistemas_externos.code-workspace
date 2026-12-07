@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "sistemas_externos"
+		},
+		{
+			"path": "sistemas_externos_fuentes"
+		},
+		{
+			"path": "sistemas_externos_binarios"
+		}
+	],
+	"settings": {}
+}

@@ -5,7 +5,7 @@
   "destino": "esp",
   "etapa": "prueba",
   "gwc": "h",
-  "fondo": "*",
+  "fondo": "0",
   "formatoGWC": "GWC1",
   "ficheros": [
     "platformio.ini",

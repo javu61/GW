@@ -56,8 +56,9 @@
 //       se genera nada.
 //     - Si cuadra todo: empaqueta SOLO los ficheros del manifiesto más los
 //       datos del cartucho, SIN el manifiesto (no hace falta para compilar).
-//   El fondo lo decide el manifiesto (F6-I19): un valor fijo (0-3) se impone
-//   y deshabilita el selector «Fondo»; '*' deja elegir con el selector.
+//   El fondo lo decide el manifiesto (F6-I19): el que declara, SIEMPRE
+//   explícito (0-3), sin comodín alguno; el selector «Fondo» de abajo
+//   queda para Generar .h y para el manifiesto nuevo.
 //   «Generar manifiesto» (botón de la parte de abajo) deriva del directorio
 //   cargado la lista de ficheros de la combinación elegida (la base común,
 //   los de la placa y el programa de la etapa; en la vía GWC, los de
@@ -94,7 +95,7 @@
 //    _crearElemento   _campo        _lleno               _identificador
 //    _textoH          _textoConfig  _combinacion         _bytesDeFichero
 //    _textoDeFichero  _ficheroDeRuta _manifiestoElegido  _textoDeManifiesto
-//    _llenaSelector   _alCargarCarpeta _alElegirManifiesto
+//    _llenaSelector   _alCargarCarpeta
 //    _generar         _generarManifiesto  _alGenerarH     _pintaNota
 //    _ajustaGWC       _ajustaFondo   _opcionesDeFondo    _opcionesFondo
 // ====================================================================================================
@@ -374,7 +375,7 @@ const baseGenerador = (function () {
     }
     selManifiesto.disabled = manifiestos.length === 0;
     if (manifiestos.length > 0) selManifiesto.value = '0';
-    _alElegirManifiesto();
+    _pintaNota();
   }
 
   /**
@@ -426,25 +427,6 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El cambio del selector de manifiestos (F6-I19): si el elegido fija el
-   * fondo (0-3), se impone y deshabilita el selector; con '*' vuelve a ser
-   * libre (con la restricción del Mega). La nota sigue al cambio.
-   * @returns {void}
-   */
-  function _alElegirManifiesto() {
-    if (!selFondo) return;
-    const e = _manifiestoElegido();
-    if (e && e.man.fondo !== undefined && e.man.fondo !== '*' && e.man.fondo !== '') {
-      selFondo.value = String(e.man.fondo);
-      selFondo.disabled = true;
-    } else {
-      selFondo.disabled = false;
-      _ajustaFondo();
-    }
-    _pintaNota();
-  }
-
-  /**
    * La nota de la ficha, VIVA (F6-I19): con lista, describe el manifiesto
    * elegido; sin lista, recuerda cargar el directorio con la combinación
    * vigente de los selectores de abajo.
@@ -473,7 +455,7 @@ const baseGenerador = (function () {
    * formatoGWC, sinContenido), lee del directorio cargado los ficheros que
    * lista, genera los datos del cartucho en memoria y empaqueta todo en un
    * único ZIP (sin el manifiesto: no hace falta para compilar). El fondo lo
-   * decide el manifiesto; con '*', el selector. Cualquier fallo avisa y no
+   * decide el manifiesto (siempre explícito). Cualquier fallo avisa y no
    * genera nada. SIN peticiones de red: funciona por file:// y por http.
    * @returns {Promise<void>}
    */
@@ -509,14 +491,14 @@ const baseGenerador = (function () {
         throw new Error('no hay directorio cargado: pulsa Cargar lista (los ficheros del manifiesto salen de él).');
       }
       // Los ficheros del manifiesto, del directorio cargado. Una entrada
-      // «origen | destino» viaja con otra ruta dentro del ZIP (F6-I19);
+      // «origen >> destino» viaja con otra ruta dentro del ZIP (F6-I19);
       // sin separador, cada fichero viaja con su misma ruta.
       const entradas = [];
       for (const entrada of listados) {
-        const partes = String(entrada).split('|').map(s => s.trim());
+        const partes = String(entrada).split('>>').map(t => t.trim());
         if (partes.length > 2 || !partes[0] || (partes.length === 2 && !partes[1])) {
           throw new Error('la entrada «' + entrada + '» del manifiesto «' + elegido.fichero +
-            '» no es una ruta válida: «origen» u «origen | destino».');
+            '» no es una ruta válida: «origen» u «origen >> destino».');
         }
         const f = _ficheroDeRuta(partes[0]);
         if (!f) {
@@ -527,9 +509,9 @@ const baseGenerador = (function () {
           contenido: await _bytesDeFichero(f)
         });
       }
-      // El fondo lo decide el manifiesto (F6-I19): un valor fijo se impone;
-      // con '*' manda el selector «Fondo» de la parte de abajo.
-      const opciones = (man.fondo !== undefined && man.fondo !== '*')
+      // El fondo lo decide el manifiesto (F6-I19): el que declara, siempre
+      // explícito (0-3), NUNCA el selector «Fondo» de la parte de abajo.
+      const opciones = (man.fondo !== undefined && man.fondo !== '')
         ? _opcionesDeFondo(String(man.fondo))
         : _opcionesFondo();
       let p;
@@ -623,7 +605,7 @@ const baseGenerador = (function () {
         destino: destino,
         etapa: etapa,
         gwc: gwc,
-        fondo: '*',                          // la plantilla vale para cualquier fondo
+        fondo: (selFondo ? selFondo.value : '0'),   // el fondo elegido, explícito (F6-I19)
         formatoGWC: FORMATO_GWC,
         ficheros: lista
       };
@@ -710,7 +692,7 @@ const baseGenerador = (function () {
 
   /**
    * Las opciones del fondo según el selector «Fondo» (para «Generar .h» y
-   * para los manifiestos con fondo '*') (F6-I18, F6-I19).
+   * como respaldo si un manifiesto no declara fondo) (F6-I18, F6-I19).
    * @returns {{conFondo:boolean, formatoFondo:(number|undefined)}} Las
    *          opciones para baseDescomponer.prepararGWC.
    */
@@ -765,7 +747,7 @@ const baseGenerador = (function () {
     selFondo.id = 'genFondo';
     _lleno(selFondo, FONDOS);
     selFondo.value = '0';                   // por defecto, sin fondo (F6-I18)
-    _campo(rejilla2, 'Fondo', selFondo, 'El bloque 5 del fondo: sin fondo, RGB565 crudo (1), paleta de 8 bits (2) o paleta de 4 bits (3). Con destino Mega solo sin fondo o 3. Lo usa Generar .h, y Generar C++ con los manifiestos de fondo «*».');
+    _campo(rejilla2, 'Fondo', selFondo, 'El bloque 5 del fondo: sin fondo, RGB565 crudo (1), paleta de 8 bits (2) o paleta de 4 bits (3). Con destino Mega solo sin fondo o 3. Lo usa Generar .h y Generar manifiesto; al generar el ZIP manda el fondo del manifiesto.');
     raiz.appendChild(rejilla2);
     const btnMan = document.createElement('button');
     btnMan.id = 'btnGeneradorManifiesto';
@@ -788,7 +770,7 @@ const baseGenerador = (function () {
     btnMan.addEventListener('click', _generarManifiesto);
 
     // La nota es VIVA (F6-I03): sigue a los selectores y al manifiesto.
-    selManifiesto.addEventListener('change', _alElegirManifiesto);
+    selManifiesto.addEventListener('change', _pintaNota);
     selDestino.addEventListener('change', () => { _ajustaFondo(); _pintaNota(); });
     selGWC.addEventListener('change', _pintaNota);
     selFondo.addEventListener('change', _pintaNota);

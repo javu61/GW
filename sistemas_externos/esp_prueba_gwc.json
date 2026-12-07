@@ -1,4 +1,6 @@
 {
+  "tipo": "GWM",
+  "version": 1,
   "nombre": "ESP + Prueba + GWC",
   "destino": "esp",
   "etapa": "prueba",

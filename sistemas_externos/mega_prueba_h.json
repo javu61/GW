@@ -1,4 +1,6 @@
 {
+  "tipo": "GWM",
+  "version": 1,
   "nombre": "Mega + Prueba + h",
   "destino": "mega",
   "etapa": "prueba",

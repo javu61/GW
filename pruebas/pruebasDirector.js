@@ -39,11 +39,11 @@
 //       de los manifiestos cargados, deshabilitado sin lista) y abajo
 //       «Manifiesto nuevo» (el botón Generar manifiesto y los CUATRO
 //       selectores: Destino, Etapa, GWC —fijo en GWC con la etapa Completa—
-//       y Fondo, con su restricción del Mega); la barra trae Cargar lista,
+//       y Fondo, con su restricción del Mega); la barra trae Cargar directorio,
 //       Generar Programa y Generar .h; la nota es indicativo VIVO de la
 //       combinación o del manifiesto elegido.
 //   D13 (F6-I19, los manifiestos salen del directorio) Generación Mega +
-//       Prueba + h: Cargar lista lee el FileList de carpetaGenerador (aquí
+//       Prueba + h: Cargar directorio lee el FileList de carpetaGenerador (aquí
 //       simulado con los ficheros REALES del repositorio y
 //       webkitRelativePath), se queda con los .json de tipo GWM y version 1
 //       y descarta el resto; el manifiesto elegido es la ÚNICA fuente: si
@@ -501,8 +501,8 @@
   // F6-I19: la pestaña Generador en DOS partes (los manifiestos cargados
   // arriba y el manifiesto nuevo abajo) y los cuatro botones. Sin lista
   // cargada, el selector de manifiestos está deshabilitado y la nota
-  // recuerda Cargar lista; con un manifiesto elegido, la nota lo describe
-  // y un fondo fijo del manifiesto se impone deshabilitando el selector.
+  // recuerda Cargar directorio y Generar manifiesto; con un manifiesto
+  // elegido, la nota describe su fondo y el selector queda SIEMPRE libre.
   async function _pruebaD12() {
     const out = [];
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
@@ -523,9 +523,9 @@
       !!document.getElementById('genManifiesto') &&
       !!document.getElementById('genDestino') && !!document.getElementById('genEtapa') &&
       !!document.getElementById('genGWC') && !!document.getElementById('genFondo'));
-    ok('D12: la barra trae Cargar lista, Generar Programa y Generar .h, y la ficha Generar manifiesto',
+    ok('D12: la barra trae Cargar directorio, Generar Programa y Generar .h, y la ficha Generar manifiesto',
       !!document.getElementById('btnGeneradorLista') &&
-      /Cargar lista/.test(document.getElementById('btnGeneradorLista').textContent) &&
+      /Cargar directorio/.test(document.getElementById('btnGeneradorLista').textContent) &&
       /Generar Programa/.test(document.getElementById('btnGeneradorGenerar').textContent) &&
       !!document.getElementById('btnGeneradorH') &&
       !!document.getElementById('btnGeneradorManifiesto') &&
@@ -542,19 +542,20 @@
       document.getElementById('genGWC').options[0].value === 'GWC' &&
       document.getElementById('genGWC').options[1].value === 'h',
       JSON.stringify(baseGenerador.estado()));
-    ok('D12: la nota recuerda Cargar lista con la combinación elegida',
-      /Sin lista de manifiestos: pulsa Cargar lista/.test(document.getElementById('genNota').textContent) &&
-      /la combinación de abajo es Mega \+ Prueba \(h\), fondo 0/.test(document.getElementById('genNota').textContent),
+    ok('D12: la nota recuerda Cargar directorio y Generar manifiesto con la combinación elegida',
+      /Sin manifiestos cargados: pulsa Cargar directorio/.test(document.getElementById('genNota').textContent) &&
+      /crea el primero abajo con Generar manifiesto/.test(document.getElementById('genNota').textContent) &&
+      /La combinación de abajo es Mega \+ Prueba \(h\), fondo 0/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'esp';
     document.getElementById('genDestino').dispatchEvent(new Event('change'));
     ok('D12: la nota es VIVA: sigue a los selectores sin pulsar nada',
-      /la combinación de abajo es ESP \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
+      /La combinación de abajo es ESP \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     document.getElementById('genDestino').value = 'mega';
     document.getElementById('genDestino').dispatchEvent(new Event('change'));
     ok('D12: al volver a Mega, la nota vuelve a la combinación Mega + Prueba (h)',
-      /la combinación de abajo es Mega \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
+      /La combinación de abajo es Mega \+ Prueba \(h\)/.test(document.getElementById('genNota').textContent),
       document.getElementById('genNota').textContent);
     // El selector del fondo sigue al destino (F6-I18): con Mega solo 0 o 3.
     document.getElementById('genFondo').value = '1';
@@ -599,12 +600,12 @@
     ok('D12: al terminar, la combinación queda en Mega + Prueba (h) y sin fondo, la vía del .h',
       baseGenerador.estado().destino === 'mega' && baseGenerador.estado().etapa === 'prueba' &&
       baseGenerador.estado().formato === 'h' && baseGenerador.estado().fondo === '0' &&
-      /la combinación de abajo es Mega \+ Prueba \(h\), fondo 0/.test(document.getElementById('genNota').textContent),
+      /La combinación de abajo es Mega \+ Prueba \(h\), fondo 0/.test(document.getElementById('genNota').textContent),
       JSON.stringify(baseGenerador.estado()) + ' | ' + document.getElementById('genNota').textContent);
     return out;
   }
 
-  // F6-I19: los manifiestos SALEN DEL DIRECTORIO. Cargar lista lee el
+  // F6-I19: los manifiestos SALEN DEL DIRECTORIO. Cargar directorio lee el
   // FileList del input carpetaGenerador (aquí simulado con los ficheros
   // REALES del repositorio y webkitRelativePath), se queda con los .json
   // de tipo GWM y version 1 y descarta el resto; Generar Programa empaqueta los
@@ -624,7 +625,7 @@
     // Sin lista cargada todavía: Generar Programa da el error claro.
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(800);
-    ok('D13: sin lista cargada, Generar Programa pide Cargar lista',
+    ok('D13: sin lista cargada, Generar Programa pide Cargar directorio',
       /no hay lista de manifiestos/.test(estado().textContent), estado().textContent);
     // El directorio SIMULADO: los ficheros reales del repositorio, con el
     // webkitRelativePath que entrega el selector de directorios.
@@ -636,6 +637,32 @@
       return f;
     };
     const ficherosDir = [];
+    // 0) Un directorio SIN NINGUN manifiesto: el aviso es informativo, el
+    //    directorio queda cargado y Generar manifiesto crea el primero.
+    const sinManifiestos = [await deCarpeta('platformio.ini',
+      await U.traerBytes('sistemas_externos/platformio.ini'))];
+    for (const ruta of man.ficheros) {
+      sinManifiestos.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
+    }
+    await U.cargarEn('carpetaGenerador', sinManifiestos, 2500);
+    ok('D13: un directorio sin manifiestos avisa SIN error y deja el selector vacío',
+      /no hay ningún manifiesto GWM/.test(estado().textContent) &&
+      /Crea el primero con Generar manifiesto/.test(estado().textContent) &&
+      baseGenerador.estado().manifiestos === 0 &&
+      document.getElementById('genManifiesto').disabled,
+      estado().textContent);
+    const primeros = [];
+    const db0 = basePack.descargarBlob;
+    basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
+    try {
+      document.getElementById('btnGeneradorManifiesto').click();
+      await U.esperar(1500);
+    } finally {
+      basePack.descargarBlob = db0;
+    }
+    ok('D13: sin ningún manifiesto, Generar manifiesto crea el primero (mega_prueba_h.json)',
+      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json',
+      primeros.map(b => b.nombre).join(', '));
     // Los manifiestos (el primero queda elegido), dos malos de laboratorio,
     // un .json ajeno (que la carga ha de descartar) y los ficheros listados.
     const nombresManifiestos = ['mega_prueba_h.json', 'mega_prueba_gwc.json',
@@ -662,7 +689,7 @@
       ficherosDir.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
     }
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
-    ok('D13: Cargar lista deja el selector con los 8 manifiestos GWM y activo',
+    ok('D13: Cargar directorio deja el selector con los 8 manifiestos GWM y activo',
       baseGenerador.estado().manifiestos === 8 &&
       !document.getElementById('genManifiesto').disabled &&
       document.getElementById('genManifiesto').options.length === 8,
@@ -777,8 +804,9 @@
     ok('D13: si falta un fichero del manifiesto en el directorio cargado, error y no genera',
       /no se encontró lib\/leeme\.h en el directorio cargado/.test(estado().textContent),
       estado().textContent);
-    // 5) El fondo lo decide el manifiesto (F6-I19): un fondo fijo (3) se
-    //    impone y deshabilita el selector; con «*», vuelve a estar libre.
+    // 5) El fondo lo decide el manifiesto (F6-I19): la nota describe el fondo
+    //    del elegido y el selector queda SIEMPRE libre (para Generar .h y para
+    //    el manifiesto nuevo).
     const fondoFijo = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Fondo fijo',
       destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '3',
       formatoGWC: 'GWC1', ficheros: man.ficheros });
@@ -824,9 +852,9 @@
       gen.formatoGWC === 'GWC1' &&
       JSON.stringify(gen.ficheros) === JSON.stringify(man.ficheros),
       gen ? JSON.stringify({ tipo: gen.tipo, version: gen.version, ficheros: gen.ficheros.length }) : 'no se parsea');
-    // 7) El renombrado dentro de la propia lista (F6-I19): «origen | destino».
+    // 7) El renombrado dentro de la propia lista (F6-I19): «origen >> destino».
     const renombre = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Renombre',
-      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '*',
+      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
       formatoGWC: 'GWC1', ficheros: ['platformio.ini >> plataforma.ini'] });
     ficherosDir.push(await deCarpeta('renombre.json', new TextEncoder().encode(renombre).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
@@ -846,7 +874,7 @@
     } finally {
       basePack.guardarPACK = gp2;
     }
-    ok('D13: la entrada «origen | destino» viaja con la ruta del destino',
+    ok('D13: la entrada «origen >> destino» viaja con la ruta del destino',
       renombradas.length === 1 && renombradas[0].indexOf('plataforma.ini') === 0 &&
       renombradas[0].indexOf('platformio.ini') < 0,
       JSON.stringify(renombradas));

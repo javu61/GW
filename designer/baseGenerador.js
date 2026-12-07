@@ -9,7 +9,7 @@
 //   cargados del directorio); abajo «Manifiesto nuevo», la definición de un
 //   manifiesto (los selectores de Destino (Mega / ESP), Etapa (Prueba /
 //   Completa), GWC (GWC / h, solo editable con la etapa Prueba; con Completa
-//   queda fijo en GWC) y Fondo). La barra trae los botones «Cargar lista»,
+//   queda fijo en GWC) y Fondo). La barra trae los botones «Cargar directorio»,
 //   «Generar Programa» y «Generar .h», como en el resto de pestañas.
 //
 // EL GENERADOR EMPAQUETA (F6-I03, corrección de rumbo)
@@ -32,7 +32,7 @@
 //
 // LOS MANIFIESTOS SALEN DEL DIRECTORIO (F6-I19)
 //   Los manifiestos son los .json de la raíz de sistemas_externos/ y se
-//   cargan como el resto de ficheros del Designer: «Cargar lista» abre el
+//   cargan como el resto de ficheros del Designer: «Cargar directorio» abre el
 //   selector de directorios (el input oculto carpetaGenerador de index.html)
 //   y lee TODOS los .json del directorio, quedándose SOLO con los que
 //   declaran tipo "GWM" y version 1 (los mismos campos de identidad que el
@@ -41,7 +41,7 @@
 //   un directorio, así que es el usuario quien se lo da, y eso funciona
 //   igual por file:// que por http. EL DIRECTORIO ES LA ÚNICA FUENTE (F6-I19):
 //   añadir un manifiesto o marcarlo sin contenido no obliga a tocar este
-//   JavaScript, basta volver a Cargar lista. Los ficheros que lista cada
+//   JavaScript, basta volver a Cargar directorio. Los ficheros que lista cada
 //   manifiesto salen del MISMO directorio cargado (casados por sufijo de
 //   ruta, para valer con el directorio entero o con sistemas_externos/).
 //   Validación al generar (F6-I19):
@@ -83,7 +83,7 @@
 //    estado     La selección vigente { destino, etapa, formato, fondo,
 //               manifiestos, manifiesto } (null sin ficha).
 //  Generación
-//    Cargar lista      Lee el directorio (input carpetaGenerador) y llena el
+//    Cargar directorio Lee el directorio (input carpetaGenerador) y llena el
 //                      selector con los manifiestos GWM/1 (async).
 //    (Generar Programa)     Con el manifiesto elegido, empaqueta sus ficheros del
 //                      directorio cargado + los datos del cartucho en un ZIP
@@ -416,9 +416,12 @@ const baseGenerador = (function () {
     manifiestos = hallados;
     _llenaSelector();
     if (manifiestos.length === 0) {
-      baseDirector.avisarError('Generador: en el directorio cargado no hay ningún manifiesto GWM ' +
+      // Sin manifiestos el directorio SIGUE cargado: el primero se crea con
+      // Generar manifiesto, a mano no hace falta escribir ninguno (F6-I19).
+      baseDirector.avisar('Generador: en el directorio cargado no hay ningún manifiesto GWM ' +
         '(los .json con tipo «GWM» y version 1)' +
-        (descartados > 0 ? '; se han descartado ' + descartados + '. ' : '. '));
+        (descartados > 0 ? '; se han descartado ' + descartados + '. ' : '. ') +
+        'Crea el primero con Generar manifiesto.');
     } else {
       baseDirector.avisar('Generador: cargados ' + manifiestos.length + ' manifiesto(s) GWM del directorio' +
         (descartados > 0 ? ' (' + descartados + ' .json descartado(s) por no ser GWM/1)' : '') + '.');
@@ -436,8 +439,9 @@ const baseGenerador = (function () {
     if (!nota || !selManifiesto || !selDestino || !selEtapa) return;
     if (manifiestos.length === 0) {
       const formato = (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
-      nota.textContent = 'Sin lista de manifiestos: pulsa Cargar lista y elige el directorio ' +
-        '(p. ej. sistemas_externos); la combinación de abajo es ' +
+      nota.textContent = 'Sin manifiestos cargados: pulsa Cargar directorio y elige el directorio ' +
+        '(p. ej. sistemas_externos); si aún no hay ninguno, crea el primero abajo con ' +
+        'Generar manifiesto. La combinación de abajo es ' +
         _combinacion(selDestino.value, selEtapa.value, selEtapa.value === 'completa' ? null : formato) +
         ', fondo ' + (selFondo ? selFondo.value : '0') + '.';
       return;
@@ -464,7 +468,7 @@ const baseGenerador = (function () {
     try {
       const elegido = _manifiestoElegido();
       if (!elegido) {
-        throw new Error('no hay lista de manifiestos: pulsa Cargar lista y elige el directorio (p. ej. sistemas_externos).');
+        throw new Error('no hay lista de manifiestos: pulsa Cargar directorio y elige el directorio (p. ej. sistemas_externos).');
       }
       const man = elegido.man;
       if (man.tipo !== 'GWM' || Number(man.version) !== 1) {
@@ -488,7 +492,7 @@ const baseGenerador = (function () {
         throw new Error('el manifiesto «' + elegido.fichero + '» no lista ficheros (ficheros).');
       }
       if (ficheros.size === 0) {
-        throw new Error('no hay directorio cargado: pulsa Cargar lista (los ficheros del manifiesto salen de él).');
+        throw new Error('no hay directorio cargado: pulsa Cargar directorio (los ficheros del manifiesto salen de él).');
       }
       // Los ficheros del manifiesto, del directorio cargado. Una entrada
       // «origen >> destino» viaja con otra ruta dentro del ZIP (F6-I19);
@@ -567,7 +571,7 @@ const baseGenerador = (function () {
     if (!nota) return;
     try {
       if (ficheros.size === 0) {
-        throw new Error('primero carga el directorio con Cargar lista: el manifiesto se deriva de lo que hay en él.');
+        throw new Error('carga primero el directorio con Cargar directorio: el manifiesto se deriva de lo que hay en él.');
       }
       const destino = selDestino ? selDestino.value : null;
       const etapa = selEtapa ? selEtapa.value : null;
@@ -614,7 +618,7 @@ const baseGenerador = (function () {
       basePack.descargarBlob(new Blob([JSON.stringify(man, null, 2) + '\n'],
         { type: 'application/json' }), nombre);
       baseDirector.avisar('Generado el manifiesto ' + nombre + ' (' + lista.length +
-        ' ficheros): guárdalo en sistemas_externos/ y vuelve a Cargar lista.');
+        ' ficheros): guárdalo en sistemas_externos/ y vuelve a Cargar directorio.');
     } catch (e) {
       console.error(e);
       baseDirector.avisarError('Generador: ' + (e && e.message ? e.message : String(e)));
@@ -702,7 +706,7 @@ const baseGenerador = (function () {
 
   /**
    * Construye la ficha (la primera vez) en el contenedor y cablea los
-   * botones: los de la barra (Cargar lista, Generar Programa, Generar .h) y el
+   * botones: los de la barra (Cargar directorio, Generar Programa, Generar .h) y el
    * de Generar manifiesto de la ficha (F6-I19); el input de carpeta
    * carpetaGenerador vive en index.html.
    * @param {HTMLElement} contenedor - El #fichaGenerador de la vista.

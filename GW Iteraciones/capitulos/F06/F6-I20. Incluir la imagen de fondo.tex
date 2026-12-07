@@ -32,7 +32,7 @@ Para obtener un valor RGB565 a partir de un color estándar de 24 bits (\texttt{
 \text{RGB565} = ((\text{R8} \ \& \ \texttt{0xF8}) \ll 8) \mid ((\text{G8} \ \& \ \texttt{0xFC}) \ll 3) \mid (\text{B8} \gg 3)
 \]
 
-En el almacenamiento binario dentro del cartucho, cada píxel ocupa exactamente 2 bytes consecutivos (en orden \emph{Big-Endian} o \emph{Little-Endian} según la arquitectura de destino y el controlador de pantalla utilizado).
+En el almacenamiento binario dentro del cartucho, cada píxel ocupa exactamente 2 bytes consecutivos (en orden \emph{Big-Endian} o \emph{Little-Endian} según la arquitectura de destino y el controlador de pantalla utilizado). En nuestro sistema\textbf{ se usa siempre el byte alto primero}.
 
 \subsection{Formatos con tabla de colores}\label{sec:F6I20TablaColores}
 
@@ -62,7 +62,7 @@ En el modo de 4 bits, un único byte almacena dos píxeles consecutivos (cada un
 
 \begin{center}
 	\texttt{Bit: \ \ 7 \ 6 \ 5 \ 4 \ | \ 3 \ 2 \ 1 \ 0} \\
-	\texttt{Dato: [ \ Píxel $i$ \ | Píxel $i+1$ ]}
+	\texttt{Dato: [ \ Píxel $i$ \ ~~ | Píxel $i+1$ ]}
 \end{center}
 
 Durante el renderizado en el microcontrolador, basta con leer cada byte del flujo de datos, extraer su índice (desplazando 4 bits a la derecha para el píxel alto y aplicando la máscara \texttt{0x0F} para el bajo) y consultar el valor RGB565 correspondiente en la tabla de colores cargada previamente en memoria.
@@ -86,17 +86,17 @@ Para una imagen de \(320 \times 240\) píxeles, que tiene \(76.800\) píxeles en
 
 \subsection{Lo que se quiere probar}\label{sec:F6I20Objetivo}
 
-Como vemos, de los formatos permitidos para el Arduino Mega solo una tabla de 16 colores permitiría incluir bien la imagen en la Flash, aunque el resto si se podría usar partiendo de los datos en la SD. Al ver que la imagen cabe, vamos a probar incluirla en el GWC, para ello:
+Como vemos, de los formatos permitidos para el Arduino Mega solo una tabla de 16 colores permitiría incluir bien la imagen en la Flash, aunque el resto sí se podría usar partiendo de los datos en la SD. Al ver que la imagen cabe, vamos a probar incluirla en el GWC, para ello:
  
 \begin{enumerate}
 	\item Cargar la imagen de fondo \texttt{img\_f} en el Bloque 5 del GWC, en sus dos formas: el fichero \texttt{.gwc} y el \texttt{gwc.h}.
-	\item Pintar el fondo una vez, al arrancar el juego (el \texttt{grafIniciar} definido en la iteración I15: rellena la pantalla sin tocar las marcas de los segmentos).
+	\item Pintar el fondo una vez, al arrancar el juego (el \texttt{grafIniciar} definido en la iteración I09, con la regla fijada en la I15: rellena la pantalla sin tocar las marcas: rellena la pantalla sin tocar las marcas de los segmentos).
 	\item Seguir pintando los segmentos en negro y borrándolos con el color de fondo del Bloque 0, sin recomponer el fondo. En dos fases:
 	\begin{itemize}
 		\item En las primeras pruebas, el color de fondo será \textbf{blanco}, para que se vea con claridad dónde un segmento borrado deja un hueco sobre la imagen de fondo (los solapes). 
-		\item Luego se usara ya el color de fondo definido en el cartucho.
+		\item Luego se usará ya el color de fondo definido en el cartucho.
 	\end{itemize}
-	Para evitar tocar el código entre ambas fases se cambiara el color solo en el GWC.h 
+	Para evitar tocar el código entre ambas fases se cambiará el color solo en el GWC.h, cambiando el campo \textbf{colorFondoRGB}
 \end{enumerate}
 
 Esto no es el compositor definitivo del ESP32 (en donde el motor gráfico recompone el fondo bajo cada segmento), sino una prueba intermedia que sirve para medir cuánto estorba el solape y qué formato de imagen conviene para ahorrar espacio en memoria.
@@ -189,16 +189,16 @@ El generador cuenta los colores de la imagen y da un \textbf{error bloqueante} s
 	\item \textbf{Mega:} el selector solo admite «Sin fondo» o el formato 3, igual que el selector GWC queda fijo con la etapa Completa. Es el único que cabe: el cargador actual direcciona la flash con 16 bits (\texttt{pgm\_read\_byte(\&GWC[i])}) y no alcanza más allá de los primeros 64\,KB. Un fondo de 38\,432 bytes más los 7\,356 del GWC se queda en unos 46\,KB, pero hay que confirmarlo con el mapa del enlazador. Uno de 153\,600 bytes obligaría a cambiar el cargador a direccionamiento \emph{far}.
 	\item \textbf{ESP32:} el formato 1 no tiene límite de colores y la flash tiene un tamaño abundante.
 	\item \textbf{Cuenta de colores:} se hace sobre los colores ya convertidos a RGB565, que son los que guarda la paleta, y sobre la imagen ya escalada a la resolución del Setup. Así dos tonos que solo difieren en los bits bajos cuentan como uno.
-	\item \textbf{Mensaje:} debe decir cuántos colores tiene la imagen, qué formato se eligió y cuántos admite. Por ejemplo: «El fondo tiene 7\,025 colores y el formato 3 (paleta de 4 bits) admite 16. Reduce los colores con un editor gráfico, en modo indexado y sin tramado, y exporta el PNG a la resolución del Setup». Además, se indicará cual es el color mas habitual en la imagen, que debe ser la elegida para el fondo.
+	\item \textbf{Mensaje:} debe decir cuántos colores tiene la imagen, qué formato se eligió y cuántos admite. Por ejemplo: «El fondo tiene 7\,025 colores y el formato 3 (paleta de 4 bits) admite 16. Reduce los colores con un editor gráfico, en modo indexado y sin tramado, y exporta el PNG a la resolución del Setup». Además, se indicará cual es el color más habitual en la imagen, que debe ser la elegida para el fondo.
 \end{itemize}
 
 \subsubsection{La reducción de colores no se hace en el Designer}
 
-El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error sin posibilidad de generar nada. El ajuste de los colores de la imágen se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto, y no es un tema tan sencillo de definir correctamente para que se respeten los todos originales del fondo.
+El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error sin posibilidad de generar nada. El ajuste de los colores de la imágen se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto, y no es un tema tan sencillo de definir correctamente para que se respeten los tonos originales del fondo.
 
 \subsubsection{El escalado}
 
-\textbf{Se recomienda tener la imagen ya escalada en el GWB} para evitar discrepancias, es mejor usar un editor gráfico adecuado que ajuste el tamaño y reduzca los colores, donde se vea el resultado directamente, así es mucho mas efectivo.
+\textbf{Se recomienda tener la imagen ya escalada en el GWB} para evitar discrepancias, es mejor usar un editor gráfico adecuado que ajuste el tamaño y reduzca los colores, donde se vea el resultado directamente, así es mucho más efectivo.
 
 Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no los colores. El primer intento es dibujar la imagen en un canvas con \texttt{imageSmoothingEnabled = false}, que usa el vecino más cercano y no crea colores nuevos. Hay que comprobar con una imagen de pocos colores que el número de colores es el mismo antes y después. Hacerlo así tiene algunos riesgos:
 
@@ -263,7 +263,7 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 
 \begin{itemize}
 	\item Si el fondo en el Mega merece la pena, o si queda solo para el ESP32, donde se resuelve con el compositor.
-	\item Si el gamma o el perfil de color de los PNG alteran los colores al escalar; en ese caso, el error pedirá exportar sin ellos.
+	\item Si la gamma o el perfil de color de los PNG alteran los colores al escalar; en ese caso, el error pedirá exportar sin ellos.
 	\item Una reducción de colores propia del Designer (ampliación, no objetivo).
 	\item Si el \texttt{.h} con fondo debe ser siempre opcional, para no gastar flash en el Mega.
 \end{itemize}

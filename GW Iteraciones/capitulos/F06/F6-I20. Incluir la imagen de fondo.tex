@@ -3,13 +3,100 @@
 
 Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de análisis y pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tanto, aquí se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
 
+\subsection{El formato estándar: RGB565}\label{sec:F6I20RGB565}
+
+El formato \textbf{RGB565} codifica cada píxel en \textbf{16 bits (2 bytes)}, logrando un equilibrio óptimo entre fidelidad visual y consumo de memoria en microcontroladores y pantallas TFT embebidas. A diferencia del formato RGB888 habitual (24 bits, un byte por canal), RGB565 comprime las tres componentes de color asignando 5 bits al rojo, 6 bits al verde y 5 bits al azul, lo que permite representar hasta $32 \times 64 \times 32 = \mathbf{65.536}$ colores distintos. Se asigna un bit adicional al canal verde porque el ojo humano es más sensible a las variaciones de luminancia en esa franja del espectro.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		\textbf{Canal} & \textbf{Bits} & \textbf{Posición (MSB $\rightarrow$ LSB)} & \textbf{Rango de valores} \\ \hline
+		Rojo (R) & 5 & Bits 15 a 11 & $0 \dots 31$ \\ \hline
+		Verde (G) & 6 & Bits 10 a 5 & $0 \dots 63$ \\ \hline
+		Azul (B) & 5 & Bits 4 a 0 & $0 \dots 31$ \\ \hline
+	\end{tabular}
+	\caption{Distribución de bits de un píxel en formato RGB565.}
+	\label{tab:F6I20RGB565}
+\end{table}
+
+La disposición binaria de un píxel (\texttt{uint16\_t}) queda estructurada de la siguiente manera:
+
+\begin{center}
+	\texttt{Bit:~ \ 15 14 13 12 11 | 10 \ 9 \ 8 \ 7 \ 6 \ 5 | \ 4 \ 3 \ 2 \ 1 \ 0} \\
+	\texttt{Dato: [ R \ R \ R \ R \ R | \ G \ G \ G \ G \ G \ G | \ B \ B \ B \ B \ B ]}
+\end{center}
+
+Para obtener un valor RGB565 a partir de un color estándar de 24 bits (\texttt{R8}, \texttt{G8}, \texttt{B8}), se conservan los bits más significativos de cada componente mediante desplazamiento de bits:
+\[
+\text{RGB565} = ((\text{R8} \ \& \ \texttt{0xF8}) \ll 8) \mid ((\text{G8} \ \& \ \texttt{0xFC}) \ll 3) \mid (\text{B8} \gg 3)
+\]
+
+En el almacenamiento binario dentro del cartucho, cada píxel ocupa exactamente 2 bytes consecutivos (en orden \emph{Big-Endian} o \emph{Little-Endian} según la arquitectura de destino y el controlador de pantalla utilizado).
+
+\subsection{Formatos con tabla de colores}\label{sec:F6I20TablaColores}
+
+Cuando la imagen utiliza una paleta reducida (como sucede en los fondos gráficos de consolas portátiles retro o pantallas LCD con pocos tonos), almacenar 16 bits por cada píxel supone un desperdicio innecesario de memoria. Los \textbf{formatos indexados} (o con tabla de colores) resuelven este problema separando la definición de los colores de la matriz de píxeles:
+
+\begin{enumerate}
+	\item \textbf{Tabla de colores (paleta):} Se almacena al inicio del bloque y contiene la definición exacta (habitualmente en formato RGB565, a razón de 2 bytes por entrada) de los $N$ colores distintos que utiliza la imagen.
+	\item \textbf{Mapa de índices:} A continuación, cada píxel de la imagen no guarda su color directo, sino el \textbf{índice} (posición) dentro de la tabla anterior.
+\end{enumerate}
+
+Dependiendo de la profundidad de color elegida, cada índice ocupa \textbf{4 bits} u \textbf{8 bits}:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		\textbf{Bits por píxel} & \textbf{Colores máximos} & \textbf{Empaquetado en bytes} \\ \hline
+		4 bits (\emph{nibble}) & 16 entradas ($0 \dots 15$) & 2 píxeles por byte \\ \hline
+		8 bits (1 byte) & 256 entradas ($0 \dots 255$) & 1 píxel por byte \\ \hline
+	\end{tabular}
+	\caption{Comparativa de los modos de color indexado de 4 y 8 bits.}
+	\label{tab:F6I20ListaColores}
+\end{table}
+
+\paragraph{Empaquetado de píxeles en modo de 4 bits}
+En el modo de 4 bits, un único byte almacena dos píxeles consecutivos (cada uno en un \emph{nibble} de 4 bits), reduciendo el tamaño del mapa de píxeles a una cuarta parte respecto al formato RGB565 directo:
+
+\begin{center}
+	\texttt{Bit: \ \ 7 \ 6 \ 5 \ 4 \ | \ 3 \ 2 \ 1 \ 0} \\
+	\texttt{Dato: [ \ Píxel $i$ \ | Píxel $i+1$ ]}
+\end{center}
+
+Durante el renderizado en el microcontrolador, basta con leer cada byte del flujo de datos, extraer su índice (desplazando 4 bits a la derecha para el píxel alto y aplicando la máscara \texttt{0x0F} para el bajo) y consultar el valor RGB565 correspondiente en la tabla de colores cargada previamente en memoria.
+
+\subsection{Comparativo de tamaños}\label{sec:F6I20Comparativo}
+Para una imagen de \(320 \times 240\) píxeles, que tiene \(76.800\) píxeles en total, esta tabla compara el tamaño de la imagen en cada formato:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|c|c|}
+		\hline
+		\textbf{Formato} & \textbf{\shortstack{Ocupación\\Mapa}} & \textbf{\shortstack{Ocupación\\Píxeles}} & \textbf{\shortstack{Total\\(KB)}} & \textbf{\shortstack{Reducción\\vs. RGB888}} \\ \hline
+		\textbf{RGB888} (24 bits) & --- & $76.800 \times 3\text{ B}$ & $225,00\text{ KB}$ & --- \\ \hline
+		\textbf{RGB565} (16 bits) & --- & $76.800 \times 2\text{ B}$ & $150,00\text{ KB}$ & $33,33$ \% \\ \hline
+		\textbf{Paleta 8 bits} (256 col.) & $256 \times 2\text{ B} = 512\text{ B}$ & $76.800 \times 1\text{ B}$ & $75,50\text{ KB}$ & $66,44$ \% \\ \hline
+		\textbf{Paleta 4 bits} (16 col.) & $16 \times 2\text{ B} = 32\text{ B}$ & $76.800 \div 2\text{ B}$ & $37,53\text{ KB}$ & $83,32$ \% \\ \hline
+	\end{tabular}
+	\caption{Comparativa de ocupación para una imagen de $320 \times 240$ píxeles ($76.800$ píxeles).}
+	\label{tab:F6I20ComparativaTamano}
+\end{table}
+
 \subsection{Lo que se quiere probar}\label{sec:F6I20Objetivo}
 
+Como vemos, de los formatos permitidos para el Arduino Mega solo una tabla de 16 colores permitiría incluir bien la imagen en la Flash, aunque el resto si se podría usar partiendo de los datos en la SD. Al ver que la imagen cabe, vamos a probar incluirla en el GWC, para ello:
+ 
 \begin{enumerate}
 	\item Cargar la imagen de fondo \texttt{img\_f} en el Bloque 5 del GWC, en sus dos formas: el fichero \texttt{.gwc} y el \texttt{gwc.h}.
 	\item Pintar el fondo una vez, al arrancar el juego (el \texttt{grafIniciar} definido en la iteración I15: rellena la pantalla sin tocar las marcas de los segmentos).
-	\item Seguir pintando los segmentos en negro y borrándolos con el color de fondo del Bloque 0, sin recomponer el fondo.
-	\item En las primeras pruebas, ese color de fondo será \textbf{blanco}, para que se vea con claridad dónde un segmento borrado deja un hueco sobre la imagen (los solapes). Después se cambia al gris real de la imagen desde la pestaña del cartucho, sin necesidad de tocar el código.
+	\item Seguir pintando los segmentos en negro y borrándolos con el color de fondo del Bloque 0, sin recomponer el fondo. En dos fases:
+	\begin{itemize}
+		\item En las primeras pruebas, el color de fondo será \textbf{blanco}, para que se vea con claridad dónde un segmento borrado deja un hueco sobre la imagen de fondo (los solapes). 
+		\item Luego se usara ya el color de fondo definido en el cartucho.
+	\end{itemize}
+	Para evitar tocar el código entre ambas fases se cambiara el color solo en el GWC.h 
 \end{enumerate}
 
 Esto no es el compositor definitivo del ESP32 (en donde el motor gráfico recompone el fondo bajo cada segmento), sino una prueba intermedia que sirve para medir cuánto estorba el solape y qué formato de imagen conviene para ahorrar espacio en memoria.
@@ -71,7 +158,7 @@ La cabecera del contenido es de tamaño variable: 5 bytes en los formatos sin pa
 	\item \textbf{3 = paleta de 4 bits:} 2 píxeles por byte, el primero en el nibble alto, en una cadena continua sin rellenar entre filas.
 \end{itemize}
 
-Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el 10 es un fichero PNG tal cual, ya escalado a la resolución del Setup como los demás formatos, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el 11 para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor 0 no es válido.
+Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el \textbf{10} es un fichero PNG tal cual, ya escalado a la resolución del Setup como los demás formatos, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el \textbf{11} para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor \textbf{0} no es válido.
 
 El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.
 
@@ -107,13 +194,13 @@ El generador cuenta los colores de la imagen y da un \textbf{error bloqueante} s
 
 \subsubsection{La reducción de colores no se hace en el Designer}
 
-El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error y el ajuste se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto.
+El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error sin posibilidad de generar nada. El ajuste de los colores de la imágen se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto, y no es un tema tan sencillo de definir correctamente para que se respeten los todos originales del fondo.
 
 \subsubsection{El escalado}
 
-\textbf{Se recomienda tener la imagen ya escalada en el GWB}, para evitar discrepancias, es mejor usar un editor gráfico adecuado, que ajuste el tamaño y reduzca los colores y se vea el resultado directamente, así es mucho mas efectivo.
+\textbf{Se recomienda tener la imagen ya escalada en el GWB} para evitar discrepancias, es mejor usar un editor gráfico adecuado que ajuste el tamaño y reduzca los colores, donde se vea el resultado directamente, así es mucho mas efectivo.
 
-Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no los colores. El primer intento es dibujar la imagen en un canvas con \texttt{imageSmoothingEnabled = false}, que usa el vecino más cercano y no crea colores nuevos. Hay que comprobar con una imagen de pocos colores que el número de colores es el mismo antes y después. Hay dos riesgos:
+Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no los colores. El primer intento es dibujar la imagen en un canvas con \texttt{imageSmoothingEnabled = false}, que usa el vecino más cercano y no crea colores nuevos. Hay que comprobar con una imagen de pocos colores que el número de colores es el mismo antes y después. Hacerlo así tiene algunos riesgos:
 
 \begin{itemize}
 	\item \textbf{Gamma y perfil de color:} un PNG con gamma o perfil de color puede cambiar sus valores al dibujarse en un canvas, según el navegador. Si las pruebas lo confirman, el Designer dará un error pidiendo exportar el PNG sin perfil ni gamma desde el editor gráfico. No se corrige por programa.

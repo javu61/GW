@@ -41,7 +41,7 @@ Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_ex
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{|l|p{9.5cm}|}
+	\begin{tabular}{|l|p{13cm}|}
 		\hline
 		\textbf{Campo} & \textbf{Contenido} \\ \hline
 		\texttt{tipo} & Fijo \texttt{GWM}: la familia de los manifiestos de sistemas externos. \\ \hline
@@ -52,12 +52,20 @@ Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_ex
 		\texttt{gwc} & \texttt{h} (\texttt{include/gwc.h}) o \texttt{GWC} (\texttt{data/gwc.gwc}). \\ \hline
 		\texttt{fondo} & \texttt{0}, \texttt{1}, \texttt{2} o \texttt{3} según el formato elegido para el Bloque 5.\footnotemark \\ \hline
 		\texttt{formatoGWC} & La versión del GWC que reconoce la plantilla (\texttt{GWC1}); ha de coincidir con la del Designer. \\ \hline
-		\texttt{ficheros} & La lista de ficheros que viajan al paquete, con rutas relativas a \texttt{sistemas\_externos/} (los fuentes, el \texttt{platformio.ini} y, en la vía GWC, los de \texttt{src/carga\_sd/} cuando existan). Los atributos de cada entrada van JUNTO al nombre del fichero, en la propia entrada: un \texttt{+} ANTES del nombre marca el fichero como obligatorio (debe existir y tener contenido; si falta o está vacío, error y no se genera nada); sin \texttt{+}, el fichero es opcional (si falta se avisa y no viaja). Si un fichero ha de viajar con otra ruta dentro del ZIP, la entrada se escribe \texttt{origen \textgreater\textgreater{} destino} (p.~ej. \texttt{+datos/gwc.gwc \textgreater\textgreater{} data/gwc.gwc}), combinable con el \texttt{+}; sin separador, cada fichero viaja con su misma ruta. \\ \hline
+		\texttt{ficheros} & La lista de ficheros que viajan al paquete, con rutas relativas a \texttt{sistemas\_externos/} (los fuentes, el \texttt{platformio.ini} y, en la vía GWC, los de \texttt{src/carga\_sd/} cuando existan). Cada entrada es un objeto JSON con los atributos del fichero:
+		\begin{itemize}
+			\item \texttt{nombre}: la ruta del fichero (obligatoria en toda entrada).
+			\item \texttt{opcional}: si vale \texttt{true}, el fichero puede faltar (se avisa y no viaja al paquete). Sin este campo, el fichero es obligatorio: si falta o está vacío, da error y no se genera nada.
+			\item \texttt{renombrar}: Permite cambiar el nombre o la ruta para el fichero dentro del ZIP. Por ejemplo:\newline
+				\verb|{"nombre": "datos/gwc.gwc", "renombrar": "data/gwc.gwc"}|
+		\end{itemize} \\ \hline
 	\end{tabular}
 	\caption{Los campos del manifiesto GWM.}
 	\label{tab:F6I19Manifiesto}
 \end{table}
-\footnotetext{Se puede pensar en usar \texttt{*} si vale para cualquier fondo.}
+\footnotetext{Se puede pensar en una ampliación que permita usar \texttt{*} si vale para cualquier fondo, pero requiere de un selector adicional para poder generar el contenido correcto.}
+
+
 
 
 \subsection{La pestaña Generador}\label{sec:F6I19Flujo}

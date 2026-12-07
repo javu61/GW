@@ -1,9 +1,9 @@
 %%REVISADO|2026-12-04
-\section{Decimonovena iteración de la Fase 6: Incluir la imagen de fondo}\label{sec:F6I19}
+\section{Decimoctava iteración de la Fase 6: Incluir la imagen de fondo}\label{sec:F6I18}
 
 Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de análisis y pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tanto, aquí se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
 
-\subsection{Lo que se quiere probar}\label{sec:F6I19Objetivo}
+\subsection{Lo que se quiere probar}\label{sec:F6I18Objetivo}
 
 \begin{enumerate}
 	\item Cargar la imagen de fondo \texttt{img\_f} en el Bloque 5 del GWC, en sus dos formas: el fichero \texttt{.gwc} y el \texttt{gwc.h}.
@@ -14,7 +14,7 @@ Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta ll
 
 Esto no es el compositor definitivo del ESP32 (en donde el motor gráfico recompone el fondo bajo cada segmento), sino una prueba intermedia que sirve para medir cuánto estorba el solape y qué formato de imagen conviene para ahorrar espacio en memoria.
 
-\subsection{Nuevo contenido del bloque 5}\label{sec:F6I19NuevoBloque}
+\subsection{Nuevo contenido del bloque 5}\label{sec:F6I18NuevoBloque}
 
 El espacio para el Bloque 5 se reservó, pero sin definir nada, se rellenó con el .png para que el simulador pudiera sacar el fondo. La cabecera general sigue igual (tipo=5, tamaño y contenido), pero cambiamos el contenido con este nuevo formato:
 
@@ -77,7 +77,7 @@ El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el
 
 \textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F6I91Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
 
-\subsection{El formato lo elige el usuario}\label{sec:F6I19Selector}
+\subsection{El formato lo elige el usuario}\label{sec:F6I18Selector}
 
 El Designer \textbf{no elige} el formato ni toca los colores de la imagen: lo elige el usuario en un selector nuevo, «Formato del fondo», de la pestaña del Generador. Sus valores son «0=Sin fondo», «1=RGB565 crudo», «2=paleta de 8 bits» y «3=paleta de 4 bits». Con «Sin fondo» el Bloque 5 no existe y su dirección del Bloque 0 viaja a nulo, como hasta ahora.
 
@@ -95,7 +95,7 @@ El generador cuenta los colores de la imagen y da un \textbf{error bloqueante} s
 		\bottomrule
 	\end{tabular}
 	\caption{Colores admitidos por formato.}
-	\label{tab:F6I19Formatos}
+	\label{tab:F6I18Formatos}
 \end{table}
 
 \begin{itemize}
@@ -121,7 +121,7 @@ Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no
 	\item \textbf{Canal alfa:} un PNG con transparencias altera los colores: el canvas premultiplica los RGB por el alfa y la cuenta de colores y la paleta salen falseadas. Es un \textbf{error bloqueante}: el generador pide exportar el PNG opaco, sin canal alfa, a la resolución del Setup.
 \end{itemize}
 
-\subsection{El análisis de la imagen real}\label{sec:F6I19Imagen}
+\subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}
 
 El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mide 213$\times$136 píxeles y contiene 7\,025 colores distintos, 1\,746 una vez pasados a RGB565. El tono más frecuente es \texttt{\#869995}. Consecuencias:
 
@@ -131,7 +131,7 @@ El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mid
 	\item Hay que comprobar que este fichero es la imagen definitiva del fondo.
 \end{itemize}
 
-\subsection{El color de borrado}\label{sec:F6I19Borrado}
+\subsection{El color de borrado}\label{sec:F6I18Borrado}
 
 Borrar un segmento con el color de fondo deja un hueco si ese color no es el de la imagen en esa zona. Para las pruebas:
 
@@ -141,19 +141,33 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 	\item \textbf{Sugerencia automática:} el Designer puede calcular el color más frecuente de la imagen en las zonas por donde pasan los segmentos y proponerlo en la ficha, y avisar de los píxeles de esas zonas que difieran de él. Es la comprobación de ``zona de juego plana'' que ya se pensó para el Mega.
 \end{itemize}
 
-\subsection{Los cambios necesarios}\label{sec:F6I19Cambios}
+\subsection{Cambiar el fondo o la portada sin limpiar}\label{sec:F6I18SinLimpiar}
+
+Durante las pruebas se vio que aplicar la ficha de la pestaña <<Cartucho>> reconstruye el cartucho entero y limpia la memoria de segmentos, aunque el único cambio sea el fondo o la portada. No es necesario: la geometría vive en \texttt{img\_s}, así que si \texttt{img\_s} no cambia, nada de lo que depende de ella hay que rehacer. Se separa entonces qué fichero toca qué:
+
+\begin{itemize}
+\item \textbf{\texttt{img\_s} (segmentos) sigue siendo destructiva:} máscaras, índices y autoría de segmentos derivan de ella; al cambiarla, la ficha se aplica como siempre y la memoria se limpia.
+\item \textbf{\texttt{img\_f} (fondo) y la portada (\texttt{img\_m}) ya no limpian nada:} con la misma \texttt{img\_s}, «Aplicar» actúa EN CALIENTE: sustituye las imágenes en memoria, actualiza los datos no destructivos de la ficha (nombre, descripción y ColorFondo) y repinta el aparato. Los segmentos y su historial (la autoría) quedan exactamente como estaban.
+\item \textbf{El GWI guardado sigue siendo auto-descriptivo:} al guardar, la ficha es la fuente del JSON y el ZIP lleva la \texttt{img\_f} nueva; el historial de la autoría no necesita apuntar el cambio de ficheros.
+\item \textbf{Con un GWC cargado:} no hay editor (el GWC no se edita) y «Aplicar» sigue el camino de siempre; el fondo mostrado viene del Bloque 5, de modo que el cambio de \texttt{img\_f} solo llega al cartucho al regenerarlo.
+\end{itemize}
+
+La prueba del Designer: cargar el GWI del Parachute, cambiar el fondo a uno de 16 colores, aplicar y comprobar que los segmentos y el número de acciones de la autoría no cambian, y que el GWI guardado trae el fondo nuevo; repetir cambiando \texttt{img\_s} y comprobar que la memoria se limpia como antes (prueba D14 de la fase de pruebas).
+
+\subsection{Los cambios necesarios}\label{sec:F6I18Cambios}
 
 \begin{enumerate}
 	\item \textbf{Designer, Generador:} el selector «Formato del fondo» (Sin fondo, 1, 2, 3), fijo en 3 o Sin fondo con el destino Mega. El botón «Generar .h» y el generador de plantilla pasan \texttt{conFondo} a \texttt{prepararGWC} según el selector.
-	\item \textbf{Designer, Bloque 5:} \texttt{\_montarFondo} escribe el formato nuevo (los códigos 1, 2 y 3, y el tamaño), cuenta los colores en RGB565 sobre la imagen escalada y da el error de la tabla~\ref{tab:F6I19Formatos}.
+	\item \textbf{Designer, Bloque 5:} \texttt{\_montarFondo} escribe el formato nuevo (los códigos 1, 2 y 3, y el tamaño), cuenta los colores en RGB565 sobre la imagen escalada y da el error de la tabla~\ref{tab:F6I18Formatos}.
 	\item \textbf{Escalado de \texttt{img\_f}:} sin interpolación, y aviso si la imagen no tiene la proporción del Setup.
 	\item \textbf{Lectura del Designer:} \texttt{leerGWC} acepta los formatos 1, 2 y 3 (y el 10 en el simulador) y rechaza cualquier otro.
+	\item \textbf{Designer, Cartucho:} «Aplicar» con la misma \texttt{img\_s} NO reconstruye el cartucho (sección~\ref{sec:F6I18SinLimpiar}): cambia el fondo y la portada en caliente, sin tocar los segmentos ni la autoría; solo un cambio de \texttt{img\_s} re-extrae.
 	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} comprueba su tamaño según el formato, rechaza los formatos distintos de 1, 2 y 3 y deja disponible para el motor gráfico la dirección, el formato y la paleta, sin copiar la imagen a RAM.
 	\item \textbf{Motor gráfico de cada placa:} \texttt{grafIniciar} pinta el fondo desde la flash por filas, sin tocar las marcas, y los segmentos se borran con \texttt{colorFondoRGB} como hoy.
 	\item \textbf{Documentación:} actualizar la sección~\ref{sec:F6I91Analisis} y el anexo de formatos con los códigos 1, 2, 3 y 10 y el contenido nuevo del Bloque 5.
 \end{enumerate}
 
-\subsection{La prueba}\label{sec:F6I19Prueba}
+\subsection{La prueba}\label{sec:F6I18Prueba}
 
 \begin{enumerate}
 	\item Generar el GWC y el \texttt{.h} con fondo y comprobar en un volcado que el Bloque 5 está donde dice el Bloque 0 y que su tamaño coincide con el formato elegido.
@@ -163,7 +177,7 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 	\item Medir el tiempo de pintar el fondo y la flash ocupada.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F6I19Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I18Criterios}
 
 \begin{itemize}
 	\item El fondo se ve completo y sin errores de color visibles al arrancar.
@@ -172,7 +186,7 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 	\item Se conoce el espacio que ocupa y el tiempo que tarda el fondo en cada placa.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F6I19Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I18Abiertos}
 
 \begin{itemize}
 	\item Si el fondo en el Mega merece la pena, o si queda solo para el ESP32, donde se resuelve con el compositor.

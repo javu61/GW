@@ -23,5 +23,5 @@
     "src/esp/plataforma_esp.cpp",
     "src/juego/main.cpp"
   ],
-  "sinContenido": "el programa que lee el GWC de la tarjeta SD no se ha desarrollado todavia (la via del .h es la utilizable, F6-I18)."
+  "sinContenido": "el programa que lee el GWC de la tarjeta SD no se ha desarrollado todavia (la via del .h es la utilizable, F6-I19)."
 }

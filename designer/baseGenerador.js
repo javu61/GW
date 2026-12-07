@@ -23,17 +23,17 @@
 //     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
 //       como constante, sus ticks, la pausa y la pantalla (ID y rotación).
 //   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
-//   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_h);
+//   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_h) (F6-I19);
 //   el identificador del cartucho solo va en el nombre del paquete.
 //
-// LA PLANTILLA LA BUSCA EL ÍNDICE (F6-I18)
+// LA PLANTILLA LA BUSCA EL ÍNDICE (F6-I19)
 //   Pulsar Generar ya no abre selector de carpeta: el botón descarga
 //   sistemas_externos/index.json (la raíz del proyecto, por URL: index.html
 //   ha de abrirse con el servidor local, pruebas/Servidor.bat) y toma EL
 //   PRIMERO de sus entradas que case con los CUATRO selectores vigentes
 //   (Destino, Etapa, GWC y Fondo; el fondo '*' vale para cualquiera): el
 //   orden del índice es autoridad, así que las entradas específicas van
-//   antes que las genéricas. EL ÍNDICE ES LA ÚNICA FUENTE (F6-I18): añadir
+//   antes que las genéricas. EL ÍNDICE ES LA ÚNICA FUENTE (F6-I19): añadir
 //   una combinación o marcarla sin contenido no obliga a tocar este
 //   JavaScript. Con la entrada elegida descarga su manifiesto, lo valida
 //   (clave de cuatro valores, formatoGWC 'GWC1', «sinContenido» con su
@@ -96,7 +96,7 @@ const baseGenerador = (function () {
   // El formato del GWC que genera este Designer (cabecera «GWC» + versión):
   // el manifiesto de la plantilla ha de declarar el mismo (F6-I03).
   const FORMATO_GWC = 'GWC1';
-  // La plantilla vive en el repositorio (F6-I18): el índice y sus
+  // La plantilla vive en el repositorio (F6-I19): el índice y sus
   // manifiestos, por URL relativa a la raíz del proyecto.
   const RUTA_SE = 'sistemas_externos/';
   const RUTA_INDICE = RUTA_SE + 'index.json';
@@ -237,7 +237,7 @@ const baseGenerador = (function () {
   }
 
   /**
-   * Lee un JSON por URL (el índice y los manifiestos, F6-I18).
+   * Lee un JSON por URL (el índice y los manifiestos, F6-I19).
    * @param {string} ruta - La URL relativa a la raíz del proyecto.
    * @returns {Promise<Object>} El JSON leído.
    * @throws {Error} Si no se puede leer (HTTP distinto de 200) o no es JSON.
@@ -251,7 +251,7 @@ const baseGenerador = (function () {
   }
 
   /**
-   * Lee un fichero por URL como bytes (los ficheros del manifiesto, F6-I18).
+   * Lee un fichero por URL como bytes (los ficheros del manifiesto, F6-I19).
    * @param {string} ruta - La URL relativa a la raíz del proyecto.
    * @returns {Promise<Uint8Array>} El contenido del fichero.
    * @throws {Error} Si no se puede leer (HTTP distinto de 200).
@@ -267,7 +267,7 @@ const baseGenerador = (function () {
   /**
    * La nota de la ficha, VIVA (F6-I03): el indicativo de la combinación
    * elegida, que se repinta con el cambio de cualquiera de los cuatro
-   * selectores, y recuerda quién decide la plantilla (F6-I18).
+   * selectores, y recuerda quién decide la plantilla (F6-I19).
    * @returns {void}
    */
   function _pintaNota() {
@@ -281,7 +281,7 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El clic del botón «Generar» (F6-I18): el Generador EMPAQUETA, no escribe
+   * El clic del botón «Generar» (F6-I19): el Generador EMPAQUETA, no escribe
    * código. Descarga el índice, toma EL PRIMERO que case con los cuatro
    * selectores, descarga su manifiesto, lo valida, descarga sus ficheros y
    * empaqueta todo con los datos del cartucho en un único ZIP (sin el
@@ -302,7 +302,7 @@ const baseGenerador = (function () {
       }
       const comoTexto = (e) => _combinacion((e.destino === 'esp32') ? 'esp' : e.destino,
         e.etapa, e.etapa === 'completa' ? null : e.gwc) + ', fondo ' + e.fondo;
-      // EL PRIMERO QUE CASE (F6-I18): el orden del índice es autoridad, y el
+      // EL PRIMERO QUE CASE (F6-I19): el orden del índice es autoridad, y el
       // '*' del fondo vale para cualquiera.
       const entrada = indice.find((e) => {
         const d = (e && e.destino === 'esp32') ? 'esp' : (e && e.destino);
@@ -343,7 +343,7 @@ const baseGenerador = (function () {
         throw new Error('el manifiesto «' + entrada.fichero + '» no lista ficheros (ficheros).');
       }
       // Los ficheros de la plantilla, por URL relativa a sistemas_externos/;
-      // «destinos» renombra al meterlos en el ZIP (opcional, F6-I18).
+      // «destinos» renombra al meterlos en el ZIP (opcional, F6-I19).
       const renombres = (man.destinos && typeof man.destinos === 'object') ? man.destinos : {};
       const entradas = [];
       for (const ruta of listados) {

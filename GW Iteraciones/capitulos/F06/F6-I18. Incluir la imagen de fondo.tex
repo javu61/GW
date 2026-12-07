@@ -1,0 +1,246 @@
+%%REVISADO|2026-12-04
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\section{Vigésima iteración de la Fase 6: Incluir la imagen de fondo}\label{sec:F6I20}
+
+Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de análisis y pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tanto, aquí se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
+
+\subsection{Lo que se quiere probar}\label{sec:F6I20Objetivo}
+========
+\section{Decimoctava iteración de la Fase 6: Incluir la imagen de fondo}\label{sec:F6I18}
+
+Cerrado el desarrollo para el Arduino Mega sin fondo, esta iteración intenta llevar al aparato un fondo para el Parachute. Es una iteración de análisis y pruebas, se analizan las opciones posibles, se prueban y se intenta incluirla. Por tanto, aquí se fija qué se va a intentar, en qué formato viaja la imagen y qué criterios deciden si el intento es correcto o se desecha.
+
+\subsection{Lo que se quiere probar}\label{sec:F6I18Objetivo}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+\begin{enumerate}
+	\item Cargar la imagen de fondo \texttt{img\_f} en el Bloque 5 del GWC, en sus dos formas: el fichero \texttt{.gwc} y el \texttt{gwc.h}.
+	\item Pintar el fondo una vez, al arrancar el juego (el \texttt{grafIniciar} definido en la iteración I15: rellena la pantalla sin tocar las marcas de los segmentos).
+	\item Seguir pintando los segmentos en negro y borrándolos con el color de fondo del Bloque 0, sin recomponer el fondo.
+	\item En las primeras pruebas, ese color de fondo será \textbf{blanco}, para que se vea con claridad dónde un segmento borrado deja un hueco sobre la imagen (los solapes). Después se cambia al gris real de la imagen desde la pestaña del cartucho, sin necesidad de tocar el código.
+\end{enumerate}
+
+Esto no es el compositor definitivo del ESP32 (en donde el motor gráfico recompone el fondo bajo cada segmento), sino una prueba intermedia que sirve para medir cuánto estorba el solape y qué formato de imagen conviene para ahorrar espacio en memoria.
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{Nuevo contenido del bloque 5}\label{sec:F6I20NuevoBloque}
+========
+\subsection{Nuevo contenido del bloque 5}\label{sec:F6I18NuevoBloque}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+El espacio para el Bloque 5 se reservó, pero sin definir nada, se rellenó con el .png para que el simulador pudiera sacar el fondo. La cabecera general sigue igual (tipo=5, tamaño y contenido), pero cambiamos el contenido con este nuevo formato:
+
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		
+		Tipo del bloque & Num & 1 & Número fijo: 5 \\ \hline
+		
+		Tamaño & Num & 4 & El tamaño total del bloque. \\ \hline
+		
+		Contenido & Variable & Variable & La imagen completa de la pantalla \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
+	\end{tabular}
+	\caption{Bloque de la imagen del fondo.}
+\end{table}
+
+En el contenido tenemos el tipo de formato en que se ha guardado la imagen, el tamaño de los datos de la imagen y los datos en sí. De esos campos, el \textbf{Tamaño} (4 bytes) es fijo y viaja siempre; los \textbf{opcionales} son solo \textbf{Colores} y \textbf{Paleta}, que acompañan únicamente a los formatos de paleta (2 y 3). El campo Tamaño no es estrictamente necesario, porque se puede deducir del tamaño del bloque menos su cabecera, pero se mantiene por si se añaden más campos a la cabecera.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		
+		Formato & Num & 1 & 1 = RGB565 crudo, 2 = paleta de 8 bits, 3 = paleta de 4 bits, 10 = PNG (solo simulador). \\ \hline
+					
+		Tamaño & Num & 4 & El tamaño de los datos de la imagen (lo que sigue a estos dos campos opcionales). \\ \hline
+		
+		Colores & Num & 2 & Opcional. Número de colores de la paleta. Solo en los formatos 2 y 3. \\ \hline
+		
+		Paleta & Variable & Colores $\times$ 2 & Opcional. Colores en RGB565, con el byte alto primero. Solo en los formatos 2 y 3. \\ \hline
+		
+		Imagen & Variable & Variable & Los píxeles, por filas, en el formato indicado. \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
+	\end{tabular}
+	\caption{Contenido del bloque de la imagen del fondo.}
+\end{table}
+
+La cabecera del contenido es de tamaño variable: 5 bytes en los formatos sin paleta (formato y tamaño) y 7 más dos bytes por color en los de paleta (formato, tamaño, colores y paleta). El ancho y el alto de la imagen no se guardan: son los de la pantalla declarada en el Bloque 0, y el Designer entrega siempre la imagen a esa resolución. Cada formato guarda los píxeles así:
+
+\begin{itemize}
+	\item \textbf{1 = RGB565 crudo:} 2 bytes por píxel, con el byte alto primero, que es el orden que espera la pantalla. Ocupa $ancho \times alto \times 2$ bytes.
+	\item \textbf{2 = paleta de 8 bits:} 1 byte por píxel, que es el índice de la paleta.
+	\item \textbf{3 = paleta de 4 bits:} 2 píxeles por byte, el primero en el nibble alto, en una cadena continua sin rellenar entre filas.
+\end{itemize}
+
+Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el 10 es un fichero PNG tal cual, ya escalado a la resolución del Setup como los demás formatos, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el 11 para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor 0 no es válido.
+
+El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.
+
+\textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F6I91Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{El formato lo elige el usuario}\label{sec:F6I20Selector}
+========
+\subsection{El formato lo elige el usuario}\label{sec:F6I18Selector}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+El Designer \textbf{no elige} el formato ni toca los colores de la imagen: lo elige el usuario en un selector nuevo, «Formato del fondo», de la pestaña del Generador. Sus valores son «0=Sin fondo», «1=RGB565 crudo», «2=paleta de 8 bits» y «3=paleta de 4 bits». Con «Sin fondo» el Bloque 5 no existe y su dirección del Bloque 0 viaja a nulo, como hasta ahora.
+
+El generador cuenta los colores de la imagen y da un \textbf{error bloqueante} si el formato elegido no los admite:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{llp{6cm}}
+		\toprule
+		Formato & Colores admitidos & Error \\
+		\midrule
+		1, RGB565 crudo & Cualquier número & Ninguno. \\
+		2, paleta de 8 bits & Hasta 256 & Más de 256 colores distintos. \\
+		3, paleta de 4 bits & Hasta 16 & Más de 16 colores distintos. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Colores admitidos por formato.}
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+	\label{tab:F6I20Formatos}
+========
+	\label{tab:F6I18Formatos}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+\end{table}
+
+\begin{itemize}
+	\item \textbf{Mega:} el selector solo admite «Sin fondo» o el formato 3, igual que el selector GWC queda fijo con la etapa Completa. Es el único que cabe: el cargador actual direcciona la flash con 16 bits (\texttt{pgm\_read\_byte(\&GWC[i])}) y no alcanza más allá de los primeros 64\,KB. Un fondo de 38\,432 bytes más los 7\,356 del GWC se queda en unos 46\,KB, pero hay que confirmarlo con el mapa del enlazador. Uno de 153\,600 bytes obligaría a cambiar el cargador a direccionamiento \emph{far}.
+	\item \textbf{ESP32:} el formato 1 no tiene límite de colores y la flash tiene un tamaño abundante.
+	\item \textbf{Cuenta de colores:} se hace sobre los colores ya convertidos a RGB565, que son los que guarda la paleta, y sobre la imagen ya escalada a la resolución del Setup. Así dos tonos que solo difieren en los bits bajos cuentan como uno.
+	\item \textbf{Mensaje:} debe decir cuántos colores tiene la imagen, qué formato se eligió y cuántos admite. Por ejemplo: «El fondo tiene 7\,025 colores y el formato 3 (paleta de 4 bits) admite 16. Reduce los colores con un editor gráfico, en modo indexado y sin tramado, y exporta el PNG a la resolución del Setup». Además, se indicará cual es el color mas habitual en la imagen, que debe ser la elegida para el fondo.
+\end{itemize}
+
+\subsubsection{La reducción de colores no se hace en el Designer}
+
+El Designer no reduce, ajusta ni retoca los colores. Si una imagen tiene demasiados colores para el formato elegido, el generador da error y el ajuste se hace fuera, con un programa de tratamiento de imágenes como Photoshop, Adobe Illustrator o GIMP, que hacen esa tarea mejor de lo que se haría aquí. Un reductor de colores propio queda anotado como posible ampliación, pero no es un objetivo del proyecto.
+
+\subsubsection{El escalado}
+
+\textbf{Se recomienda tener la imagen ya escalada en el GWB}, para evitar discrepancias, es mejor usar un editor gráfico adecuado, que ajuste el tamaño y reduzca los colores y se vea el resultado directamente, así es mucho mas efectivo.
+
+Al escalar la imagen a la resolución del Setup solo debe cambiar el tamaño, no los colores. El primer intento es dibujar la imagen en un canvas con \texttt{imageSmoothingEnabled = false}, que usa el vecino más cercano y no crea colores nuevos. Hay que comprobar con una imagen de pocos colores que el número de colores es el mismo antes y después. Hay dos riesgos:
+
+\begin{itemize}
+	\item \textbf{Gamma y perfil de color:} un PNG con gamma o perfil de color puede cambiar sus valores al dibujarse en un canvas, según el navegador. Si las pruebas lo confirman, el Designer dará un error pidiendo exportar el PNG sin perfil ni gamma desde el editor gráfico. No se corrige por programa.
+	\item \textbf{Proporciones:} la imagen del repositorio mide 213$\times$136 (1,57) y la pantalla 320$\times$240 (1,33), así que quedaría deformada. Lo recomendable es entregar \texttt{img\_f} ya a la resolución del Setup.
+	\item \textbf{Canal alfa:} un PNG con transparencias altera los colores: el canvas premultiplica los RGB por el alfa y la cuenta de colores y la paleta salen falseadas. Es un \textbf{error bloqueante}: el generador pide exportar el PNG opaco, sin canal alfa, a la resolución del Setup.
+\end{itemize}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{El análisis de la imagen real}\label{sec:F6I20Imagen}
+========
+\subsection{El análisis de la imagen real}\label{sec:F6I18Imagen}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+El \texttt{img\_f} del Parachute del repositorio (\texttt{parachute\_f.png}) mide 213$\times$136 píxeles y contiene 7\,025 colores distintos, 1\,746 una vez pasados a RGB565. El tono más frecuente es \texttt{\#869995}. Consecuencias:
+
+\begin{itemize}
+	\item Con tantos colores no cabe en ninguna paleta: solo serviría el formato 1, RGB565 crudo, con 153\,600 bytes a 320$\times$240.
+	\item Para el Mega, que solo admite el formato 3, la imagen debe reducirse a 16 colores con un editor gráfico antes de cargarla.
+	\item Hay que comprobar que este fichero es la imagen definitiva del fondo.
+\end{itemize}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{El color de borrado}\label{sec:F6I20Borrado}
+========
+\subsection{El color de borrado}\label{sec:F6I18Borrado}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+Borrar un segmento con el color de fondo deja un hueco si ese color no es el de la imagen en esa zona. Para las pruebas:
+
+\begin{itemize}
+	\item \textbf{Primera fase, blanco:} cualquier hueco sobre la imagen se ve con claridad. Sirve para medir los solapes reales entre segmentos y fondo.
+	\item \textbf{Segunda fase, el gris de la imagen:} ya con el tono dominante de la zona de juego. El tono más frecuente es \texttt{\#869995}.
+	\item \textbf{Sugerencia automática:} el Designer puede calcular el color más frecuente de la imagen en las zonas por donde pasan los segmentos y proponerlo en la ficha, y avisar de los píxeles de esas zonas que difieran de él. Es la comprobación de ``zona de juego plana'' que ya se pensó para el Mega.
+\end{itemize}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{Los cambios necesarios}\label{sec:F6I20Cambios}
+
+\begin{enumerate}
+	\item \textbf{Designer, Generador:} el selector «Formato del fondo» (Sin fondo, 1, 2, 3), fijo en 3 o Sin fondo con el destino Mega. El botón «Generar .h» y el generador de plantilla pasan \texttt{conFondo} a \texttt{prepararGWC} según el selector.
+	\item \textbf{Designer, Bloque 5:} \texttt{\_montarFondo} escribe el formato nuevo (los códigos 1, 2 y 3, y el tamaño), cuenta los colores en RGB565 sobre la imagen escalada y da el error de la tabla~\ref{tab:F6I20Formatos}.
+========
+\subsection{Cambiar el fondo o la portada sin limpiar}\label{sec:F6I18SinLimpiar}
+
+Durante las pruebas se vio que aplicar la ficha de la pestaña <<Cartucho>> reconstruye el cartucho entero y limpia la memoria de segmentos, aunque el único cambio sea el fondo o la portada. No es necesario: la geometría vive en \texttt{img\_s}, así que si \texttt{img\_s} no cambia, nada de lo que depende de ella hay que rehacer. Se separa entonces qué fichero toca qué:
+
+\begin{itemize}
+\item \textbf{\texttt{img\_s} (segmentos) sigue siendo destructiva:} máscaras, índices y autoría de segmentos derivan de ella; al cambiarla, la ficha se aplica como siempre y la memoria se limpia.
+\item \textbf{\texttt{img\_f} (fondo) y la portada (\texttt{img\_m}) ya no limpian nada:} con la misma \texttt{img\_s}, «Aplicar» actúa EN CALIENTE: sustituye las imágenes en memoria, actualiza los datos no destructivos de la ficha (nombre, descripción y ColorFondo) y repinta el aparato. Los segmentos y su historial (la autoría) quedan exactamente como estaban.
+\item \textbf{El GWI guardado sigue siendo auto-descriptivo:} al guardar, la ficha es la fuente del JSON y el ZIP lleva la \texttt{img\_f} nueva; el historial de la autoría no necesita apuntar el cambio de ficheros.
+\item \textbf{Con un GWC cargado:} no hay editor (el GWC no se edita) y «Aplicar» sigue el camino de siempre; el fondo mostrado viene del Bloque 5, de modo que el cambio de \texttt{img\_f} solo llega al cartucho al regenerarlo.
+\end{itemize}
+
+La prueba del Designer: cargar el GWI del Parachute, cambiar el fondo a uno de 16 colores, aplicar y comprobar que los segmentos y el número de acciones de la autoría no cambian, y que el GWI guardado trae el fondo nuevo; repetir cambiando \texttt{img\_s} y comprobar que la memoria se limpia como antes (prueba D14 de la fase de pruebas).
+
+\subsection{Los cambios necesarios}\label{sec:F6I18Cambios}
+
+\begin{enumerate}
+	\item \textbf{Designer, Generador:} el selector «Formato del fondo» (Sin fondo, 1, 2, 3), fijo en 3 o Sin fondo con el destino Mega. El botón «Generar .h» y el generador de plantilla pasan \texttt{conFondo} a \texttt{prepararGWC} según el selector.
+	\item \textbf{Designer, Bloque 5:} \texttt{\_montarFondo} escribe el formato nuevo (los códigos 1, 2 y 3, y el tamaño), cuenta los colores en RGB565 sobre la imagen escalada y da el error de la tabla~\ref{tab:F6I18Formatos}.
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+	\item \textbf{Escalado de \texttt{img\_f}:} sin interpolación, y aviso si la imagen no tiene la proporción del Setup.
+	\item \textbf{Lectura del Designer:} \texttt{leerGWC} acepta los formatos 1, 2 y 3 (y el 10 en el simulador) y rechaza cualquier otro.
+	\item \textbf{Designer, Cartucho:} «Aplicar» con la misma \texttt{img\_s} NO reconstruye el cartucho (sección~\ref{sec:F6I18SinLimpiar}): cambia el fondo y la portada en caliente, sin tocar los segmentos ni la autoría; solo un cambio de \texttt{img\_s} re-extrae.
+	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} comprueba su tamaño según el formato, rechaza los formatos distintos de 1, 2 y 3 y deja disponible para el motor gráfico la dirección, el formato y la paleta, sin copiar la imagen a RAM.
+	\item \textbf{Motor gráfico de cada placa:} \texttt{grafIniciar} pinta el fondo desde la flash por filas, sin tocar las marcas, y los segmentos se borran con \texttt{colorFondoRGB} como hoy.
+	\item \textbf{Documentación:} actualizar la sección~\ref{sec:F6I91Analisis} y el anexo de formatos con los códigos 1, 2, 3 y 10 y el contenido nuevo del Bloque 5.
+\end{enumerate}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{La prueba}\label{sec:F6I20Prueba}
+========
+\subsection{La prueba}\label{sec:F6I18Prueba}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+\begin{enumerate}
+	\item Generar el GWC y el \texttt{.h} con fondo y comprobar en un volcado que el Bloque 5 está donde dice el Bloque 0 y que su tamaño coincide con el formato elegido.
+	\item Arrancar el juego: el fondo aparece completo, sin parpadeo apreciable ni mezcla con la pantalla anterior.
+	\item Jugar una partida con el color de borrado blanco y anotar dónde quedan huecos.
+	\item Repetir con el tono dominante de la imagen y comprobar que los huecos desaparecen, o cuáles quedan.
+	\item Medir el tiempo de pintar el fondo y la flash ocupada.
+\end{enumerate}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{Criterios de aceptación}\label{sec:F6I20Criterios}
+========
+\subsection{Criterios de aceptación}\label{sec:F6I18Criterios}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+\begin{itemize}
+	\item El fondo se ve completo y sin errores de color visibles al arrancar.
+	\item Los segmentos aparecen y desaparecen igual que sin fondo, y la traza de equivalencia no cambia.
+	\item Con el color de borrado correcto, los huecos son inapreciables o limitados a zonas identificadas.
+	\item Se conoce el espacio que ocupa y el tiempo que tarda el fondo en cada placa.
+\end{itemize}
+
+<<<<<<<< HEAD:GW Iteraciones/capitulos/F06/F6-I20. Incluir la imagen de fondo.tex
+\subsection{Puntos abiertos}\label{sec:F6I20Abiertos}
+========
+\subsection{Puntos abiertos}\label{sec:F6I18Abiertos}
+>>>>>>>> be7906a187570f62590c2232b072f0c429bc5f5f:GW Iteraciones/capitulos/F06/F6-I18. Incluir la imagen de fondo.tex
+
+\begin{itemize}
+	\item Si el fondo en el Mega merece la pena, o si queda solo para el ESP32, donde se resuelve con el compositor.
+	\item Si el gamma o el perfil de color de los PNG alteran los colores al escalar; en ese caso, el error pedirá exportar sin ellos.
+	\item Una reducción de colores propia del Designer (ampliación, no objetivo).
+	\item Si el \texttt{.h} con fondo debe ser siempre opcional, para no gastar flash en el Mega.
+\end{itemize}
+
+%%DIARIO|Medir antes de decidir el formato del Mega: el mapa del enlazador (donde cae el array del GWC) y la imagen real a 320x240; los datos del análisis salen del parachute_f.png del repositorio, comprobar que es la imagen definitiva.

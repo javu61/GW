@@ -112,7 +112,10 @@
 //   _estiloIncompatible           F5-I21: ¿cabe el juego en memoria en un estilo? (solo miran las direcciones de jugador).
 //   _aplicarSetupEnCaliente       F5-I21: aplica el setup de la ficha CON el cartucho en memoria, sin descartarlo.
 //   _aplicarDesdeFichaSetup       Botón «Aplicar» de la pestaña Setup (F5-I12):
-//   _aplicarDesdeFichaCartucho    Botón «Aplicar» de la pestaña Cartucho (F5-I12):
+//   _aplicarDesdeFichaCartucho    Botón «Aplicar» de la pestaña Cartucho (F5-I12): con la misma
+//                                img_s aplica EN CALIENTE (F6-I18); solo cambiar img_s reconstruye.
+//   _mismaImagen                  F6-I18: ¿representan dos imágenes lo mismo? (identidad o píxeles).
+//   _aplicarFichaEnCaliente       F6-I18: fondo y portada en memoria sin reconstruir el cartucho.
 //   _textoBytes                   Bytes en texto legible, o «—» si no hay dato.
 //   _buscarBotonPorTecla          Encuentra el botón físico asociado a una tecla (si existe); F5-I17
 //                                también con las flechas del PC (ArrowLeft → cursor-izquierda…).
@@ -1225,6 +1228,73 @@ var baseDirector = (function () {
   }
 
   /**
+   * F6-I18: ¿representan dos imágenes lo mismo? Identidad de objeto
+   * (el caso normal: la ficha guarda EL MISMO HTMLImageElement que
+   * cargó el director) y, si no, mismo tamaño y mismos píxeles
+   * (comparación por canvas). La usa el Aplicar de la ficha del
+   * cartucho para saber si «img_s» cambió.
+   * @param {?HTMLImageElement} a - Una imagen (o null).
+   * @param {?HTMLImageElement} b - La otra (o null).
+   * @returns {boolean} true si representan la misma imagen.
+   */
+  function _mismaImagen(a, b) {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    if (a.naturalWidth !== b.naturalWidth ||
+      a.naturalHeight !== b.naturalHeight) return false;
+    const c1 = document.createElement('canvas');
+    const c2 = document.createElement('canvas');
+    c1.width = c2.width = a.naturalWidth;
+    c1.height = c2.height = a.naturalHeight;
+    const g1 = c1.getContext('2d', { willReadFrequently: true });
+    const g2 = c2.getContext('2d', { willReadFrequently: true });
+    g1.drawImage(a, 0, 0);
+    g2.drawImage(b, 0, 0);
+    const d1 = g1.getImageData(0, 0, c1.width, c1.height).data;
+    const d2 = g2.getImageData(0, 0, c2.width, c2.height).data;
+    for (let i = 0; i < d1.length; i++) {
+      if (d1[i] !== d2[i]) return false;
+    }
+    return true;
+  }
+
+  /**
+   * F6-I18: Aplicar EN CALIENTE de la ficha del cartucho: la img_s no
+   * cambia, así que nada de lo que depende de ella hay que rehacer.
+   * Sustituye el fondo (img_f) y la portada (img_m) en memoria, aplica
+   * los datos no destructivos de la ficha (nombre, descripción y
+   * ColorFondo) y repinta el aparato; los segmentos y su autoría NO se
+   * tocan. Al guardar, la ficha es la fuente del GWI y el ZIP lleva la
+   * img_f nueva: el cartucho guardado sigue siendo auto-descriptivo.
+   * @param {{img_s:?HTMLImageElement, img_f:?HTMLImageElement,
+   *   img_m:?HTMLImageElement}} fichas - Las imágenes de la ficha.
+   * @returns {void}
+   */
+  function _aplicarFichaEnCaliente(fichas) {
+    const ficha = baseFicha.datosCartucho();
+    imgF = fichas.img_f || null;
+    imgM = fichas.img_m || null;
+    colorFondo = ficha.colorFondo || '#FFFFFF';
+    if (cartucho) {
+      cartucho.nombre = ficha.nombre || null;
+      if (ficha.descripcion) cartucho.descripcion = ficha.descripcion;
+      else delete cartucho.descripcion;
+      if (ficha.colorFondo) cartucho.ColorFondo = ficha.colorFondo;
+      else delete cartucho.ColorFondo;
+    }
+    // El fondo nuevo en todas las vistas, con los segmentos encima:
+    // pintarFondoAparato lee imagenFondo/colorFondo EN VIVO, así que
+    // basta la misma secuencia del arranque (fondo, motor, aparato).
+    const fondo = imgF || _fondoDeColor(colorFondo);
+    _pintarFondoCartucho(fondo);
+    baseGraficos.fijarFondo(fondo);
+    baseDescomponer.repintarAparato();
+    pintarInfo();
+    baseFicha.marcarAplicado();
+    avisar('Ficha aplicada: fondo y portada cambiados; los segmentos y su autoría siguen en memoria.');
+  }
+
+  /**
    * Botón «Aplicar» de la pestaña Cartucho (F5-I12): verifica la ficha
    * y entrega al núcleo de carga el GWB que describe (en memoria), de
    * modo que un cartucho creado en la ficha y uno cargado de disco son
@@ -1238,6 +1308,16 @@ var baseDirector = (function () {
     if (r.errores.length > 0) {
       avisarError('Cartucho NO aplicado: hay ' + r.errores.length +
         (r.errores.length === 1 ? ' error' : ' errores') + ' en la ficha.');
+      return;
+    }
+    // F6-I18: si img_s NO cambia, aplicar la ficha NO reconstruye el
+    // cartucho: el fondo y la portada se sustituyen en caliente y los
+    // segmentos y su autoría quedan como estaban (solo img_s es
+    // destructiva). Con un GWC cargado no hay editor (editable=false)
+    // y el Aplicar sigue el camino de siempre.
+    const fichas = baseFicha.imagenesEnMemoria();
+    if (cartucho && editable && _mismaImagen(fichas.img_s, imgS)) {
+      _aplicarFichaEnCaliente(fichas);
       return;
     }
     // F5-I20 (ajuste): aplicar la ficha reconstruye el cartucho (GWB) y

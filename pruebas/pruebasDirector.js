@@ -822,6 +822,34 @@
       gen.formatoGWC === 'GWC1' &&
       JSON.stringify(gen.ficheros) === JSON.stringify(man.ficheros),
       gen ? JSON.stringify({ tipo: gen.tipo, version: gen.version, ficheros: gen.ficheros.length }) : 'no se parsea');
+    // 7) El renombrado dentro de la propia lista (F6-I19): «origen | destino».
+    const renombre = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Renombre',
+      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '*',
+      formatoGWC: 'GWC1', ficheros: ['platformio.ini | plataforma.ini'] });
+    ficherosDir.push(await deCarpeta('renombre.json', new TextEncoder().encode(renombre).buffer));
+    await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
+    document.getElementById('genManifiesto').value = '9';    // renombre
+    document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
+    document.getElementById('genFondo').value = '0';         // sin fondo, como al empezar
+    document.getElementById('genFondo').dispatchEvent(new Event('change'));
+    const renombradas = [];
+    const gp2 = basePack.guardarPACK;
+    basePack.guardarPACK = async function (entradas, nombreBase) {
+      renombradas.push(entradas.map(e => e.nombre));
+      return { blob: null };
+    };
+    try {
+      document.getElementById('btnGeneradorGenerar').click();
+      await U.esperar(1500);
+    } finally {
+      basePack.guardarPACK = gp2;
+    }
+    ok('D13: la entrada «origen | destino» viaja con la ruta del destino',
+      renombradas.length === 1 && renombradas[0].indexOf('plataforma.ini') === 0 &&
+      renombradas[0].indexOf('platformio.ini') < 0,
+      JSON.stringify(renombradas));
+    document.getElementById('genManifiesto').value = '0';
+    document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     ok('D13: al terminar, el manifiesto elegido vuelve a ser Mega + Prueba + h',
       baseGenerador.estado().manifiesto === 'mega_prueba_h.json',
       JSON.stringify(baseGenerador.estado()));

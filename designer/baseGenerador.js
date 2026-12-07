@@ -508,17 +508,22 @@ const baseGenerador = (function () {
       if (ficheros.size === 0) {
         throw new Error('no hay directorio cargado: pulsa Cargar lista (los ficheros del manifiesto salen de él).');
       }
-      // Los ficheros del manifiesto, del directorio cargado; «destinos»
-      // renombra al meterlos en el ZIP (opcional, F6-I19).
-      const renombres = (man.destinos && typeof man.destinos === 'object') ? man.destinos : {};
+      // Los ficheros del manifiesto, del directorio cargado. Una entrada
+      // «origen | destino» viaja con otra ruta dentro del ZIP (F6-I19);
+      // sin separador, cada fichero viaja con su misma ruta.
       const entradas = [];
-      for (const ruta of listados) {
-        const f = _ficheroDeRuta(ruta);
+      for (const entrada of listados) {
+        const partes = String(entrada).split('|').map(s => s.trim());
+        if (partes.length > 2 || !partes[0] || (partes.length === 2 && !partes[1])) {
+          throw new Error('la entrada «' + entrada + '» del manifiesto «' + elegido.fichero +
+            '» no es una ruta válida: «origen» u «origen | destino».');
+        }
+        const f = _ficheroDeRuta(partes[0]);
         if (!f) {
-          throw new Error('no se encontró ' + ruta + ' en el directorio cargado.');
+          throw new Error('no se encontró ' + partes[0] + ' en el directorio cargado.');
         }
         entradas.push({
-          nombre: renombres[ruta] || ruta,
+          nombre: partes[1] || partes[0],
           contenido: await _bytesDeFichero(f)
         });
       }

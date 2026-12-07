@@ -17,6 +17,20 @@ Un solo directorio en la raíz del proyecto, con los manifiestos juntos y el con
 	\item \textbf{\texttt{include/} y el \texttt{gwc.h}:} el \texttt{gwc.h} generado vive en \texttt{fuentes/include/gwc.h}, que es donde el compilador lo encuentra sin trucos de rutas. En la vía GWC el manifiesto simplemente no lo lista, así que no viaja. \texttt{plantillas/} se retira: su contenido pasa a \texttt{sistemas\_externos/fuentes/}.
 \end{itemize}
 
+De esta forma, el sistema quedará así:
+
+\dirtree{%
+	.1 /.
+	.2 index.html.
+	.2 sistemas\_externos/.
+	.3 index.json.
+	.3 manifest1.json.
+	.3 manifest2.json.
+	.3 programa1/.
+	.3 programa2/.
+}
+
+
 \subsection{El índice y los manifiestos}\label{sec:F6I18Indice}
 
 El navegador no puede listar un directorio, así que el índice es imprescindible: \texttt{index.json} es una lista ordenada de los manifiestos disponibles, con la clave de cada uno resuelta ya:

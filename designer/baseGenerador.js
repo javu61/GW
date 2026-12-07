@@ -115,9 +115,6 @@ const baseGenerador = (function () {
   let manifiestos = [];
   // El directorio cargado (F6-I19): ruta relativa (webkitRelativePath) -> File.
   let ficheros = new Map();
-  // «Generar manifiesto» pulsado SIN directorio: queda a la espera y el
-  // manifiesto se genera en cuanto se cargue el directorio (F6-I19).
-  let manifiestoPendiente = false;
 
   const DESTINOS = [['mega', 'Mega'], ['esp', 'ESP']];
   const ETAPAS = [['prueba', 'Prueba'], ['completa', 'Completa']];
@@ -430,11 +427,6 @@ const baseGenerador = (function () {
         (descartados > 0 ? ' (' + descartados + ' .json descartado(s) por no ser GWM/1)' : '') + '.');
     }
     _pintaNota();
-    // Si «Generar manifiesto» quedó a la espera del directorio, ahora le toca.
-    if (manifiestoPendiente) {
-      manifiestoPendiente = false;
-      await _generarManifiesto();
-    }
   }
 
   /**
@@ -578,20 +570,10 @@ const baseGenerador = (function () {
   async function _generarManifiesto() {
     if (!nota) return;
     try {
-      if (ficheros.size === 0) {
-        // Sin directorio NO hay error: se pide aquí mismo y el manifiesto se
-        // genera en cuanto se cargue, sin pasar antes por Cargar directorio
-        // (el primer manifiesto nace con un clic y una carpeta, F6-I19).
-        const carpeta = document.getElementById('carpetaGenerador');
-        if (!carpeta) {
-          throw new Error('no hay selector de directorio en la página.');
-        }
-        manifiestoPendiente = true;
-        carpeta.click();
-        baseDirector.avisar('Generador: elige el directorio del sistema externo ' +
-          '(p. ej. sistemas_externos): el manifiesto se genera en cuanto se cargue.');
-        return;
-      }
+      // El manifiesto nuevo NO necesita el directorio (F6-I19): las listas
+      // fijas bastan y el .json se descarga para colocarlo donde se quiera.
+      // Con directorio cargado, además, se comprueba la existencia y se
+      // descubre src/carga_sd/; sin él, el manifiesto es una declaración.
       const destino = selDestino ? selDestino.value : null;
       const etapa = selEtapa ? selEtapa.value : null;
       const gwc = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
@@ -601,7 +583,10 @@ const baseGenerador = (function () {
       let sinContenido = null;
       if (gwc === 'GWC') {
         // La vía GWC necesita el programa que lee el GWC de la tarjeta SD:
-        // si el directorio trae src/carga_sd/, se lista y hay contenido.
+        // con el directorio cargado se descubre si trae src/carga_sd/ (se
+        // lista y hay contenido); sin directorio queda sinContenido, que es
+        // lo honesto mientras el programa no exista (se regenera cuando haya
+        // que añadirlo, con el directorio cargado).
         const deCargaSD = [];
         for (const rel of ficheros.keys()) {
           if (/(^|\/)src\/carga_sd\/[^/]+$/.test(rel)) {
@@ -615,9 +600,12 @@ const baseGenerador = (function () {
           sinContenido = SIN_CARGA_SD;
         }
       }
-      const faltan = lista.filter(ruta => !_ficheroDeRuta(ruta));
-      if (faltan.length > 0) {
-        throw new Error('no se encontraron en el directorio cargado: ' + faltan.join(', ') + '.');
+      if (ficheros.size > 0) {
+        // Solo con directorio tiene sentido comprobar la existencia.
+        const faltan = lista.filter(ruta => !_ficheroDeRuta(ruta));
+        if (faltan.length > 0) {
+          throw new Error('no se encontraron en el directorio cargado: ' + faltan.join(', ') + '.');
+        }
       }
       const d = DESTINOS.find(par => par[0] === destino);
       const e = ETAPAS.find(par => par[0] === etapa);
@@ -637,7 +625,9 @@ const baseGenerador = (function () {
       basePack.descargarBlob(new Blob([JSON.stringify(man, null, 2) + '\n'],
         { type: 'application/json' }), nombre);
       baseDirector.avisar('Generado el manifiesto ' + nombre + ' (' + lista.length +
-        ' ficheros): guárdalo en sistemas_externos/ y vuelve a Cargar directorio.');
+        ' ficheros' + (ficheros.size > 0 ? '' :
+          ', sin directorio: no se comprueba la existencia') +
+        '): guárdalo en sistemas_externos/ y vuelve a Cargar directorio.');
     } catch (e) {
       console.error(e);
       baseDirector.avisarError('Generador: ' + (e && e.message ? e.message : String(e)));

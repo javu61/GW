@@ -637,31 +637,51 @@
       return f;
     };
     const ficherosDir = [];
-    // 0) Generar manifiesto SIN directorio cargado: NO hay error; pide el
-    //    directorio y el manifiesto se genera en cuanto se cargue (F6-I19).
+    // 0) Generar manifiesto SIN directorio (F6-I19): son temas independientes;
+    //    las listas fijas bastan y el .json se descarga para colocarlo donde
+    //    se quiera (con directorio, además, se comprueba la existencia).
+    const primeros = [];
+    const db0 = basePack.descargarBlob;
+    basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
     document.getElementById('btnGeneradorManifiesto').click();
-    await U.esperar(500);
-    ok('D13: sin directorio, Generar manifiesto pide el directorio sin error',
-      /elige el directorio del sistema externo/.test(estado().textContent) &&
-      /el manifiesto se genera en cuanto se cargue/.test(estado().textContent) &&
-      !/no hay lista/.test(estado().textContent),
-      estado().textContent);
-    // El directorio (sin ningun manifiesto) se carga y el pendiente se genera.
+    await U.esperar(1500);
+    ok('D13: sin directorio, Generar manifiesto baja el .json (mega_prueba_h.json)',
+      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json' &&
+      /Generado el manifiesto mega_prueba_h\.json/.test(estado().textContent) &&
+      /sin directorio: no se comprueba la existencia/.test(estado().textContent),
+      primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
+    // La vía GWC sin directorio: sinContenido declarado, sin cargar nada.
+    document.getElementById('genGWC').value = 'GWC';
+    document.getElementById('genGWC').dispatchEvent(new Event('change'));
+    document.getElementById('btnGeneradorManifiesto').click();
+    await U.esperar(1500);
+    ok('D13: la vía GWC sin directorio baja mega_prueba_gwc.json',
+      primeros.length === 2 && primeros[1].nombre === 'mega_prueba_gwc.json',
+      primeros.map(b => b.nombre).join(', '));
+    let primerGWC = null;
+    if (primeros.length === 2) {
+      const texto = await new Promise((resolver, rechazar) => {
+        const fr = new FileReader();
+        fr.onload = () => resolver(String(fr.result));
+        fr.onerror = () => rechazar(fr.error);
+        fr.readAsText(primeros[1].blob);
+      });
+      try { primerGWC = JSON.parse(texto); } catch (e) { primerGWC = null; }
+    }
+    ok('D13: el manifiesto GWC sin directorio lleva sinContenido y fondo 0',
+      !!primerGWC && primerGWC.fondo === '0' && !!primerGWC.sinContenido &&
+      primerGWC.sinContenido.indexOf('tarjeta SD') >= 0 &&
+      primerGWC.ficheros.indexOf('src/carga_sd/') < 0,
+      primerGWC ? JSON.stringify({ fondo: primerGWC.fondo, sin: primerGWC.sinContenido }) : 'no se parsea');
+    document.getElementById('genGWC').value = 'h';
+    document.getElementById('genGWC').dispatchEvent(new Event('change'));
+    // Con el directorio cargado y cero manifiestos, el aviso es informativo:
+    // la lista queda sin operar, pero el manifiesto nuevo sigue funcionando.
     const sinManifiestos = [await deCarpeta('platformio.ini',
       await U.traerBytes('sistemas_externos/platformio.ini'))];
     for (const ruta of man.ficheros) {
       sinManifiestos.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
     }
-    const primeros = [];
-    const db0 = basePack.descargarBlob;
-    basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
-    await U.cargarEn('carpetaGenerador', sinManifiestos, 2500);
-    ok('D13: el manifiesto pendiente se genera al cargar el directorio (mega_prueba_h.json)',
-      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json' &&
-      /Generado el manifiesto mega_prueba_h\.json/.test(estado().textContent) &&
-      baseGenerador.estado().manifiestos === 0,
-      primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
-    // Recargado sin pendiente: el aviso es informativo y el selector queda vacío.
     await U.cargarEn('carpetaGenerador', sinManifiestos, 2500);
     ok('D13: un directorio sin manifiestos avisa SIN error y deja el selector vacío',
       /no hay ningún manifiesto GWM/.test(estado().textContent) &&

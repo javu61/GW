@@ -5,7 +5,7 @@
   "destino": "mega",
   "etapa": "prueba",
   "gwc": "GWC",
-  "fondo": "*",
+  "fondo": "0",
   "formatoGWC": "GWC1",
   "ficheros": [
     "platformio.ini",

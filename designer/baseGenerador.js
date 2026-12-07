@@ -23,34 +23,32 @@
 //     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
 //       como constante, sus ticks, la pausa y la pantalla (ID y rotación).
 //   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
-//   <cartucho>_<carpeta elegida>.zip (p. ej. <cartucho>_mega_prueba_h);
+//   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_h);
 //   el identificador del cartucho solo va en el nombre del paquete.
 //
-// LA PLANTILLA LA ENTREGA EL USUARIO (F6-I03)
-//   Pulsar Generar abre el selector de CARPETA, el mismo mecanismo
-//   webkitdirectory de la carga de cartuchos (F5-I19), que funciona en
-//   todos los navegadores y también con index.html abierto por doble clic
-//   (file://): no hace falta servidor para las plantillas. El usuario elige
-//   la carpeta de la plantilla (p. ej. mega_prueba_h) y el navegador
-//   entrega sus ficheros con su ruta relativa (webkitRelativePath). El
-//   Generador lee el manifest.json de la RAÍZ de esa carpeta, que declara
-//   su destino, su etapa, el valor GWC del selector que sirve ('h'/'GWC'),
-//   el formato del GWC con el que trabaja (formatoGWC) y la lista de sus
-//   ficheros. EL MANIFIESTO ES LA ÚNICA FUENTE (F6-I03): el Generador no
-//   guarda una tabla de plantillas, así que AÑADIR una plantilla o marcar
-//   una sin contenido no obliga a tocar este JavaScript:
-//     - Sin manifest.json en la raíz: ERROR (no es una carpeta de plantilla).
+// LA PLANTILLA LA BUSCA EL ÍNDICE (F6-I18)
+//   Pulsar Generar ya no abre selector de carpeta: el botón descarga
+//   sistemas_externos/index.json (la raíz del proyecto, por URL: index.html
+//   ha de abrirse con el servidor local, pruebas/Servidor.bat) y toma EL
+//   PRIMERO de sus entradas que case con los CUATRO selectores vigentes
+//   (Destino, Etapa, GWC y Fondo; el fondo '*' vale para cualquiera): el
+//   orden del índice es autoridad, así que las entradas específicas van
+//   antes que las genéricas. EL ÍNDICE ES LA ÚNICA FUENTE (F6-I18): añadir
+//   una combinación o marcarla sin contenido no obliga a tocar este
+//   JavaScript. Con la entrada elegida descarga su manifiesto, lo valida
+//   (clave de cuatro valores, formatoGWC 'GWC1', «sinContenido» con su
+//   motivo) y descarga los ficheros que lista, con rutas relativas a
+//   sistemas_externos/ («destinos» los renombra al meterlos en el ZIP):
+//     - Sin entrada que case: ERROR con la lista de combinaciones del índice.
 //     - Con «sinContenido»: ERROR con ese texto (el manifiesto explica el
-//       motivo; p. ej. «sinContenido»: "El programa no se ha desarrollado
-//       todavía para esta combinación").
-//     - Si destino/etapa/GWC no cuadran con los selectores: ERROR (dice
-//       qué es la carpeta y qué se había pedido).
+//       motivo; hoy lo llevan las vías GWC, que aún no tienen programa).
+//     - Si la clave del manifiesto no cuadra con lo elegido: ERROR.
 //     - Si el formatoGWC de la plantilla no es el que genera el Designer
 //       (GWC1): ERROR.
-//     - Si cuadra todo: toma SOLO los ficheros que lista el manifiesto y
-//       los empaqueta tal cual con los datos del cartucho.
+//     - Si cuadra todo: empaqueta SOLO los ficheros del manifiesto más los
+//       datos del cartucho, SIN el manifiesto (no hace falta para compilar).
 //   La nota de la ficha es el indicativo VIVO de la combinación elegida
-//   (se repinta con el cambio de los tres selectores) y recuerda que
+//   (se repinta con el cambio de los cuatro selectores) y recuerda que
 //   decide el manifiesto, con estilo propio (grande y clara, estilos.css).
 //
 // SEPARACIÓN
@@ -62,16 +60,17 @@
 //
 // FUNCIONES
 //  Pantalla
-//    pintar     Construye la ficha (la primera vez) y cablea botón e input.
+//    pintar     Construye la ficha (la primera vez) y cablea el botón.
 //  Lectura
-//    estado     La selección vigente { destino, etapa, formato } (null sin ficha).
+//    estado     La selección vigente { destino, etapa, formato, fondo } (null sin ficha).
 //  Generación
-//    (el botón) Abre el selector de carpeta; con la carpeta entregada,
-//               empaqueta plantilla + datos del cartucho en un ZIP.
+//    (el botón) Busca en sistemas_externos/index.json la plantilla que case
+//               con los cuatro selectores; con su manifiesto, empaqueta sus
+//               ficheros + los datos del cartucho en un ZIP (async).
 //  Internas
 //    _crearElemento   _campo        _lleno               _identificador          _combinacion
 //    _ajustaGWC       _ajustaFondo  _opcionesFondo       _textoH    _textoConfig
-//    _alGenerar       _alGenerarH   _alElegirCarpeta     _pintaNotaCarpeta
+//    _generar         _alGenerarH   _traeJSON  _traeBytes _pintaNota
 // ====================================================================================================
 
 const baseGenerador = (function () {
@@ -97,6 +96,10 @@ const baseGenerador = (function () {
   // El formato del GWC que genera este Designer (cabecera «GWC» + versión):
   // el manifiesto de la plantilla ha de declarar el mismo (F6-I03).
   const FORMATO_GWC = 'GWC1';
+  // La plantilla vive en el repositorio (F6-I18): el índice y sus
+  // manifiestos, por URL relativa a la raíz del proyecto.
+  const RUTA_SE = 'sistemas_externos/';
+  const RUTA_INDICE = RUTA_SE + 'index.json';
 
   /**
    * Crea un elemento con clase y texto opcionales.
@@ -234,53 +237,172 @@ const baseGenerador = (function () {
   }
 
   /**
-   * La nota de la ficha, VIVA (F6-I03): el indicativo de la combinación
-   * elegida, que se repinta con el cambio de cualquiera de los tres
-   * selectores. La carpeta concreta ya no la dice el JavaScript (no hay
-   * tabla): la nombra quien mantiene las plantillas y la valida el
-   * manifest.json de la carpeta que se elija.
-   * @returns {void}
+   * Lee un JSON por URL (el índice y los manifiestos, F6-I18).
+   * @param {string} ruta - La URL relativa a la raíz del proyecto.
+   * @returns {Promise<Object>} El JSON leído.
+   * @throws {Error} Si no se puede leer (HTTP distinto de 200) o no es JSON.
    */
-  function _pintaNotaCarpeta() {
-    if (!nota || !selDestino || !selEtapa) return;
-    const etapa = selEtapa.value;
-    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
-    nota.textContent = 'Elige en el selector la carpeta de la plantilla para ' +
-      _combinacion(selDestino.value, etapa, etapa === 'completa' ? null : formato) +
-      ' (p. ej. una carpeta de plantillas/); decide el manifest.json de su raíz.';
+  async function _traeJSON(ruta) {
+    const r = await fetch(ruta);
+    if (!r.ok) {
+      throw new Error('no se pudo leer ' + ruta + ' (HTTP ' + r.status + ').');
+    }
+    return r.json();
   }
 
   /**
-   * El clic del botón «Generar» (F6-I03): el Generador EMPAQUETA, no escribe
-   * código. Si la combinación no tiene plantilla, avisa y no genera nada;
-   * si la tiene, abre el selector de CARPETA (el mismo mecanismo
-   * webkitdirectory de los cartuchos, F5-I19): el usuario elige la carpeta
-   * de la plantilla y el resto lo hace _alElegirCarpeta.
+   * Lee un fichero por URL como bytes (los ficheros del manifiesto, F6-I18).
+   * @param {string} ruta - La URL relativa a la raíz del proyecto.
+   * @returns {Promise<Uint8Array>} El contenido del fichero.
+   * @throws {Error} Si no se puede leer (HTTP distinto de 200).
+   */
+  async function _traeBytes(ruta) {
+    const r = await fetch(ruta);
+    if (!r.ok) {
+      throw new Error('no se pudo leer ' + ruta + ' (HTTP ' + r.status + ').');
+    }
+    return new Uint8Array(await r.arrayBuffer());
+  }
+
+  /**
+   * La nota de la ficha, VIVA (F6-I03): el indicativo de la combinación
+   * elegida, que se repinta con el cambio de cualquiera de los cuatro
+   * selectores, y recuerda quién decide la plantilla (F6-I18).
    * @returns {void}
    */
-  function _alGenerar() {
+  function _pintaNota() {
+    if (!nota || !selDestino || !selEtapa) return;
+    const etapa = selEtapa.value;
+    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+    nota.textContent = 'Pulsa Generar y se busca en sistemas_externos/index.json la ' +
+      'plantilla para ' +
+      _combinacion(selDestino.value, etapa, etapa === 'completa' ? null : formato) +
+      '; su manifiesto decide lo que viaja en el ZIP.';
+  }
+
+  /**
+   * El clic del botón «Generar» (F6-I18): el Generador EMPAQUETA, no escribe
+   * código. Descarga el índice, toma EL PRIMERO que case con los cuatro
+   * selectores, descarga su manifiesto, lo valida, descarga sus ficheros y
+   * empaqueta todo con los datos del cartucho en un único ZIP (sin el
+   * manifiesto: no hace falta para compilar). Cualquier fallo avisa y no
+   * genera nada.
+   * @returns {Promise<void>}
+   */
+  async function _generar() {
     if (!nota) return;
-    // El selector se abre SIEMPRE (F6-I03): lo que haya o no haya que
-    // generar lo decide el manifest.json de la carpeta que se elija, no
-    // este JavaScript. Directamente, sin trabajo previo (algunos
-    // navegadores bloquean el selector si pasa tiempo desde el clic).
-    const input = document.getElementById('carpetaGenerador');
-    if (!input) {
-      baseDirector.avisarError('Generador: no se encuentra el selector de carpeta (carpetaGenerador).');
-      return;
+    const destino = selDestino ? selDestino.value : null;
+    const etapa = selEtapa ? selEtapa.value : null;
+    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+    const fondo = selFondo ? selFondo.value : '0';
+    try {
+      const indice = await _traeJSON(RUTA_INDICE);
+      if (!Array.isArray(indice) || indice.length === 0) {
+        throw new Error('el índice ' + RUTA_INDICE + ' no trae entradas.');
+      }
+      const comoTexto = (e) => _combinacion((e.destino === 'esp32') ? 'esp' : e.destino,
+        e.etapa, e.etapa === 'completa' ? null : e.gwc) + ', fondo ' + e.fondo;
+      // EL PRIMERO QUE CASE (F6-I18): el orden del índice es autoridad, y el
+      // '*' del fondo vale para cualquiera.
+      const entrada = indice.find((e) => {
+        const d = (e && e.destino === 'esp32') ? 'esp' : (e && e.destino);
+        const g = (e && e.etapa === 'completa') ? 'GWC' : (e && e.gwc);
+        return d === destino && e && e.etapa === etapa && g === formato &&
+          (!e.fondo || e.fondo === '*' || String(e.fondo) === fondo);
+      });
+      if (!entrada) {
+        throw new Error('no hay plantilla para ' +
+          _combinacion(destino, etapa, etapa === 'completa' ? null : formato) +
+          ' con fondo ' + fondo + '. Las combinaciones del índice son: ' +
+          indice.map(comoTexto).join('; ') + '.');
+      }
+      const man = await _traeJSON(RUTA_SE + entrada.fichero);
+      // El manifiesto habla el idioma de las placas (el ESP es esp32) y de
+      // la versión del GWC; la pestaña, el de sus selectores.
+      const manDestino = (man.destino === 'esp32') ? 'esp' : man.destino;
+      const manFormato = (man.etapa === 'completa') ? 'GWC' : man.gwc;
+      if (manDestino !== destino || man.etapa !== etapa || manFormato !== formato) {
+        throw new Error('la plantilla «' + entrada.fichero + '» no coincide: su manifiesto declara ' +
+          _combinacion(manDestino, man.etapa, etapa === 'completa' ? null : manFormato) +
+          ' y has elegido ' + _combinacion(destino, etapa, etapa === 'completa' ? null : formato) + '.');
+      }
+      // «sinContenido» marca una plantilla mantenida pero aún sin programa:
+      // el VALOR del campo es el motivo (F6-I03).
+      if (man.sinContenido) {
+        throw new Error('la plantilla «' + entrada.fichero + '» está sin contenido: ' +
+          (typeof man.sinContenido === 'string'
+            ? man.sinContenido
+            : (man.motivo || 'el manifiesto no da el motivo.')));
+      }
+      if (man.formatoGWC !== FORMATO_GWC) {
+        throw new Error('la plantilla trabaja con el formato de GWC ' +
+          man.formatoGWC + ' y el Designer genera ' + FORMATO_GWC + '.');
+      }
+      const listados = Array.isArray(man.ficheros) ? man.ficheros : [];
+      if (listados.length === 0) {
+        throw new Error('el manifiesto «' + entrada.fichero + '» no lista ficheros (ficheros).');
+      }
+      // Los ficheros de la plantilla, por URL relativa a sistemas_externos/;
+      // «destinos» renombra al meterlos en el ZIP (opcional, F6-I18).
+      const renombres = (man.destinos && typeof man.destinos === 'object') ? man.destinos : {};
+      const entradas = [];
+      for (const ruta of listados) {
+        entradas.push({
+          nombre: renombres[ruta] || ruta,
+          contenido: await _traeBytes(RUTA_SE + ruta)
+        });
+      }
+      // Los DATOS del cartucho, con nombres fijos (F6-I03), según el selector
+      // GWC: el .h para su carga directa (la vía del Mega) o el GWC completo
+      // como binario en data/ (la vía de la partición de datos, uploadfs).
+      let p;
+      try {
+        p = baseDescomponer.prepararGWC(_opcionesFondo());
+      } catch (e) {
+        console.error(e);
+        baseDirector.avisarError('No se generó el cartucho: ' + e.message);
+        return;
+      }
+      if (!p) return;                          // cambios sin aplicar: ya se avisó
+      const id = _identificador(p.json.nombre || 'cartucho');
+      if (formato === 'GWC') {
+        entradas.push({
+          nombre: 'data/gwc.gwc',
+          contenido: new Blob([p.gwc.bytes], { type: 'application/octet-stream' })
+        });
+      } else {
+        entradas.push({
+          nombre: 'include/gwc.h',
+          contenido: new Blob([_textoH(p, id)], { type: 'text/plain' })
+        });
+      }
+      entradas.push({
+        nombre: 'include/config.h',
+        contenido: new Blob([_textoConfig(p, id)], { type: 'text/plain' })
+      });
+      const nombreBase = id + '_' + String(entrada.fichero).replace(/\.json$/i, '');
+      const tamano = await basePack.guardarPACK(entradas, nombreBase);
+      baseDirector.avisar('Generado ' + basePack.nombreFichero(nombreBase) +
+        ' (plantilla ' + entrada.fichero + ', ' + tamano + ' bytes): ' +
+        baseCartucho.estadistica(p.gwc));
+      nota.textContent = 'Generado ' + basePack.nombreFichero(nombreBase) +
+        ': descomprímelo en sistemas_externos_fuentes y compila y carga desde ahí (pio run -t upload).';
+    } catch (e) {
+      console.error(e);
+      // Con index.html abierto por doble clic (file://) el fetch del índice
+      // no funciona: se avisa de que toca servidor local.
+      const pista = (location.protocol === 'file:')
+        ? ' index.html ha de abrirse con el servidor local (pruebas/Servidor.bat): la plantilla se lee por URL.'
+        : '';
+      baseDirector.avisarError('Generador: ' + (e && e.message ? e.message : String(e)) + pista);
     }
-    input.click();
   }
 
   /**
    * El clic del botón «Generar .h» (F6-I16): el Generador crea el fichero
    * gwc.h del cartucho en memoria y lo descarga, SIN tocar la plantilla ni
    * empaquetar nada. Si no hay cartucho en memoria, avisa y no genera nada.
-   * @returns {void}
-   */
-  /**
-   * «Generar .h»: descarga solo el gwc.h del cartucho en memoria, sin
-   * plantilla (F6-I17). Usa los mismos datos que el ZIP del Generador.
+   * Usa los mismos datos que el ZIP del Generador (F6-I17).
    * @returns {void}
    */
   function _alGenerarH() {
@@ -297,136 +419,6 @@ const baseGenerador = (function () {
     basePack.descargarBlob(
       new Blob([_textoH(p, id)], { type: 'text/plain' }), 'gwc.h');
     baseDirector.avisar('Generado gwc.h: ' + baseCartucho.estadistica(p.gwc));
-  }
-
-  /**
-   * La carpeta de la plantilla ya está elegida (F6-I03): el navegador
-   * entrega sus ficheros con su ruta relativa (webkitRelativePath). Lee el
-   * manifest.json de la RAÍZ de la carpeta (destino, etapa, formato y
-   * lista de ficheros), comprueba que cuadra con lo elegido en la pestaña
-   * y, si cuadra, toma SOLO los ficheros del manifiesto y los empaqueta
-   * con los datos del cartucho (include/gwc.h o data/gwc.gwc, más
-   * include/config.h) en un único ZIP (basePack.guardarPACK).
-   * @returns {Promise<void>}
-   */
-  async function _alElegirCarpeta() {
-    const input = document.getElementById('carpetaGenerador');
-    if (!input || !nota) return;
-    const ficheros = Array.from(input.files || []);
-    input.value = '';                        // permite repetir la misma carpeta
-    if (ficheros.length === 0) {
-      baseDirector.avisarError('Generador: no se ha leído ningún fichero de la carpeta seleccionada.');
-      return;
-    }
-    // La raíz de la selección es la carpeta elegida: cada ruta relativa
-    // empieza por ella (webkitRelativePath = <carpeta>/<ruta>).
-    const nombreCarpeta = String(ficheros[0].webkitRelativePath || '').split('/')[0];
-    if (!nombreCarpeta) {
-      baseDirector.avisarError('Generador: la selección no trae la ruta relativa de la carpeta (webkitRelativePath).');
-      return;
-    }
-    const manifiesto = ficheros.find(f => f.webkitRelativePath === nombreCarpeta + '/manifest.json');
-    if (!manifiesto) {
-      baseDirector.avisarError('Generador: la carpeta «' + nombreCarpeta +
-        '» no lleva manifest.json en su raíz (elige la carpeta de la plantilla, no su padre).');
-      return;
-    }
-    let man = null;
-    try {
-      man = JSON.parse(await manifiesto.text());
-    } catch (e) {
-      baseDirector.avisarError('Generador: el manifest.json de «' + nombreCarpeta + '» no es un JSON válido: ' + e.message);
-      return;
-    }
-    const destino = selDestino ? selDestino.value : null;
-    const etapa = selEtapa ? selEtapa.value : null;
-    const formato = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
-    // El manifiesto habla el idioma de las carpetas (el ESP es esp32) y de
-    // la versión del GWC; la pestaña, el de sus selectores.
-    const manDestino = (man.destino === 'esp32') ? 'esp' : man.destino;
-    const manFormato = (man.etapa === 'completa') ? 'GWC' : man.gwc;
-    if (manDestino !== destino || man.etapa !== etapa || manFormato !== formato) {
-      baseDirector.avisarError('Generador: la plantilla no coincide: su manifiesto declara ' +
-        _combinacion(manDestino, man.etapa, etapa === 'completa' ? null : manFormato) +
-        ' y has elegido ' + _combinacion(destino, etapa, etapa === 'completa' ? null : formato) + '.');
-      return;
-    }
-    // «sinContenido» marca una plantilla mantenida pero aún sin programa:
-    // el VALOR del campo es el motivo (F6-I03).
-    if (man.sinContenido) {
-      baseDirector.avisarError('Generador: la plantilla «' + nombreCarpeta +
-        '» está sin contenido: ' + (typeof man.sinContenido === 'string'
-          ? man.sinContenido
-          : (man.motivo || 'el manifiesto no da el motivo.')));
-      return;
-    }
-    const listados = Array.isArray(man.ficheros) ? man.ficheros : [];
-    if (listados.length === 0) {
-      baseDirector.avisarError('Generador: el manifest.json de «' + nombreCarpeta + '» no lista ficheros (ficheros).');
-      return;
-    }
-    // Los ficheros de la carpeta, por su ruta relativa DENTRO de ella.
-    const dentro = new Map();
-    for (const f of ficheros) {
-      const ruta = String(f.webkitRelativePath || '').slice(nombreCarpeta.length + 1);
-      if (ruta) dentro.set(ruta, f);
-    }
-    const entradas = [];
-    for (const ruta of listados) {
-      const f = dentro.get(ruta);
-      if (!f) {
-        baseDirector.avisarError('Generador: a la plantilla «' + nombreCarpeta +
-          '» le falta el fichero «' + ruta + '» que lista su manifiesto.');
-        return;
-      }
-      entradas.push({ nombre: ruta, contenido: f });
-    }
-    // El propio manifiesto viaja en el paquete (F6-I03).
-    entradas.push({ nombre: 'manifest.json', contenido: manifiesto });
-    if (man.formatoGWC !== FORMATO_GWC) {
-      baseDirector.avisarError('Generador: la plantilla trabaja con el formato de GWC ' +
-        man.formatoGWC + ' y el Designer genera ' + FORMATO_GWC + '.');
-      return;
-    }
-    // Los DATOS del cartucho, con nombres fijos (F6-I03), según el selector
-    // GWC: el .h para su carga directa (la vía del Mega) o el GWC completo
-    // como binario en data/ (la vía de la partición de datos, uploadfs).
-    let p;
-    try {
-      p = baseDescomponer.prepararGWC(_opcionesFondo());
-    } catch (e) {
-      console.error(e);
-      baseDirector.avisarError('No se generó la prueba del Mega: ' + e.message);
-      return;
-    }
-    if (!p) return;                          // cambios sin aplicar: ya se avisó
-    const id = _identificador(p.json.nombre || 'cartucho');
-    if (formato === 'GWC') {
-      entradas.push({
-        nombre: 'data/gwc.gwc',
-        contenido: new Blob([p.gwc.bytes], { type: 'application/octet-stream' })
-      });
-    } else {
-      entradas.push({
-        nombre: 'include/gwc.h',
-        contenido: new Blob([_textoH(p, id)], { type: 'text/plain' })
-      });
-    }
-    entradas.push({
-      nombre: 'include/config.h',
-      contenido: new Blob([_textoConfig(p, id)], { type: 'text/plain' })
-    });
-    const nombreBase = id + '_' + nombreCarpeta;
-    try {
-      const tamano = await basePack.guardarPACK(entradas, nombreBase);
-      baseDirector.avisar('Generado ' + basePack.nombreFichero(nombreBase) +
-        ' (plantilla ' + nombreCarpeta + ', ' + tamano + ' bytes): ' + baseCartucho.estadistica(p.gwc));
-      nota.textContent = 'Generado ' + basePack.nombreFichero(nombreBase) +
-        ': descomprímelo y compila y carga desde esa carpeta (pio run -t upload).';
-    } catch (e) {
-      console.error(e);
-      baseDirector.avisarError('Generador: no se pudo empaquetar: ' + e.message);
-    }
   }
 
   /**
@@ -514,20 +506,18 @@ const baseGenerador = (function () {
     contenedor.appendChild(raiz);
 
     const btn = document.getElementById('btnGeneradorGenerar');
-    if (btn) btn.addEventListener('click', _alGenerar);
+    if (btn) btn.addEventListener('click', _generar);
     const btnH = document.getElementById('btnGeneradorH');
     if (btnH) btnH.addEventListener('click', _alGenerarH);
 
-    const input = document.getElementById('carpetaGenerador');
-    if (input) input.addEventListener('change', _alElegirCarpeta);
-    // La nota de la carpeta es VIVA (F6-I03): sigue a los cuatro selectores.
-    selDestino.addEventListener('change', () => { _ajustaFondo(); _pintaNotaCarpeta(); });
-    selGWC.addEventListener('change', _pintaNotaCarpeta);
-    selFondo.addEventListener('change', _pintaNotaCarpeta);
-    selEtapa.addEventListener('change', () => { _ajustaGWC(); _pintaNotaCarpeta(); });
+    // La nota es VIVA (F6-I03): sigue a los cuatro selectores.
+    selDestino.addEventListener('change', () => { _ajustaFondo(); _pintaNota(); });
+    selGWC.addEventListener('change', _pintaNota);
+    selFondo.addEventListener('change', _pintaNota);
+    selEtapa.addEventListener('change', () => { _ajustaGWC(); _pintaNota(); });
     _ajustaGWC();
     _ajustaFondo();
-    _pintaNotaCarpeta();
+    _pintaNota();
   }
 
   /**

@@ -1,0 +1,50 @@
+[
+  {
+    "fichero": "mega_prueba_h.json",
+    "nombre": "Mega + Prueba + h",
+    "destino": "mega",
+    "etapa": "prueba",
+    "gwc": "h",
+    "fondo": "*"
+  },
+  {
+    "fichero": "mega_prueba_gwc.json",
+    "nombre": "Mega + Prueba + GWC",
+    "destino": "mega",
+    "etapa": "prueba",
+    "gwc": "GWC",
+    "fondo": "*"
+  },
+  {
+    "fichero": "mega_completa_gwc.json",
+    "nombre": "Mega + Completa + GWC",
+    "destino": "mega",
+    "etapa": "completa",
+    "gwc": "GWC",
+    "fondo": "*"
+  },
+  {
+    "fichero": "esp_prueba_h.json",
+    "nombre": "ESP + Prueba + h",
+    "destino": "esp",
+    "etapa": "prueba",
+    "gwc": "h",
+    "fondo": "*"
+  },
+  {
+    "fichero": "esp_prueba_gwc.json",
+    "nombre": "ESP + Prueba + GWC",
+    "destino": "esp",
+    "etapa": "prueba",
+    "gwc": "GWC",
+    "fondo": "*"
+  },
+  {
+    "fichero": "esp_completa_gwc.json",
+    "nombre": "ESP + Completa + GWC",
+    "destino": "esp",
+    "etapa": "completa",
+    "gwc": "GWC",
+    "fondo": "*"
+  }
+]

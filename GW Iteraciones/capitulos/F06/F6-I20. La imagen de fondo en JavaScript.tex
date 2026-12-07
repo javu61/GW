@@ -1,8 +1,8 @@
-\section{Decimonovena iteración de la Fase 6: La imagen de fondo en JavaScript}\label{sec:F6I19}
+\section{Vigésima iteración de la Fase 6: La imagen de fondo en JavaScript}\label{sec:F6I20}
 
 La iteración anterior definió el nuevo formato del Bloque 5 del fondo. Esta iteración lleva ese formato al \textbf{Designer}: el selector del Generador, el escritor del Bloque 5, el lector y las pruebas del simulador. La parte que la lee en el Arduino Mega se definirá en la siguiente iteración.
 
-\subsection{Objetivo}\label{sec:F6I19Objetivo}
+\subsection{Objetivo}\label{sec:F6I20Objetivo}
 
 Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\ref{sec:F6I18}:
 
@@ -13,7 +13,7 @@ Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\r
 	\item El lector del Designer (\texttt{\_leerFondoGWC}) aceptando los formatos 1, 2, 3 y 10, y rechazando cualquier otro con el aviso de regeneración.
 \end{enumerate}
 
-\subsection{Decisiones}\label{sec:F6I19Decisiones}
+\subsection{Decisiones}\label{sec:F6I20Decisiones}
 
 \begin{itemize}
 	\item \textbf{Canal alfa bloqueante.} Si \texttt{img\_f} tiene un solo píxel con alfa distinto de opaco, la generación se rechaza: el canvas premultiplica los RGB y falsearía la paleta y la cuenta de colores. El mensaje pide exportar el PNG opaco a la resolución del Setup, tal y como se acordó en la iteración~\ref{sec:F6I18}.
@@ -23,7 +23,7 @@ Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\r
 	\item \textbf{El tamaño del fondo, calculado una sola vez.} El lector del Bloque 5 devuelve el campo \texttt{total}, el tamaño completo del bloque con su cabecera; el reparto RAM/FLASH del «último GWC» lo consume directamente y desaparece la fórmula duplicada (la antigua $12 + 2 \times \text{colores} + \text{datos}$).
 \end{itemize}
 
-\subsection{Los cambios}\label{sec:F6I19Cambios}
+\subsection{Los cambios}\label{sec:F6I20Cambios}
 
 \begin{itemize}
 	\item \textbf{\texttt{baseCartucho.js}:} \texttt{\_montarFondo(imgF, pantalla, formatoFondo)} escribe el contenido nuevo (formato de 1 byte, tamaño de los datos en u32 little-endian, colores en u16 y paleta con el byte alto primero solo en los formatos 2 y 3, e imagen), desactiva el suavizado del canvas, avisa si la proporción de la imagen no es la de la pantalla, rechaza el canal alfa y da el error bloqueante de la tabla de formatos con el color más habitual sugerido para el borrado. \texttt{\_leerFondoGWC} lee el formato nuevo, valida el tamaño exacto de los datos contra la pantalla del Bloque 0 y rechaza los formatos desconocidos recordando que los cartuchos anteriores a la iteración~\ref{sec:F6I18} hay que regenerarlos. \texttt{generarGWC} gana el quinto parámetro \texttt{formatoFondo}.
@@ -34,7 +34,7 @@ Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\r
 	\item \textbf{\texttt{pruebasGenerales.js}:} el grupo G4 se reescribe sobre el formato nuevo y añade cuatro casos: formato forzado, error bloqueante por colores con el color dominante, rechazo del formato 10 y rechazo del canal alfa.
 \end{itemize}
 
-\subsection{La prueba}\label{sec:F6I19Prueba}
+\subsection{La prueba}\label{sec:F6I20Prueba}
 
 \begin{enumerate}
 	\item Las suites de pruebas del Designer en verde (generales, motor, teclas, director, editor y gwi\_gwc); el grupo G4 valida el formato nuevo punto por punto.
@@ -42,7 +42,7 @@ Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\r
 	\item Regenerar un GWC con el fondo del Parachute reducido a 16 colores (formato 3), cargarlo en el Designer y comprobar que el fondo pintado es idéntico, y que el «último GWC» reparte bien RAM y FLASH con el \texttt{total} nuevo.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F6I19Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I20Criterios}
 
 \begin{itemize}
 	\item Los GWC generados con fondo cumplen byte a byte el contenido de la iteración~\ref{sec:F6I18} (sin ancho ni alto, tamaños exactos, byte alto primero en paleta e imagen RGB565).
@@ -52,7 +52,7 @@ Son los cuatro primeros puntos de «Los cambios necesarios» de la iteración~\r
 	\item Las suites y la equivalencia no muestran regresiones.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F6I19Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I20Abiertos}
 
 \begin{itemize}
 	\item La parte C++ (el \texttt{procesarBloque5} del núcleo común y el \texttt{grafIniciar} por filas, con su prueba en el aparato) es la iteración I21.

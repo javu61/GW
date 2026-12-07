@@ -1,22 +1,23 @@
-\section{Vigésima iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I20}
+\section{Decimoctava iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I18}
 
-El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando dejaron de hacer falta: el \texttt{.h} se genera y basta. Esta iteración ordena eso con un directorio único, \texttt{sistemas\_externos/}, y devuelve los manifiestos a su sitio: un índice que el botón \emph{Generar} consulta solo, sin selector de carpetas.
+El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación: el \texttt{.h} se genera y basta. Esta iteración vuelve un poco atrás y ordena mejor el sisteme de generación con un directorio único, \texttt{sistemas\_externos/}, y devuelve los manifiestos a su sitio: un índice que el botón \emph{Generar} consulta solo, sin selector de carpetas.
 
-Antes de nada, el encuadre: \textbf{todo esto es andamio para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD (y, si se puede, que el propio programa lo gestione, que es más difícil). El ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa.
+Antes de nada, el encuadre: \textbf{todo esto es andamio para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD. El ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa, si más adelante se decide seguir usándolo, se estudiará el tema.
 
-\subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I20Directorio}
+\subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I18Directorio}
 
-Un solo directorio en la raíz del proyecto, con los manifiestos juntos y el contenido separado por clases:
+Un solo directorio en la raíz del proyecto, con los manifiestos juntos y el contenido separado por clases, cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
 
 \begin{itemize}
 	\item \textbf{\texttt{index.json}:} el índice de manifiestos disponibles (abajo).
 	\item \textbf{Manifiestos \texttt{.json}:} uno por combinación que exista, junto al índice.
 	\item \textbf{\texttt{fuentes/}:} el proyecto PlatformIO completo (\texttt{platformio.ini}, \texttt{src/} con su \texttt{nucleo/}, \texttt{mega/}, \texttt{esp/}, \texttt{carga\_h/}, \texttt{pruebas/} y \texttt{juego/}, e \texttt{include/} con los headers de código). Es lo único que se mantiene a mano, y compila donde está.
-	\item \textbf{\texttt{datos/}:} el \texttt{gwc.gwc} vigente, para la vía de la partición de datos del ESP32. Más adelante tendrá un subdirectorio \texttt{binario/} para el compilado que se sube directo al aparato: queda como pendiente.
+	\item \textbf{\texttt{datos/}:} el \texttt{gwc.gwc} vigente, para la vía de la partición de datos del ESP32.
+	\item Más adelante tendrá un subdirectorio \texttt{binario/} para el compilado que se sube directo al aparato: queda pendiente en este momento.
 	\item \textbf{\texttt{include/} y el \texttt{gwc.h}:} el \texttt{gwc.h} generado vive en \texttt{fuentes/include/gwc.h}, que es donde el compilador lo encuentra sin trucos de rutas. En la vía GWC el manifiesto simplemente no lo lista, así que no viaja. \texttt{plantillas/} se retira: su contenido pasa a \texttt{sistemas\_externos/fuentes/}.
 \end{itemize}
 
-\subsection{El índice y los manifiestos}\label{sec:F6I20Indice}
+\subsection{El índice y los manifiestos}\label{sec:F6I18Indice}
 
 El navegador no puede listar un directorio, así que el índice es imprescindible: \texttt{index.json} es una lista ordenada de los manifiestos disponibles, con la clave de cada uno resuelta ya:
 
@@ -25,7 +26,7 @@ El navegador no puede listar un directorio, así que el índice es imprescindibl
 	\begin{tabular}{|l|p{9.5cm}|}
 		\hline
 		\textbf{Campo} & \textbf{Contenido} \\ \hline
-		\texttt{fichero} & El nombre del manifiesto (\texttt{mega\_prueba\_h.json}), relativo al índice. \\ \hline
+		\texttt{fichero} & El nombre del manifiesto (como por ejemplo \texttt{mega\_prueba\_h.json}), relativo al índice. \\ \hline
 		\texttt{nombre} & El nombre legible de la plantilla, para los mensajes. \\ \hline
 		\texttt{destino} & \texttt{mega} o \texttt{esp}. \\ \hline
 		\texttt{etapa} & \texttt{prueba} o \texttt{completa}. \\ \hline
@@ -33,7 +34,7 @@ El navegador no puede listar un directorio, así que el índice es imprescindibl
 		\texttt{fondo} & \texttt{0}, \texttt{1}, \texttt{2} o \texttt{3}; \texttt{*} si la plantilla vale para cualquier fondo. \\ \hline
 	\end{tabular}
 	\caption{Las entradas de \texttt{index.json}.}
-	\label{tab:F6I20Indice}
+	\label{tab:F6I18Indice}
 \end{table}
 
 El manifiesto al que apunta cada entrada añade las listas de ficheros:
@@ -45,15 +46,15 @@ El manifiesto al que apunta cada entrada añade las listas de ficheros:
 		\textbf{Campo} & \textbf{Contenido} \\ \hline
 		\texttt{nombre} & El mismo nombre legible de la entrada del índice. \\ \hline
 		\texttt{destino}, \texttt{etapa}, \texttt{gwc}, \texttt{fondo} & La misma clave de cuatro valores, para validar lo elegido. \\ \hline
-		\texttt{formatoGWC} & El formato de GWC que trabaja la plantilla (\texttt{GWC1}); ha de coincidir con el del Designer. \\ \hline
+		\texttt{formatoGWC} & La versión del GWC que reconoce la plantilla (\texttt{GWC1}); ha de coincidir con el del Designer. \\ \hline
 		\texttt{ficheros} & La lista de ficheros que viajan al paquete, con rutas relativas a \texttt{sistemas\_externos/} (los fuentes, el \texttt{platformio.ini} y, en la vía GWC, el \texttt{datos/gwc.gwc}). \\ \hline
 		\texttt{destinos} & Opcional: renombrados al meterlos en el ZIP (p.~ej. \texttt{datos/gwc.gwc} viaja como \texttt{data/gwc.gwc}). Sin él, cada fichero viaja con su misma ruta. \\ \hline
 	\end{tabular}
 	\caption{Los campos del manifiesto.}
-	\label{tab:F6I20Manifiesto}
+	\label{tab:F6I18Manifiesto}
 \end{table}
 
-\subsection{El flujo del botón Generar}\label{sec:F6I20Flujo}
+\subsection{El flujo del botón Generar}\label{sec:F6I18Flujo}
 
 El botón deja de abrir el selector de carpetas y pasa a resolver la plantilla él solo:
 
@@ -61,15 +62,15 @@ El botón deja de abrir el selector de carpetas y pasa a resolver la plantilla �
 	\item Descarga \texttt{sistemas\_externos/index.json}.
 	\item Toma \textbf{el primero} de la lista que case con los cuatro selectores vigentes (Destino, Etapa, GWC y Fondo; el \texttt{*} del fondo vale para cualquiera).
 	\item Descarga ese manifiesto, valida que su clave coincide con lo elegido y que su \texttt{formatoGWC} es el del Designer.
-	\item Descarga los ficheros de su lista, genera los datos del cartucho en memoria (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}) y empaqueta todo en el ZIP, con el manifiesto dentro.
+	\item Descarga los ficheros de su lista, genera los datos del cartucho en memoria (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}) y empaqueta todo lo necesario en el ZIP, sin el manifiesto ya que no es necesario para compilar el programa.
 	\item Si no hay ninguna entrada que case, \textbf{error}, con la lista de las combinaciones que sí hay en el índice.
 \end{enumerate}
 
 El orden del índice es autoridad: si dos manifiestos casan, gana el primero, así que las entradas específicas (fondo con valor) van antes que las genéricas (\texttt{*}).
 
-\subsection{Cambiar el fondo o la portada sin limpiar}\label{sec:F6I20FondoSinLimpiar}
+\subsection{Cambiar el fondo o la portada sin limpiar}\label{sec:F6I18FondoSinLimpiar}
 
-Hoy cualquier fichero nuevo en la pestaña Cartucho dispara la carga completa y limpia la memoria de segmentos. Con el fondo de pocos colores del Mega, eso estorba: el flujo natural es cargar el GWI listo, cambiar solo el fondo, regenerar y guardar. Se separa entonces qué fichero toca qué:
+Durante las pruebas, se ha visto que la cambiar cualquier fichero en la pestaña <<Cartucho>> dispara la carga completa y limpia la memoria de segmentos. Eso no es necesario, se puede cambiar el fondo o la portada sin afectar a los segmentos, si se carga el GWI cambiar solo el fondo no afecta a nada mas, solo hay que regenerar y volver a guardar. Se separa entonces qué fichero toca qué:
 
 \begin{itemize}
 	\item \textbf{\texttt{img\_s} (segmentos) sigue siendo destructiva:} máscaras, índices y autoría de segmentos derivan de ella; al cambiarla se limpia la memoria, como siempre.
@@ -77,7 +78,7 @@ Hoy cualquier fichero nuevo en la pestaña Cartucho dispara la carga completa y 
 	\item \textbf{Con un GWC cargado:} el fondo mostrado viene de su Bloque 5, no de la \texttt{img\_f} de entrada; se avisa de que el cambio no afecta al cartucho cargado hasta regenerarlo.
 \end{itemize}
 
-\subsection{Los cambios}\label{sec:F6I20Cambios}
+\subsection{Los cambios}\label{sec:F6I18Cambios}
 
 \begin{enumerate}
 	\item \textbf{Repositorio:} crear \texttt{sistemas\_externos/} con \texttt{index.json}, los manifiestos de las combinaciones reales, y \texttt{fuentes/} (lo que hoy es \texttt{plantillas/}) y \texttt{datos/}. Retirar \texttt{plantillas/}.
@@ -86,7 +87,7 @@ Hoy cualquier fichero nuevo en la pestaña Cartucho dispara la carga completa y 
 	\item \textbf{Pruebas:} D12 y D13 se reescriben al flujo del índice (D13 quedaba rota desde que desaparecieron las carpetas de plantilla); caso nuevo: cambiar el fondo conserva segmentos e historial.
 \end{enumerate}
 
-\subsection{La prueba}\label{sec:F6I20Prueba}
+\subsection{La prueba}\label{sec:F6I18Prueba}
 
 \begin{enumerate}
 	\item Con cada combinación del índice, el botón Generar produce un ZIP que compila y carga tal cual (pio run -t upload) en su destino.
@@ -95,7 +96,7 @@ Hoy cualquier fichero nuevo en la pestaña Cartucho dispara la carga completa y 
 	\item Cambiar \texttt{img\_s} y comprobar que la memoria se limpia como antes.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F6I20Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I18Criterios}
 
 \begin{itemize}
 	\item \texttt{plantillas/} desaparece y \texttt{sistemas\_externos/} contiene todo lo necesario para montar las pruebas.
@@ -104,10 +105,9 @@ Hoy cualquier fichero nuevo en la pestaña Cartucho dispara la carga completa y 
 	\item Las suites no muestran regresiones.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F6I20Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I18Abiertos}
 
 \begin{itemize}
-	\item \textbf{La vía definitiva es la SD:} el cartucho viajará en la tarjeta y el aparato lo leerá de ahí (y, si se puede, el propio programa lo gestionará, que es más difícil). El ZIP del Generador queda como andamio de pruebas y no se sobre-ingenieriza.
+	\item \textbf{La vía definitiva es la SD:} el cartucho viajará en la tarjeta y el aparato lo leerá de ahí. El ZIP del Generador queda definido y utilizable, no se sobre-ingenieriza.
 	\item El subdirectorio \texttt{binario/} para el compilado que se sube directo: pendiente.
-	\item La lectura del Bloque 5 en el aparato (\texttt{procesarBloque5} y \texttt{grafIniciar} por filas), que el I19 dejó sin número, será la iteración I21.
 \end{itemize}

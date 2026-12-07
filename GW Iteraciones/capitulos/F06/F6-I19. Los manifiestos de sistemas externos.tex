@@ -1,10 +1,10 @@
-\section{Decimoctava iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I18}
+\section{Decimonovena iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F6I19}
 
 El Generador nació pidiendo al usuario la carpeta de la plantilla (un selector de carpetas que validaba un \texttt{manifest.json} en su raíz, F6-I03). Con el tiempo \texttt{plantillas/} acumuló fuentes, datos generados y plantillas sueltas, y las carpetas de plantilla desaparecieron cuando se decidió una simplificación: el \texttt{.h} se genera y basta. Esta iteración vuelve un poco atrás y ordena mejor el sistema de generación con la familia de directorios \texttt{sistemas\_externos*} y devuelve los manifiestos a su sitio: un índice que el botón \emph{Generar} consulta solo, sin selector de carpetas.
 
-Antes de nada, el encuadre: \textbf{todo esto es andamio para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD. El ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa, si más adelante se decide seguir usándolo, se estudiará el tema.
+Antes de nada, el encuadre: \textbf{todo esto es principalmente para las pruebas}. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD. El incluirlo en un .h y en el ZIP del Generador es un puente cómodo mientras tanto, y por eso no merece más ingeniería que la justa, si más adelante se decide seguir usándolo se estudiará mejor el tema.
 
-\subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I18Directorio}
+\subsection{El directorio \texttt{sistemas\_externos}}\label{sec:F6I19Directorio}
 
 Tres directorios hermanos en la raíz del proyecto, uno por cada papel; los manifiestos viven en el primero, y cada manifiesto es una combinación de los selectores existentes en la pantalla de generación:
 
@@ -23,7 +23,7 @@ De esta forma, el sistema queda así:
 	.3 index.json.
 	.3 mega\_prueba\_h.json.
 	.3 mega\_prueba\_gwc.json.
-	.3 (... los demás manifiestos .json).
+	.3 {\textit{(\ldots\ los demás manifiestos .json)}}.
 	.3 platformio.ini.
 	.3 src/.
 	.3 include/.
@@ -31,10 +31,11 @@ De esta forma, el sistema queda así:
 	.2 sistemas\_externos\_binarios/.
 }
 
+
 Los datos del cartucho NO van en la lista de \texttt{ficheros}: los genera el Designer en memoria y los añade al paquete con nombres fijos (\texttt{include/gwc.h} o \texttt{data/gwc.gwc}, más \texttt{include/config.h}), que es donde el compilador los encuentra sin trucos de rutas. Por eso el mismo manifiesto vale para cualquier fondo: el fondo va dentro de los datos generados, según el selector.
 
 
-\subsection{El índice y los manifiestos}\label{sec:F6I18Indice}
+\subsection{El índice y los manifiestos}\label{sec:F6I19Indice}
 
 El navegador no puede listar un directorio, así que el índice es imprescindible: \texttt{index.json} es una lista ordenada de los manifiestos disponibles, con la clave de cada uno resuelta ya:
 
@@ -51,7 +52,7 @@ El navegador no puede listar un directorio, así que el índice es imprescindibl
 		\texttt{fondo} & \texttt{0}, \texttt{1}, \texttt{2} o \texttt{3}; \texttt{*} si la plantilla vale para cualquier fondo. \\ \hline
 	\end{tabular}
 	\caption{Las entradas de \texttt{index.json}.}
-	\label{tab:F6I18Indice}
+	\label{tab:F6I19Indice}
 \end{table}
 
 El manifiesto al que apunta cada entrada añade las listas de ficheros:
@@ -69,10 +70,10 @@ El manifiesto al que apunta cada entrada añade las listas de ficheros:
 		\texttt{sinContenido} & Opcional: si existe, la combinación está SIN programa y su valor es el motivo; el Generador da error con él. Hoy la llevan las vías GWC, porque ningún entorno lee aún \texttt{data/gwc.gwc}. \\ \hline
 	\end{tabular}
 	\caption{Los campos del manifiesto.}
-	\label{tab:F6I18Manifiesto}
+	\label{tab:F6I19Manifiesto}
 \end{table}
 
-\subsection{El flujo del botón Generar}\label{sec:F6I18Flujo}
+\subsection{El flujo del botón Generar}\label{sec:F6I19Flujo}
 
 El botón deja de abrir el selector de carpetas y pasa a resolver la plantilla él solo:
 
@@ -86,46 +87,32 @@ El botón deja de abrir el selector de carpetas y pasa a resolver la plantilla �
 
 El orden del índice es autoridad: si dos manifiestos casan, gana el primero, así que las entradas específicas (fondo con valor) van antes que las genéricas (\texttt{*}).
 
-\subsection{Cambiar el fondo o la portada sin limpiar}\label{sec:F6I18FondoSinLimpiar}
 
-Durante las pruebas, se ha visto que la cambiar cualquier fichero en la pestaña <<Cartucho>> dispara la carga completa y limpia la memoria de segmentos. Eso no es necesario, se puede cambiar el fondo o la portada sin afectar a los segmentos, si se carga el GWI cambiar solo el fondo no afecta a nada mas, solo hay que regenerar y volver a guardar. Se separa entonces qué fichero toca qué:
-
-\begin{itemize}
-	\item \textbf{\texttt{img\_s} (segmentos) sigue siendo destructiva:} máscaras, índices y autoría de segmentos derivan de ella; al cambiarla se limpia la memoria, como siempre.
-	\item \textbf{\texttt{img\_f} (fondo) y la portada ya no limpian nada:} se sustituye la imagen en memoria, se añade (o actualiza) el cambio en la autoría para que el GWI guardado siga siendo auto-descriptivo, y se refrescan la ficha y el simulador. Los segmentos y su historial quedan como estaban.
-	\item \textbf{Con un GWC cargado:} el fondo mostrado viene de su Bloque 5, no de la \texttt{img\_f} de entrada; se avisa de que el cambio no afecta al cartucho cargado hasta regenerarlo.
-\end{itemize}
-
-\subsection{Los cambios}\label{sec:F6I18Cambios}
+\subsection{Los cambios}\label{sec:F6I19Cambios}
 
 \begin{enumerate}
 	\item \textbf{Repositorio:} renombrar \texttt{plantillas/} como \texttt{sistemas\_externos/} y añadir en su raíz \texttt{index.json} y los manifiestos de las combinaciones reales; crear \texttt{sistemas\_externos\_fuentes/} y \texttt{sistemas\_externos\_binarios/} vacíos, cada uno con su README, y sustituir \texttt{plantillas.code-workspace} por \texttt{sistemas\_externos.code-workspace}.
 	\item \textbf{Designer, Generador:} sustituir el selector de carpeta por el flujo del índice (descargar, casar, descargar, empaquetar); el mensaje de error del «no hay plantilla» lista las combinaciones del índice.
-	\item \textbf{Designer, Cartucho:} los tratamientos de \texttt{img\_f} y portada dejan de limpiar la memoria y registran el cambio en la autoría; solo \texttt{img\_s} limpia.
-	\item \textbf{Pruebas:} D12 y D13 se reescriben al flujo del índice (D13 quedaba rota desde que desaparecieron las carpetas de plantilla); caso nuevo: cambiar el fondo conserva segmentos e historial.
 \end{enumerate}
 
-\subsection{La prueba}\label{sec:F6I18Prueba}
+\subsection{La prueba}\label{sec:F6I19Prueba}
 
 \begin{enumerate}
 	\item Con cada combinación del índice, el botón Generar produce un ZIP que compila y carga tal cual (pio run -t upload) en su destino.
 	\item Una combinación sin manifiesto da el error con la lista de disponibles.
-	\item Cargar el GWI del Parachute, cambiar el fondo a uno de 16 colores, guardar y comprobar que el GWI guardado conserva segmentos, historial y trae el fondo nuevo.
-	\item Cambiar \texttt{img\_s} y comprobar que la memoria se limpia como antes.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F6I18Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I19Criterios}
 
 \begin{itemize}
 	\item \texttt{plantillas/} desaparece y \texttt{sistemas\_externos/} contiene todo lo necesario para montar las pruebas.
 	\item El botón Generar no pide carpeta: encuentra el manifiesto o da el error claro.
-	\item Cambiar fondo o portada no toca los segmentos; cambiar \texttt{img\_s} sí.
 	\item Las suites no muestran regresiones.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F6I18Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I19Abiertos}
 
 \begin{itemize}
-	\item \textbf{La vía definitiva es la SD:} el cartucho viajará en la tarjeta y el aparato lo leerá de ahí. El ZIP del Generador queda definido y utilizable, no se sobre-ingenieriza.
+	\item \textbf{La vía definitiva es la SD:} el cartucho viajará en la tarjeta y el aparato lo leerá de ahí. El ZIP del Generador queda definido y utilizable, no se sobre-dimensiona.
 	\item El directorio \texttt{sistemas\_externos\_binarios/} está creado y vacío: lo que lo llene (compilado que se sube directo al aparato) queda pendiente.
 \end{itemize}

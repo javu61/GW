@@ -9,60 +9,68 @@ El Designer no cuantiza ni difumina: solo acepta una imagen cuyos colores EXACTO
 \begin{enumerate}
 	\item Se dibuja la imagen en un canvas al tamaño de la pantalla declarada (Bloque 0), con el suavizado desactivado, y se pide el \texttt{ImageData}. Si un solo píxel tiene el canal alfa distinto de opaco, la generación se rechaza: el canvas premultiplica los RGB y falsearía la paleta y la cuenta de colores.
 	\item Cada píxel se convierte a RGB565 con la fórmula de siempre, que recorta 5--6--5 bits por canal:
-\begin{lstlisting}[
-	frame=single,
-	breaklines=true,
-	basicstyle=\ttfamily\small,
-	language=JavaScript,
-	caption={La conversion a RGB565 y la cuenta de colores (baseCartucho.js)},
-	label={lst:F6I22RGB565}
-  ]
-  const rgb565 = (r, g, b) =>
-    (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
-  const usos = new Map();   // clave RGB565 -> pixeles con ese color
-  for (let i = 0; i < px.length; i += 4) {
-    const clave = claveDe(i);
-    usos.set(clave, (usos.get(clave) || 0) + 1);
-  }
-  if (elegido === 'auto') {           // el formato mas pequeno que
-    elegido = usos.size <= 16 ? 3 :  // conserve los colores exactos
-      (usos.size <= 256 ? 2 : 1);
-  }
-\end{lstlisting}
+	\begin{lstlisting}[
+		frame=single,
+		breaklines=true,
+		basicstyle=\ttfamily\small,
+		language=JavaScript,
+		caption={La conversion a RGB565 y la cuenta de colores (baseCartucho.js)},
+		label={lst:F6I22RGB565}
+		]
+		const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | 
+		                             ((g & 0xFC) << 3)  | 
+		                              (b >> 3));
+	 	// clave RGB565 -> pixeles con ese color               
+		const usos = new Map();   
+		for (let i = 0; i < px.length; i += 4) {
+			const clave = claveDe(i);
+			usos.set(clave, (usos.get(clave) || 0) + 1);
+		}
+		// el formato mas pequeno que conserve 
+		// los colores exactos
+		if (elegido === 'auto') {           
+			elegido = usos.size <= 16 ? 3 : 
+			(usos.size <= 256 ? 2 : 1);
+		}
+	\end{lstlisting}
 	\item Si la cuenta de colores no cabe en el formato pedido, error bloqueante con el color más habitual (el RGB565 con más píxeles, expandido a \texttt{\#RRGGBB}), que es la sugerencia del color de borrado de la iteración~\ref{sec:F6I18}.
 	\item La paleta es, en el orden del \texttt{Map}, la de primera aparición de cada color; cada píxel se guarda como su índice. En el formato 1 los píxeles van ya convertidos, dos bytes por píxel con el byte ALTO primero. En el formato 3 van dos índices por byte, el nibble ALTO primero, en una cadena continua sin rellenar filas:
-\begin{lstlisting}[
-	frame=single,
-	breaklines=true,
-	basicstyle=\ttfamily\small,
-	language=JavaScript,
-	caption={La paleta y los datos del Bloque 5 (baseCartucho.js)},
-	label={lst:F6I22Paquete}
-  ]
-  const contenido = [elegido, ..._u32LE(tamDatos)];
-  if (conPaleta) {
-    contenido.push(..._u16LE(usos.size));
-    for (const clave of usos.keys()) {
-      contenido.push((clave >> 8) & 0xFF, clave & 0xFF);
-    }                                  // byte ALTO primero
-  }
-  const indiceDe = new Map();
-  let siguiente = 0;
-  for (const clave of usos.keys()) indiceDe.set(clave, siguiente++);
-  if (elegido === 1) {
-    for (let p = 0; p < total; p++) {
-      const v = claveDe(p * 4);
-      contenido.push((v >> 8) & 0xFF, v & 0xFF);
-    }
-  } else if (elegido === 2) {
-    for (let p = 0; p < total; p++) contenido.push(indiceEn(p));
-  } else {                       // 4 bits: dos indices por byte,
-    for (let p = 0; p < total; p += 2) {   // el nibble ALTO primero
-      contenido.push((indiceEn(p) << 4) |
-        (p + 1 < total ? indiceEn(p + 1) : 0));
-    }
-  }
-\end{lstlisting}
+	
+	\noindent
+	\begin{minipage}{\linewidth}
+	\begin{lstlisting}[
+		frame=single,
+		breaklines=true,
+		basicstyle=\ttfamily\small,
+		language=JavaScript,
+		caption={La paleta y los datos del Bloque 5 (baseCartucho.js)},
+		label={lst:F6I22Paquete}
+		]
+		const contenido = [elegido, ..._u32LE(tamDatos)];
+		if (conPaleta) {
+			contenido.push(..._u16LE(usos.size));
+			for (const clave of usos.keys()) {
+				contenido.push((clave >> 8) & 0xFF, clave & 0xFF);
+			}                                  // byte ALTO primero
+		}
+		const indiceDe = new Map();
+		let siguiente = 0;
+		for (const clave of usos.keys()) indiceDe.set(clave, siguiente++);
+		if (elegido === 1) {
+			for (let p = 0; p < total; p++) {
+				const v = claveDe(p * 4);
+				contenido.push((v >> 8) & 0xFF, v & 0xFF);
+			}
+		} else if (elegido === 2) {
+			for (let p = 0; p < total; p++) contenido.push(indiceEn(p));
+		} else {                       // 4 bits: dos indices por byte,
+			for (let p = 0; p < total; p += 2) {   // el nibble ALTO primero
+				contenido.push((indiceEn(p) << 4) |
+				(p + 1 < total ? indiceEn(p + 1) : 0));
+			}
+		}
+	\end{lstlisting}
+	\end{minipage}
 \end{enumerate}
 
 El resultado es un bloque autodescrito: \texttt{formato} (1 byte), \texttt{tamano de los datos} (u32 little-endiano), la paleta si el formato la lleva, y los datos. Sin ancho ni alto: los manda el Bloque 0. La prueba del aparato no necesita saber nada de editores gráficos: lo que recibe ya está en su representación final.
@@ -70,7 +78,8 @@ El resultado es un bloque autodescrito: \texttt{formato} (1 byte), \texttt{taman
 \subsection{La vuelta (I): leer el Bloque 5 en el Mega}\label{sec:F6I22Lectura}
 
 En el núcleo común, \texttt{procesarBloque\_5} (cartucho.cpp) se lee como los bloques 2 y 3 \emph{después} del recorrido, porque necesita la pantalla que declara el Bloque 0. El contrato es el mismo que el del lector del Designer (iteración~\ref{sec:F6I21}): validar tamaños exactos y rechazar lo que no entienda.
-
+\noindent
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[
 	frame=single,
 	breaklines=true,
@@ -78,43 +87,49 @@ En el núcleo común, \texttt{procesarBloque\_5} (cartucho.cpp) se lee como los 
 	language=C++,
 	caption={La lectura del Bloque 5 (cartucho.cpp)},
 	label={lst:F6I22Lectura}
-  ]
-static bool procesarBloque_5(uint32_t tam, uint32_t contenido) {
-  if (tam < 5) return false;
-  uint8_t formato = byteEn(contenido);
-  uint32_t tamDatos = u32En(contenido + 1);
-  uint32_t tamPaleta = 0;
-  if (formato == 2 || formato == 3) {
-    if (tam < 7) return false;
-    uint16_t n = u16En(contenido + 5);
-    if (n == 0 || n > 256 || (formato == 3 && n > 16)) return false;
-    tamPaleta = 2UL + 2UL * n;
-    for (uint16_t c = 0; c < n; c++) {  // byte ALTO primero (F6-I18)
-      fondoCartucho.paleta[c] =
-        ((uint16_t)byteEn(contenido + 7 + 2UL * c) << 8) |
-        byteEn(contenido + 8 + 2UL * c);
-    }
-    fondoCartucho.numColores = n;
-  } else if (formato != 1) {
-    return false;            // 10 = PNG solo simulador
-  }
-  // El tamano de los datos lo manda la pantalla del Bloque 0
-  uint32_t pixeles = (uint32_t)anchoPantalla * altoPantalla;
-  uint32_t esperados = (formato == 1) ? 2UL * pixeles
-                     : (formato == 2) ? pixeles
-                     : (pixeles + 1) / 2;
-  if (tamDatos != esperados) return false;
-  if (tam != 5 + tamPaleta + tamDatos) return false;
-  fondoCartucho.formato = formato;
-  fondoCartucho.tamDatos = tamDatos;
-  fondoCartucho.dirDatos = contenido + 5 + tamPaleta;
-  fondoCartucho.presente = true;
-  return true;
-}
+	]
+	static bool procesarBloque_5(uint32_t tam,uint32_t contenido) 
+	{
+		if (tam < 5) return false;
+		uint8_t formato = byteEn(contenido);
+		uint32_t tamDatos = u32En(contenido + 1);
+		uint32_t tamPaleta = 0;
+		if (formato == 2 || formato == 3) {
+			if (tam < 7) return false;
+			uint16_t n = u16En(contenido + 5);
+			if (n == 0 || n > 256 || (formato == 3 && n > 16)) 
+			  return false;
+			tamPaleta = 2UL + 2UL * n;
+			// byte ALTO primero (F6-I18)
+			for (uint16_t c = 0; c < n; c++) {  
+				fondoCartucho.paleta[c] =
+				((uint16_t)byteEn(contenido + 7 + 2UL * c) << 8) |
+				byteEn(contenido + 8 + 2UL * c);
+			}
+			fondoCartucho.numColores = n;
+		} else if (formato != 1) {
+			return false;            // 10 = PNG solo simulador
+		}
+		// El tamano de los datos lo manda la pantalla del Bloque 0
+		uint32_t pixeles = (uint32_t)anchoPantalla * altoPantalla;
+		uint32_t esperados = (formato == 1) ? 2UL * pixeles :
+		                     (formato == 2) ? pixeles       :
+		                     (pixeles + 1) / 2;
+		if (tamDatos != esperados) return false;
+		if (tam != 5 + tamPaleta + tamDatos) return false;
+		fondoCartucho.formato  = formato;
+		fondoCartucho.tamDatos = tamDatos;
+		fondoCartucho.dirDatos = contenido + 5 + tamPaleta;
+		fondoCartucho.presente = true;
+		return true;
+	}
 \end{lstlisting}
+\end{minipage}
 
 La imagen NO se copia: \texttt{dirDatos} es la dirección absoluta del bloque de datos \emph{dentro de la flash del cartucho} (el array \texttt{GWC[]} de \texttt{gwc.h}, leído con \texttt{pgm\_read\_byte} a través de \texttt{byteEn}). La paleta sí se copia a RAM, ya montada en words de 16 bits listas para la pantalla: son $2 \times \text{numColores}$ bytes, 32 en el formato 3 del Parachute. El estado queda en una sola estructura de \texttt{tablas.h}:
 
+\noindent
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[
 	frame=single,
 	breaklines=true,
@@ -122,23 +137,29 @@ La imagen NO se copia: \texttt{dirDatos} es la dirección absoluta del bloque de
 	language=C++,
 	caption={El fondo en las tablas (tablas.h)},
 	label={lst:F6I22Tablas}
-  ]
-struct FondoCartucho {
-  bool presente;          // false si el GWC no lleva Bloque 5
-  uint8_t formato;        // 1 = RGB565 crudo, 2 = paleta de 8 bits,
-                          // 3 = paleta de 4 bits (F6-I18)
-  uint32_t dirDatos;      // direccion absoluta en la flash
-  uint32_t tamDatos;      // bytes de la imagen
-  uint16_t numColores;    // 1..16 (formato 3) o 1..256 (formato 2)
-  uint16_t paleta[256];   // RGB565 montado; en formato 1 no se usa
-};
-extern FondoCartucho fondoCartucho;
+	]
+	struct FondoCartucho {
+		bool presente;         // false si el GWC no lleva Bloque 5
+		uint8_t formato;       // 1 = RGB565 crudo, 
+		                       // 2 = paleta de 8 bits,
+		                       // 3 = paleta de 4 bits (F6-I18)
+		uint32_t dirDatos;     // direccion absoluta en la flash
+		uint32_t tamDatos;     // bytes de la imagen
+		uint16_t numColores;   // 1..16 (formato 3) o 
+		                       // 1..256 (formato 2)
+		uint16_t paleta[256];  // RGB565 montado 
+		                       // en formato 1 no se usa
+	};
+	extern FondoCartucho fondoCartucho;
 \end{lstlisting}
+\end{minipage}
 
 \subsection{La vuelta (II): pintar el fondo por filas}\label{sec:F6I22Pintar}
 
 En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vuelca por filas: un buffer de una fila (640 bytes de RAM) y un solo vuelco por fila con \texttt{setAddrWindow} y \texttt{pushColors}, en lugar de 76\,800 llamadas a \texttt{drawPixel}. Es el espejo exacto del paquete del Designer: lo que allí se empaquetó por columnas ordenadas, aquí se desempaqueta por filas, sin ninguna transformación intermedia.
 
+\noindent
+\begin{minipage}{\linewidth}
 \begin{lstlisting}[
 	frame=single,
 	breaklines=true,
@@ -146,45 +167,52 @@ En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vu
 	language=C++,
 	caption={El pintado del fondo (grafico\_mega.cpp)},
 	label={lst:F6I22Pintar}
-  ]
-static const uint16_t FONDO_ANCHO_MAX = 320;
-static uint16_t filaFondo[FONDO_ANCHO_MAX];
-
-static void pintarFondo() {
-  const uint16_t ancho = anchoPantalla, alto = altoPantalla;
-  if (ancho > FONDO_ANCHO_MAX) return;   // defensa
-  const uint32_t datos = fondoCartucho.dirDatos;
-  for (uint16_t y = 0; y < alto; y++) {
-    for (uint16_t x = 0; x < ancho; x++) {
-      uint16_t color;
-      if (fondoCartucho.formato == 1) {  // RGB565 crudo, alto primero
-        uint32_t i = datos + 2UL * ((uint32_t)ancho * y + x);
-        color = ((uint16_t)byteEn(i) << 8) | byteEn(i + 1);
-      } else if (fondoCartucho.formato == 2) {  // un indice por pixel
-        color = fondoCartucho.paleta[byteEn(datos + (uint32_t)ancho * y + x)];
-      } else {                 // paleta de 4 bits: nibble alto primero;
-        // la cadena es CONTINUA, sin rellenar filas: el byte del
-        // pixel (x, y) es el de la posicion ancho*y+x de la cadena
-        uint32_t pixel = (uint32_t)ancho * y + x;
-        uint8_t b = byteEn(datos + pixel / 2);
-        color = fondoCartucho.paleta[(x & 1) == 0 ? (b >> 4) : (b & 0x0F)];
-      }
-      filaFondo[x] = color;
-    }
-    tft.setAddrWindow(0, y, ancho - 1, y);
-    tft.pushColors(filaFondo, ancho, true);
-  }
-}
+	]
+	static const uint16_t FONDO_ANCHO_MAX = 320;
+	static uint16_t filaFondo[FONDO_ANCHO_MAX];
+	
+	static void pintarFondo() {
+		const uint16_t ancho = anchoPantalla, alto = altoPantalla;
+		if (ancho > FONDO_ANCHO_MAX) return;   // defensa
+		const uint32_t datos = fondoCartucho.dirDatos;
+		for (uint16_t y = 0; y < alto; y++) {
+			for (uint16_t x = 0; x < ancho; x++) {
+				uint16_t color;
+				if (fondoCartucho.formato == 1) {  
+				  // RGB565 crudo, byte alto primero
+					uint32_t i = datos + 2UL * ((uint32_t)ancho * y + x);
+					color = ((uint16_t)byteEn(i) << 8) | byteEn(i + 1);
+				} else if (fondoCartucho.formato == 2) {  
+					// un indice por pixel
+					aux1 = byteEn(datos+(uint32_t)ancho*y+x);
+					color = fondoCartucho.paleta[aux1];
+				} else {                 
+				  // paleta de 4 bits: nibble alto primero;
+					// la cadena es CONTINUA, sin rellenar filas: 
+					// el byte del pixel (x, y) es el de la posicion
+					// ancho*y+x de la cadena
+					uint32_t pixel = (uint32_t)ancho * y + x;
+					uint8_t b = byteEn(datos + pixel / 2);
+					aux2 = (x & 1) == 0 ? (b >> 4) : (b & 0x0F);
+					color = fondoCartucho.paleta[aux2];
+				}
+				filaFondo[x] = color;
+			}
+			tft.setAddrWindow(0, y, ancho - 1, y);
+			tft.pushColors(filaFondo, ancho, true);
+		}
+	}
 \end{lstlisting}
+\end{minipage}
 
 \texttt{grafIniciar} lo llama una sola vez, después del \texttt{fillScreen} del color de borrado y antes de la primera marca: la guarda \texttt{escenaLista} asegura que ningún segmento se pinta sobre un fondo a medias. El tiempo de pintado sale por el \texttt{Serial}, que es la medida que pedía la iteración~\ref{sec:F6I20Prueba}.
 
 \subsection{Decisiones}\label{sec:F6I22Decisiones}
 
 \begin{itemize}
-	\item \textbf{La paleta a RAM, la imagen no.} Copiar la paleta (máximo 512 bytes del \texttt{paleta[256]}, 32 en el formato 3) simplifica el bucle de pintado y evita dos \texttt{pgm\_read\_byte} por píxel; la imagen se queda en la flash y se lee con \texttt{byteEn}, igual que las máscaras.
-	\item \textbf{El Bloque 5 se lee diferido, como los bloques 2 y 3.} Su validación depende de la pantalla del Bloque 0, así que el recorrido guarda su posición y la lectura va detrás de las tablas.
-	\item \textbf{El formato 10 es un error en el aparato.} El PNG tal cual es una vía solo del simulador (iteración~\ref{sec:F6I21}); un cartucho con formato 10 hace fallar la carga, y el mensaje del Designer recuerda que hay que regenerar el fondo.
+	\item \textbf{La paleta se ubica en la RAM, la imagen en la flash.} Copiar la paleta (en formato 2 \textbf{512 bytes} y en el 3 solo \textbf{32 bytes}) simplifica el bucle de dibujo y evita dos \texttt{pgm\_read\_byte} por píxel; la imagen se queda en la flash y se lee con \texttt{byteEn}, igual que las máscaras.
+	\item \textbf{El Bloque 5 se lee diferido, como los 2 y 3.} Su validación depende de la pantalla del Bloque 0, así que el recorrido guarda su posición y la lectura va detrás de las tablas.
+	\item \textbf{El formato 10 o superior da un error en el aparato.} El PNG tal cual es una vía solo del simulador (iteración~\ref{sec:F6I21}); un cartucho con formato 10 hace fallar la carga, y el mensaje del Designer recuerda que hay que regenerar el fondo. Lo mismo con formatos superiores.
 	\item \textbf{El buffer de fila se limita a 320.} Es el ancho del aparato (F6-I09); si una pantalla declarada lo superara, el fondo no se pinta y se avisa por el \texttt{Serial}, en lugar de desbordar el buffer.
 	\item \textbf{Sin fondo, nada cambia.} Con \texttt{presente} a falso, \texttt{grafIniciar} queda como en la iteración~\ref{sec:F6I09}: color liso y tiras de la máscara.
 \end{itemize}

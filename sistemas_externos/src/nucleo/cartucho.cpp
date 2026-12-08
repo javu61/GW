@@ -38,6 +38,7 @@ uint8_t colorFondoRGB[3] = {255, 255, 255};
 bool visible[GWC_SEGMENTOS_N];
 bool cambio[GWC_SEGMENTOS_N];
 SecuenciaCartucho secuenciaCartucho = {0, 0, {255, 255, 255, 255, 255}};
+FondoCartucho fondoCartucho = {false, 0, 0, 0, 0, {0}};
 
 bool cartuchoValidado = false;   // lo deja validarCartucho, para la
                                  // pantalla de comprobacion (F6-I14)
@@ -76,9 +77,9 @@ ConfigCartucho configCartucho = {0, 0, 0, 0, 0, 0, 255, 0};
 // parsearCartucho recorre los bloques y llama a una funcion por tipo. Cada
 // funcion comprueba lo PRIMERO el tamano de su bloque y devuelve false si no
 // es el esperado o si no ha podido leerlo; un false hace fallar la carga.
-// Los tipos que no se conocen se saltan (el Bloque 5, el fondo, no se usa
-// en el Mega). Si cambia el formato de un bloque, cambia la version del
-// GWC ("GWC1" de la cabecera, que valida validarCartucho).
+// Los tipos que no se conocen se saltan. Si cambia el formato de un
+// bloque, cambia la version del GWC ("GWC1" de la cabecera, que valida
+// validarCartucho).
 
 const uint32_t TAM_BLOQUE0 = 49;     // nombre (13) + 36
 const uint32_t TAM_BLOQUE1 = 16;     // 8 valores uint16
@@ -196,6 +197,48 @@ static bool procesarBloque_4(uint32_t tam, uint32_t contenido) {
   return true;
 }
 
+// Bloque 5: el fondo (formato F6-I18/I20, lectura F6-I22). Contenido:
+// formato (1) + tamano de los datos (4, u32 little-endiano) + [Colores (2)
+// + Paleta (2 x n), solo en los formatos 2 y 3] + Imagen. Sin ancho ni
+// alto: los manda el Bloque 0. La imagen NO se copia: queda en la flash
+// del cartucho y el motor grafico la pinta desde alli (dirDatos). La
+// paleta SI se copia a RAM: son 2 x numColores bytes. El formato 10 (PNG)
+// solo existe en el simulador: aqui es un error, el cartucho hay que
+// regenerarlo.
+static bool procesarBloque_5(uint32_t tam, uint32_t contenido) {
+  if (tam < 5) return false;
+  uint8_t formato = byteEn(contenido);
+  uint32_t tamDatos = u32En(contenido + 1);
+  uint32_t tamPaleta = 0;
+  if (formato == 2 || formato == 3) {
+    if (tam < 7) return false;
+    uint16_t n = u16En(contenido + 5);
+    if (n == 0 || n > 256 || (formato == 3 && n > 16)) return false;
+    tamPaleta = 2UL + 2UL * n;
+    for (uint16_t c = 0; c < n; c++) {       // byte ALTO primero (F6-I18)
+      fondoCartucho.paleta[c] =
+        ((uint16_t)byteEn(contenido + 7 + 2UL * c) << 8) |
+        byteEn(contenido + 8 + 2UL * c);
+    }
+    fondoCartucho.numColores = n;
+  } else if (formato != 1) {
+    return false;                            // 10 = PNG solo simulador
+  }
+  // El tamano de los datos lo manda la pantalla del Bloque 0, no el bloque:
+  // el mismo contrato que el lector del Designer (F6-I21).
+  uint32_t pixeles = (uint32_t)anchoPantalla * altoPantalla;
+  uint32_t esperados = (formato == 1) ? 2UL * pixeles
+                     : (formato == 2) ? pixeles
+                     : (pixeles + 1) / 2;    // 4 bits: 2 pixeles por byte
+  if (tamDatos != esperados) return false;
+  if (tam != 5 + tamPaleta + tamDatos) return false;
+  fondoCartucho.formato = formato;
+  fondoCartucho.tamDatos = tamDatos;
+  fondoCartucho.dirDatos = contenido + 5 + tamPaleta;
+  fondoCartucho.presente = true;
+  return true;
+}
+
 // Recorre los bloques y rellena las tablas. Devuelve false si falta un
 // bloque obligatorio, si alguno no tiene el tamano esperado o si las
 // direcciones del Bloque 0 no coinciden con donde estan los bloques.
@@ -203,8 +246,10 @@ bool parsearCartucho() {
   uint32_t dirSprites = 0, dirSegmentos = 0;           // las que declara el Bloque 0
   uint32_t posSprites = 0, posSegmentos = 0;           // donde estan de verdad
   uint32_t tamSprites = 0, tamSegmentos = 0;
+  uint32_t posFondo = 0, tamFondo = 0;                 // el Bloque 5, si viene
   bool hayBloque0 = false;
   nombreCartucho[0] = 0;
+  fondoCartucho.presente = false;                      // por si se re-parsea
   uint32_t posicion = TAM_CABECERA;
   while (posicion + TAM_CABECERA_BLOQUE <= cargaTamano()) {
     uint8_t tipo = byteEn(posicion);
@@ -231,7 +276,11 @@ bool parsearCartucho() {
       case 4:
         if (!procesarBloque_4(tam, contenido)) return false;
         break;
-      default:                               // el Bloque 5 (fondo) y los desconocidos
+      case 5:                                // se lee despues: necesita la
+        posFondo = posicion;                 // pantalla del Bloque 0 (F6-I22)
+        tamFondo = tam;
+        break;
+      default:                               // los tipos desconocidos
         break;
     }
     posicion = contenido + tam;
@@ -240,6 +289,8 @@ bool parsearCartucho() {
   if (dirSprites != posSprites || dirSegmentos != posSegmentos) return false;
   if (!procesarBloque_2(tamSprites, posSprites + TAM_CABECERA_BLOQUE)) return false;
   if (!procesarBloque_3(tamSegmentos, posSegmentos + TAM_CABECERA_BLOQUE)) return false;
+  if (posFondo != 0 &&
+      !procesarBloque_5(tamFondo, posFondo + TAM_CABECERA_BLOQUE)) return false;
 
   return true;
 }

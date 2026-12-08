@@ -68,6 +68,22 @@ struct SecuenciaCartucho {
 };
 extern SecuenciaCartucho secuenciaCartucho;
 
+// El fondo del Bloque 5 (formato F6-I18/I20, lectura F6-I22): la imagen
+// NO se copia a RAM; queda en la flash del cartucho y el motor grafico
+// la pinta desde alli (dirDatos, F6-I22). La paleta (solo en los
+// formatos 2 y 3) SI se copia: viaja en RGB565 con el byte alto primero
+// (F6-I18) y se deja montada en words de 16 bits, listas para la pantalla.
+struct FondoCartucho {
+  bool presente;          // false si el GWC no lleva Bloque 5
+  uint8_t formato;        // 1 = RGB565 crudo, 2 = paleta de 8 bits,
+                          // 3 = paleta de 4 bits (F6-I18)
+  uint32_t dirDatos;      // direccion absoluta de la imagen en la flash
+  uint32_t tamDatos;      // bytes de la imagen, sin paleta ni cabecera
+  uint16_t numColores;    // 1..16 (formato 3) o 1..256 (formato 2)
+  uint16_t paleta[256];   // RGB565 montado; en formato 1 no se usa
+};
+extern FondoCartucho fondoCartucho;
+
 // La configuracion del Bloque 1 del GWC (F6-I10): lo que declara el
 // cartucho manda. Los campos 0xFFFF del formato (nulos) llegan aqui como
 // 0; los respaldos los pone cada consumidor (el director, F6-I10).

@@ -79,12 +79,14 @@ avisar si va a entrar algo más.
   * **PRUEBA DEL FONDO EN EL MEGA SUPERADA** (tras la I24): el fondo se pinta bien en el
     aparato; la I22/I23/I24 quedan cerradas. El usuario unió los LaTeX I23+I24 en un solo
     capítulo suyo.
-  * **Automatización compilar/cargar (bats)**: `sistemas_externos/compilar.bat` y
-    `cargar.bat` (viajan en los 6 ZIP, añadidos a los manifiestos): usan el PIO Core que ya
-    trae la extensión VSC (`%USERPROFILE%\.platformio\penv\Scripts\pio.exe`, o
-    `PLATFORMIO_CORE_DIR`), sin instalar nada, válidos para Mega y ESP32. Alias: `mega`
-    (pruebas), `mega-juego`, `mega-traza`, `esp`, `esp-juego`, o el entorno completo;
-    `cargar.bat <aparato> monitor` abre el monitor serie tras subir. CRLF (como Lanzar.bat).
+  * **Automatización compilar/cargar (bats)**, DOS niveles: (a) los GENERICOS que viajan
+    en los 6 ZIP (añadidos a los manifiestos): `compilar.bat` y `cargar.bat` SIN parámetros,
+    deducen el entorno mirando `src/` (el ZIP solo lleva las fuentes de su combinación);
+    `cargar.bat` compila, sube y ofrece el monitor serie (s/n); (b) el GENERAL
+    `sistemas_externos/menu.bat` con menú interactivo (puertos, compilar, subir, monitor),
+    que se queda en el repo. Todos usan el PIO Core de la extensión VSC
+    (`%USERPROFILE%\.platformio\penv\Scripts\pio.exe` o `PLATFORMIO_CORE_DIR`), sin
+    instalar nada. CRLF, ASCII (como Lanzar.bat).
   * PR #110: la estadística del GWC cierra con «color más habitual #RRGGBB» cuando hay fondo
     (RGB565 dominante expandido) y «código GWC #HHHH#» si no.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del

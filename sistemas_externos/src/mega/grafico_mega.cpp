@@ -61,7 +61,14 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
 // byte, el nibble ALTO primero, sin relleno entre filas). La imagen se
 // lee de la flash (byteEn, carga.h) y la paleta ya esta en RAM
 // (procesarBloque_5, cartucho.cpp).
-static const uint16_t FONDO_ANCHO_MAX = 320;   // la pantalla del aparato (F6-I09)
+// El ancho maximo del buffer de fila (2 bytes por columna). Es del
+// APARATO, como el ID de la pantalla o los pines: cada gws.h define el
+// suyo segun su pantalla; el respaldo, 320, es el del Mega (F6-I09).
+// Si la pantalla que declara el cartucho lo supera, pintarFondo no
+// pinta y avisa.
+#ifndef FONDO_ANCHO_MAX
+#define FONDO_ANCHO_MAX 320
+#endif
 static uint16_t filaFondo[FONDO_ANCHO_MAX];
 
 static void pintarFondo() {

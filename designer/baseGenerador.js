@@ -20,8 +20,8 @@
 //   El Generador NO escribe código: EMPAQUETA la plantilla que lista el
 //   manifiesto (un proyecto PlatformIO escrito y probado aparte) y le añade
 //   los DATOS del cartucho, con nombres fijos para que el programa no cambie:
-//     - include/gwc.h: el GWC completo como const uint8_t GWC[] PROGMEM
-//       (la vía recomendada para el Mega, F6-I02), con o SIN el bloque del
+//     - include/gwc.h: el GWC completo como arrays PROGMEM troceados
+//       (F6-I23, antes un array unico, F6-I02), con o SIN el bloque del
 //       fondo según el manifiesto o el selector «Fondo» (F6-I18; por
 //       defecto, sin fondo).
 //     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
@@ -213,14 +213,21 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El GWC como include/gwc.h: array PROGMEM + su tamaño (F6-I02). Nombre
-   * FIJO (F6-I03): el cartucho solo se menciona en los comentarios.
+   * El GWC como include/gwc.h: arrays PROGMEM TROCEADOS + su tamaño (F6-I23,
+   * antes un array unico, F6-I02). Nombre FIJO (F6-I03): el cartucho solo se
+   * menciona en los comentarios. El troceo es para el compilador AVR, que
+   * rechaza un objeto PROGMEM grande: los bytes van en arrays GWC_0..N-1 de
+   * GWC_TROZO bytes (16384, potencia de 2) y la tabla GWC_TROZO_DIR reune
+   * los punteros; cargaByte() los direcciona como memoria continua.
    * @param {Object} p - Lo que devuelve baseDescomponer.prepararGWC.
    * @param {string} id - Identificador C del cartucho.
    * @returns {string} El texto del gwc.h.
    */
   function _textoH(p, id) {
     const gwc = p.gwc;
+    const bytes = gwc.bytes;
+    const TROZO = 16384;
+    const trozos = Math.max(1, Math.ceil(bytes.length / TROZO));
     const lineas = [];
     lineas.push('// GWC de prueba para el Mega o el ESP (F6-I02), generado por el Designer (F6-I03).');
     lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
@@ -229,20 +236,34 @@ const baseGenerador = (function () {
     lineas.push((gwc.bloques && gwc.bloques.fondo)
       ? '// Con el bloque del fondo (F6-I18): el Bloque 5 viaja dentro del GWC.'
       : '// Sin el bloque del fondo: la prueba del Mega va con fondo liso (F6-I02).');
+    lineas.push('// El GWC va TROCEADO (F6-I23): el compilador AVR no acepta un objeto');
+    lineas.push('// PROGMEM grande, asi que los bytes van en arrays GWC_0..GWC_' + (trozos - 1) + ' de');
+    lineas.push('// ' + TROZO + ' bytes y la tabla GWC_TROZO_DIR reune sus direcciones; cargaByte()');
+    lineas.push('// los direcciona como una memoria continua (F6-I23).');
     lineas.push('');
     lineas.push('#include <avr/pgmspace.h>');
     lineas.push('');
-    lineas.push('#define GWC_TAM ' + gwc.bytes.length);
+    lineas.push('#define GWC_TAM ' + bytes.length);
+    lineas.push('#define GWC_TROZO ' + TROZO);
+    lineas.push('#define GWC_TROZOS ' + trozos);
     lineas.push('');
-    lineas.push('const uint8_t GWC[] PROGMEM = {');
-    const bytes = gwc.bytes;
-    for (let i = 0; i < bytes.length; i += 12) {
-      const fila = [];
-      for (let j = i; j < Math.min(i + 12, bytes.length); j++) {
-        fila.push('0x' + bytes[j].toString(16).padStart(2, '0').toUpperCase());
+    for (let t = 0; t < trozos; t++) {
+      lineas.push('const uint8_t GWC_' + t + '[] PROGMEM = {');
+      const desde = t * TROZO;
+      const hasta = Math.min(desde + TROZO, bytes.length);
+      for (let i = desde; i < hasta; i += 12) {
+        const fila = [];
+        for (let j = i; j < Math.min(i + 12, hasta); j++) {
+          fila.push('0x' + bytes[j].toString(16).padStart(2, '0').toUpperCase());
+        }
+        lineas.push('  ' + fila.join(', ') + (i + 12 < hasta ? ',' : ''));
       }
-      lineas.push('  ' + fila.join(', ') + (i + 12 < bytes.length ? ',' : ''));
+      lineas.push('};');
     }
+    const nombres = [];
+    for (let t = 0; t < trozos; t++) nombres.push('GWC_' + t);
+    lineas.push('const uint8_t* const GWC_TROZO_DIR[] PROGMEM = {');
+    lineas.push('  ' + nombres.join(', '));
     lineas.push('};');
     return lineas.join('\n') + '\n';
   }

@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 09 (I23 «El gwc.h por trozos» entregada en PR; mezclados los PR hasta el #112 y el #113 de README/Estado).
+* Actualizado: 2026 12 09 (I24 «El config.h que viaja en el ZIP» entregada en PR; mezclados el #113 y el #114).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -66,6 +66,16 @@ avisar si va a entrar algo más.
     `include/gwc.h` del repo regenerado (7.356 B intactos). Validado en banco con el GWC real
     de 45.800 B: 45.800 lecturas, 0 diferencias; parseo y pintado completos tras el troceo.
     **Tras la I23 hay que regenerar el `.h` desde el Designer antes de compilar.**
+  * I24 «El config.h que viaja en el ZIP» (F6-I24): el `_textoConfig` del Designer seguía
+    emitiendo el config.h de F6-I03 (Secuencia/TICKS/ID_PANTALLA/ROTACION, SIN guard de
+    inclusión) y el ZIP lo lleva SIEMPRE: al descomprimir sobre la plantilla, (a) `pruebas-mega`
+    no compilaba («redefinition of ...», config.h incluido dos veces: via tablas.h y directo en
+    main.cpp:13) y (b) `juego-mega` se quedaba SIN RAM (sin GWC_SPRITES_N/GWC_SEGMENTOS_N,
+    tablas.h cae en el respaldo 255/255, ~3,5 KB extra en 8 KB → basura aleatoria y bloqueo).
+    Arreglo: `_textoConfig` emite el config.h de la plantilla (guard + PAUSA_MS 100 + topes
+    ajustados al Bloque 0; la Secuencia la manda el GWC y la pantalla el gws.h). Verificado que
+    el generado para el Parachute es IDÉNTICO al include/config.h del repo. **Hay que
+    REGENERAR el ZIP y descomprimirlo de nuevo antes de recompilar.**
   * PR #110: la estadística del GWC cierra con «color más habitual #RRGGBB» cuando hay fondo
     (RGB565 dominante expandido) y «código GWC #HHHH#» si no.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del
@@ -168,8 +178,10 @@ avisar si va a entrar algo más.
    fondo desde `mega_prueba_h.json` (`"fondo": "3"`), subir, revisar en el mapa del enlazador que
    los `GWC_i` troceados (I23) están bajo el límite, anotar los ms del Serial («Fondo del Bloque 5
    pintado en X ms.») y la RAM histórica; comprobar solapes de segmentos con el color de borrado
-   (`#869995`/`#809890`). OJO: tras la I23 el `.h` hay que REGENERARLO (cambia el formato del
-   fichero) y es la prueba que DEBLOQUEA la compilación (el error «variable GWC is too large»).
+   (`#869995`/`#809890`). OJO (I23+I24): REGENERAR el ZIP con el Designer actualizado
+   (el `.h` troceado y el config.h nuevo) y descomprimirlo sobre la plantilla ANTES de
+   compilar; el bloqueo de compilación y la falta de RAM del juego estaban en el envase
+   (config.h viejo del ZIP), no en el fondo.
 2. **Traza PA04 en el aparato** (`pio run -e traza-mega -t upload` + `compararTraza.py`): cierra
    el Mega del todo.
 3. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente

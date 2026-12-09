@@ -24,8 +24,10 @@
 //       (F6-I23, antes un array unico, F6-I02), con o SIN el bloque del
 //       fondo según el manifiesto o el selector «Fondo» (F6-I18; por
 //       defecto, sin fondo).
-//     - include/config.h: lo que cambia de un cartucho a otro: la Secuencia
-//       como constante, sus ticks, la pausa y la pantalla (ID y rotación).
+//     - include/config.h: lo que cambia de un cartucho a otro: la pausa del
+//       banco y los topes de las tablas (F6-I24, alineado con la plantilla
+//       de la F6-I09/I10; la Secuencia la manda el GWC y la pantalla, el
+//       gws.h).
 //   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
 //   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_h) (F6-I19);
 //   el identificador del cartucho solo va en el nombre del paquete.
@@ -269,32 +271,50 @@ const baseGenerador = (function () {
   }
 
   /**
-   * Los datos que cambian de un cartucho a otro, como include/config.h:
-   * la Secuencia (constante), sus ticks, la pausa y la pantalla (F6-I03).
+   * Lo que cambia de un cartucho a otro, como include/config.h (F6-I24;
+   * antes, F6-I03, emitia el formato viejo con la Secuencia, sus ticks,
+   * ID_PANTALLA y ROTACION, que la F6-I09/I10 saco del config.h: la
+   * Secuencia la manda el GWC y la pantalla vive en el gws.h). El formato
+   * es el de la plantilla: guard de inclusion, la pausa del banco y los
+   * TOPES de las tablas ajustados a lo que declara el Bloque 0 (sin ellos
+   * tablas.h caeria en el respaldo de 255 y agotaria la RAM del Mega).
    * @param {Object} p - Lo que devuelve baseDescomponer.prepararGWC.
    * @param {string} id - Identificador C del cartucho.
    * @returns {string} El texto del config.h.
    */
   function _textoConfig(p, id) {
-    const secuencia = (p.secuencia.length > 0) ? p.secuencia : [0];
     const lineas = [];
     lineas.push('// Configuracion de la prueba del Mega (F6-I02), generada por el Designer (F6-I03).');
     lineas.push('// Cartucho: ' + (p.json.nombre || id) + ' (identificador ' + id + ').');
+    lineas.push('// Guard de inclusion: varias unidades lo incluyen via tablas.h (F6-I09).');
+    lineas.push('#ifndef CONFIG_H');
+    lineas.push('#define CONFIG_H');
     lineas.push('');
-    lineas.push('// ---------- La Secuencia del cartucho (F6-I02: constante) ----------');
-    lineas.push('// Indices de SEGMENTO del GWC, en el orden de la Secuencia.');
-    lineas.push('const uint8_t SECUENCIA[] = { ' + secuencia.join(', ') + ' };');
-    lineas.push('const uint8_t SECUENCIA_N = ' + p.secuencia.length + ';');
-    lineas.push('const uint8_t TICKS = ' + Math.max(1, Math.min(255, p.ticks)) + ';            // iteraciones por paso de la Secuencia');
-    lineas.push('const uint16_t PAUSA_MS = 500;    // pausa entre iteraciones (F6-I02)');
+    lineas.push('// ---------- El banco de medidas (F6-I02, F6-I07) ----------');
+    lineas.push('// El andamiaje de la Secuencia ya no vive aqui: con el motor de estados real');
+    lineas.push('// (F6-I11) el recorrido viene del Bloque 3 del cartucho, por enlaces; las');
+    lineas.push('// constantes del programa solo serian respaldo, y el GWC manda. Queda la');
+    lineas.push('// pausa del banco, que no es del juego: la del cartucho la lee el director');
+    lineas.push('// del Bloque 1 (F6-I10).');
+    lineas.push('const uint16_t PAUSA_MS = 100;      // pausa entre iteraciones del banco (F6-I02)');
     lineas.push('');
-    lineas.push('// ---------- La pantalla del Mega (F6-I04) ----------');
-    lineas.push('// El shield de la prueba devuelve 0x1601, que la biblioteca no soporta, y se usa');
-    lineas.push('// 0x1602, el de su familia con init (probado en el sketch pantalla_id). Con otro');
-    lineas.push('// shield, pon aqui su ID (0 = usar el que devuelva readID()).');
-    lineas.push('const uint16_t ID_PANTALLA = 0x1602;');
-    lineas.push('const uint8_t ROTACION = ' + (p.pantalla.ancho > p.pantalla.alto ? 1 : 0) +
-      ';        // apaisada (1/3) o vertical (0/2)');
+    lineas.push('// ---------- El nombre del cartucho (F6-I16) ----------');
+    lineas.push('// Ya no vive aqui: viaja en el GWC, 13 bytes al inicio del Bloque 0, y el');
+    lineas.push('// nucleo lo deja en nombreCartucho (tablas.h). La pantalla de comprobacion');
+    lineas.push('// lo muestra tras el CRC (F6-I14).');
+    lineas.push('');
+    lineas.push('// ---------- La pantalla (F6-I04, F6-I08) ----------');
+    lineas.push('// La ROTACION y el ID del shield ya no viven aqui: son de la maquina y');
+    lineas.push('// viajan en el gws.h, el setup del aparato (F6-I10).');
+    lineas.push('');
+    lineas.push('// ---------- El tamano de las tablas (F6-I06) ----------');
+    lineas.push('// Ajustado a lo que declara el Bloque 0 de este GWC. Si cambia el cartucho,');
+    lineas.push('// regenera y ajusta estos dos numeros: el andamiaje fijo de 255 gastaria unos');
+    lineas.push('// 3,5 KB de RAM; ajustado al cartucho, menos de 1 KB.');
+    lineas.push('#define GWC_SPRITES_N ' + p.gwc.nSprites);
+    lineas.push('#define GWC_SEGMENTOS_N ' + p.gwc.nSegmentos);
+    lineas.push('');
+    lineas.push('#endif  // CONFIG_H');
     return lineas.join('\n') + '\n';
   }
 

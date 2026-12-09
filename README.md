@@ -94,39 +94,7 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
   <script src="designer/juegoMotorGrafico.js"></script>
   <script src="designer/juegoDirector.js"></script>
 
-# Estado (diciembre de 2026)
-
-## Fase 6, hasta I19 cerrada (iteraciones mezcladas)
-
-- **Mega CERRADO** (PA01-PA05): lectura del GWC, motor gráfico, director, motor de
-  estados, traducción del JavaScript al C++, pantalla de comprobación, bucle del
-  juego, traza de equivalencia (entorno `traza-mega` + `compararTraza.py`) y el
-  nombre del juego en el Bloque 0 del GWC. Solo queda EJECUTAR la traza en el aparato.
-- **I18 - Cambiar imágenes del cartucho**: img_f e img_s en caliente (los segmentos
-  y su autoría sobreviven; cambiar img_s sí reconstruye). Formato del Bloque 5
-  definitivo: 1 RGB565 crudo (byte alto primero), 2 paleta de 8 bits, 3 paleta de
-  4 bits, 10 PNG (solo simulador); SIN ancho/alto (los manda el Bloque 0).
-- **I19 - Los manifiestos de sistemas externos**: `plantillas/` pasa a
-  `sistemas_externos/` (proyecto PlatformIO completo con los manifiestos *.json en
-  su raíz), más `sistemas_externos_fuentes/` y `sistemas_externos_binarios/`.
-  Pestaña Generador en DOS PARTES INDEPENDIENTES:
-  - Arriba, *Manifiestos*: **Cargar directorio** lee los .json del directorio (solo
-    tipo GWM y version 1) y llena el selector; **Generar Programa** empaqueta los
-    ficheros del manifiesto elegido + los datos del cartucho (include/gwc.h o
-    data/gwc.gwc, según el manifiesto) en UN ZIP; **Generar .h** solo el gwc.h.
-  - Abajo, *Manifiesto nuevo*: cuatro selectores (Destino, Etapa, GWC y Fondo) y
-    **Generar manifiesto**, que NO necesita directorio (listas fijas; con directorio
-    comprueba la existencia y descubre src/carga_sd/; todas sus entradas obligatorias).
-  - El fondo es SIEMPRE explícito en el manifiesto (0-3, sin comodines) y es el que
-    manda al generar el ZIP. Cada entrada de `ficheros` es un objeto con los atributos
-    JUNTO al fichero: `nombre` (la ruta), `opcional: true` (puede faltar: aviso y no
-    viaja) y `renombrar` (otra ruta dentro del ZIP); sin `opcional`, obligatorio (si
-    falta o está vacío, error). `sinContenido` queda RETIRADO.
-- **Orden vigente del capítulo F06**: I18 imágenes, I19 manifiestos, I20 fondo
-  (LaTeX) y I21 fondo (JavaScript), pendientes.
-- **GWme RETIRADO** (2026 12 02): todo el firmware vive en `sistemas_externos/`.
-
-## Flujo de trabajo con el sistema externo
+# Flujo de trabajo con el sistema externo
 
 1. Generar manifiesto (si falta) y colocarlo en `sistemas_externos/`.
 2. **Cargar directorio** con `sistemas_externos/` y elegir el manifiesto.
@@ -134,14 +102,6 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
 4. Descomprimirlo en `sistemas_externos_fuentes/` y compilar/cargar:
    `pio run -e <entorno> -t upload`.
 5. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD.
-
-## Pendiente
-
-- I20/I21: la imagen de fondo (LaTeX y JavaScript).
-- Ajustar el `"fondo"` de los manifiestos del repositorio (ahora van con "0").
-- Ejecutar la traza de equivalencia en el Mega (cierra PA04 y el Mega del todo).
-- `sistemas_externos_binarios/` vacío: llenarlo es tarea de una iteración futura.
-- ESP32: circuito, `grafIniciar` con fondo y compositor, Etapa Completa (I99).
 
 # Marcas para pasar contenido a la memoria
 

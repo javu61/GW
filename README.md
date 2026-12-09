@@ -99,8 +99,16 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
 1. Generar manifiesto (si falta) y colocarlo en `sistemas_externos/`.
 2. **Cargar directorio** con `sistemas_externos/` y elegir el manifiesto.
 3. **Generar Programa** baja UN ZIP con todo lo necesario.
-4. Descomprimirlo en `sistemas_externos_fuentes/` y compilar/cargar:
-   `pio run -e <entorno> -t upload`.
+4. Descomprimirlo en `sistemas_externos_fuentes/` y compilar/cargar sin
+   abrir VSC, con los `.bat` genéricos que viajan en el ZIP (usan el PIO
+   Core que ya trae la extensión PlatformIO, nada que instalar):
+   - `compilar.bat` deduce el entorno por las carpetas de `src/` (el ZIP
+     solo lleva las fuentes de su combinación) y compila.
+   - `cargar.bat` compila, sube al aparato y ofrece abrir el monitor serie
+     (Ctrl+C para salir).
+   Los dos aceptan un entorno concreto como parámetro si se quiere forzar.
+   En el repo hay además `sistemas_externos/menu.bat`, un menú general
+   (puertos, compilar, subir, monitor).
 5. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD.
 
 # Marcas para pasar contenido a la memoria

@@ -1,0 +1,122 @@
+\section{Vigesimotercera iteración de la Fase 6: El gwc.h por trozos}\label{sec:F6I23}
+
+La prueba del fondo de la iteración~\ref{sec:F6I22Prueba} chocó con un muro inesperado: al compilar el \texttt{.h} generado con el fondo de 320$\times$240 (un GWC de 45\,800 bytes), el compilador AVR rechaza la unidad con el error \emph{«variable GWC is too large»} y no hay programa que subir. Esta iteración resuelve el límite troceando el \texttt{gwc.h} en arrays pequeños que el compilador sí acepta, sin cambiar ni un byte del cartucho ni el contrato de \texttt{carga.h}: el resto del sistema sigue leyendo el cartucho como una memoria continua.
+
+\subsection{El límite del compilador AVR}\label{sec:F6I23Limite}
+
+Dos cuentas conviven y conviene separarlas, porque la primera confundió el diagnóstico del problema:
+
+\begin{itemize}
+	\item \textbf{El \texttt{.h} es TEXTO.} Un fichero de 45\,800 bytes de datos se escribe como \texttt{0x47, 0x57, ...}, unos 6 caracteres por byte: el \texttt{gwc.h} del fondo ocupa en el disco más de 270\,000 \emph{caracteres}. Eso no es lo que ocupa en la flash: lo que viaja al aparato es \texttt{GWC\_TAM}, 45\,800 bytes, el tamaño que se esperaba (7\,356 del GWC + 38\,444 del fondo). El Editor dio la cifra bien; el susto de los 277 KB era solo del fichero de texto.
+	\item \textbf{El límite real es del compilador.} El enlazador del AVR tiene un objeto por cada variable, y el \texttt{avr-gcc} rechaza un objeto estático mayor que un límite interno (32\,768 bytes de forma general, y menos en algunas configuraciones), aunque el Mega tenga 256 KB de flash y el total quepa de sobra. El fondo de 38\,444 bytes del Bloque 5 va DENTRO del array \texttt{GWC[]}, así que el array supera el límite aunque la flash no se agote.
+\end{itemize}
+
+La solución clásica, y la que el propio \emph{avr-libc} usa para sus tablas grandes, es trocear: ningún objeto supera el límite, y un índice de punteros recompone la memoria continua.
+
+\subsection{El \texttt{gwc.h} troceado}\label{sec:F6I23Trozos}
+
+El Designer genera ahora (función \texttt{\_textoH} de \texttt{baseGenerador.js}) el esquema completo, también cuando el cartucho cabe en un solo trozo, para que el lector no tenga dos formatos:
+
+\begin{itemize}
+	\item \texttt{\#define GWC\_TROZO 16384}: el tamaño de trozo, potencia de 2 para que dividir y restar sean desplazamientos.
+	\item \texttt{\#define GWC\_TROZOS N}: cuántos trozos (\texttt{ceil(GWC\_TAM / GWC\_TROZO)}).
+	\item Los arrays \texttt{GWC\_0[]}, \texttt{GWC\_1[]}, \dots, cada uno con su parte y todos con el mismo formato de filas de 12 bytes que el array único de la iteración~\ref{sec:F6I02}.
+	\item La tabla \texttt{GWC\_TROZO\_DIR[]}, en PROGMEM, con las direcciones de los trozos en orden.
+\end{itemize}
+
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={El esqueleto del gwc.h troceado (lo genera el Designer, F6-I23)},
+	label={lst:F6I23Esqueleto}
+	]
+	#include <avr/pgmspace.h>
+
+	#define GWC_TAM 45800
+	#define GWC_TROZO 16384
+	#define GWC_TROZOS 3
+
+	const uint8_t GWC_0[] PROGMEM = { 0x47, 0x57, ..., },   // 16384 bytes
+	const uint8_t GWC_1[] PROGMEM = { ... };                // 16384 bytes
+	const uint8_t GWC_2[] PROGMEM = { ..., 0x19, 0x15 };    // 13032 bytes
+	const uint8_t* const GWC_TROZO_DIR[] PROGMEM = {
+	  GWC_0, GWC_1, GWC_2
+	};
+\end{lstlisting}
+\end{minipage}
+
+Con el Parachute con fondo (45\,800 bytes) son 3 trozos: dos de 16\,384 y el resto de 13\,032. El GWC sin fondo (7\,356 bytes) genera un único \texttt{GWC\_0} y \texttt{GWC\_TROZOS 1}, con el mismo esquema.
+
+\subsection{El lector: una memoria continua}\label{sec:F6I23Lector}
+
+Todo el sistema lee el cartucho a través de \texttt{cargaByte} (iteración~\ref{sec:F6I08}), así que el troceo solo toca el módulo de carga, el único que incluye \texttt{gwc.h}: la división entre \texttt{GWC\_TROZO} elige el trozo, el resto da la posición dentro de él, y el puntero se lee con \texttt{pgm\_read\_word} porque la tabla de direcciones vive también en PROGMEM.
+
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={El cargaByte por trozos (carga\_h.cpp)},
+	label={lst:F6I23Lector}
+	]
+	uint32_t cargaTamano() { return GWC_TAM; }
+
+	uint8_t cargaByte(uint32_t posicion) {
+	  const uint8_t* trozo =
+	    (const uint8_t*)pgm_read_word(
+	      &GWC_TROZO_DIR[posicion / GWC_TROZO]);
+	  return pgm_read_byte(trozo + (posicion % GWC_TROZO));
+	}
+\end{lstlisting}
+\end{minipage}
+
+En el ESP32 el cambio es transparente: \texttt{PROGMEM}, \texttt{pgm\_read\_byte} y \texttt{pgm\_read\_word} son no-op y la división entre una constante potencia de 2 la resuelve el compilador como desplazamientos, así que el coste añadido por byte es despreciable también en el Mega.
+
+\subsection{Decisiones}\label{sec:F6I23Decisiones}
+
+\begin{itemize}
+	\item \textbf{Trozos de 16 KB.} El límite exacto del \texttt{avr-gcc} depende de versión y configuración; 16\,384 queda holgado bajo cualquier variante y sigue siendo potencia de 2. Un cartucho con fondo formato 1 de 320$\times$240 (150 KB) quedaría en 10 trozos, y aún un fondo teórico mucho mayor seguiría funcionando: el esquema no tiene techo.
+	\item \textbf{El esquema es SIEMPRE el mismo, aunque haya un solo trozo.} Dos formatos (array único y troceado) obligarían a que el lector y las pruebas distingan; el coste de la tabla con un puntero es de 2 bytes.
+	\item \textbf{El cartucho no cambia ni un byte.} El troceo es solo del envase (\texttt{.h}); el GWC, sus CRC y sus bloques siguen siendo los de la iteración~\ref{sec:F6I20}, y las via \texttt{.gwc} (binaria, en SD o partición) no se ven afectadas.
+	\item \textbf{El contrato de \texttt{carga.h} no cambia.} \texttt{cargaTamano} y \texttt{cargaByte} siguen siendo la única puerta al cartucho (iteración~\ref{sec:F6I08}); por eso el resto del núcleo, del motor gráfico y del Designer no se toca.
+\end{itemize}
+
+\subsection{Los cambios}\label{sec:F6I23Cambios}
+
+\begin{itemize}
+	\item \textbf{\texttt{baseGenerador.js}:} \texttt{\_textoH} emite el esquema de trozos (defines, arrays \texttt{GWC\_i} y tabla \texttt{GWC\_TROZO\_DIR}); el comentario de cabecera del módulo lo describe.
+	\item \textbf{\texttt{carga\_h.cpp}:} \texttt{cargaByte} compone la memoria continua; su comentario explica el límite del compilador y el porqué del \texttt{pgm\_read\_word}.
+	\item \textbf{\texttt{include/gwc.h} del repo:} regenerado con el mismo formato que emitiría el Designer (1 trozo, mismo array de siempre).
+	\item \textbf{Nada más:} ni el núcleo, ni el motor gráfico, ni las pruebas del Designer tocan el envase del \texttt{.h}.
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F6I23Prueba}
+
+\begin{enumerate}
+	\item Banco en el ordenador (el módulo de carga REAL con stubs de Arduino): el \texttt{gwc.h} troceado del GWC real de 45\,800 bytes se lee byte a byte contra el binario original (45\,800 posiciones, 0 diferencias, incluidos los saltos entre trozos), y encima de ese \texttt{cargaByte} el \texttt{validarCartucho} y el \texttt{parsearCartucho} dejan «Parachute», 52 sprites, fondo formato 3 con 16 colores, \texttt{dirDatos} 7\,400 y \texttt{pintarFondo} vuelca los 76\,800 píxeles con el color dominante \texttt{paleta[0]} (\texttt{0x84D2}, el 81,3\,\% del fondo).
+	\item El \texttt{gwc.h} del repo regenerado conserva los 7\,356 bytes del Parachute idénticos, byte a byte, al array anterior.
+	\item Compilar la plantilla Mega con el \texttt{.h} de fondo: el error «variable GWC is too large» desaparece (ningún objeto supera 16\,384 bytes); en el mapa del enlazador, \texttt{GWC\_0}, \texttt{GWC\_1} y \texttt{GWC\_2} por separado y \texttt{GWC\_TROZO\_DIR} de 6 bytes.
+	\item Subir al aparato y comprobar que el fondo aparece igual que antes del troceo: la pantalla no puede notar el cambio (los bytes son los mismos y en el mismo orden).
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F6I23Criterios}
+
+\begin{itemize}
+	\item El \texttt{.h} con fondo de 45\,800 bytes compila en el Mega sin el error del tamaño.
+	\item \texttt{cargaByte} devuelve exactamente el mismo byte que devolvía con el array único, en cualquier posición (verificado byte a byte en el banco).
+	\item Cualquier tamaño de cartucho genera un \texttt{.h} válido (el esquema de trozos no tiene techo).
+	\item El GWC binario (\texttt{.gwc}) y el resto del sistema no cambian.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F6I23Abiertos}
+
+\begin{itemize}
+	\item La vía \texttt{.gwc} (fichero binario en la SD o en la partición de datos, iteración~\ref{sec:F6I08}) no sufre este límite porque el cartucho no va en un objeto: su lectura (\texttt{carga\_sd}) sigue pendiente de retomar con el ESP32 (iteración~\ref{sec:F6I91}).
+	\item Tras esta iteración hay que regenerar el \texttt{.h} desde el Designer antes de compilar: el formato del fichero cambia (los arrays y la tabla).
+\end{itemize}

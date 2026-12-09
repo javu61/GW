@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 09 (main de GW = `eab78bd`, mezclados los PR #110, #111 y #112).
+* Actualizado: 2026 12 09 (I23 «El gwc.h por trozos» entregada en PR; mezclados los PR hasta el #112 y el #113 de README/Estado).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -56,6 +56,16 @@ avisar si va a entrar algo más.
     pruebas del sandbox destapó el salto de fila del formato 3 (cadena continua) y el `presente`
     pegado al re-parsear; ambos corregidos. `FONDO_ANCHO_MAX` es del APARATO (#ifndef en el gws.h,
     respaldo 320).
+  * I23 «El gwc.h por trozos» (F6-I23): el compilador AVR rechazaba el `.h` con fondo
+    (45.800 B) con el error «variable GWC is too large» (límite de objeto PROGMEM, NO de flash).
+    Solución: el Designer (`_textoH` en `baseGenerador.js`) emite el `.h` TROCEADO en arrays
+    `GWC_0..N-1` de `GWC_TROZO` (16384, potencia de 2) + tabla `GWC_TROZO_DIR[]` en PROGMEM;
+    el esquema existe SIEMPRE (también con 1 trozo). `cargaByte` (carga_h.cpp, el ÚNICO
+    include de gwc.h) compone la memoria continua: trozo = `pgm_read_word(&GWC_TROZO_DIR[pos /
+    GWC_TROZO])`, byte = `pgm_read_byte(trozo + pos % GWC_TROZO)`; en ESP32 todo es no-op.
+    `include/gwc.h` del repo regenerado (7.356 B intactos). Validado en banco con el GWC real
+    de 45.800 B: 45.800 lecturas, 0 diferencias; parseo y pintado completos tras el troceo.
+    **Tras la I23 hay que regenerar el `.h` desde el Designer antes de compilar.**
   * PR #110: la estadística del GWC cierra con «color más habitual #RRGGBB» cuando hay fondo
     (RGB565 dominante expandido) y «código GWC #HHHH#» si no.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del
@@ -103,8 +113,11 @@ avisar si va a entrar algo más.
   `setAddrWindow`+`pushColors`; `grafIniciar` lo llama tras el `fillScreen` y ANTES de la primera
   marca (la guarda `escenaLista`), y saca los ms de pintado por el Serial. `FONDO_ANCHO_MAX` es del
   aparato (#ifndef, respaldo 320).
-* **Límite del Mega**: `pgm_read_byte` direcciona 16 bits → 64 KB. Fondo formato 3 (38.444 B con
-  cabeceras) + GWC del Parachute (7.356 B) ≈ 46 KB: cabe; confirmar con el mapa del enlazador.
+* **Límite del Mega (dos límites distintos)**: (a) `pgm_read_byte` direcciona 16 bits → 64 KB;
+  fondo formato 3 + GWC ≈ 46 KB: cabe. (b) el `avr-gcc` rechaza un OBJETO PROGMEM grande
+  («variable GWC is too large», I23): resuelto TROCENADO el `.h` en arrays de `GWC_TROZO`
+  (16384 B) + tabla `GWC_TROZO_DIR`; `cargaByte` compone la memoria continua. El `.h` es TEXTO
+  (~6 caracteres/byte): lo que ocupa en flash es `GWC_TAM`, no el tamaño del fichero.
 * **`cartucho/parachute_f.png`** (320×240, truecolor): tiene EXACTAMENTE 16 colores RGB565, sirve
   para el formato 3 sin reducirla más; su dominante (81,3%) es `#809890` = el mismo RGB565 que el
   `#869995` del I20 (solo cambia la expansión 5-6-5 → 8 bits).
@@ -133,8 +146,9 @@ avisar si va a entrar algo más.
   /tmp/pw. Ejecutar: `cd /tmp && NODE_PATH=/tmp/pw/node_modules IDS=director node
   /tmp/suites_jsdom.js` (y `generales,motor,teclas` en OTRA invocación).
 * **Banco de pruebas C++ del sandbox** (sin pio): stubs de `Arduino.h` (PROGMEM, F(), Serial,
-  millis), `Adafruit_GFX.h`, `MCUFRIEND_kbv.h` (con `pushColors` que apile en un vector) y
-  `config.h`; compilar `cartucho.cpp` y `grafico_mega.cpp` con `g++ -std=c++11 -fsyntax-only` y,
+  millis, `pgm_read_word` como cast a unsigned long), `avr/pgmspace.h`, `Adafruit_GFX.h`,
+  `MCUFRIEND_kbv.h` (con `pushColors` que apile en un vector) y `config.h` (¡sprites 64!);
+  compilar `cartucho.cpp` y `grafico_mega.cpp` con `g++ -std=c++11 -fsyntax-only` y,
   mejor, un main de prueba con un GWC SINTÉTICO en memoria (parseo, paleta, barrido de píxeles,
   rechazos). Fue así como se destapó el salto de fila del formato 3.
 * **Patrón espía de descargas**: sustituir `basePack.guardarPACK` (construir con `construirPACK` y
@@ -152,16 +166,17 @@ avisar si va a entrar algo más.
 
 1. **Prueba del fondo en el aparato Mega** (cierra la I22 por completo): regenerar el `.h` con
    fondo desde `mega_prueba_h.json` (`"fondo": "3"`), subir, revisar en el mapa del enlazador que
-   el array GWC sigue bajo los 64 KB, anotar los ms del Serial («Fondo del Bloque 5 pintado en
-   X ms.») y la RAM histórica; comprobar solapes de segmentos con el color de borrado
-   (`#869995`/`#809890`).
+   los `GWC_i` troceados (I23) están bajo el límite, anotar los ms del Serial («Fondo del Bloque 5
+   pintado en X ms.») y la RAM histórica; comprobar solapes de segmentos con el color de borrado
+   (`#869995`/`#809890`). OJO: tras la I23 el `.h` hay que REGENERARLO (cambia el formato del
+   fichero) y es la prueba que DEBLOQUEA la compilación (el error «variable GWC is too large»).
 2. **Traza PA04 en el aparato** (`pio run -e traza-mega -t upload` + `compararTraza.py`): cierra
    el Mega del todo.
 3. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente
    de su visto bueno.
 4. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-5. **ESP32 (¿I23?)**: `grafIniciar` con fondo + compositor (I91) + carga desde la partición de
+5. **ESP32 (¿I24?)**: `grafIniciar` con fondo + compositor (I91) + carga desde la partición de
    datos (`carga_sd`). El contrato ya está servido: `procesarBloque_5` es núcleo común. Después,
    Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
 6. **Los otros 5 manifiestos** van con `"fondo": "0"`: el usuario decide cuáles llevan fondo según

@@ -1,4 +1,10 @@
-\section{Vigesimotercera iteración de la Fase 6: El gwc.h por trozos}\label{sec:F6I23}
+%%MEMORIA|PROBLEMA||C5|Errores detectados en la generación con su solución, importante pasarlo a la memoria como todos los problemas.
+
+\section{Vigesimotercera iteración de la Fase 6: Solucionando Problemas}\label{sec:F6I23}
+
+Tras los últimos cambios, aparecieron dos nuevos problemas, que se solucionan en esta nueva iteración
+
+\subsection{Primer problema: El gwc.h por trozos}\label{sec:F6I23Trozos}
 
 La prueba del fondo de la iteración~\ref{sec:F6I22Prueba} chocó con un muro inesperado: al compilar el \texttt{.h} generado con el fondo de 320$\times$240 (un GWC de 45\,800 bytes), el compilador AVR rechaza la unidad con el error \emph{«variable GWC is too large»} y no hay programa que subir. Esta iteración resuelve el límite troceando el \texttt{gwc.h} en arrays pequeños que el compilador sí acepta, sin cambiar ni un byte del cartucho ni el contrato de \texttt{carga.h}: el resto del sistema sigue leyendo el cartucho como una memoria continua.
 
@@ -94,6 +100,80 @@ En el ESP32 el cambio es transparente: \texttt{PROGMEM}, \texttt{pgm\_read\_byte
 	\item \textbf{\texttt{carga\_h.cpp}:} \texttt{cargaByte} compone la memoria continua; su comentario explica el límite del compilador y el porqué del \texttt{pgm\_read\_word}.
 	\item \textbf{\texttt{include/gwc.h} del repo:} regenerado con el mismo formato que emitiría el Designer (1 trozo, mismo array de siempre).
 	\item \textbf{Nada más:} ni el núcleo, ni el motor gráfico, ni las pruebas del Designer tocan el envase del \texttt{.h}.
+\end{itemize}
+
+\subsection{Decisiones}\label{sec:F6I24Decisiones}
+
+\begin{itemize}
+	\item \textbf{El ZIP lleva siempre el config.h, y debe ser el bueno.} El Generador lo añade por su cuenta, esté o no en la lista del manifiesto; el fallo no era llevarlo, sino llevarlo desfasado. La regla que sale de aquí: cuando la plantilla cambie sus includes, el Generador se revisa en la misma iteración.
+	\item \textbf{Los topes salen del cartucho, no del programa.} \texttt{GWC\_SPRITES\_N} y \texttt{GWC\_SEGMENTOS\_N} se rellenan con lo que declara el Bloque 0 del GWC que se genera; la regeneración del ZIP los trae siempre al día.
+	\item \textbf{La pausa del banco se queda fija.} Es del programa de medidas, no del cartucho; la pausa del juego la lee el director del Bloque 1 (iteración~\ref{sec:F6I10}).
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F6I24Prueba}
+
+\begin{enumerate}
+	\item Comparación carácter a carácter en el banco: el \texttt{config.h} generado para el Parachute (52 sprites, 54 segmentos) es IDÉNTICO al \texttt{include/config.h} de la plantilla; con otro cartucho (3/5) salen el guard, los topes ajustados y ninguna definición de \texttt{SECUENCIA}, \texttt{TICKS}, \texttt{ID\_PANTALLA} ni \texttt{ROTACION}.
+	\item Regenerar el ZIP y descomprimir sobre la plantilla: \texttt{pruebas-mega} compila sin redefiniciones y el \texttt{juego-mega} arranca con las tablas ajustadas (en el mapa del enlazador o en la RAM histórica del Serial se nota la diferencia de unos 3 KB).
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F6I24Criterios}
+
+\begin{itemize}
+	\item El \texttt{config.h} de cualquier ZIP es idéntico al de la plantilla salvo en el nombre del cartucho y sus dos topes.
+	\item Descomprimir un ZIP sobre la plantilla no rompe la compilación ni la RAM: ni redefiniciones, ni tablas de 255.
+	\item El \texttt{gws.h} sigue mandando en pantalla y botones; el GWC, en Secuencia y pausa del juego.
+\end{itemize}
+
+\section{Segundo problema: El config.h que viaja en el ZIP}\label{sec:F6I23Zip}
+
+La prueba del fondo en el aparato (iteración~\ref{sec:F6I22Prueba}) destapó un fallo que no era del fondo: el Generador seguía empaquetando el \texttt{config.h} del formato viejo, y al descomprimir el ZIP sobre la plantilla, ese fichero sustituía al de la plantilla con dos consecuencias según el programa: la prueba del paracaidista ya no compilaba (error de redefiniciones de variables) y el juego se quedaba sin RAM (pantalla con basura aleatoria y bloqueo). En esta iteración se pone el \texttt{config.h} generado al día con la plantilla de las iteraciones~\ref{sec:F6I09} y~\ref{sec:F6I10}.
+
+\subsection{El diagnóstico: dos síntomas, una causa}\label{sec:F6I24Diagnostico}
+
+El \texttt{config.h} del Designer (función \texttt{\_textoConfig} de \texttt{baseGenerador.js}) era el de la iteración~\ref{sec:F6I03}: la Secuencia como constante, sus ticks, la pausa, el ID de la pantalla y su rotación, y SIN guard de inclusión. Desde las iteraciones~\ref{sec:F6I09} y~\ref{sec:F6I10}, eso cambió en la plantilla: la Secuencia la manda el GWC (Bloque 3), el ID y la rotación son de la máquina y viven en el \texttt{gws.h} (\texttt{PANTALLA\_ID\_MEGA}, \texttt{ROTACION\_MEGA}), el \texttt{config.h} quedó en la pausa del banco y los topes de las tablas, y varias unidades lo incluyen vía \texttt{tablas.h}, así que necesita guard. El Generador nunca se enteró, y como el ZIP lleva SIEMPRE su \texttt{include/config.h}, al descomprimirlo:
+
+\begin{itemize}
+	\item \textbf{La prueba (\texttt{pruebas-mega}) no compila.} \texttt{main.cpp} incluye \texttt{tablas.h} (que incluye \texttt{config.h}) y \texttt{config.h} otra vez por su cuenta: sin guard, cada constante (\texttt{PAUSA\_MS}, \texttt{ROTACION}, \dots) se define dos veces y el compilador suelta «redefinition of~\dots» en la línea del segundo include.
+	\item \textbf{El juego (\texttt{juego-mega}) se queda sin RAM.} El \texttt{config.h} viejo no define \texttt{GWC\_SPRITES\_N} ni \texttt{GWC\_SEGMENTOS\_N}, y \texttt{tablas.h} cae en su respaldo de 255 y 255: unos 3,5 KB de tablas fijas frente al menos de 1 KB ajustado al cartucho. En un Mega de 8 KB de RAM, con el fondo nuevo en marcha (paleta y buffer de fila), las variables se pisan: pantalla con basura aleatoria y el juego parado.
+\end{itemize}
+
+\subsection{El arreglo: el Generador emite el config.h de la plantilla}\label{sec:F6I24Arreglo}
+
+\texttt{\_textoConfig} genera ahora exactamente el \texttt{config.h} de la plantilla (con el nombre del cartucho y sus topes): guard de inclusión, la pausa del banco (\texttt{PAUSA\_MS}), los comentarios que explican qué ya no vive ahí, y los dos topes ajustados a lo que declara el Bloque 0. Fuera la Secuencia, sus ticks, \texttt{ID\_PANTALLA} y \texttt{ROTACION}.
+
+\noindent
+\begin{minipage}{\linewidth}
+	\begin{lstlisting}[
+		frame=single,
+		breaklines=true,
+		basicstyle=\ttfamily\small,
+		language=C++,
+		caption={El esqueleto del config.h generado (F6-I24)},
+		label={lst:F6I24Config}
+		]
+		#ifndef CONFIG_H
+		#define CONFIG_H
+		
+		// pausa entre iteraciones del banco
+		const uint16_t PAUSA_MS = 100;   
+		
+		// La ROTACION y el ID del shield viajan en el gws.h 
+		// (F6-I10).
+		♥
+		// Ajustado a lo que declara el Bloque 0 de este GWC:
+		#define GWC_SPRITES_N 52
+		#define GWC_SEGMENTOS_N 54
+		
+		#endif  // CONFIG_H
+	\end{lstlisting}
+\end{minipage}
+
+\subsection{Puntos abiertos}\label{sec:F6I24Abiertos}
+
+\begin{itemize}
+	\item Este fallo explica por qué la prueba del fondo de la iteración~\ref{sec:F6I22Prueba} no llegó a verse en el aparato: el bloqueo estaba antes, en el envase. Con el \texttt{config.h} al día, la prueba del fondo (y la traza PA04) quedan desbloqueadas.
+	\item Los manifiestos de etapa Completa no listan \texttt{include/config.h} en sus \texttt{ficheros} (lo añade el Generador): decidir si conviene listarlos para que el manifiesto sea la lista completa.
 \end{itemize}
 
 \subsection{La prueba}\label{sec:F6I23Prueba}

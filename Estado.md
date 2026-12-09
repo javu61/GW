@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 09 (I24 «El config.h que viaja en el ZIP» entregada en PR; mezclados el #113 y el #114).
+* Actualizado: 2026 12 10 (**TEMA DEL MEGA CERRADO**: traza PA04 ejecutada y documentada por el usuario en el I16, fondo superado en el aparato, bats de compilar/cargar documentados en la nueva I24; mezclados los PR #115 y #116).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -23,9 +23,9 @@ avisar si va a entrar algo más.
 
 ## 2. Estado exacto
 
-### GW (main = `eab78bd`, 2026 12 09)
+### GW (main = `eafedb1`, 2026 12 09)
 
-* **Fase 6 hasta I22 cerrada** (PRs mezclados hasta el #112). Resumen de iteraciones:
+* **Fase 6 hasta I24 cerrada** (PRs mezclados hasta el #116). Resumen de iteraciones:
   * I01–I15: Mega y ESP32 (estrategia), prueba gráfica, pestaña Generador, primera prueba del Mega,
     lectura del GWC, prueba del paracaidista, base común y capa de plataforma (UN proyecto
     PlatformIO con cuatro entornos), motor gráfico del Mega, director, motor de estados (I/II),
@@ -78,7 +78,25 @@ avisar si va a entrar algo más.
     REGENERAR el ZIP y descomprimirlo de nuevo antes de recompilar.**
   * **PRUEBA DEL FONDO EN EL MEGA SUPERADA** (tras la I24): el fondo se pinta bien en el
     aparato; la I22/I23/I24 quedan cerradas. El usuario unió los LaTeX I23+I24 en un solo
-    capítulo suyo.
+    capítulo suyo (hoy «F6-I23. Solucionando problemas.tex», con los labels sec:F6I24*
+    dentro).
+  * **TRAZA PA04 EJECUTADA en el aparato** (el usuario no tiene Python3: pasó el volcado por
+    el chat; 44 ticks, Parachute, semilla 6699). Resultado del análisis: la SECUENCIA va
+    1 tick detrás del simulador — el `dirTick()` del C++ tiene puerta de reloj
+    (`ahora - horaUltimo < pausaVig`) y en el arranque el CLS tarda menos que la pausa, así
+    que el primer tick de partida se salta; el BARCO queda en fase directa porque sus pulsos
+    aterrizan un tick de juego antes. Desde ahí todo es cascada: el rescate #2 del Mega
+    (= muerte #3 del simulador) parte las partidas. Los motores C++ y JS son equivalentes
+    (verificados: aplicarEntrada, congelación, decidirColision, barrido en dos fases,
+    secuencia, acompañantes). **El usuario lo documentó él mismo en el LaTeX del I16**
+    (volcado completo + comentario del desfase). NO se toca main.cpp ni el director.
+  * **I24 nueva «Compilar y cargar desde la línea de comandos»** (LaTeX): documenta los
+    bats — el PIO Core de la extensión VSC
+    (`%USERPROFILE%\.platformio\penv\Scripts\pio.exe` o `PLATFORMIO_CORE_DIR`), los
+    genéricos `compilar.bat`/`cargar.bat` que viajan en los 6 ZIP (deducen el entorno por
+    `src/`), el `menu.bat` general del repo (NO viaja) y el `prueba.bat` de la traza
+    (`traza-mega`, con `monitor` opcional; NO viaja). La numeración I24 quedó libre al
+    unir el usuario el I24 viejo al I23.
   * **Automatización compilar/cargar (bats)**, DOS niveles: (a) los GENERICOS que viajan
     en los 6 ZIP (añadidos a los manifiestos): `compilar.bat` y `cargar.bat` SIN parámetros,
     deducen el entorno mirando `src/` (el ZIP solo lleva las fuentes de su combinación);
@@ -86,7 +104,7 @@ avisar si va a entrar algo más.
     `sistemas_externos/menu.bat` con menú interactivo (puertos, compilar, subir, monitor),
     que se queda en el repo. Todos usan el PIO Core de la extensión VSC
     (`%USERPROFILE%\.platformio\penv\Scripts\pio.exe` o `PLATFORMIO_CORE_DIR`), sin
-    instalar nada. CRLF, ASCII (como Lanzar.bat).
+    instalar nada. CRLF, ASCII (como Lanzar.bat). El LaTeX de la I24 nueva lo documenta.
   * PR #110: la estadística del GWC cierra con «color más habitual #RRGGBB» cuando hay fondo
     (RGB565 dominante expandido) y «código GWC #HHHH#» si no.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del
@@ -185,30 +203,14 @@ avisar si va a entrar algo más.
 
 ## 6. Temas pendientes (en orden propuesto)
 
-1. **Prueba del fondo en el aparato Mega** (cierra la I22 por completo): regenerar el `.h` con
-   fondo desde `mega_prueba_h.json` (`"fondo": "3"`), subir, revisar en el mapa del enlazador que
-   los `GWC_i` troceados (I23) están bajo el límite, anotar los ms del Serial («Fondo del Bloque 5
-   pintado en X ms.») y la RAM histórica; comprobar solapes de segmentos con el color de borrado
-   (`#869995`/`#809890`). OJO (I23+I24): REGENERAR el ZIP con el Designer actualizado
-   (el `.h` troceado y el config.h nuevo) y descomprimirlo sobre la plantilla ANTES de
-   compilar; el bloqueo de compilación y la falta de RAM del juego estaban en el envase
-   (config.h viejo del ZIP), no en el fondo.
-
-
-2. **Traza PA04 en el aparato** (`pio run -e traza-mega -t upload` 
-
-
-
-+ `compararTraza.py`): cierra
-   el Mega del todo.
-3. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente
+1. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente
    de su visto bueno.
-4. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
+2. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-5. **ESP32 (¿I24?)**: `grafIniciar` con fondo + compositor (I91) + carga desde la partición de
-   datos (`carga_sd`). El contrato ya está servido: `procesarBloque_5` es núcleo común. Después,
-   Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
-6. **Los otros 5 manifiestos** van con `"fondo": "0"`: el usuario decide cuáles llevan fondo según
+3. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
+   la partición de datos (`carga_sd`). El contrato ya está servido: `procesarBloque_5` es
+   núcleo común. Después, Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
+4. **Los otros 5 manifiestos** van con `"fondo": "0"`: el usuario decide cuáles llevan fondo según
    las pruebas.
-7. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
+5. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
    directo al aparato).

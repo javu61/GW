@@ -1,0 +1,149 @@
+\section{Vigesimocuarta iteración de la Fase 6: Compilar y cargar desde la línea de comandos}\label{sec:F6I24}
+
+Todo el desarrollo del sistema externo se ha manejado hasta ahora desde VSC: abrir el proyecto,
+elegir el entorno en la barra inferior de PlatformIO y lanzar \texttt{Build} o \texttt{Upload}.
+Funciona, pero ata la tarea al IDE: para compilar el mismo programa en la otra máquina, o para
+subir la traza y verla sin abrir nada más, conviene poder hacerlo desde la línea de comandos.
+Esta iteración describe los ficheros \texttt{.bat} que lo permiten, con dos condiciones que
+marcan su diseño: no hay que instalar nada nuevo en la máquina y los mismos ficheros sirven
+para ambos aparatos.
+
+\subsection{El PIO Core ya está en la máquina}\label{sec:F6I24Pio}
+
+La extensión PlatformIO de VSC no usa el \texttt{pio} del sistema: trae su propio núcleo
+(\emph{PIO Core}) instalado en su carpeta de usuario. Ese ejecutable es todo lo que hacen falta
+para compilar y subir, así que los \texttt{.bat} lo localizan ahí antes de nada:
+
+\begin{itemize}
+	\item La ruta por defecto es \verb|%USERPROFILE%\.platformio\penv\Scripts\pio.exe|.
+	\item Si la instalación de PlatformIO es portátil y vive en otra carpeta, basta con
+	definir la variable de entorno \texttt{PLATFORMIO\_CORE\_DIR} apuntando a ella.
+	\item Si no aparece ninguno de los dos, el \texttt{.bat} lo dice con claridad (qué ruta ha
+	buscado y qué hacer una sola vez: instalar la extensión de VSC o definir la variable) y
+	termina en error; nunca intenta instalar nada por su cuenta.
+\end{itemize}
+
+\subsection{Los genéricos que viajan en el ZIP: compilar.bat y cargar.bat}\label{sec:F6I24Genericos}
+
+Cada ZIP del Generador lleva ya las fuentes de SU combinación de aparato y programa: solo lleva
+el \texttt{src/} de lo que toca. Eso permite que el mismo \texttt{.bat}, sin parámetros, sepa
+qué entorno de \texttt{platformio.ini} le corresponde: basta con mirar qué carpetas hay en
+\texttt{src/}. Un mismo \texttt{compilar.bat} y un mismo \texttt{cargar.bat} sirven para los seis
+ZIP, y viajan dentro de ellos (los manifiestos los incluyen tras el \texttt{platformio.ini}), de
+forma que al descomprimir en un directorio cualquiera ya se puede compilar sin abrir VSC:
+
+\begin{itemize}
+	\item \texttt{src\textbackslash esp} $\rightarrow$ aparato ESP32; \texttt{src\textbackslash
+	juego} $\rightarrow$ el juego; \texttt{src\textbackslash traza} $\rightarrow$ la traza;
+	en cualquier otro caso, la prueba del paracaidista. El entorno es siempre
+	\emph{programa-placa}: \texttt{juego-mega}, \texttt{traza-mega}, \texttt{pruebas-esp32}, \dots
+	\item Con parámetro, el entorno se fuerza (\texttt{compilar.bat juego-mega}), por si acaso.
+	\item \texttt{compilar.bat} solo compila (\texttt{pio run -e \textless{}entorno\textgreater{}}).
+	\item \texttt{cargar.bat} compila, sube (\texttt{-t upload}) y pregunta
+	«Abrir el monitor serie ahora? (s/n)», a 115200 baudios, para no perder la salida del
+	programa nada más acabar de subirlo.
+	\item Ambos se pueden llamar desde cualquier carpeta (usan su propia ruta), terminan
+	imprimiendo \texttt{RESULTADO: OK (entorno)} o \texttt{RESULTADO: ERROR} y devuelven código
+	de salida 0 o 1, pensado para encadenarse en otros scripts.
+\end{itemize}
+
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	caption={La deducción del entorno en compilar.bat y cargar.bat (la misma en ambos)},
+	label={lst:F6I24Deduccion}
+	]
+	rem --- Deducir el entorno por las carpetas de src/ (parametro = forzarlo) ---
+	set "APARATO=mega"
+	if exist "src\esp\*.cpp" set "APARATO=esp"
+	set "PROGRAMA=pruebas"
+	if exist "src\juego\*.cpp" set "PROGRAMA=juego"
+	if exist "src\traza\*.cpp" set "PROGRAMA=traza"
+	set "E=%PROGRAMA%-%APARATO%"
+	if not "%~1"=="" set "E=%~1"
+
+	rem --- Localizar el PIO Core (nada que instalar) ---
+	set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"
+	if defined PLATFORMIO_CORE_DIR set "PIO=%PLATFORMIO_CORE_DIR%\penv\Scripts\pio.exe"
+\end{lstlisting}
+\end{minipage}
+
+\subsection{El general del repo: menu.bat}\label{sec:F6I24Menu}
+
+Junto al \texttt{platformio.ini} del repositorio (\texttt{sistemas\_externos/}) vive el
+\texttt{menu.bat}, que NO viaja en los ZIP porque es el general del proyecto: un menú
+interactivo con las cinco tareas de siempre (ver placas y puertos COM conectados, compilar un
+entorno, compilar y subir, monitor serie y salir). Ofrece los cinco entornos del
+\texttt{platformio.ini}, deduce el que toca con la misma regla de \texttt{src/} y permite
+sobreescribirlo, y en la subida acepta un puerto COM concreto para cuando hay más de un
+aparato conectado. Es la puerta de entrada cómoda cuando se trabaja desde el repo; los
+genéricos del ZIP son la copia mínima para quien solo descomprime y compila.
+
+\subsection{El de la traza: prueba.bat}\label{sec:F6I24Traza}
+
+La traza de equivalencia (iteración~\ref{sec:F6I16}) tiene su propio \texttt{.bat} en
+\texttt{sistemas\_externos/}, \texttt{prueba.bat}, porque su ciclo de uso es distinto: sube el
+entorno \texttt{traza-mega} (\texttt{pio run -e traza-mega -t upload}) y, si se le pasa el
+parámetro \texttt{monitor}, abre el monitor serie al acabar para leer la traza que el programa
+saca por el puerto. Comparte con los genéricos la localización del PIO Core y el
+\texttt{RESULTADO: OK/ERROR} final. La traza solo existe como entorno del repo, así que este
+\texttt{.bat} tampoco viaja en los ZIP.
+
+\subsection{Los cambios}\label{sec:F6I24Cambios}
+
+\begin{itemize}
+	\item \textbf{\texttt{compilar.bat} y \texttt{cargar.bat}} (genéricos, CRLF y ASCII):
+	deducción del entorno por \texttt{src/}, localización del PIO Core, monitor opcional en
+	\texttt{cargar.bat}, \texttt{RESULTADO: OK/ERROR} y código de salida.
+	\item \textbf{Los seis manifiestos GWM}: los dos genéricos añadidos a \texttt{ficheros},
+	tras el \texttt{platformio.ini}, para que viajen en todos los ZIP.
+	\item \textbf{\texttt{menu.bat}} (general, en \texttt{sistemas\_externos/}): menú con
+	puertos, compilar, subir y monitor; se queda en el repo.
+	\item \textbf{\texttt{prueba.bat}} (traza, en \texttt{sistemas\_externos/}): compila, sube
+	\texttt{traza-mega} y con \texttt{monitor} abre el puerto serie; se queda en el repo.
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F6I24PruebaBats}
+
+\begin{enumerate}
+	\item Descomprimir un ZIP del Mega (prueba y juego) en un directorio cualquiera de una
+	máquina sin nada instalado a propósito: \texttt{compilar.bat} deduce
+	\texttt{pruebas-mega} / \texttt{juego-mega} y compila usando el PIO Core de la extensión
+	de VSC; \texttt{cargar.bat} además sube y ofrece el monitor.
+	\item El mismo ensayo con un ZIP del ESP32 (\texttt{src\textbackslash esp}): el entorno
+	deducido cambia a \texttt{pruebas-esp32} / \texttt{juego-esp32} sin tocar el \texttt{.bat}.
+	\item Sin aparato conectado, \texttt{cargar.bat} falla en la subida y termina en
+	\texttt{RESULTADO: ERROR} con código 1 (el error es de PIO, el \texttt{.bat} se limita a
+	traducirlo).
+	\item \texttt{menu.bat} en el repo: listar puertos con y sin placas, compilar y subir cada
+	entorno, monitor serie.
+	\item \texttt{prueba.bat} sube la traza al Mega y con \texttt{monitor} deja leer los ticks
+	que la traza imprime (es el camino con el que se ejecutó la traza PA04 del
+	apartado~\ref{sec:F6I16}).
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F6I24Criterios}
+
+\begin{itemize}
+	\item Compilar y subir desde CMD, en un directorio cualquiera, sin abrir VSC y sin instalar
+	nada: los mismos resultados que desde la interfaz de PlatformIO.
+	\item Un solo \texttt{compilar.bat} y un solo \texttt{cargar.bat} valen para los seis ZIP;
+	el entorno correcto sale de las carpetas de \texttt{src/}, no de parámetros ni de copias.
+	\item Todos los \texttt{.bat} terminan con \texttt{RESULTADO: OK} o \texttt{RESULTADO: ERROR} y código de salida, para poder encadenarlos.
+	\item Nada se instala automáticamente: si falta el PIO Core, se avisa y se acaba en error.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F6I24Abiertos}
+
+\begin{itemize}
+	\item El manifiesto podría \emph{renombrar} los ficheros particulares de cada aparato a
+	nombres genéricos en el ZIP, y entonces el \texttt{.bat} ni tendría que deducir nada.
+	De momento se queda como idea: la deducción por \texttt{src/} funciona y se revisará
+	tras usarlo un tiempo.
+	\item El entorno de la traza (\texttt{traza-mega}) solo existe en el repo; si algún día
+	hace falta trazar en el ESP32, el \texttt{prueba.bat} y la deducción ya contemplan el
+	esquema, pero el entorno y su volcado son tarea de esa iteración.
+\end{itemize}

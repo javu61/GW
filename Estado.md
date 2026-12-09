@@ -193,7 +193,13 @@ avisar si va a entrar algo más.
    (el `.h` troceado y el config.h nuevo) y descomprimirlo sobre la plantilla ANTES de
    compilar; el bloqueo de compilación y la falta de RAM del juego estaban en el envase
    (config.h viejo del ZIP), no en el fondo.
-2. **Traza PA04 en el aparato** (`pio run -e traza-mega -t upload` + `compararTraza.py`): cierra
+
+
+2. **Traza PA04 en el aparato** (`pio run -e traza-mega -t upload` 
+
+
+
++ `compararTraza.py`): cierra
    el Mega del todo.
 3. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente
    de su visto bueno.

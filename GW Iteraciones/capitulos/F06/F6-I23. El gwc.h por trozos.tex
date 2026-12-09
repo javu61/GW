@@ -4,7 +4,7 @@ La prueba del fondo de la iteración~\ref{sec:F6I22Prueba} chocó con un muro in
 
 \subsection{El límite del compilador AVR}\label{sec:F6I23Limite}
 
-Dos cuentas conviven y conviene separarlas, porque la primera confundió el diagnóstico del problema:
+Dos tamaños de fichero conviven y conviene separarlas, porque inicialmente la primera confundió el diagnóstico del problema:
 
 \begin{itemize}
 	\item \textbf{El \texttt{.h} es TEXTO.} Un fichero de 45\,800 bytes de datos se escribe como \texttt{0x47, 0x57, ...}, unos 6 caracteres por byte: el \texttt{gwc.h} del fondo ocupa en el disco más de 270\,000 \emph{caracteres}. Eso no es lo que ocupa en la flash: lo que viaja al aparato es \texttt{GWC\_TAM}, 45\,800 bytes, el tamaño que se esperaba (7\,356 del GWC + 38\,444 del fondo). El Editor dio la cifra bien; el susto de los 277 KB era solo del fichero de texto.
@@ -40,9 +40,9 @@ El Designer genera ahora (función \texttt{\_textoH} de \texttt{baseGenerador.js
 	#define GWC_TROZO 16384
 	#define GWC_TROZOS 3
 
-	const uint8_t GWC_0[] PROGMEM = { 0x47, 0x57, ..., },   // 16384 bytes
-	const uint8_t GWC_1[] PROGMEM = { ... };                // 16384 bytes
-	const uint8_t GWC_2[] PROGMEM = { ..., 0x19, 0x15 };    // 13032 bytes
+	const uint8_t GWC_0[] PROGMEM = { 0x47, 0x57, ..., },//16384b
+	const uint8_t GWC_1[] PROGMEM = { ... };             //16384b
+	const uint8_t GWC_2[] PROGMEM = { ..., 0x19, 0x15 }; //13032b
 	const uint8_t* const GWC_TROZO_DIR[] PROGMEM = {
 	  GWC_0, GWC_1, GWC_2
 	};

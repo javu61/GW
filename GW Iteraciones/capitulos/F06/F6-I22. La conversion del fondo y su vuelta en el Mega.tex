@@ -49,22 +49,29 @@ El Designer no cuantiza ni difumina: solo acepta una imagen cuyos colores EXACTO
 		const contenido = [elegido, ..._u32LE(tamDatos)];
 		if (conPaleta) {
 			contenido.push(..._u16LE(usos.size));
+			// byte ALTO primero
 			for (const clave of usos.keys()) {
 				contenido.push((clave >> 8) & 0xFF, clave & 0xFF);
-			}                                  // byte ALTO primero
+			}                            
 		}
 		const indiceDe = new Map();
 		let siguiente = 0;
-		for (const clave of usos.keys()) indiceDe.set(clave, siguiente++);
+		for (const clave of usos.keys()) 
+			indiceDe.set(clave, siguiente++);
 		if (elegido === 1) {
+			// RGB565
 			for (let p = 0; p < total; p++) {
 				const v = claveDe(p * 4);
 				contenido.push((v >> 8) & 0xFF, v & 0xFF);
 			}
 		} else if (elegido === 2) {
-			for (let p = 0; p < total; p++) contenido.push(indiceEn(p));
-		} else {                       // 4 bits: dos indices por byte,
-			for (let p = 0; p < total; p += 2) {   // el nibble ALTO primero
+			// Tabla de colores de 8 bits
+			for (let p = 0; p < total; p++) 
+			  contenido.push(indiceEn(p));
+		} else {                  
+			// Tabla de colores de 4 bits: dos indices por byte,
+			for (let p = 0; p < total; p += 2) { 
+				// nibble ALTO primero
 				contenido.push((indiceEn(p) << 4) |
 				(p + 1 < total ? indiceEn(p + 1) : 0));
 			}
@@ -168,9 +175,9 @@ En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vu
 	caption={El pintado del fondo (grafico\_mega.cpp)},
 	label={lst:F6I22Pintar}
 	]
-	#ifndef FONDO_ANCHO_MAX        // el ancho maximo es del APARATO:
-	#define FONDO_ANCHO_MAX 320    // cada gws.h define el suyo;
-	#endif                         // el respaldo, 320 (el Mega)
+	#ifndef FONDO_ANCHO_MAX     // el ancho maximo es del APARATO:
+	#define FONDO_ANCHO_MAX 320 // cada gws.h define el suyo;
+	#endif                      // el respaldo, 320 (el Mega)
 	static uint16_t filaFondo[FONDO_ANCHO_MAX];
 	
 	static void pintarFondo() {

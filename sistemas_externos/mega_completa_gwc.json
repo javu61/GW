@@ -5,7 +5,7 @@
   "destino": "mega",
   "etapa": "completa",
   "gwc": "GWC",
-  "fondo": "0",
+  "fondo": "3",
   "formatoGWC": "GWC1",
   "ficheros": [
     { "nombre": "platformio.ini" },

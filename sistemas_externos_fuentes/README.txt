@@ -1,5 +1,5 @@
 sistemas_externos_fuentes: aqui se descomprimen los paquetes ZIP que
-genera el Designer (pestana Generador) para compilarlos tal cual con
+genera el Designer (pestaña Generador) para compilarlos tal cual con
 PlatformIO (pio run -e <entorno> -t upload). El repositorio no guarda
 su contenido: es material de trabajo por cartucho.
 

@@ -9,6 +9,8 @@
   "formatoGWC": "GWC1",
   "ficheros": [
     { "nombre": "platformio.ini" },
+    { "nombre": "compilar.bat" },
+    { "nombre": "cargar.bat" },
     { "nombre": "include/carga.h" },
     { "nombre": "include/comprobacion.h" },
     { "nombre": "include/director.h" },

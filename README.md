@@ -99,8 +99,15 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
 1. Generar manifiesto (si falta) y colocarlo en `sistemas_externos/`.
 2. **Cargar directorio** con `sistemas_externos/` y elegir el manifiesto.
 3. **Generar Programa** baja UN ZIP con todo lo necesario.
-4. Descomprimirlo en `sistemas_externos_fuentes/` y compilar/cargar:
-   `pio run -e <entorno> -t upload`.
+4. Descomprimirlo en `sistemas_externos_fuentes/` y compilar/cargar sin
+   abrir VSC, con los `.bat` que viajan en el ZIP (usan el PIO Core que ya
+   trae la extensión PlatformIO, nada que instalar; valen para el Mega y el
+   ESP32):
+   - `compilar.bat mega` (o `mega-juego`, `mega-traza`, `esp`, `esp-juego`,
+     o el nombre completo del entorno): solo compila.
+   - `cargar.bat mega` compila y sube al aparato; con
+     `cargar.bat mega monitor` abre además el monitor serie (Ctrl+C para
+     salir).
 5. La vía definitiva para llevar el cartucho al aparato será la tarjeta SD.
 
 # Marcas para pasar contenido a la memoria

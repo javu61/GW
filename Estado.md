@@ -76,6 +76,15 @@ avisar si va a entrar algo más.
     ajustados al Bloque 0; la Secuencia la manda el GWC y la pantalla el gws.h). Verificado que
     el generado para el Parachute es IDÉNTICO al include/config.h del repo. **Hay que
     REGENERAR el ZIP y descomprimirlo de nuevo antes de recompilar.**
+  * **PRUEBA DEL FONDO EN EL MEGA SUPERADA** (tras la I24): el fondo se pinta bien en el
+    aparato; la I22/I23/I24 quedan cerradas. El usuario unió los LaTeX I23+I24 en un solo
+    capítulo suyo.
+  * **Automatización compilar/cargar (bats)**: `sistemas_externos/compilar.bat` y
+    `cargar.bat` (viajan en los 6 ZIP, añadidos a los manifiestos): usan el PIO Core que ya
+    trae la extensión VSC (`%USERPROFILE%\.platformio\penv\Scripts\pio.exe`, o
+    `PLATFORMIO_CORE_DIR`), sin instalar nada, válidos para Mega y ESP32. Alias: `mega`
+    (pruebas), `mega-juego`, `mega-traza`, `esp`, `esp-juego`, o el entorno completo;
+    `cargar.bat <aparato> monitor` abre el monitor serie tras subir. CRLF (como Lanzar.bat).
   * PR #110: la estadística del GWC cierra con «color más habitual #RRGGBB» cuando hay fondo
     (RGB565 dominante expandido) y «código GWC #HHHH#» si no.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del

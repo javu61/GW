@@ -168,7 +168,9 @@ En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vu
 	caption={El pintado del fondo (grafico\_mega.cpp)},
 	label={lst:F6I22Pintar}
 	]
-	static const uint16_t FONDO_ANCHO_MAX = 320;
+	#ifndef FONDO_ANCHO_MAX        // el ancho maximo es del APARATO:
+	#define FONDO_ANCHO_MAX 320    // cada gws.h define el suyo;
+	#endif                         // el respaldo, 320 (el Mega)
 	static uint16_t filaFondo[FONDO_ANCHO_MAX];
 	
 	static void pintarFondo() {
@@ -213,7 +215,7 @@ En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vu
 	\item \textbf{La paleta se ubica en la RAM, la imagen en la flash.} Copiar la paleta (en formato 2 \textbf{512 bytes} y en el 3 solo \textbf{32 bytes}) simplifica el bucle de dibujo y evita dos \texttt{pgm\_read\_byte} por píxel; la imagen se queda en la flash y se lee con \texttt{byteEn}, igual que las máscaras.
 	\item \textbf{El Bloque 5 se lee diferido, como los 2 y 3.} Su validación depende de la pantalla del Bloque 0, así que el recorrido guarda su posición y la lectura va detrás de las tablas.
 	\item \textbf{El formato 10 o superior da un error en el aparato.} El PNG tal cual es una vía solo del simulador (iteración~\ref{sec:F6I21}); un cartucho con formato 10 hace fallar la carga, y el mensaje del Designer recuerda que hay que regenerar el fondo. Lo mismo con formatos superiores.
-	\item \textbf{El buffer de fila se limita a 320.} Es el ancho del aparato (F6-I09); si una pantalla declarada lo superara, el fondo no se pinta y se avisa por el \texttt{Serial}, en lugar de desbordar el buffer.
+	\item \textbf{El buffer de fila lo dimensiona el aparato.} La RAM es estática y el buffer existe en tiempo de compilación, así que su ancho máximo no puede salir de la pantalla que declara el cartucho; es un dato del aparato, como el ID de la pantalla o los pines: cada \texttt{gws.h} define \texttt{FONDO\_ANCHO\_MAX} según su pantalla y el respaldo es 320, el del Mega (F6-I09). Si la pantalla declarada por el cartucho supera el máximo del aparato, el fondo no se pinta y se avisa por el \texttt{Serial}, en lugar de desbordar el buffer.
 	\item \textbf{Sin fondo, nada cambia.} Con \texttt{presente} a falso, \texttt{grafIniciar} queda como en la iteración~\ref{sec:F6I09}: color liso y tiras de la máscara.
 \end{itemize}
 

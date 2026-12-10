@@ -10,7 +10,7 @@ rem nobuild de PlatformIO y necesita una compilacion previa (compilar.bat o
 rem compilar-cargar.bat); si no la hay, pio lo dira y bastara compilar una
 rem vez. Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en
 rem src/ (el ZIP solo lleva las fuentes de su combinacion): src\traza,
-rem traza-mega; src\carga_sd, juego-sd-mega (la via de la tarjeta SD, F6-I25);
+rem traza-mega; src\carga_sd, %PROGRAMA%-sd-mega: juego-sd-mega o pruebas-sd-mega (la via de la tarjeta SD, F6-I26);
 rem src\esp + src\juego, juego-esp32; src\esp, pruebas-esp32; src\juego,
 rem juego-mega; en cualquier otro caso, pruebas-mega. Con parametro, ese
 rem entorno. No instala nada: usa el PIO Core que ya trae la extension
@@ -28,7 +28,7 @@ if exist "src\juego\*.cpp" set "PROGRAMA=juego"
 if exist "src\traza\*.cpp" set "PROGRAMA=traza"
 set "E=%PROGRAMA%-%APARATO%"
 if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
-if exist "src\carga_sd\*.cpp" set "E=juego-sd-mega"
+if exist "src\carga_sd\*.cpp" set "E=%PROGRAMA%-sd-mega"
 if not "%~1"=="" set "E=%~1"
 rem --- Localizar el PIO Core (nada que instalar) ---
 set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"

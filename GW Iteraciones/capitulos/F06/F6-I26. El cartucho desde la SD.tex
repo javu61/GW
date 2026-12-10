@@ -1,6 +1,6 @@
 \section{Vigesimosexta iteración de la Fase 6: El cartucho desde la SD}\label{sec:F6I26}
 
-El juego ya corre en el Mega con fondo (iteraciones~\ref{sec:F6I22} a~\ref{sec:F6I24}), pero el cartucho sigue siendo código: viaja dentro del \texttt{gwc.h} troceado y cada cambio de cartucho exige regenerar el \texttt{.h} y recompilar. El shield de la pantalla de MCUFRIEND incluye una ranura para SD, esta iteración le devuelve al cartucho su papel: un fichero binario (\texttt{juego.gwc}) en la raíz de la tarjeta, que se carga al arrancar, por lo que el juego se puede cambia sin tocar el programa. También se libera la flash: los $\sim$46\,KB del GWC con fondo dejan de vivir en la flash junto al programa, justo donde el espacio era un poco justo. Con esta iteración también se prepara la base del futuro selector de cartuchos de la Fase 7; aquí el nombre es fijo y la elección no existe todavía.
+El juego ya corre en el Mega con su fondo (iteraciones~\ref{sec:F6I22} a~\ref{sec:F6I24}), pero el cartucho sigue siendo parte del código fuente: viaja dentro del \texttt{gwc.h} troceado y cada cambio de cartucho exige regenerar el \texttt{.h} y recompilar todo el proyecto. El shield de la pantalla de MCUFRIEND incluye una ranura para SD, esta iteración le devuelve al cartucho su papel: un fichero binario (\texttt{juego.gwc}) en la raíz de la tarjeta, que se carga al arrancar, por lo que el juego se puede cambia sin tocar el programa. También se libera esa parte de la flash: los $\sim$46\,KB del GWC con fondo dejan de vivir en la flash junto al programa, justo donde el espacio era un poco justo, ya que ahora que se deben incluir las librería de manejo para la SD. Con esta iteración también se prepara la base del futuro selector de cartuchos de la Fase 7; aquí el nombre es fijo y la elección no existe todavía.
 
 \subsection{El SPI por software del shield}\label{sec:F6I26Spi}
 
@@ -73,11 +73,11 @@ tarjeta solo se toque cuando no molesta:
 	la SD no se usa para nada.
 \end{itemize}
 
-Con esto, la condición que apuntaba la I08 (\guillemotleft{}el shield
+Con esto, la condición que apuntaba el apartado \ref{sec:F6I08Difiere} (\guillemotleft{}el shield
 comparte pines entre la pantalla y la SD, no se pueden usar a la
 vez\guillemotright{}) se cumple por secuencia: la SD trabaja solo en la
 carga (parseo, que es de RAM tras el sector, y fondo, que se pinta por filas
-como en la I22 --- se llena el buffer de la fila leyendo de la tarjeta y
+como en la iteración 22 (ver \ref{sec:F6I22}) --- se llena el buffer de la fila leyendo de la tarjeta y
 luego el \texttt{pushColors} escribe), y en juego no se usa. El estado
 visto en el serie lo confirma: después del arranque, ninguna lectura más
 del cartucho.
@@ -140,6 +140,8 @@ prueba deja señalada.
 \end{itemize}
 
 \subsection{La prueba}\label{sec:F6I26Prueba}
+
+Primero se hace la prueba de la SD, funcionando sin problema, retorna los datos del cartucho cargado en la SD por el puerto serie. Luego se efectúan las pruebas con el juego:
 
 \begin{enumerate}
 	\item Copiar \texttt{juego.gwc} (el del fondo, 45\,800 bytes) a la

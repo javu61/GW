@@ -8,8 +8,8 @@ rem compila), cargar.bat (solo sube el binario ya compilado),
 rem compilar-cargar.bat (compila, sube y ofrece el monitor serie) y
 rem serie.bat (solo abre el monitor serie). Sin parametro DEDUCE el entorno
 rem de platformio.ini por lo que hay en src/ (el ZIP solo lleva las fuentes de
-rem su combinacion): src\traza, traza-mega; src\carga_sd, juego-sd-mega (la via
-rem de la tarjeta SD, F6-I25); src\esp + src\juego, juego-esp32; src\esp,
+rem su combinacion): src\traza, traza-mega; src\carga_sd, %PROGRAMA%-sd-mega (juego-sd-mega
+rem o pruebas-sd-mega: la via de la tarjeta SD, F6-I26); src\esp + src\juego, juego-esp32; src\esp,
 rem pruebas-esp32; src\juego, juego-mega; en cualquier otro caso, pruebas-mega.
 rem Con parametro, ese entorno. No instala nada: usa el PIO Core que ya trae la
 rem extension PlatformIO de VSC (%USERPROFILE%\.platformio\penv\Scripts\pio.exe)
@@ -27,7 +27,7 @@ if exist "src\juego\*.cpp" set "PROGRAMA=juego"
 if exist "src\traza\*.cpp" set "PROGRAMA=traza"
 set "E=%PROGRAMA%-%APARATO%"
 if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
-if exist "src\carga_sd\*.cpp" set "E=juego-sd-mega"
+if exist "src\carga_sd\*.cpp" set "E=%PROGRAMA%-sd-mega"
 if not "%~1"=="" set "E=%~1"
 rem --- Localizar el PIO Core (nada que instalar) ---
 set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"

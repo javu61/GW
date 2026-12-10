@@ -1,0 +1,178 @@
+\section{Vigesimoquinta iteración de la Fase 6: El cartucho desde la SD}\label{sec:F6I25}
+
+El juego ya corre en el Mega con fondo (iteraciones~\ref{sec:F6I22}
+a~\ref{sec:F6I24}), pero el cartucho sigue siendo código: viaja dentro del
+\texttt{gwc.h} troceado y cada cambio de cartucho exige regenerar el
+\texttt{.h} y recompilar. El shield MCUFRIEND trae ranura para SD, así que
+esta iteración le devuelve al cartucho su papel: un fichero binario
+(\texttt{juego.gwc}) en la raíz de la tarjeta, que se carga al arrancar y se
+cambia sin tocar el programa. De paso libera la flash: los $\sim$46\,KB del
+GWC con fondo dejan de vivir en el programa, justo donde el espacio era
+justo. Elegir entre varios cartuchos es del selector real (F7-I01); aquí el
+nombre es fijo y la elección no existe todavía.
+
+\subsection{El SPI por software del shield}\label{sec:F6I25Spi}
+
+La SD del shield va cableada a los pines del SPI del UNO: CS=10, MOSI=11,
+MISO=12 y SCK=13. En el Mega esos pines son GPIO sin más (el SPI hardware
+está en los 50--53), así que la tarjeta se maneja con el SPI por software
+de SdFat. Dos precisiones sobre la librería:
+
+\begin{itemize}
+	\item El interruptor es \texttt{SPI\_DRIVER\_SELECT} (valor 2: driver
+	externo, el \texttt{SoftSpiDriver} de SdFat) desde la versión 2. El
+	\texttt{ENABLE\_SOFTWARE\_SPI\_CLASS} que se cita en tutoriales antiguos es
+	de la v1. Como la opción va protegida con \texttt{\#ifndef}, basta
+	definirla en el entorno (\texttt{-DSPI\_DRIVER\_SELECT=2}) y no hay que
+	editar ningún fichero de la librería.
+	\item \texttt{SDFAT\_FILE\_TYPE=1}: solo FAT16/FAT32, sin exFAT, que en el
+	Mega es flash que no aporta. Las tarjetas grandes se pueden formatear como
+	FAT32 de 32\,GB: se pierde espacio de tarjeta, no de nada más.
+\end{itemize}
+
+Los cuatro pines quedan en \texttt{carga\_sd.cpp} como \texttt{\#define},
+porque es el único sitio donde se sabe qué shield está puesto.
+
+\subsection{El mismo contrato, un aviso nuevo}\label{sec:F6I25Contrato}
+
+El módulo \texttt{carga\_sd} implementa el contrato de \texttt{carga.h}
+(iteración~\ref{sec:F6I08}): \texttt{cargaTamano()} y \texttt{cargaByte()},
+y nada más. El núcleo no sabe que la SD existe: la apertura de la tarjeta
+y del fichero es perezosa, en la primera llamada a \texttt{cargaTamano()}
+(viene dentro de \texttt{validarCartucho}), así que \texttt{main.cpp} ni se
+entera. Si la tarjeta falta o no tiene el fichero, el mensaje por el serie es
+claro y la carga falla de la forma de siempre (pantalla del selector sin
+nombre, CRC en blanco).
+
+Hay una excepción pequeña y razonada a la promesa de la I08 de que el
+núcleo no cambia: \texttt{carga.h} declara un segundo aviso,
+
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={El aviso del nucleo al modulo de carga (F6-I25)},
+	label={lst:F6I25Precachear}
+	]
+	// carga.h
+	void cargaPrecachear(uint32_t dir, uint32_t tam);
+\end{lstlisting}
+
+\noindent que el núcleo emite al terminar el Bloque~2 con una sola
+línea: \emph{esta región (las máscaras de los sprites) se va a leer en
+cada pintado}. Lo que hacer con el aviso lo decide cada carga: \texttt{carga\_h}
+no hace nada (los bytes ya viven en la flash del propio Mega), y
+\texttt{carga\_sd} copia la región a RAM. El núcleo avisa; no decide.
+
+\subsection{Los dos niveles de memoria}\label{sec:F6I25Niveles}
+
+Leer un byte de la SD es una transacción SPI con seek: por byte, el juego
+sería imposible. La carga trabaja con dos niveles de memoria para que la
+tarjeta solo se toque cuando no molesta:
+
+\begin{itemize}
+	\item \textbf{El buffer de un sector (512 bytes).} \texttt{cargaByte}
+	sirve desde el buffer y solo lee de la tarjeta al cambiar de sector. La
+	carga del cartucho y el pintado del fondo son lecturas secuenciales:
+	viajan a 512 bytes por acceso, unos 76 accesos para un fondo de
+	38\,444 bytes.
+	\item \textbf{La cache de sprites en RAM.} El aviso
+	(\texttt{cargaPrecachear}) copia el Bloque~2 a un buffer de
+	\texttt{GWC\_CACHE\_TAM} bytes (2048, subible por entorno). El Parachute
+	pide menos de 1\,KB. En partida el juego lee las máscaras de la RAM y
+	la SD no se usa para nada.
+\end{itemize}
+
+Con esto, la condición que apuntaba la I08 (\guillemotleft{}el shield
+comparte pines entre la pantalla y la SD, no se pueden usar a la
+vez\guillemotright{}) se cumple por secuencia: la SD trabaja solo en la
+carga (parseo, que es de RAM tras el sector, y fondo, que se pinta por filas
+como en la I22 --- se llena el buffer de la fila leyendo de la tarjeta y
+luego el \texttt{pushColors} escribe), y en juego no se usa. El estado
+visto en el serie lo confirma: después del arranque, ninguna lectura más
+del cartucho.
+
+\subsection{Los cambios}\label{sec:F6I25Cambios}
+
+\begin{itemize}
+	\item \textbf{\texttt{carga\_sd.cpp} (nuevo):} SPI por software en los
+	pines del shield, apertura perezosa de \texttt{juego.gwc}, buffer de
+	sector, cache de sprites y los mensajes del serie (\guillemotleft{}SD:
+	juego.gwc, N bytes\guillemotright{}, \guillemotleft{}SD: cache de
+	sprites en RAM (N bytes)\guillemotright{}).
+	\item \textbf{\texttt{carga.h}:} el aviso \texttt{cargaPrecachear}, con
+	su comentario.
+	\item \textbf{\texttt{carga\_h.cpp}:} el aviso como no-op (y su
+	comentario: de flash a flash, la cache no aporta nada).
+	\item \textbf{\texttt{cartucho.cpp}:} UNA línea en
+	\texttt{procesarBloque\_2}: el aviso con la región del bloque.
+	\item \textbf{\texttt{platformio.ini}:} el entorno
+	\texttt{juego-sd-mega}: mismo código que \texttt{juego-mega} pero con
+	\texttt{carga\_sd} en el filtro (y \texttt{carga\_h} fuera), SdFat en
+	\texttt{lib\_deps} y los dos defines de las opciones de la librería.
+	\texttt{juego-mega} no cambia: sigue siendo el respaldo con el cartucho
+	en flash.
+	\item \textbf{\texttt{menu.bat}:} el entorno nuevo como opción 6 en el
+	menú de entornos y en el monitor.
+	\item \textbf{\texttt{README.txt} de \texttt{carga\_sd}:} deja de decir
+	\guillemotleft{}PENDIENTE\guillemotright{} y describe lo que hace.
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F6I25Prueba}
+
+\begin{enumerate}
+	\item Copiar \texttt{juego.gwc} (el del fondo, 45\,800 bytes) a la
+	raíz de una SD FAT32 y arrancar \texttt{juego-sd-mega}: el serie debe
+	decir el tamaño del fichero, los bytes de la cache de sprites y los
+	ms del fondo; la partida arranca y el selector muestra \guillemotleft{}Parachute\guillemotright{}.
+	\item Jugar una partida completa y comparar el ritmo con
+	\texttt{juego-mega}: no debe notarse. La RAM histórica del resumen
+	cada 20 iteraciones deja ver el coste de la cache y del buffer de
+	sector.
+	\item El mapa del enlazador: fuera los \texttt{GWC\_i} troceados, dentro
+	SdFat y su SPI por software; el total de flash debe bajar pese a la
+	librería (la ganancia neta de quitar 46\,KB de cartucho).
+	\item Arrancar sin tarjeta o sin \texttt{juego.gwc}: mensaje claro en el
+	serie y pantalla de selector con CRC en blanco; nada se cuelga.
+	\item Sacar la tarjeta con el juego en marcha y seguir jugando una
+	partida: no debe afectar, porque en partida la SD no se usa (vuelve a
+	hacer falta en el próximo \texttt{selector}, al recargar el cartucho).
+	\item Recompilar \texttt{juego-mega}: el camino de flash sigue exactamente
+	como estaba (el filtro de fuentes es lo único que separa las dos
+	vías).
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F6I25Criterios}
+
+\begin{itemize}
+	\item El juego corre desde la SD sin recompilar para cambiar de
+	cartucho: otro \texttt{juego.gwc} en la tarjeta y arrancar de nuevo.
+	\item El núcleo sigue sin saber qué carga hay debajo: la diferencia
+	entre \texttt{juego-mega} y \texttt{juego-sd-mega} es el filtro de
+	fuentes del entorno, ni una línea de código condicional.
+	\item En partida no hay lecturas de la SD (los sprites desde la cache de
+	RAM); el ritmo es el mismo que con el cartucho en flash.
+	\item Si los sprites de un cartucho no caben en la cache, el aviso lo
+	dice y el juego sigue (lento): nunca falla la carga por eso.
+	\item La vía de flash (\texttt{juego-mega}) queda intacta como
+	respaldo.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F6I25Abiertos}
+
+\begin{itemize}
+	\item El registro de cada sprite apunta a su máscara con un
+	\texttt{uint16}: para cartuchos de más de 64\,KB haría falta
+	\texttt{uint32}. El Mega no los necesita hoy; se deja dicho para el
+	ESP32, donde el límite es otro.
+	\item La velocidad del SPI por software se mide en la prueba (los ms del
+	fondo); si algún día fuera corta, el propio SdFat permite subir la
+	frecuencia o repensar los pines, pero la carga es de arranque y no corre
+	prisa.
+	\item exFAT queda descartado por flash; si algún día una tarjeta se
+	niega, formatear como FAT32.
+	\item El selector real (F7-I01) sustituirá el nombre fijo por una
+	lista de \texttt{.gwc} en la raíz: \texttt{carga\_sd} ya solo tendrá
+	que cambiar el nombre del fichero que abre.
+\end{itemize}

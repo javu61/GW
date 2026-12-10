@@ -144,6 +144,9 @@ static bool procesarBloque_2(uint32_t tam, uint32_t contenido) {
     sprites[i].alto = alto;
     sprites[i].registro = registro;
   }
+  // F6-I25: las mascaras se leen en cada pintado del juego; el modulo de
+  // carga decide si copiarlas a RAM (la SD) o nada (la flash).
+  cargaPrecachear(contenido, tam);
   return true;
 }
 

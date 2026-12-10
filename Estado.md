@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 10 (**TEMA DEL MEGA CERRADO**: traza PA04 ejecutada y documentada por el usuario en el I16, fondo superado en el aparato, bats de compilar/cargar documentados en la nueva I24; mezclados los PR #115 y #116).
+* Actualizado: 2026 12 10 (**DESARROLLO EN EL MEGA CERRADO DEL TODO**: fondo, traza y bats superados, y el cartucho ya va en la SD del shield — I25 «El cartucho desde la SD», en PR; falta la Fase 7 con el selector real).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -25,7 +25,7 @@ avisar si va a entrar algo más.
 
 ### GW (main = `eafedb1`, 2026 12 09)
 
-* **Fase 6 hasta I24 cerrada** (PRs mezclados hasta el #116). Resumen de iteraciones:
+* **Fase 6 hasta I25** (PRs mezclados hasta el #117). Resumen de iteraciones:
   * I01–I15: Mega y ESP32 (estrategia), prueba gráfica, pestaña Generador, primera prueba del Mega,
     lectura del GWC, prueba del paracaidista, base común y capa de plataforma (UN proyecto
     PlatformIO con cuatro entornos), motor gráfico del Mega, director, motor de estados (I/II),
@@ -97,6 +97,20 @@ avisar si va a entrar algo más.
     `src/`), el `menu.bat` general del repo (NO viaja) y el `prueba.bat` de la traza
     (`traza-mega`, con `monitor` opcional; NO viaja). La numeración I24 quedó libre al
     unir el usuario el I24 viejo al I23.
+  * **I25 «El cartucho desde la SD»** (F6-I25): el GWC binario va en la SD del shield
+    (`juego.gwc` en la raíz, nombre fijo) y se carga al arrancar — fin del «recompilar
+    para cambiar de cartucho». `carga_sd.cpp` implementa el MISMO contrato de `carga.h`
+    (apertura perezosa en la primera `cargaTamano()`); SPI por software de **SdFat v2** en
+    los pines del shield (CS=10, MOSI=11, MISO=12, SCK=13) — el interruptor es
+    `SPI_DRIVER_SELECT=2` (el `ENABLE_SOFTWARE_SPI_CLASS` es de la v1) y
+    `SDFAT_FILE_TYPE=1` (FAT16/FAT32, sin exFAT), ambos via `-D` sin editar la librería.
+    Dos niveles de memoria: buffer de un sector (512 B) para la carga y el fondo, y la
+    **cache de sprites en RAM** (Bloque 2, `GWC_CACHE_TAM` 2048) — en partida la SD NO se
+    usa, así que el «no se pueden usar a la vez» de la I08 se cumple por secuencia.
+    Nuevo aviso `cargaPrecachear(dir, tam)` en `carga.h` (excepción de UNA línea en el
+    núcleo, en `procesarBloque_2`); `carga_h` lo trata como no-op. Entorno nuevo
+    `juego-sd-mega` (sin `carga_h`, con SdFat); `juego-mega` queda intacto como respaldo.
+    `menu.bat` gana la opción 6.
   * **Automatización compilar/cargar (bats)**, DOS niveles: (a) los GENERICOS que viajan
     en los 6 ZIP (añadidos a los manifiestos): `compilar.bat` y `cargar.bat` SIN parámetros,
     deducen el entorno mirando `src/` (el ZIP solo lleva las fuentes de su combinación);
@@ -202,12 +216,12 @@ avisar si va a entrar algo más.
   en rama nueva + PR nuevo, y avisar siempre «PR COMPLETO».
 
 ## 6. Temas pendientes (en orden propuesto)
-1. **Carga desde SD** Para cerrar el desarrollo en el Mega
-2. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
+1. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
    directo al aparato).
-3. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
+2. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-4. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
-   la partición de datos (`carga_sd`). El contrato ya está servido: `procesarBloque_5` es
-   núcleo común. Después, Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
+3. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
+   la partición de datos (`carga_sd` de la placa; el modelo del Mega es la I25). El contrato
+   ya está servido: `procesarBloque_5` y `cargaPrecachear` son núcleo común. Después,
+   Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
 

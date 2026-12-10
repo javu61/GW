@@ -24,3 +24,9 @@ uint8_t cargaByte(uint32_t posicion) {
     (const uint8_t*)pgm_read_word(&GWC_TROZO_DIR[posicion / GWC_TROZO]);
   return pgm_read_byte(trozo + (posicion % GWC_TROZO));
 }
+
+// El aviso del nucleo (F6-I25) aqui no hace nada: el cartucho ya vive en la
+// flash del propio Mega y leerlo de nuevo cuesta lo mismo que leer la cache.
+void cargaPrecachear(uint32_t dir, uint32_t tam) {
+  (void)dir; (void)tam;
+}

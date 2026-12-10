@@ -134,7 +134,11 @@ avisar si va a entrar algo más.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del
     Parachute, y REGENERACIÓN de los 6 manifiestos (todos con `"fondo": "0"` menos
     `mega_prueba_h.json`, que va con `"fondo": "3"`).
-* **Corregidos la vía GWC y los bats** (en PR): (a) los manifiestos GWC llevaban
+* **CORREGIDOS la vía GWC y los bats (PRs #120/#121 mezclados) y PRUEBA SD SUPERADA en el
+  aparato**: SD de 8 GB formateada en FAT32, `juego.gwc` en la raíz; generado/compilado/cargado
+  Mega-Juego-3-GWC (entorno `juego-sd-mega`): arranca, lee el cartucho de la SD, la prueba de
+  teclas funciona y vuelve a ella. La vía GWC queda CERRADA; el tema del Mega, del todo.
+* **Corregidos la vía GWC y los bats**: (a) los manifiestos GWC llevaban
   `src/carga_h/carga_h.cpp` (que incluye `gwc.h`, inexistente en esa vía) y por eso el ZIP
   Mega-Juego-3-GWC no compilaba; ahora la vía GWC lleva `src/carga_sd/carga_sd.cpp` — el
   `_generarManifiesto` lo cambia fijo (sin depender del directorio) y los 4 .json GWC del repo
@@ -248,7 +252,12 @@ avisar si va a entrar algo más.
    directo al aparato).
 2. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-3. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
+3. **Numero de build en el Serial** (propuesta hecha, a decidir): `GW build N via h|sd` al
+   arrancar, para confirmar por puerto serie que la version del aparato es la correcta. N es
+   MANUAL (se sube al cambiar el programa); la via la expone el propio modulo de carga
+   (`carga_h`/`carga_sd`), no se escribe a mano. El historial de builds (que se hizo en cada
+   uno) va en un sitio aparte, p. ej. `sistemas_externos/Builds.md`.
+4. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
    la partición de datos (`carga_sd` de la placa; el modelo del Mega es la I25). El contrato
    ya está servido: `procesarBloque_5` y `cargaPrecachear` son núcleo común. Después,
    Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).

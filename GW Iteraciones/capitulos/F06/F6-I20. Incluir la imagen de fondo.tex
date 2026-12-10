@@ -160,7 +160,7 @@ La cabecera del contenido es de tamaño variable: 5 bytes en los formatos sin pa
 
 Los formatos son limitados. Los tres primeros son los específicos del aparato. Los del 10 en adelante son solo para el simulador: el \textbf{10} es un fichero PNG tal cual, ya escalado a la resolución del Setup como los demás formatos, que es lo que se maneja en este momento, y se podrán añadir otros (por ejemplo el \textbf{11} para JPEG), en definitiva cualquiera que el simulador pueda manejar directamente. Un formato fuera de 1, 2 y 3 se rechaza al cargar el cartucho en el aparato, y el generador da un error bloqueante si se intenta generar con él para un aparato externo. El valor \textbf{0} no es válido.
 
-El \texttt{gwc.h} se genera hoy sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.
+El \texttt{gwc.h} se genera sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.\footnote{La inclusión del fondo se implementó en las iteraciones~\ref{sec:F6I21} a la~\ref{sec:F6I23}.}
 
 \textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F6I91Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
 

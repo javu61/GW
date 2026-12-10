@@ -202,15 +202,12 @@ avisar si va a entrar algo más.
   en rama nueva + PR nuevo, y avisar siempre «PR COMPLETO».
 
 ## 6. Temas pendientes (en orden propuesto)
-
-1. **Frase del `gwc.h` en I20** («conFondo: false», desactualizada): texto del usuario, pendiente
-   de su visto bueno.
-2. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
+1. **Carga desde SD** Para cerrar el desarrollo en el Mega
+2. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
+   directo al aparato).
+3. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-3. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
+4. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
    la partición de datos (`carga_sd`). El contrato ya está servido: `procesarBloque_5` es
    núcleo común. Después, Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
-4. **Los otros 5 manifiestos** van con `"fondo": "0"`: el usuario decide cuáles llevan fondo según
-   las pruebas.
-5. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
-   directo al aparato).
+

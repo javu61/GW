@@ -4,19 +4,6 @@
 
 \section*{Temas pendientes (03/12/2026)}
 
-Estado al cierre: el Mega queda CERRADO. PA01 a PA03 están resueltos
-(PRs mezclados \#93 a \#95), PA04 tiene sus dos partes (verificación de
-rutas con datos reales y traza de equivalencia entregada, F6-I16) y PA05
-está completo en los dos lados: el nombre del juego viaja en el Bloque 0
-del GWC y el Designer lo escribe y lo lee. Solo queda EJECUTAR la traza
-en el aparato (el orden, en PA04).
-
-\subsection*{Orden sugerido}
-Cerrar PA04 ejecutando la traza en el aparato (compilar
-\texttt{traza-mega}, capturar la serie y lanzar \texttt{compararTraza.py})
-$\to$ PB01 (no necesita hardware) mientras llega el resto del material del
-ESP32.
-
 \subsection*{F. Foto para añadir mas adelante}
 \begin{itemize}
 	\item \textbf{F01.} Cableado del Mega.
@@ -26,10 +13,14 @@ ESP32.
 	\item \textbf{F05.} Pantallas reales del ESP en color
 \end{itemize}
 
-\subsection*{PA. Cerrar el Mega --- RESUELTO, falta la traza}
+
+
+
+\subsection*{PA. El Mega}
 \begin{itemize}
-	\item \textbf{PA04.} Pendiente solo de EJECUTAR en el aparato: \texttt{pio run -e traza-mega -t upload}, guardar la salida del monitor (\texttt{pio device monitor > volcado.txt}) y lanzar \texttt{python3 pruebas/compararTraza.py pruebas/traza\_parachute.json volcado.txt}. Con la comparación en IGUAL, PA04 queda cerrado y el Mega con él.
+	\item \textbf{PA01.} Cargar desde SD el juego.
 \end{itemize}
+
 
 \subsection*{PB. El ESP32}
 \begin{itemize}

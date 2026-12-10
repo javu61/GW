@@ -71,7 +71,7 @@ forma que al descomprimir en un directorio cualquiera ya se puede compilar sin a
 \end{lstlisting}
 \end{minipage}
 
-\subsection{El general del repo: menu.bat}\label{sec:F6I24Menu}
+\subsection{Un bat general: menu.bat}\label{sec:F6I24Menu}
 
 Junto al \texttt{platformio.ini} del repositorio (\texttt{sistemas\_externos/}) vive el
 \texttt{menu.bat}, que NO viaja en los ZIP porque es el general del proyecto: un menú
@@ -85,7 +85,7 @@ genéricos del ZIP son la copia mínima para quien solo descomprime y compila.
 \subsection{El de la traza: prueba.bat}\label{sec:F6I24Traza}
 
 La traza de equivalencia (iteración~\ref{sec:F6I16}) tiene su propio \texttt{.bat} en
-\texttt{sistemas\_externos/}, \texttt{prueba.bat}, porque su ciclo de uso es distinto: sube el
+\texttt{sistemas\_externos/}, denominado  \texttt{prueba.bat}, porque su ciclo de uso es distinto: sube el
 entorno \texttt{traza-mega} (\texttt{pio run -e traza-mega -t upload}) y, si se le pasa el
 parámetro \texttt{monitor}, abre el monitor serie al acabar para leer la traza que el programa
 saca por el puerto. Comparte con los genéricos la localización del PIO Core y el
@@ -141,8 +141,8 @@ saca por el puerto. Comparte con los genéricos la localización del PIO Core y 
 \begin{itemize}
 	\item El manifiesto podría \emph{renombrar} los ficheros particulares de cada aparato a
 	nombres genéricos en el ZIP, y entonces el \texttt{.bat} ni tendría que deducir nada.
-	De momento se queda como idea: la deducción por \texttt{src/} funciona y se revisará
-	tras usarlo un tiempo.
+	De momento se queda como idea: la deducción por \texttt{src/} funciona y se puede revisar
+	más adelante.
 	\item El entorno de la traza (\texttt{traza-mega}) solo existe en el repo; si algún día
 	hace falta trazar en el ESP32, el \texttt{prueba.bat} y la deducción ya contemplan el
 	esquema, pero el entorno y su volcado son tarea de esa iteración.

@@ -223,5 +223,8 @@ Partida terminada (mecanismo muerte)
 43 000001000100000001000110000001000000011000000000000000
 \end{lstlisting}
 
+Se verifica que la traza coincide con la esperada, generada por el motor del simulador, salvo un desfase de un tick motivado por un error propio, en el simulador no se guardó ese tick inicial.
+
+Los motores son equivalentes: revisado aplicarEntrada/congelación, decidirColision, el barrido en dos fases y la secuencia en ambos, y son espejo. No hay ningún fallo de lógica de juego.
 
 

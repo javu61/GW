@@ -652,8 +652,9 @@
       /Generado el manifiesto mega_prueba_0_h\.json/.test(estado().textContent) &&
       /sin directorio: no se comprueba la existencia/.test(estado().textContent),
       primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
-    // La vía GWC sin directorio: ya SIN sinContenido (F6-I19), fondo 0 y
-    // todas las entradas objetos obligatorios (sin los de carga_sd).
+    // La vía GWC sin directorio: ya SIN sinContenido (F6-I19), fondo 0,
+    // todas las entradas objetos obligatorios y carga_sd como módulo de
+    // carga (NO carga_h: incluye gwc.h y en esta vía no existe, F6-I25).
     document.getElementById('genGWC').value = 'GWC';
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorManifiesto').click();
@@ -677,7 +678,8 @@
       primerGWC.ficheros.length > 0 &&
       primerGWC.ficheros.every(e => e && typeof e === 'object' && !Array.isArray(e) &&
         typeof e.nombre === 'string' && !e.opcional && !e.renombrar) &&
-      !primerGWC.ficheros.some(e => e.nombre.indexOf('carga_sd') >= 0),
+      primerGWC.ficheros.some(e => e.nombre === 'src/carga_sd/carga_sd.cpp') &&
+      !primerGWC.ficheros.some(e => e.nombre.indexOf('carga_h') >= 0),
       primerGWC ? JSON.stringify({ fondo: primerGWC.fondo, ficheros: primerGWC.ficheros.length }) : 'no se parsea');
     document.getElementById('genGWC').value = 'h';
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
@@ -721,6 +723,12 @@
     }
     for (const ruta of rutasReales) {
       ficherosDir.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
+    }
+    // El modulo de carga de la via GWC (F6-I25): los manifiestos gwc lo
+    // listan y sin el no se podria generar el ZIP desde el directorio.
+    if (!rutasReales.includes('src/carga_sd/carga_sd.cpp')) {
+      ficherosDir.push(await deCarpeta('src/carga_sd/carga_sd.cpp',
+        await U.traerBytes('sistemas_externos/src/carga_sd/carga_sd.cpp')));
     }
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
     ok('D13: Cargar directorio deja el selector con los 10 manifiestos GWM y activo',

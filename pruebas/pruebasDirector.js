@@ -189,6 +189,14 @@
     const out = [];
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
     const estado = () => document.getElementById('estado').textContent;
+    // Ya NO exige pagina recien cargada (F5-I19): si hay maquina de pruebas
+    // previas, la quita con el Limpiar de la Carga (el mismo de D8) y queda
+    // como al arrancar. Asi puede ir en su sitio dentro del grupo.
+    if (_estado().tipo !== null ||
+        !document.getElementById('maquina').classList.contains('oculto')) {
+      document.getElementById('btnLimpiarCarga').click();
+      await new Promise(r => setTimeout(r, 300));
+    }
     const bytes = await U.traerBytes('pruebas/cartuchos/cartucho.GWC');
     await U.cargarEn('ficheroCartucho', [U.fichero('cartucho.GWC', bytes)], 1500);
     ok('D5: un GWC sin máquina previa NO carga con el error claro',
@@ -1041,7 +1049,7 @@
     { id: 'pd02', grupo: 'director', nombre: 'D2 GWB que no descompone', destructiva: true, ejecutar: () => _pruebaD2() },
     { id: 'pd03', grupo: 'director', nombre: 'D3 cartucho incompatible', destructiva: true, ejecutar: () => _pruebaD3() },
     { id: 'pd04', grupo: 'director', nombre: 'D4 GWB sobre autoría', destructiva: true, ejecutar: () => _pruebaD4() },
-    { id: 'pd05', grupo: 'director', nombre: 'D5 GWC sin máquina (requiere página recién cargada)', destructiva: false, ejecutar: () => _pruebaD5() },
+    { id: 'pd05', grupo: 'director', nombre: 'D5 GWC sin máquina (limpia la carga previa)', destructiva: true, ejecutar: () => _pruebaD5() },
     { id: 'pd06', grupo: 'director', nombre: 'D6 carga sin setup (F5-I19)', destructiva: true, ejecutar: () => _pruebaD6() },
     { id: 'pd07', grupo: 'director', nombre: 'D7 cambio de máquina en caliente (F5-I19)', destructiva: true, ejecutar: () => _pruebaD7() },
     { id: 'pd08', grupo: 'director', nombre: 'D8 botón Limpiar de la Carga (F5-I19)', destructiva: true, ejecutar: () => _pruebaD8() },

@@ -337,9 +337,10 @@ var Pruebas = (function () {
     _$(ID_PESTANA).classList.remove('oculto');
     let grupo = null;
     let lineaGrupo = null;
+    let cajaBotones = null;
     for (const p of CATALOGO) {
       if (p.soloConsola) continue;
-      // Un grupo por línea: su título y sus botones en un bloque propio
+      // Un grupo por bloque: título a la izquierda, botones a la derecha
       if (p.grupo !== grupo) {
         grupo = p.grupo;
         lineaGrupo = document.createElement('div');
@@ -348,6 +349,10 @@ var Pruebas = (function () {
         t.className = 'pruebaGrupoTitulo';
         t.textContent = grupo;
         lineaGrupo.appendChild(t);
+        // Los botones van en su propia caja: columna derecha del grupo
+        cajaBotones = document.createElement('div');
+        cajaBotones.className = 'pruebaBotones';
+        lineaGrupo.appendChild(cajaBotones);
         _$(ID_BARRA).appendChild(lineaGrupo);
       }
       const btn = document.createElement('button');
@@ -357,7 +362,7 @@ var Pruebas = (function () {
       if (p.destructiva) aviso.push('Sustituye el cartucho cargado');
       if (aviso.length) btn.title = aviso.join('. ');
       btn.addEventListener('click', () => _lanzar(p));
-      lineaGrupo.appendChild(btn);
+      cajaBotones.appendChild(btn);
     }
     _panelConsola();
   }

@@ -1,22 +1,10 @@
 \section{Vigesimoquinta iteración de la Fase 6: El cartucho desde la SD}\label{sec:F6I25}
 
-El juego ya corre en el Mega con fondo (iteraciones~\ref{sec:F6I22}
-a~\ref{sec:F6I24}), pero el cartucho sigue siendo código: viaja dentro del
-\texttt{gwc.h} troceado y cada cambio de cartucho exige regenerar el
-\texttt{.h} y recompilar. El shield MCUFRIEND trae ranura para SD, así que
-esta iteración le devuelve al cartucho su papel: un fichero binario
-(\texttt{juego.gwc}) en la raíz de la tarjeta, que se carga al arrancar y se
-cambia sin tocar el programa. De paso libera la flash: los $\sim$46\,KB del
-GWC con fondo dejan de vivir en el programa, justo donde el espacio era
-justo. Elegir entre varios cartuchos es del selector real (F7-I01); aquí el
-nombre es fijo y la elección no existe todavía.
+El juego ya corre en el Mega con fondo (iteraciones~\ref{sec:F6I22} a~\ref{sec:F6I24}), pero el cartucho sigue siendo código: viaja dentro del \texttt{gwc.h} troceado y cada cambio de cartucho exige regenerar el \texttt{.h} y recompilar. El shield de la pantalla de MCUFRIEND incluye una ranura para SD, esta iteración le devuelve al cartucho su papel: un fichero binario (\texttt{juego.gwc}) en la raíz de la tarjeta, que se carga al arrancar, por lo que el juego se puede cambia sin tocar el programa. También se libera la flash: los $\sim$46\,KB del GWC con fondo dejan de vivir en la flash junto al programa, justo donde el espacio era un poco justo. Con esta iteración también se prepara la base del futuro selector de cartuchos de la Fase 7; aquí el nombre es fijo y la elección no existe todavía.
 
 \subsection{El SPI por software del shield}\label{sec:F6I25Spi}
 
-La SD del shield va cableada a los pines del SPI del UNO: CS=10, MOSI=11,
-MISO=12 y SCK=13. En el Mega esos pines son GPIO sin más (el SPI hardware
-está en los 50--53), así que la tarjeta se maneja con el SPI por software
-de SdFat. Dos precisiones sobre la librería:
+La SD del shield va cableada a los pines del SPI del \textbf{Arduino UNO}: CS=10, MOSI=11, MISO=12 y SCK=13. En el \textbf{Arduino Mega} esos pines son GPIO sin más (el SPI hardware está en los 50--53), pero no es necesario recablear los pines, existe un alibrería SdFat que maneja la tarjeta con el SPI por software. Dos precisiones sobre la librería:
 
 \begin{itemize}
 	\item El interruptor es \texttt{SPI\_DRIVER\_SELECT} (valor 2: driver
@@ -26,8 +14,8 @@ de SdFat. Dos precisiones sobre la librería:
 	definirla en el entorno (\texttt{-DSPI\_DRIVER\_SELECT=2}) y no hay que
 	editar ningún fichero de la librería.
 	\item \texttt{SDFAT\_FILE\_TYPE=1}: solo FAT16/FAT32, sin exFAT, que en el
-	Mega es flash que no aporta. Las tarjetas grandes se pueden formatear como
-	FAT32 de 32\,GB: se pierde espacio de tarjeta, no de nada más.
+	Mega es flash que no aporta. Como hoy día es complicado encontrar tarjetas pequeñas, las tarjetas grandes siempre se pueden formatear como
+	FAT32 para limitarlas a solo 32\,GB: se pierde espacio de almacenamiento en la tarjeta, pero con ese tamaño se podrían incluir los cartuchos de todos los juegos existentes holgadamente.
 \end{itemize}
 
 Los cuatro pines quedan en \texttt{carga\_sd.cpp} como \texttt{\#define},
@@ -46,6 +34,7 @@ nombre, CRC en blanco).
 
 Hay una excepción pequeña y razonada a la promesa de la I08 de que el
 núcleo no cambia: \texttt{carga.h} declara un segundo aviso,
+
 
 \begin{lstlisting}[
 	frame=single,
@@ -168,11 +157,9 @@ del cartucho.
 	ESP32, donde el límite es otro.
 	\item La velocidad del SPI por software se mide en la prueba (los ms del
 	fondo); si algún día fuera corta, el propio SdFat permite subir la
-	frecuencia o repensar los pines, pero la carga es de arranque y no corre
-	prisa.
-	\item exFAT queda descartado por flash; si algún día una tarjeta se
-	niega, formatear como FAT32.
-	\item El selector real (F7-I01) sustituirá el nombre fijo por una
-	lista de \texttt{.gwc} en la raíz: \texttt{carga\_sd} ya solo tendrá
+	frecuencia o repensar los pines, pero la carga es solo al arranque y no durante el juego.
+	\item exFAT queda descartado por usar demasiada memoria flash; si algún día una tarjeta da problemas se debe formatear como FAT32.
+	\item El selector real de la futura fase 7 sustituirá el nombre fijo por una
+	lista de cartuchos \texttt{.gwc} en la raíz: \texttt{carga\_sd} solo tendrá
 	que cambiar el nombre del fichero que abre.
 \end{itemize}

@@ -341,13 +341,17 @@ body:not([data-vista="vistaEditor"]) #infoDiseno { display: none !important; }
 .pruebaTitulo { font-weight: 700; margin: 0 0 8px 0; }
 .pruebaLinea { margin: 2px 0; white-space: pre-wrap; }
 /* Un grupo de pruebas por línea (F5-I17): título y botones en bloque propio */
-.pruebaGrupo { flex-basis: 100%; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.pruebaGrupo + .pruebaGrupo { margin-top: 8px; }
+/* Dos columnas: el título a la izquierda y los botones (que saltan de línea) a la derecha */
+/* La columna del título se ajusta al título más largo (subgrid: todos los grupos comparten columnas) */
+#barraPruebas { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; }
+.pruebaGrupo { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.pruebaGrupo + .pruebaGrupo { margin-top: 10px; padding-top: 10px; border-top: 1px solid #444; }
+.pruebaBotones { display: flex; gap: 10px; flex-wrap: wrap; min-width: 0; }
 /* Los botones de Pruebas con fondo propio (verde, casa con los OK) */
 #barraPruebas button { background: #2f4a3e; }
 #barraPruebas button:hover:not(:disabled) { background: #3d5f50; }
-/* Título de grupo con ancho fijo: el primer botón de cada grupo alinea en vertical */
-.pruebaGrupoTitulo { font-weight: 700; margin-right: .4em; min-width: 9ch; }
+/* Título de grupo: columna izquierda, alineado con la primera fila de botones */
+.pruebaGrupoTitulo { font-weight: 700; padding-top: 9px; }
 /* Código Sx de las suites de consola en el panel «Desde consola» */
 .pruebaSuite { font-weight: 700; min-width: 3ch; display: inline-block; }
 .pruebaOk { color: #9fd89f; }

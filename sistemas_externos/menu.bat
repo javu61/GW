@@ -3,6 +3,8 @@ rem ============================================================================
 rem menu.bat - El sistema externo desde la linea de comandos, con un menu.
 rem Es el GENERAL (se queda junto al platformio.ini del repo); los GENERICOS
 rem compilar.bat, cargar.bat, compilar-cargar.bat y serie.bat viajan en los ZIP.
+rem elegirYsubir.bat tambien se queda en el repo: sube un .hex ya compilado
+rem con avrdude, sin fuentes (F6-I27).
 rem No instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
 rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de PLATFORMIO_CORE_DIR.
 rem ============================================================================
@@ -23,14 +25,16 @@ echo  1. Ver placas conectadas y puertos COM
 echo  2. Compilar un entorno
 echo  3. Compilar y subir al aparato
 echo  4. Monitor serie (115200)
-echo  5. Salir
+echo  5. Subir un binario ya compilado
+echo  6. Salir
 echo.
-set /p OPCION="Elige una opcion (1-5): "
+set /p OPCION="Elige una opcion (1-6): "
 if "%OPCION%"=="1" goto PUERTOS
 if "%OPCION%"=="2" (set "ACCION=" & goto ENTORNO)
 if "%OPCION%"=="3" (set "ACCION=-t upload" & goto ENTORNO)
 if "%OPCION%"=="4" goto MONITOR
-if "%OPCION%"=="5" (popd & exit /b 0)
+if "%OPCION%"=="5" goto BINARIO
+if "%OPCION%"=="6" (popd & exit /b 0)
 goto MENU
 
 :ENTORNO
@@ -90,6 +94,13 @@ echo.
 "%PIO%" device list
 echo.
 pause
+goto MENU
+
+:BINARIO
+cls
+echo Subir un binario ya compilado (elegirYsubir.bat)...
+echo.
+call "%~dp0elegirYsubir.bat"
 goto MENU
 
 rem --- Deducir el entorno por las carpetas de src/ ---

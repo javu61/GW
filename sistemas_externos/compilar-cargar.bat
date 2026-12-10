@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================================
-rem compilar-cargar.bat - Compila, sube al aparato y ofrece el monitor serie,
-rem sin abrir VSC.
+rem compilar-cargar.bat - Compila, copia el .hex al directorio binarios
+rem   (F6-I27), sube al aparato y ofrece el monitor serie, sin abrir VSC.
 rem   compilar-cargar.bat [entorno]
 rem Uno de los cuatro .bat del paquete (F6-I24): compilar.bat (solo
 rem compila), cargar.bat (solo sube el binario ya compilado),
@@ -38,6 +38,22 @@ pushd "%~dp0."
 "%PIO%" run -e %E% -t upload
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" (popd & goto fallo)
+rem --- Copiar el .hex al directorio binarios (junto a este .bat, F6-I27) ---
+for %%I in ("%~dp0.") do set "CARPETA=%%~nxI"
+set "BIN=%~dp0binarios"
+set "HEX=%~dp0.pio\build\%E%\firmware.hex"
+set "NOMBRE=%CARPETA%"
+if /i "%CARPETA%"=="sistemas_externos" set "NOMBRE=%CARPETA%_%E%"
+if not exist "%HEX%" goto copiar_gwc
+if not exist "%BIN%" mkdir "%BIN%"
+copy /y "%HEX%" "%BIN%\%NOMBRE%.hex" >nul
+echo Copiado a %BIN%\%NOMBRE%.hex
+:copiar_gwc
+if not exist "%~dp0data\gwc.gwc" goto fin_copia
+if not exist "%BIN%" mkdir "%BIN%"
+copy /y "%~dp0data\gwc.gwc" "%BIN%\juego.gwc" >nul
+echo Copiado a %BIN%\juego.gwc
+:fin_copia
 set "VER="
 set /p VER="Abrir el monitor serie ahora? (s/n): "
 if /i "%VER%"=="s" "%PIO%" device monitor -e %E%

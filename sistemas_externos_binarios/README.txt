@@ -1,3 +1,8 @@
-sistemas_externos_binarios: aqui iran los binarios compilados para subir
-directo al sistema externo, sin pasar por los fuentes (F6-I18).
-PENDIENTE: de momento no se genera ninguno.
+sistemas_externos_binarios: esta carpeta ya no se usa de forma automatica
+(F6-I27). Los binarios compilados quedan ahora en el directorio binarios que
+se crea junto al .bat que compila: dentro de cada paquete descomprimido, o en
+sistemas_externos/binarios en el repo.
+
+Se puede seguir usando esta carpeta como estante manual de .hex: mover a ella
+los binarios y pasarla como parametro a elegirYsubir.bat, por ejemplo:
+  elegirYsubir.bat ..\sistemas_externos_binarios

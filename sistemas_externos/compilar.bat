@@ -1,17 +1,19 @@
 @echo off
 rem ============================================================================
-rem compilar.bat - Compila la plantilla del sistema externo sin abrir VSC.
+rem compilar.bat - SOLO compila la plantilla del sistema externo, sin abrir VSC.
 rem   compilar.bat [entorno]
-rem Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en src/
-rem (el ZIP solo lleva las fuentes de su combinacion): src\traza, traza-mega;
-rem src\carga_sd, juego-sd-mega (la via de la tarjeta SD, F6-I25); src\esp +
-rem src\juego, juego-esp32; src\esp, pruebas-esp32; src\juego, juego-mega;
-rem en cualquier otro caso, pruebas-mega. Con parametro, ese entorno. No
-rem instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
-rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de
-rem PLATFORMIO_CORE_DIR. Se puede llamar desde cualquier carpeta (usa su propia
-rem ruta). Al terminar (bien o mal) hace PAUSE: la ventana no se cierra sola.
-rem Termina con RESULTADO: OK o RESULTADO: ERROR y codigo 0 o 1.
+rem Uno de los tres .bat del paquete (F6-I24): compilar.bat (solo compila),
+rem cargar.bat (solo sube el binario ya compilado) y compilar-cargar.bat
+rem (compila, sube y ofrece el monitor serie). Sin parametro DEDUCE el entorno
+rem de platformio.ini por lo que hay en src/ (el ZIP solo lleva las fuentes de
+rem su combinacion): src\traza, traza-mega; src\carga_sd, juego-sd-mega (la via
+rem de la tarjeta SD, F6-I25); src\esp + src\juego, juego-esp32; src\esp,
+rem pruebas-esp32; src\juego, juego-mega; en cualquier otro caso, pruebas-mega.
+rem Con parametro, ese entorno. No instala nada: usa el PIO Core que ya trae la
+rem extension PlatformIO de VSC (%USERPROFILE%\.platformio\penv\Scripts\pio.exe)
+rem o el de PLATFORMIO_CORE_DIR. Se puede llamar desde cualquier carpeta (usa
+rem su propia ruta). Al terminar (bien o mal) hace PAUSE: la ventana no se
+rem cierra sola. Termina con RESULTADO: OK o RESULTADO: ERROR y codigo 0 o 1.
 rem ============================================================================
 setlocal
 chcp 65001 >nul
@@ -25,7 +27,6 @@ set "E=%PROGRAMA%-%APARATO%"
 if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
 if exist "src\carga_sd\*.cpp" set "E=juego-sd-mega"
 if not "%~1"=="" set "E=%~1"
-
 rem --- Localizar el PIO Core (nada que instalar) ---
 set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"
 if defined PLATFORMIO_CORE_DIR set "PIO=%PLATFORMIO_CORE_DIR%\penv\Scripts\pio.exe"

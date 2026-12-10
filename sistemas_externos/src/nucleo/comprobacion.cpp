@@ -25,6 +25,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <comprobacion.h>
+#include <carga.h>
+#include <version.h>
 #include <plataforma.h>
 #include <grafico.h>
 #include <director.h>
@@ -37,7 +39,7 @@ static const uint8_t ALTO_LINEA = 8 * PANTALLA_TAM_TEXTO + 4;   // 20 con 2
 static const uint8_t ANCHO_CAR = 6 * PANTALLA_TAM_TEXTO;        // 12 con 2
 
 static const uint8_t L_CRC = 0, L_TITULO = 1, L_PANTALLA = 2, L_BOTONES = 3;
-static const uint8_t L_PUERTOS = 4;
+static const uint8_t L_PUERTOS = 4, L_BUILD = 5;
 static const uint8_t L_VEL1 = 7, L_VEL2 = 8, L_START = 10;
 
 static uint16_t COL_TEXTO, COL_ERROR;
@@ -150,6 +152,9 @@ Arranque pantallaArranque() {
   if (crcOk) linea(yLinea(L_CRC), COL_TEXTO, "CRC  OK");
   else linea(yLinea(L_CRC), COL_ERROR, "CRC  MAL (no valida)");
   linea(yLinea(L_TITULO), COL_TEXTO, "GAME & WATCH %s", nombreCartucho);
+  // La version del programa (F6-I26), tambien con el cartucho en error:
+  // se pinta antes del bloque de error fatal para que siempre se vea.
+  linea(yLinea(L_BUILD), COL_TEXTO, "GW build %d via %s", GW_BUILD, cargaVia());
   if (errorFatal) {
     for (;;) {                           // Start sin efecto: no se juega
       dirPulsar(botonesLeer());

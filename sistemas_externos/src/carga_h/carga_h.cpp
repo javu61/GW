@@ -19,6 +19,8 @@
 
 uint32_t cargaTamano() { return GWC_TAM; }
 
+const char* cargaVia() { return "h"; }   // la version, por el serie (F6-I26)
+
 uint8_t cargaByte(uint32_t posicion) {
   const uint8_t* trozo =
     (const uint8_t*)pgm_read_word(&GWC_TROZO_DIR[posicion / GWC_TROZO]);

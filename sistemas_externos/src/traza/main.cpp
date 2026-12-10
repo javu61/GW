@@ -12,6 +12,8 @@
 // sin API para cambiarla): el director ya la repone en dirIniciar.
 
 #include <Arduino.h>
+#include <carga.h>
+#include <version.h>
 #include <plataforma.h>
 #include <grafico.h>
 #include <comprobacion.h>
@@ -31,6 +33,10 @@ static uint16_t guion(uint16_t t) {
 
 void setup() {
   Serial.begin(115200);
+  Serial.print(F("GW build "));
+  Serial.print(GW_BUILD);
+  Serial.print(F(" via "));
+  Serial.println(cargaVia());
   pantallaIniciar();
 
   bool ok = validarCartucho();

@@ -1,8 +1,8 @@
 \section{Vigesimoséptima iteración de la Fase 6: El binario del motor}\label{sec:F6I27}
 
-El Mega queda cerrado con el cartucho dentro del programa (\texttt{gwc.h}) o con el cartucho en la SD (iteración~\ref{sec:F6I25}). Falta el último punto que la iteración~\ref{sec:F6I19} dejó pendiente: el directorio \texttt{sistemas\_externos\_binarios/}, donde habría de vivir el compilado que se sube al aparato sin pasar por los fuentes. Hasta ahora, para probar un cartucho había que tener el proyecto PlatformIO delante y compilarlo; con esta iteración el resultado de compilar se queda guardado como un único fichero que se puede subir en cualquier momento, y un \texttt{.bat} lo sube.
+El Mega queda cerrado con el cartucho dentro del programa (\texttt{gwc.h}) o con el cartucho en la SD (iteración~\ref{sec:F6I25}). Falta el último punto que la iteración~\ref{sec:F6I19} dejó pendiente: el directorio \texttt{sistemas\_externos\_binarios/}, donde debe ubicarse los compilados que se sube al aparato sin pasar por los fuentes. Hasta ahora, para probar un cartucho había que tener el proyecto PlatformIO delante y compilarlo; con esta iteración el resultado de compilar se queda guardado como un único fichero que se puede subir en cualquier momento, y un \texttt{.bat} lo sube.
 
-A diferencia del resto de las herramientas de línea de comandos (iteración~\ref{sec:F6I24}), esta parte ya no es un andamio de pruebas: es lo que se distribuye para que otros puedan usarlo en sus aparatos. No se instala nada nuevo y no se monta más de lo necesario.
+A diferencia del resto de las herramientas de línea de comandos (iteración~\ref{sec:F6I24}), esta parte ya no es un andamio de pruebas: es lo que se distribuye para que otros puedan usarlo en sus propios aparatos. No se instala nada nuevo y no se monta más de lo necesario.
 
 \subsection{El binario del Mega}\label{sec:F6I27Binario}
 
@@ -18,9 +18,7 @@ El ESP32 queda fuera de esta iteración: todavía no se ha comenzado el desarrol
 
 \subsection{El directorio de binarios}\label{sec:F6I27Directorio}
 
-Se usará \texttt{sistemas\_externos\_binarios/} para almacenar \textbf{solo los \texttt{.hex}}, es decir, solo lo que
-se va a subir. Ni \texttt{.bat} ni herramientas: el \texttt{.bat} que los sube vive junto a los
-demás en \texttt{sistemas\_externos/} (sección~\ref{sec:F6I27Subir}).
+Se usará \texttt{sistemas\_externos\_binarios/} para almacenar \textbf{solo los \texttt{.hex}}, es decir, solo lo que se va a subir. Ni \texttt{.bat} ni herramientas: el \texttt{cargar.bat} que los sube vive con los demás (sección~\ref{sec:F6I27Cargar}).
 
 El nombre de cada fichero sale de la carpeta desde la que se compiló, para que un binario diga de
 qué cartucho y de qué combinación es sin abrirlo:
@@ -37,8 +35,9 @@ qué cartucho y de qué combinación es sin abrirlo:
 
 \subsection{Copiar al compilar}\label{sec:F6I27Copiar}
 
-Se modifican los dos genéricos que ya compilan: \texttt{compilar.bat} y \texttt{cargar.bat}. Al
-terminar la compilación con éxito copian el \texttt{firmware.hex} al directorio de binarios:
+Solo cambia \texttt{compilar.bat}: al terminar la compilación con éxito copia el
+\texttt{firmware.hex} al directorio de binarios. Compilar y subir pasan a ser dos pasos
+separados, así que no hay otro \texttt{.bat} que compile:
 
 \begin{itemize}
 	\item La carpeta se busca relativa al propio \texttt{.bat}: \texttt{..\textbackslash
@@ -48,8 +47,6 @@ terminar la compilación con éxito copian el \texttt{firmware.hex} al directori
 	avisa en una línea y sigue: un ZIP descomprimido fuera del proyecto compila igual que antes.
 	\item Si el entorno no genera \texttt{firmware.hex} (los del ESP32 generan \texttt{.bin}), no
 	se copia nada y no es un error.
-	\item \texttt{cargar.bat} copia \emph{antes} de subir, así que el binario queda guardado
-	aunque la subida falle por el puerto.
 	\item Cuando el \texttt{.bat} termina, imprime la ruta del \texttt{.hex} copiado.
 \end{itemize}
 
@@ -59,42 +56,73 @@ terminar la compilación con éxito copian el \texttt{firmware.hex} al directori
 		frame=single,
 		breaklines=true,
 		basicstyle=\ttfamily\small,
-		caption={Copia del \texttt{.hex} al directorio de binarios (esbozo, común a compilar.bat y cargar.bat)},
+		caption={Copia del \texttt{.hex} al directorio de binarios (esbozo, en compilar.bat)},
 		label={lst:F6I27Copia}
 		]
-		rem --- Copiar el .hex a sistemas_externos_binarios ---
-		rem --- (solo si lo hay)                            ---
-		for %%I in ("%~dp0.") do set "CARPETA=%%~nxI"
+		rem --- Copiar el .hex a sistemas_externos_binarios     ---
+		rem --- (solo si lo hay)                                ---
+		for %%I in ("%~dp0.") do (
+			set "CARPETA=%%~nxI"
+		)
+		set "SUB=sistemas_externos_binarios"
 		set "BIN="
-		if exist "%~dp0..\..\sistemas_externos_binarios\" set "BIN=%~dp0..\..\sistemas_externos_binarios"
-		if not defined BIN if exist "%~dp0..\sistemas_externos_binarios\" set "BIN=%~dp0..\sistemas_externos_binarios"
+		if exist "%~dp0..\..\%SUB%\" (
+			set "BIN=%~dp0..\..\%SUB%"
+		)
+		if not defined BIN (
+			if exist "%~dp0..\%SUB%\" (
+				set "BIN=%~dp0..\%SUB%"
+			)
+		)
 		set "HEX=%~dp0.pio\build\%E%\firmware.hex"
 		set "NOMBRE=%CARPETA%"
-		if /i "%CARPETA%"=="sistemas_externos" set "NOMBRE=%CARPETA%_%E%"
-		if defined BIN if exist "%HEX%" copy /y "%HEX%" "%BIN%\%NOMBRE%.hex" >nul
+		if /i "%CARPETA%"=="sistemas_externos" (
+			set "NOMBRE=%CARPETA%_%E%"
+		)
+		if defined BIN (
+			if exist "%HEX%" (
+				copy /y "%HEX%" "%BIN%\%NOMBRE%.hex" >nul
+			)
+		)
+
 	\end{lstlisting}
 \end{minipage}
 
-\subsection{Subir el binario sin fuentes: subir.bat}\label{sec:F6I27Subir}
+\subsection{Subir el binario sin fuentes: cargar.bat}\label{sec:F6I27Cargar}
 
-\texttt{cargar.bat} no sirve para esto: \texttt{pio run -t upload} necesita el proyecto y
-compila antes de subir. Subir un \texttt{.hex} suelto exige usar directamente el programa que
-escribe la flash, \texttt{avrdude}, el mismo que usa PlatformIO por debajo. No hay que instalarlo:
-PlatformIO lo trae en su carpeta de paquetes
-(\verb|%USERPROFILE%\.platformio\packages\tool-avrdude|, o la de \texttt{PLATFORMIO\_CORE\_DIR}),
-y el \texttt{.bat} lo localiza como \texttt{cargar.bat} localiza el PIO Core, con el mismo mensaje
-claro si no lo encuentra.
+El \texttt{cargar.bat} actual no sirve para esto: sube con \texttt{pio run -t nobuild -t upload},
+que necesita el proyecto PlatformIO y sus fuentes aunque no compile. Subir un \texttt{.hex} suelto
+exige usar directamente el programa que escribe la flash, \texttt{avrdude}, el mismo que usa
+PlatformIO por debajo. Por eso \texttt{cargar.bat} se reescribe con ese papel y desaparecen el
+\texttt{compilar-cargar.bat} y el \texttt{cargar.bat} anteriores: el ciclo pasa a ser siempre de dos
+pasos, \texttt{compilar.bat} deja el \texttt{.hex} en su sitio y \texttt{cargar.bat} lo sube.
 
-El nuevo \texttt{subir.bat} vive en \texttt{sistemas\_externos/}, junto a \texttt{menu.bat}, y no
-viaja en los ZIP:
+Esto deja cuatro \texttt{.bat} con un solo cometido cada uno:
 
 \begin{itemize}
-	\item \texttt{subir.bat [fichero.hex] [COMn]}. Sin fichero, lista los \texttt{.hex} de
-	\texttt{sistemas\_externos\_binarios/} numerados y se elige uno.
+	\item \texttt{compilar.bat}: compila y deja el \texttt{.hex} en el directorio de binarios.
+	\item \texttt{cargar.bat}: sube un \texttt{.hex} ya compilado, sin fuentes ni compilar.
+	\item \texttt{serie.bat}: abre el monitor serie, sin tocar nada (no cambia).
+	\item \texttt{menu.bat} (solo en \texttt{sistemas\_externos/}): el menú general, que no viaja en los ZIP.
+\end{itemize}
+
+No hay que instalar ya que \texttt{avrdude}: PlatformIO lo incluye al instalarlo en su carpeta de paquetes (\verb|%USERPROFILE%\.platformio\packages\tool-avrdude|, o la de \texttt{PLATFORMIO\_CORE\_DIR}), y el \texttt{.bat} lo localiza como localiza el PIO Core, con el mismo mensaje claro si no lo encuentra (sección~\ref{sec:F6I27Futuro} para cuando no haya PlatformIO). Qué sube y cómo:
+
+\begin{itemize}
+	\item \texttt{cargar.bat [fichero.hex] [COMn]}. Sin fichero, desde un paquete sube el \texttt{.hex}
+	que lleva el nombre de su carpeta en \texttt{sistemas\_externos\_binarios/}; si ese directorio
+	no existe (un ZIP descomprimido fuera del proyecto), usa el
+	\texttt{.pio\textbackslash build\textbackslash <entorno>\textbackslash firmware.hex} de su propia
+	compilación. Desde \texttt{sistemas\_externos/} lista los \texttt{.hex} del directorio, numerados, y
+	se elige uno.
+	\item Antes de subir imprime el nombre y la fecha del fichero, para notar que se sube un
+	binario viejo por haber olvidado compilar.
 	\item Sin puerto, lista los puertos COM presentes en el sistema (lo hace sin necesitar el PIO Core usando PowerShell, \texttt{[System.IO.Ports.SerialPort]::GetPortNames()}): con uno solo
 	lo usa y con varios pregunta.
 	\item Escribe la flash con los parámetros habituales de PlatformIO para el
 	\texttt{megaatmega2560}, sin borrado previo del chip, y comprueba lo escrito.
+	\item Mientras el ESP32 no tenga su propio binario, los entornos \texttt{esp32} siguen subiéndose
+	con el procedimiento actual (\texttt{pio run -t nobuild -t upload}).
 	\item Como los demás, termina con \texttt{RESULTADO: OK} o \texttt{RESULTADO: ERROR} y código
 	de salida 0 o 1.
 \end{itemize}
@@ -105,43 +133,50 @@ viaja en los ZIP:
 		frame=single,
 		breaklines=true,
 		basicstyle=\ttfamily\small,
-		caption={La orden de subida de subir.bat (esbozo; los parámetros se confirman con \texttt{pio run -t upload -v})},
+		caption={La orden de subida de cargar.bat (esbozo; los parámetros se confirman con \texttt{pio run -t upload -v})},
 		label={lst:F6I27Avrdude}
 		]
 		"%AVRDUDE%" -C "%AVRDUDE_CONF%" -p atmega2560 -c wiring -P %PUERTO% -b 115200 -D -U flash:w:"%HEX%":i
 	\end{lstlisting}
 \end{minipage}
 
-\texttt{menu.bat} gana una opción, <<Subir un binario ya compilado>>, que llama a \texttt{subir.bat}.
+En \texttt{menu.bat}, la opción <<Compilar y subir al aparato>> pasa a llamar a \texttt{compilar.bat} y,
+si termina bien, a \texttt{cargar.bat}, de modo que en el menú sigue siendo un solo paso.
 
 \subsection{Los cambios}\label{sec:F6I27Cambios}
 
 \begin{enumerate}
-	\item \texttt{compilar.bat} y \texttt{cargar.bat}: copiar el \texttt{firmware.hex} al directorio
-	de binarios con el nombre de la carpeta. Como viajan en los ZIP, hay que regenerarlos (o
-	actualizar las copias de \texttt{sistemas\_externos\_fuentes/}).
-	\item \texttt{subir.bat} nuevo en \texttt{sistemas\_externos/}, y la opción nueva de
-	\texttt{menu.bat}.
+	\item \texttt{compilar.bat}: copiar el \texttt{firmware.hex} al directorio de binarios con el
+	nombre de la carpeta.
+	\item \texttt{cargar.bat}: reescribirlo para subir el \texttt{.hex} con \texttt{avrdude}, en
+	\texttt{sistemas\_externos/} y en las copias de los paquetes.
+	\item \texttt{compilar-cargar.bat}: eliminarlo, y quitarlo de la lista \texttt{ficheros} de cada
+	manifiesto de \texttt{sistemas\_externos/}. Como los \texttt{.bat} viajan en los ZIP, hay que
+	regenerar los paquetes (o actualizar las copias de \texttt{sistemas\_externos\_fuentes/}).
+	\item \texttt{menu.bat}: la opción de compilar y subir encadena los dos \texttt{.bat}.
 	\item \texttt{sistemas\_externos\_binarios/}: sustituir el \texttt{README.txt} de <<pendiente>> por
 	uno que diga qué contiene y cómo se nombra; y quitar el <<pendiente>> de la iteración~\ref{sec:F6I19} y
 	del README de \texttt{sistemas\_externos\_fuentes/}.
+	\item Iteración~\ref{sec:F6I24}: actualizar la descripción de los \texttt{.bat} del paquete, que
+	cuenta cuatro (compilar, cargar, compilar-cargar y serie).
 \end{enumerate}
 
 \subsection{La prueba}\label{sec:F6I27Prueba}
 
 \begin{enumerate}
-	\item Compilar con \texttt{compilar.bat} un paquete del Parachute y comprobar que aparece
-	\texttt{Parachute\_mega\_prueba\_h.hex} en el directorio de binarios, y que compilar de nuevo lo
-	sustituye.
+	\item Compilar usando \texttt{compilar.bat} un paquete de los generados para el Parachute y comprobar que aparece por ejemplo \texttt{Parachute\_mega\_prueba\_h.hex} en el directorio de binarios, y que compilar de nuevo lo sustituye.
 	\item Compilar desde \texttt{sistemas\_externos/} dos entornos distintos y ver que los dos ficheros
 	conviven con el entorno en el nombre.
 	\item Descomprimir un paquete fuera del proyecto y comprobar que compila igual y avisa de que no
 	hay directorio de binarios.
-	\item Con el Mega conectado y el programa borrado o sustituido por otro, \texttt{subir.bat} sin
-	parámetros: elegir el \texttt{.hex}, subirlo y ver el juego con el fondo en la pantalla.
+	\item Con el Mega conectado y el programa borrado o sustituido por otro, \texttt{cargar.bat} sin
+	parámetros desde el paquete: sube su \texttt{.hex} y se ve el juego con el fondo en la pantalla.
+	\item Lo mismo desde \texttt{sistemas\_externos/}: elegir el \texttt{.hex} de la lista.
 	\item Repetirlo con la variante de la SD (\texttt{juego.gwc} en la tarjeta) y con dos puertos COM
 	presentes, para ver la pregunta del puerto.
-	\item Sin el PIO Core, \texttt{subir.bat} termina con el mensaje de dónde ha buscado.
+	\item Con el paquete fuera del proyecto (sin directorio de binarios), ejecutar \texttt{cargar.bat} sube el \texttt{firmware.hex} de su compilación.
+	\item Sin el PIO Core, \texttt{cargar.bat} termina con el mensaje de dónde ha buscado.
+	\item La opción del menú de compilar y subir deja el juego funcionando en un solo paso.
 \end{enumerate}
 
 \subsection{Criterios de aceptación}\label{sec:F6I27Criterios}
@@ -149,9 +184,11 @@ viaja en los ZIP:
 \begin{itemize}
 	\item Compilar con cualquiera de los dos \texttt{.bat} deja el \texttt{.hex} en
 	\texttt{sistemas\_externos\_binarios/} con el nombre de la carpeta, y nada más.
-	\item \texttt{subir.bat} sube cualquiera de esos ficheros sin compilar ni abrir VSC, y el
+	\item \texttt{cargar.bat} sube cualquiera de esos ficheros sin compilar ni abrir VSC, y el
 	aparato arranca con el programa subido.
-	\item Los \texttt{.bat} existentes se comportan como antes en todo lo demás.
+	\item \texttt{compilar-cargar.bat} ya no existe, ni en el proyecto ni en los ZIP, y los
+	manifiestos no lo listan.
+	\item \texttt{serie.bat}, \texttt{prueba.bat} y el ESP32 se comportan como antes.
 \end{itemize}
 
 \subsection{Puntos abiertos}\label{sec:F6I27Abiertos}
@@ -160,14 +197,15 @@ viaja en los ZIP:
 	\item \textbf{Parámetros de \texttt{avrdude}:} son los habituales del Mega con el cargador de
 	Arduino, pero hay que confirmarlos en la prueba con la salida detallada de
 	\texttt{pio run -t upload -v}. La ruta de \texttt{tool-avrdude} puede variar con la versión
-	de PlatformIO; si cambia, solo hay que ajustar la búsqueda de \texttt{subir.bat}.
+	de PlatformIO; si cambia, solo hay que ajustar la búsqueda de \texttt{cargar.bat}.
 	\item \textbf{Si los \texttt{.hex} van al repositorio:} ocupan decenas de KB, pero cada cartucho
 	nuevo cambia el binario. Se decide al ver cuántos se acumulan.
 	\item \textbf{El ESP32:} su compilado son varios ficheros a distintas direcciones
-	(\texttt{esptool}); se plantea cuando se llegue a ese aparato.
+	(\texttt{esptool}); se planteará el sistema en la iteración donde se aborda el manejo del ESP. Hasta entonces el ESP32 sube con
+	\texttt{pio run -t nobuild -t upload}, y compilarlo exige un paso aparte porque ya no existe
+	\texttt{compilar-cargar.bat}.
 \end{itemize}
 
 \subsection{Cambio a futuro}\label{sec:F6I27Futuro}
 
 Como mejora del sistema, se debe pensar en que no existe ni PlatformIO ni PIO Core en la máquina, por lo que se incluirá \textbf{AVRDUDE portátil} desde la línea de comando o desde un .bat. Si el usuario es mas avanzado esto no es necesario, ya que se puede utilizar un entorno gráfico ligero para cargar como AVRDUDESS (versión portable) o el veterano XLoader.
-

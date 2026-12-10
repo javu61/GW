@@ -141,8 +141,12 @@ avisar si va a entrar algo más.
 * **Pruebas**: 7 suites (`motor`, `director`, `editor`, `generales`, `gwi_gwc`, `teclas` +
   `todas`) con `pruebas/Lanzar.bat` (Playwright) o botón con GW_DEBUG; el usuario las corre en su
   máquina. Fallos conocidos NO regresiones: `editor` (2, necesita interiores); `gwi_gwc` necesita
-  Chromium (COMPLETO=1 del usuario). En el arnés jsdom del sandbox, NO mezclar grupos
-  (`director` y `generales,motor,teclas` en invocaciones separadas: D5 exige página recién cargada).
+  Chromium (COMPLETO=1 del usuario). Cambios del usuario «2026 12 10 B/C»: panel de pruebas en
+  DOS COLUMNAS con grid+subgrid (`.pruebaGrupoTitulo` a la izquierda y `.pruebaBotones` a la
+  derecha) e IDs de las pruebas del director renombrados `d1..d14` → `pd01..pd14` en orden
+  numérico. D5 ya NO exige página recién cargada: se limpia sola con `btnLimpiarCarga` si hay
+  máquina previa (destructiva: true); mezclar grupos en el arnés jsdom vuelve a funcionar
+  (verificado `IDS=generales,director`: 150 OK / 0 fallos).
 
 ## 3. Hardware y entorno
 
@@ -210,7 +214,8 @@ avisar si va a entrar algo más.
 * **Arnés jsdom del sandbox**: `/tmp/suites_jsdom.js` + `/tmp/pw/node_modules` (jsdom,
   @napi-rs/canvas); /tmp SE BORRA entre sesiones: recrear con `npm i jsdom @napi-rs/canvas` en
   /tmp/pw. Ejecutar: `cd /tmp && NODE_PATH=/tmp/pw/node_modules IDS=director node
-  /tmp/suites_jsdom.js` (y `generales,motor,teclas` en OTRA invocación).
+  /tmp/suites_jsdom.js`. Desde la D5 autocontenida se pueden MEZCLAR grupos en una sola
+  invocación (p. ej. `IDS=generales,director`); antes D5 exigía página recién cargada.
 * **Banco de pruebas C++ del sandbox** (sin pio): stubs de `Arduino.h` (PROGMEM, F(), Serial,
   millis, `pgm_read_word` como cast a unsigned long), `avr/pgmspace.h`, `Adafruit_GFX.h`,
   `MCUFRIEND_kbv.h` (con `pushColors` que apile en un vector) y `config.h` (¡sprites 64!);

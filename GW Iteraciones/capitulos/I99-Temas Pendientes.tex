@@ -4,6 +4,45 @@
 
 \section*{Temas pendientes (03/12/2026)}
 
+
+Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que queda de la Fase 6.
+ 
+\begin{itemize}
+	\item Paso 0 — Cerrar la I27 (mañana, tras tus pruebas)
+
+	\begin{itemize}
+		\item 1 Confirmar los parámetros de avrdude con pio run -t upload -v; si difieren, es un ajuste de una línea en elegirYsubir.bat.
+		\item 2 Decidir el estante: sistemas\_externos/binarios/ (el default del bat) o sistemas\_externos\_binarios/ (pasándolo como parámetro). Y decidir si algún .hex va al repo (si no, un .gitignore para sistemas\_externos/binarios/).
+		\item 3 Regenerar los ZIP de los 6 paquetes para que lleven los .bat nuevos.
+		\item 4 Estado.md al día (cierre del Mega + I27). Si quieres te lo preparo yo.
+	\end{itemize}
+
+	\item Bloque ESP32 (I91/I92 ya dan el diseño)
+
+	\begin{itemize}
+		\item 1. Puesta en marcha del aparato (nueva iteración, previa a todo). El esqueleto src/esp/ compila pero nunca ha tocado hardware. Primera prueba: encender la pantalla del Waveshare ESP32-S3-LCD-2.8 (identificar el controlador y el driver del fabricante, pines SPI, retroiluminación) y escribir algo — color de fondo, texto por series. Es el «hola mundo» sin el cual no se puede avanzar. De aquí saldrá el conocimiento para las iteraciones siguientes (y la decisión de librería gráfica: la del fabricante, TFT\_eSPI o SPI a pelo).
+	
+		\item 2. I92 «Prueba de fondo y segmento móvil» — el mínimo compositor. Es la iteración de arranque que ya tienes diseñada: el mínimo (director, reloj, pantalla, motor gráfico) con un cartucho de prueba. Dentro de ella, el orden natural:
+		\begin{itemize}
+			\item Verificar que el camino del Bloque 5 del C++ compartido (src/nucleo/cartucho.cpp, ya hecho para el Mega) sirve al ESP sin cambios.
+			\item Fondo en grafico\_esp.cpp: pintar desde flash al arrancar (en el ESP32 la flash se lee mapeada, sin pgm\_read\_byte; más cómodo que el Mega). Sin framebuffer en RAM, tal como dicta la I91.
+			\item Compositor de rectángulos sucios (el corazón de la I91): presentar/borrar sprites recalculando el rectángulo contra el fondo en flash y volcando solo la zona sucia por SPI. Los sprites no se solapan en píxeles, pero las cajas sí pueden — ahí está el diseño de la I91.
+		\end{itemize}
+		\item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iteración de resultados si prefieres el mismo patrón) citando el C++ que entre.
+	
+		\item 4. Traza de equivalencia en el ESP (equivalente a la traza-mega): es la prueba que te dio tanta confianza en el Mega.
+	
+		\item 5. Vía SD en el ESP (esp\_*\_gwc): el Waveshare lleva microSD. Implicaría entorno nuevo (juego-sd-esp32 o similar) y manifiestos; el carga\_sd es compartido, así que sería sobre todo plataforma y pines.
+	\end{itemize}
+	\item Después del ESP
+	\begin{itemize}
+	\item Fase 7 — el selector de cartuchos: lista de .gwc en la raíz de la SD, se elige con las teclas y carga\_sd solo cambia el nombre de fichero. Vale para Mega y ESP; es lo único que dijiste que faltaba para cerrar el Mega.
+	
+	\item Detalle pendiente que saldrá solo: la copia de binarios de la I27 no cubre el ESP (genera .bin y además son varios ficheros con esptool) — está como punto abierto del I27 y se abordará en la iteración ESP que toque la subida.
+	\end{itemize}
+\end{itemize}
+
+
 \subsection*{F. Foto para añadir mas adelante}
 \begin{itemize}
 	\item \textbf{F01.} Cableado del Mega.
@@ -53,7 +92,7 @@
 
 \subsection*{PD. Consolidar}
 \begin{itemize}
-	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio. En F6-I16, G1, G2 y G4 de \texttt{pruebasGenerales} se actualizaron al Bloque 0 de 49 bytes (nombre del juego) y quedan en verde.
+	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\\_prueba\\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F6-I08/I09); falla igual en el main limpio. En F6-I16, G1, G2 y G4 de \texttt{pruebasGenerales} se actualizaron al Bloque 0 de 49 bytes (nombre del juego) y quedan en verde.
 	\item \textbf{PD02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
 	\item \textbf{PD03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
 	\begin{itemize}
@@ -99,19 +138,19 @@ de seguridad; F5-I18; recuperarlas es PC01).
 	\textbf{Nro} & \textbf{Descripción} \\
 	\midrule
 	\endhead
-	R01 & \textbf{Funciones gigantes:}\newline \texttt{BaseDescomponer.mostrarPanel} ($\sim$1300 líneas $\to$ \texttt{panelMarcados}, \texttt{panelCartucho}, \texttt{panelOrden}, \texttt{panelTipo}, \texttt{panelEnlaces}, \texttt{panelColision}, \texttt{panelDigito}, \texttt{panelContador}, \texttt{panelUnion}); \texttt{aplicarEleccion} (279); manejador del selector de tipo ($\sim$175); \texttt{JuegoMotorEstados.tick} (que sea una lista de llamadas), \texttt{iniciar} (110), \texttt{decidirColision} (100), \texttt{prepararContadores} (80); \texttt{BaseDirector.\_procesarCartucho} ($\sim$160; \texttt{generarGWIyGWC} y \texttt{montarGWI} ya no existen, F5-I19). \\
+	R01 & \textbf{Funciones gigantes:}\newline \texttt{BaseDescomponer.mostrarPanel} ($\sim$1300 líneas $\to$ \texttt{panelMarcados}, \texttt{panelCartucho}, \texttt{panelOrden}, \texttt{panelTipo}, \texttt{panelEnlaces}, \texttt{panelColision}, \texttt{panelDigito}, \texttt{panelContador}, \texttt{panelUnion}); \texttt{aplicarEleccion} (279); manejador del selector de tipo ($\sim$175); \texttt{JuegoMotorEstados.tick} (que sea una lista de llamadas), \texttt{iniciar} (110), \texttt{decidirColision} (100), \texttt{prepararContadores} (80); \texttt{BaseDirector.\\_procesarCartucho} ($\sim$160; \texttt{generarGWIyGWC} y \texttt{montarGWI} ya no existen, F5-I19). \\
 	\midrule
 	
-	R02 & \textbf{Patrones repetidos:}\newline \texttt{filaEnlace(...)} (6$\times$); \texttt{confirmar(g, entradas)} (19$\times$); \texttt{encender(seg, v)} en el motor ($\sim$6$\times$); \texttt{escribirInverso}/\texttt{retirarInverso} (4 sitios); las 7 llamadas seguidas \texttt{ComunListas.fijar*} (en \texttt{\_procesarCartucho}); \texttt{accionarBoton(numero)} (Start/pulsar duplicado); \texttt{tomarFichero(id)} (4 \texttt{alSeleccionar*}); \texttt{envolvente(cajas)} (6$\times$); \texttt{aplicarAlta}/\texttt{aplicarBaja} (3 sitios); \texttt{\_descargarGWC} copia una descarga genérica y \texttt{\_validarCabeceraGWC} repite la suma de verificación. \\
+	R02 & \textbf{Patrones repetidos:}\newline \texttt{filaEnlace(...)} (6$\times$); \texttt{confirmar(g, entradas)} (19$\times$); \texttt{encender(seg, v)} en el motor ($\sim$6$\times$); \texttt{escribirInverso}/\texttt{retirarInverso} (4 sitios); las 7 llamadas seguidas \texttt{ComunListas.fijar*} (en \texttt{\\_procesarCartucho}); \texttt{accionarBoton(numero)} (Start/pulsar duplicado); \texttt{tomarFichero(id)} (4 \texttt{alSeleccionar*}); \texttt{envolvente(cajas)} (6$\times$); \texttt{aplicarAlta}/\texttt{aplicarBaja} (3 sitios); \texttt{\\_descargarGWC} copia una descarga genérica y \texttt{\\_validarCabeceraGWC} repite la suma de verificación. \\
 	\midrule
 	
-	R03 & \textbf{Una sola tabla de campos (JSON y GWC):}\newline extendir el patrón de \texttt{TABLA\_LIMITES} (\texttt{BaseCartucho.js}, F5-I16) a los campos que faltan (\texttt{memoria \{RAM, FLASH\}}, \texttt{resolucion \{ancho, alto\}}); y una sola tabla de layout por registro del GWC, \texttt{[\{campo, bytes, escala, nulo\}]}, con escritor y lector con cursor (\texttt{DataView}) y aserción $\Sigma\texttt{bytes} === 32$. Objetivo: una única fuente de verdad por campo (nombre en el json, min, max, nulo) usada por la validación, la grabación y la lectura; sirve de especificación para el anexo de formatos (A02) y para el C del ESP32 (Fase 6). La lectura del json SÍ con la tabla (\texttt{json[ruta]} y recursiva); el interface NO: los topes al vuelo de la UI quedan con accesos directos, la indirección solo estorba en el dibujo. Se aborda al entrar en la Fase 6. \\
+	R03 & \textbf{Una sola tabla de campos (JSON y GWC):}\newline extendir el patrón de \texttt{TABLA\\_LIMITES} (\texttt{BaseCartucho.js}, F5-I16) a los campos que faltan (\texttt{memoria \{RAM, FLASH\}}, \texttt{resolucion \{ancho, alto\}}); y una sola tabla de layout por registro del GWC, \texttt{[\{campo, bytes, escala, nulo\}]}, con escritor y lector con cursor (\texttt{DataView}) y aserción $\Sigma\texttt{bytes} === 32$. Objetivo: una única fuente de verdad por campo (nombre en el json, min, max, nulo) usada por la validación, la grabación y la lectura; sirve de especificación para el anexo de formatos (A02) y para el C del ESP32 (Fase 6). La lectura del json SÍ con la tabla (\texttt{json[ruta]} y recursiva); el interface NO: los topes al vuelo de la UI quedan con accesos directos, la indirección solo estorba en el dibujo. Se aborda al entrar en la Fase 6. \\
 	\midrule
 	
 	R04 & \textbf{Guardas defensivas innecesarias:}\newline \texttt{typeof ComunListas/JuegoDirector/BaseDirector !== 'undefined'} por todas partes (el orden de carga lo fija \texttt{index.html}) y enums de respaldo que copian \texttt{ComunListas.tipos}. \\
 	\midrule
 	
-	R05 & \textbf{Portabilidad al ESP32 (motor):}\newline ids de texto $\to$ índices al cargar (\texttt{\_indiceDe} busca linealmente); bits por segmento en lugar de mapas por id; quitar \texttt{sort}/\texttt{filter} del tick (calcular en \texttt{iniciar}); \texttt{'ascendente'/'descendente'} $\to$ booleano; en el motor gráfico \texttt{\_pixelesDe} crea un canvas por segmento en cada tick: guardar siluetas al cargar. \\
+	R05 & \textbf{Portabilidad al ESP32 (motor):}\newline ids de texto $\to$ índices al cargar (\texttt{\\_indiceDe} busca linealmente); bits por segmento en lugar de mapas por id; quitar \texttt{sort}/\texttt{filter} del tick (calcular en \texttt{iniciar}); \texttt{'ascendente'/'descendente'} $\to$ booleano; en el motor gráfico \texttt{\\_pixelesDe} crea un canvas por segmento en cada tick: guardar siluetas al cargar. \\
 	\midrule
 	
 	R06 & \textbf{Pintado duplicado:}\newline el aparato tiene su copia de \texttt{DibujarFondo}/\texttt{DibujarSegmento}; unificar en \texttt{BaseGraficos.pintarSprite(...)} o recortar \texttt{BaseGraficos}. \\
@@ -121,7 +160,7 @@ de seguridad; F5-I18; recuperarlas es PC01).
 
 		& A. \textbf{BaseDirector:}\newline \texttt{ESTILOS.*.descripcion}, exports \texttt{pestanna} e \texttt{imagenBlob} (el dibujo sobrante de \texttt{mostrarSprites} y las variables \texttt{sprites}/\texttt{segmentos} ya se retiraron). \\
 	
-		& B. \textbf{BaseCartucho:}\newline exports que ya solo usan las pruebas o el propio módulo (\texttt{escalar}, \texttt{indiceDe}, \texttt{bloque}, \texttt{leerJSON}); la lectura de \texttt{json.img\_s} de la raíz por compatibilidad al cargar un GWI (\texttt{validarComunes} ya solo admite \texttt{imagenes.img\_s}). \\
+		& B. \textbf{BaseCartucho:}\newline exports que ya solo usan las pruebas o el propio módulo (\texttt{escalar}, \texttt{indiceDe}, \texttt{bloque}, \texttt{leerJSON}); la lectura de \texttt{json.img\\_s} de la raíz por compatibilidad al cargar un GWI (\texttt{validarComunes} ya solo admite \texttt{imagenes.img\\_s}). \\
 	
 		& C. \textbf{BaseDescomponer:}\newline parámetro \texttt{codigo} de \texttt{montarGWI}; \texttt{dx}/\texttt{dy} (restos de «Posicionar»); compatibilidad con GWI antiguos (\texttt{uniones}, \texttt{\{unir\}}, tipo 99, «Deshacer unión»): aislar o retirar. \\
 		
@@ -137,7 +176,7 @@ de seguridad; F5-I18; recuperarlas es PC01).
 	R09 & \textbf{Pestañas / accesibilidad:}\newline faltan \texttt{role="tablist"/"tab"} y \texttt{aria-selected}; no hay \texttt{:focus-visible}; los botones de la máquina solo responden a \texttt{pointerdown} (sin Enter/Espacio); \texttt{mostrarPestanna} sobrescribe \texttt{className} (mejor \texttt{classList.toggle} o \texttt{data-vista}); el nombre se escribe de tres formas: \texttt{pestanna}, \texttt{pestanaVista}, \texttt{\#pestanas}. \\
 	\midrule
 	
-	R10 & \textbf{Unificar:}\newline hay funciones locales que se repiten en varios módulos, como por ejemplo \texttt{\_campo} que los añade a la ventana, se define en dos lugares, crear un módulo nuevo de utilidades y unificar allí. \\
+	R10 & \textbf{Unificar:}\newline hay funciones locales que se repiten en varios módulos, como por ejemplo \texttt{\\_campo} que los añade a la ventana, se define en dos lugares, crear un módulo nuevo de utilidades y unificar allí. \\
 	
 	\bottomrule
 \end{xltabular}

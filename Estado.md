@@ -248,17 +248,12 @@ avisar si va a entrar algo más.
   en rama nueva + PR nuevo, y avisar siempre «PR COMPLETO».
 
 ## 6. Temas pendientes (en orden propuesto)
-1. **`sistemas_externos_binarios/`** vacío: llenarlo es tarea de una iteración futura (compilado
-   directo al aparato).
-2. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
+1. **I91, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5 (ítem 7 de la
    I20): documental; encaja con la iteración ESP32.
-3. **Numero de build en el Serial** (propuesta hecha, a decidir): `GW build N via h|sd` al
-   arrancar, para confirmar por puerto serie que la version del aparato es la correcta. N es
-   MANUAL (se sube al cambiar el programa); la via la expone el propio modulo de carga
-   (`carga_h`/`carga_sd`), no se escribe a mano. El historial de builds (que se hizo en cada
-   uno) va en un sitio aparte, p. ej. `sistemas_externos/Builds.md`.
-4. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
+
+2. **ESP32 (siguiente frente grande)**: `grafIniciar` con fondo + compositor (I91) + carga desde
    la partición de datos (`carga_sd` de la placa; el modelo del Mega es la I25). El contrato
    ya está servido: `procesarBloque_5` y `cargaPrecachear` son núcleo común. Después,
    Etapa Completa y cartuchos en la SD (I99 lo lleva el usuario).
-
+   
+3. **`sistemas_externos_binarios/`** ver si se hace algo mas de lo actual

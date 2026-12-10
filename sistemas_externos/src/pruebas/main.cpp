@@ -7,6 +7,8 @@
 // F6-I06 (y su algoritmo).
 
 #include <Arduino.h>
+#include <carga.h>
+#include <version.h>
 #include <plataforma.h>
 #include <grafico.h>
 #include <tablas.h>
@@ -19,6 +21,10 @@ unsigned long ramMinima = ~0L;               // minimo historico de RAM (F6-I06)
 
 void setup() {
   Serial.begin(115200);
+  Serial.print(F("GW build "));
+  Serial.print(GW_BUILD);
+  Serial.print(F(" via "));
+  Serial.println(cargaVia());
   if (!validarCartucho()) {
     Serial.println(F("GWC no valido: revisa include/gwc.h"));
     while (1) {}

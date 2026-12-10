@@ -77,6 +77,8 @@ static bool abrir() {
   return true;
 }
 
+const char* cargaVia() { return "sd"; }  // la version, por el serie (F6-I26)
+
 uint32_t cargaTamano() {
   if (!abrir()) return 0;
   return tamCartucho;

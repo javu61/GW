@@ -19,4 +19,9 @@ uint8_t  cargaByte(uint32_t posicion);    // un byte del cartucho
 // tarjeta. El nucleo solo avisa: donde van los bytes lo decide cada carga.
 void cargaPrecachear(uint32_t dir, uint32_t tam);
 
+// La via del cartucho (F6-I26): "h" (de la flash, el gwc.h) o "sd" (de la
+// tarjeta). La declara cada modulo de carga: version.h no la lleva, asi
+// nunca puede estar desactualizada.
+const char* cargaVia();
+
 #endif

@@ -816,6 +816,10 @@
       /#define GWC_SPRITES_N/.test(config) && /#define GWC_SEGMENTOS_N/.test(config) &&
       !/^(const\s+\w+[^\n]*(SECUENCIA|ID_PANTALLA|ROTACION))/m.test(config),
       config ? config.split('\n').filter(l => l.indexOf('const ') >= 0 || l.indexOf('#define') >= 0).join(' | ') : 'sin config.h');
+    const version = zip.files['include/version.h'] ? await zip.files['include/version.h'].async('string') : '';
+    ok('D13: el version.h del paquete declara el build (F6-I26)',
+      /#define GW_BUILD\s+\d+/.test(version),
+      version ? version.split('\n').filter(l => l.indexOf('GW_BUILD') >= 0).join(' | ') : 'sin version.h');
     const cpp = zip.files['src/pruebas/main.cpp'] ? await zip.files['src/pruebas/main.cpp'].async('string') : '';
     ok('D13: el main.cpp de la plantilla incluye Arduino.h y los datos, y valida el cartucho',
       /#include <Arduino\.h>/.test(cpp) && /#include <config\.h>/.test(cpp) &&

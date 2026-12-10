@@ -18,6 +18,9 @@
       "nombre": "cargar.bat"
     },
     {
+      "nombre": "compilar-cargar.bat"
+    },
+    {
       "nombre": "include/carga.h"
     },
     {
@@ -37,6 +40,9 @@
     },
     {
       "nombre": "include/tablas.h"
+    },
+    {
+      "nombre": "include/version.h"
     },
     {
       "nombre": "src/carga_h/carga_h.cpp"

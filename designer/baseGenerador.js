@@ -144,10 +144,10 @@ const baseGenerador = (function () {
   // .bat de la linea de comandos viajan con el resto (F6-I24).
   const BASE_FICHEROS = [
     'platformio.ini',
-    'compilar.bat', 'cargar.bat',
+    'compilar.bat', 'cargar.bat', 'compilar-cargar.bat',
     'include/carga.h', 'include/comprobacion.h', 'include/director.h',
     'include/grafico.h', 'include/gws.h', 'include/plataforma.h',
-    'include/tablas.h',
+    'include/tablas.h', 'include/version.h',
     'src/carga_h/carga_h.cpp',
     'src/nucleo/cartucho.cpp', 'src/nucleo/comprobacion.cpp',
     'src/nucleo/director.cpp', 'src/nucleo/estados.cpp'

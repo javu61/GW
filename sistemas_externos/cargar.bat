@@ -1,17 +1,21 @@
 @echo off
 rem ============================================================================
-rem cargar.bat - Compila y sube la plantilla del sistema externo al aparato,
-rem sin abrir VSC, y ofrece abrir el monitor serie al terminar.
+rem cargar.bat - SOLO sube al aparato el binario ya compilado, sin abrir VSC.
 rem   cargar.bat [entorno]
-rem Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en src/
-rem (el ZIP solo lleva las fuentes de su combinacion): src\traza, traza-mega;
-rem src\carga_sd, juego-sd-mega (la via de la tarjeta SD, F6-I25); src\esp +
-rem src\juego, juego-esp32; src\esp, pruebas-esp32; src\juego, juego-mega;
-rem en cualquier otro caso, pruebas-mega. Con parametro, ese entorno. No
-rem instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
-rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de
-rem PLATFORMIO_CORE_DIR. Al terminar (bien o mal) hace PAUSE: la ventana no
-rem se cierra sola. Termina con RESULTADO: OK o RESULTADO: ERROR y codigo 0 o 1.
+rem Uno de los tres .bat del paquete (F6-I24): compilar.bat (solo compila),
+rem cargar.bat (solo sube el binario ya compilado) y compilar-cargar.bat
+rem (compila, sube y ofrece el monitor serie). NO compila: usa el target
+rem nobuild de PlatformIO y necesita una compilacion previa (compilar.bat o
+rem compilar-cargar.bat); si no la hay, pio lo dira y bastara compilar una
+rem vez. Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en
+rem src/ (el ZIP solo lleva las fuentes de su combinacion): src\traza,
+rem traza-mega; src\carga_sd, juego-sd-mega (la via de la tarjeta SD, F6-I25);
+rem src\esp + src\juego, juego-esp32; src\esp, pruebas-esp32; src\juego,
+rem juego-mega; en cualquier otro caso, pruebas-mega. Con parametro, ese
+rem entorno. No instala nada: usa el PIO Core que ya trae la extension
+rem PlatformIO de VSC (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de
+rem PLATFORMIO_CORE_DIR. Al terminar (bien o mal) hace PAUSE: la ventana no se
+rem cierra sola. Termina con RESULTADO: OK o RESULTADO: ERROR y codigo 0 o 1.
 rem ============================================================================
 setlocal
 chcp 65001 >nul
@@ -25,20 +29,19 @@ set "E=%PROGRAMA%-%APARATO%"
 if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
 if exist "src\carga_sd\*.cpp" set "E=juego-sd-mega"
 if not "%~1"=="" set "E=%~1"
-
 rem --- Localizar el PIO Core (nada que instalar) ---
 set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"
 if defined PLATFORMIO_CORE_DIR set "PIO=%PLATFORMIO_CORE_DIR%\penv\Scripts\pio.exe"
 if not exist "%PIO%" goto sin_pio
 
 pushd "%~dp0."
-"%PIO%" run -e %E% -t upload
+echo cargar.bat NO compila: sube el binario de la ultima compilacion.
+echo (Si no has compilado todavia, usa compilar-cargar.bat.)
+echo.
+"%PIO%" run -e %E% -t nobuild -t upload
 set "RC=%ERRORLEVEL%"
-if not "%RC%"=="0" (popd & goto fallo)
-set "VER="
-set /p VER="Abrir el monitor serie ahora? (s/n): "
-if /i "%VER%"=="s" "%PIO%" device monitor -e %E%
 popd
+if not "%RC%"=="0" goto fallo
 echo RESULTADO: OK (%E%)
 echo.
 pause

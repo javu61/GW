@@ -10,10 +10,14 @@
 // (grafIniciar) va antes; el director ya no toca la pantalla. Los bucles
 // internos bloquean la funcion pero no el programa: en cada vuelta atienden
 // la entrada (dirPulsar) y el reloj (dirTick), y el yield deja respirar al
-// ESP32 (F6-I15).
+// ESP32 (F6-I15). Por la serie se anuncia cada fase (F6-I26): "Inicio",
+// "Prueba teclas", "Selector" y "Comienza el juego"; si la serie repite una
+// fase, el aparato se ha reiniciado, y la ultima fase dice donde fallo.
 
 #include <Arduino.h>
 #include <string.h>
+#include <carga.h>
+#include <version.h>
 #include <plataforma.h>
 #include <grafico.h>
 #include <comprobacion.h>
@@ -45,6 +49,7 @@ static bool pantallaFin() {
 // pinta ya, sin esperar a la primera pausa; grafPresentar la vuelca a la
 // placa (en el Mega no hace nada; el ESP32 lo necesitara, F6-I91).
 static void jugar() {
+  Serial.println(F("Comienza el juego"));
   dirIniciar(0, ajusteVigente());
   grafIniciar();
   meIniciar();
@@ -99,6 +104,8 @@ static void pantallaSelector() {
 // la pantalla de selector. Cuando llegue el selector real (F7-I01) la
 // carga y la eleccion seran suyas y juego() no cambia.
 static void selector() {
+  Serial.println(F("Selector"));       // la fase por la serie (F6-I26):
+                                       // localiza un bucle o un reinicio
   bool ok = validarCartucho();         // deja cartuchoValidado (F6-I14)
   if (ok) ok = parsearCartucho();
   if (!ok) Serial.println(F("Cartucho no valido o no interpretable"));
@@ -108,7 +115,13 @@ static void selector() {
 
 void setup() {
   Serial.begin(115200);
+  Serial.print(F("GW build "));
+  Serial.print(GW_BUILD);
+  Serial.print(F(" via "));
+  Serial.println(cargaVia());
+  Serial.println(F("Inicio"));
   pantallaIniciar();                 // primero la pantalla
+  Serial.println(F("Prueba teclas"));
   pruebaBotones();                   // los botones del aparato, solo al
                                      // arrancar y sin obligar (F6-I15)
 

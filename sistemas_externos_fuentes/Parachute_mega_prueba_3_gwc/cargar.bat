@@ -2,9 +2,10 @@
 rem ============================================================================
 rem cargar.bat - SOLO sube al aparato el binario ya compilado, sin abrir VSC.
 rem   cargar.bat [entorno]
-rem Uno de los tres .bat del paquete (F6-I24): compilar.bat (solo compila),
-rem cargar.bat (solo sube el binario ya compilado) y compilar-cargar.bat
-rem (compila, sube y ofrece el monitor serie). NO compila: usa el target
+rem Uno de los cuatro .bat del paquete (F6-I24): compilar.bat (solo
+rem compila), cargar.bat (solo sube el binario ya compilado),
+rem compilar-cargar.bat (compila, sube y ofrece el monitor serie) y
+rem serie.bat (solo abre el monitor serie). NO compila: usa el target
 rem nobuild de PlatformIO y necesita una compilacion previa (compilar.bat o
 rem compilar-cargar.bat); si no la hay, pio lo dira y bastara compilar una
 rem vez. Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en

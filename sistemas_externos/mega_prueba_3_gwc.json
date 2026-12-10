@@ -1,10 +1,10 @@
 {
   "tipo": "GWM",
   "version": 1,
-  "descripcion": "Manifiesto para Mega, Prueba con fondo 3 cartucho h",
+  "descripcion": "Manifiesto para Mega, Prueba con fondo 3 cartucho gwc",
   "destino": "mega",
   "generar": "prueba",
-  "gwc": "gwc",
+  "gwc": "GWC",
   "fondo": "3",
   "formatoGWC": "GWC1",
   "ficheros": [
@@ -16,6 +16,12 @@
     },
     {
       "nombre": "cargar.bat"
+    },
+    {
+      "nombre": "compilar-cargar.bat"
+    },
+    {
+      "nombre": "serie.bat"
     },
     {
       "nombre": "include/carga.h"
@@ -39,7 +45,10 @@
       "nombre": "include/tablas.h"
     },
     {
-      "nombre": "src/carga_h/carga_h.cpp"
+      "nombre": "include/version.h"
+    },
+    {
+      "nombre": "src/carga_sd/carga_sd.cpp"
     },
     {
       "nombre": "src/nucleo/cartucho.cpp"

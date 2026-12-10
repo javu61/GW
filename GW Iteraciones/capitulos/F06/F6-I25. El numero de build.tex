@@ -1,8 +1,8 @@
-\section{Vigesimosexta iteración de la Fase 6: El número de build}\label{sec:F6I26}
+\section{Vigesimoquinta iteración de la Fase 6: El número de build}\label{sec:F6I25}
 
-Con el cartucho ya en la SD y dos vías de carga (el \texttt{gwc.h} y la tarjeta, F6-I25), empieza a pasar lo propio de todo desarrollo en aparato: no se sabe con seguridad \emph{qué versión} es la que corre. La compilación desde el ZIP regenerado y la copia manual a la tarjeta multiplican los puntos donde el programa puede quedarse anticuado, y el único síntoma era un comportamiento raro sin firma. Esta iteración añade un número de build que el programa declara al arrancar por el serie y en la pantalla de arranque, para confirmar en un vistazo que el aparato lleva lo que creemos; y, para saber \emph{dónde} falla, el juego anuncia por el serie la fase en la que está (subsección~\ref{sec:F6I26Fases}).
+Con el cartucho ya en la SD y dos vías de carga (el \texttt{gwc.h} y la tarjeta, F6-I25), empieza a pasar lo propio de todo desarrollo en aparato: no se sabe con seguridad \emph{qué versión} es la que corre. La compilación desde el ZIP regenerado y la copia manual a la tarjeta multiplican los puntos donde el programa puede quedarse anticuado, y el único síntoma era un comportamiento raro sin firma. Esta iteración añade un número de build que el programa declara al arrancar por el serie y en la pantalla de arranque, para confirmar en un vistazo que el aparato lleva lo que creemos; y, para saber \emph{dónde} falla, el juego anuncia por el serie la fase en la que está (subsección~\ref{sec:F6I25Fases}).
 
-\subsection{El número de build}\label{sec:F6I26Version}
+\subsection{El número de build}\label{sec:F6I25Version}
 
 El número vive en \texttt{include/version.h}, que viaja con el resto en la base común de todo manifiesto:
 
@@ -19,7 +19,7 @@ El número es \textbf{manual}: se sube cada vez que cambia el \emph{código} del
 
 El historial de lo que era cada build va APARTE, en \texttt{sistemas\_externos/Builds.md}: una línea por build con la fecha y el motivo. Vive en el repositorio y no viaja en los ZIP (no sirve para compilar nada).
 
-\subsection{La vía del cartucho, automática}\label{sec:F6I26Via}
+\subsection{La vía del cartucho, automática}\label{sec:F6I25Via}
 
 Junto al build se muestra la vía del cartucho (\texttt{h} si viene del \texttt{gwc.h} en flash, \texttt{sd} si viene de la tarjeta). Esta vía \emph{no} se escribe a mano: la declara el propio módulo de carga, con una función nueva en el contrato de \texttt{carga.h} (F6-I08):
 
@@ -29,14 +29,14 @@ const char* cargaVia();
 
 \texttt{carga\_h} responde \texttt{"h"} y \texttt{carga\_sd} responde \texttt{"sd"}. Como cada entorno del \texttt{platformio.ini} compila uno y solo un módulo de carga, la vía mostrada es siempre la que de verdad corre: el \texttt{version.h} no la lleva y así nunca puede quedarse desactualizada.
 
-\subsection{Las dos salidas}\label{sec:F6I26Salidas}
+\subsection{Las dos salidas}\label{sec:F6I25Salidas}
 
 \begin{itemize}
 	\item \textbf{El serie}, lo primero de \texttt{setup()} en los tres programas (prueba, juego y traza), antes de tocar nada más: \texttt{GW build 1 via sd}. Si el programa se cuelga o se reinicia, la repetición de esa línea en el monitor lo delata enseguida.
 	\item \textbf{La pantalla de arranque} (\texttt{pantallaArranque}, F6-I14), una línea nueva entre los puertos y la velocidad: \texttt{GW build 1 via sd}. Se pinta antes del bloque de error fatal, de modo que se ve también con el cartucho en error (justo cuando más hace falta saber qué programa es).
 \end{itemize}
 
-\subsection{Las fases por el serie}\label{sec:F6I26Fases}
+\subsection{Las fases por el serie}\label{sec:F6I25Fases}
 
 El build identifica la versión, pero no dice \emph{dónde} está el programa cuando algo falla.
 El caso real que lo pidió: el juego con la vía SD y el fondo 3 no salía de la pantalla de
@@ -56,7 +56,7 @@ La lectura es directa: si la serie repite una fase que ya había pasado, el apar
 pero no sale de la siguiente, es un bucle lógico de esa fase. Todos los mensajes van con
 \texttt{F()}, de modo que viven en la flash y no gastan RAM.
 
-\subsection{Los cambios}\label{sec:F6I26Cambios}
+\subsection{Los cambios}\label{sec:F6I25Cambios}
 
 \begin{enumerate}
 	\item \textbf{Núcleo y carga:} \texttt{carga.h} declara \texttt{cargaVia()}; \texttt{carga\_h} responde \texttt{"h"} y \texttt{carga\_sd} responde \texttt{"sd"}; \texttt{version.h} nuevo con \texttt{GW\_BUILD 1}.
@@ -67,7 +67,7 @@ pero no sale de la siguiente, es un bucle lógico de esa fase. Todos los mensaje
 	\item \textbf{Manifiestos:} \texttt{include/version.h} entra en la base común (\texttt{BASE\_FICHEROS}) y en los ocho manifiestos del repositorio; \texttt{sistemas\_externos/Builds.md} nuevo con el build 1.
 \end{enumerate}
 
-\subsection{La prueba}\label{sec:F6I26Prueba}
+\subsection{La prueba}\label{sec:F6I25Prueba}
 
 \begin{enumerate}
 	\item Compilar cualquier combinación y abrir el monitor: la primera línea es \texttt{GW build 1 via h} (vía \texttt{.h}) o \texttt{GW build 1 via sd} (vía SD).
@@ -79,7 +79,7 @@ pero no sale de la siguiente, es un bucle lógico de esa fase. Todos los mensaje
 	\item El ZIP del Generador (vía h y vía SD) trae \texttt{include/version.h} y compila sin él en pantalla solo si el manifiesto lo lleva.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F6I26Criterios}
+\subsection{Criterios de aceptación}\label{sec:F6I25Criterios}
 
 \begin{itemize}
 	\item El build y la vía se ven por el serie y en la pantalla de arranque en las dos vías (h y SD).
@@ -89,7 +89,7 @@ pero no sale de la siguiente, es un bucle lógico de esa fase. Todos los mensaje
 	reinicio del aparato, y la última fase impresa localiza el fallo.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F6I26Abiertos}
+\subsection{Puntos abiertos}\label{sec:F6I25Abiertos}
 
 \begin{itemize}
 	\item El número es manual a conciencia: automatizarlo (contarlo del git, por ejemplo) añadiría maquinaria al ZIP por poco valor; si algún día se lleva mal el número, se revisa.

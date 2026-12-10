@@ -2,9 +2,10 @@
 rem ============================================================================
 rem compilar.bat - SOLO compila la plantilla del sistema externo, sin abrir VSC.
 rem   compilar.bat [entorno]
-rem Uno de los tres .bat del paquete (F6-I24): compilar.bat (solo compila),
-rem cargar.bat (solo sube el binario ya compilado) y compilar-cargar.bat
-rem (compila, sube y ofrece el monitor serie). Sin parametro DEDUCE el entorno
+rem Uno de los cuatro .bat del paquete (F6-I24): compilar.bat (solo
+rem compila), cargar.bat (solo sube el binario ya compilado),
+rem compilar-cargar.bat (compila, sube y ofrece el monitor serie) y
+rem serie.bat (solo abre el monitor serie). Sin parametro DEDUCE el entorno
 rem de platformio.ini por lo que hay en src/ (el ZIP solo lleva las fuentes de
 rem su combinacion): src\traza, traza-mega; src\carga_sd, juego-sd-mega (la via
 rem de la tarjeta SD, F6-I25); src\esp + src\juego, juego-esp32; src\esp,

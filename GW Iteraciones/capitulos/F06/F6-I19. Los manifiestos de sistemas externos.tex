@@ -65,8 +65,13 @@ Cada manifiesto es un fichero \texttt{.json} en la raíz de \texttt{sistemas\_ex
 \end{table}
 \footnotetext{Se puede pensar en una ampliación que permita usar \texttt{*} si vale para cualquier fondo, pero requiere de un selector adicional para poder generar el contenido correcto.}
 
+\subsection{La evolución del formato: nombre, descripción y tipo}\label{sec:F6I19Nombres}
 
+Con el uso comenzaron los ajustes: las entradas de \texttt{ficheros} pasaron de atributos junto al nombre a objetos JSON con \texttt{nombre}, \texttt{opcional} y \texttt{renombrar} (tabla~\ref{tab:F6I19Manifiesto}), y más tarde el propio formato del manifiesto se replanteó. El nombre del fichero pasa a ser \texttt{D\_E\_F\_C}, con las cuatro piezas en palabra entera: \texttt{D} el destino, \texttt{E} el tipo (\texttt{prueba} o \texttt{juego}), \texttt{F} el fondo con su número y \texttt{C} el formato del cartucho en minúscula; así el manifiesto se llama \texttt{mega\_prueba\_3\_h.json} o \texttt{esp\_juego\_0\_gwc.json}, y el fondo con el que se genera queda a la vista en el propio nombre.
 
+En el interior, la clave \texttt{nombre} se convierte en \texttt{descripcion} (un texto legible con los cuatro valores, p.\ ej. «Manifiesto para Mega, Prueba con fondo 3 cartucho h») y la clave \texttt{etapa} pasa a llamarse \texttt{generar}, con los mismos dos valores. La etapa \texttt{completa} desaparece: lo que era la prueba completa pasa a ser el tipo \texttt{juego} (su programa es \texttt{src/juego/main.cpp}); solo quedan prueba y juego. Con el tipo \texttt{juego} el selector del formato del cartucho queda libre: la regla que fijaba \texttt{GWC} para la prueba completa se elimina, y la vía \texttt{h} sigue disponible (útil para quien no tenga tarjeta SD). \texttt{tipo: "GWM"} se queda como está.
+
+Además, \texttt{compilar.bat} y \texttt{cargar.bat} (F6-I24) viajan en la base común de todo manifiesto: el ZIP descomprimido lleva todo lo necesario para compilar y cargar sin abrir el entorno. Los manifiestos del repositorio se regeneraron con el formato nuevo (ocho ficheros en \texttt{sistemas\_externos/}, incluida la variante \texttt{mega\_prueba\_0\_h.json} sin fondo, que usa la prueba D13 como flujo bueno); el lector no admite el formato anterior, y los manifiestos viejos se retiraron.
 
 \subsection{La pestaña Generador}\label{sec:F6I19Flujo}
 

@@ -7,9 +7,10 @@
 //   cada sistema de destino. La pantalla queda en DOS partes (F6-I19): arriba
 //   «Manifiestos», la acción de cada día (el selector de los manifiestos
 //   cargados del directorio); abajo «Manifiesto nuevo», la definición de un
-//   manifiesto (los selectores de Destino (Mega / ESP), Etapa (Prueba /
-//   Completa), GWC (GWC / h, solo editable con la etapa Prueba; con Completa
-//   queda fijo en GWC) y Fondo). La barra trae los botones «Cargar directorio»,
+//   manifiesto (los selectores de Destino (Mega / ESP), Tipo (Prueba /
+//   Juego, antes «etapa» con Completa), GWC (GWC / h, libre en ambos
+//   tipos: la vía h sigue disponible para quien no tenga tarjeta SD) y
+//   Fondo). La barra trae los botones «Cargar directorio»,
 //   «Generar Programa» y «Generar .h», como en el resto de pestañas.
 //
 // EL GENERADOR EMPAQUETA (F6-I03, corrección de rumbo)
@@ -29,7 +30,7 @@
 //       de la F6-I09/I10; la Secuencia la manda el GWC y la pantalla, el
 //       gws.h).
 //   El ZIP lo construye y descarga basePack (guardarPACK), con el nombre
-//   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_h) (F6-I19);
+//   <cartucho>_<manifiesto>.zip (p. ej. <cartucho>_mega_prueba_0_h) (F6-I19);
 //   el identificador del cartucho solo va en el nombre del paquete.
 //
 // LOS MANIFIESTOS SALEN DEL DIRECTORIO (F6-I19)
@@ -66,10 +67,11 @@
 //   queda para Generar .h y para el manifiesto nuevo.
 //   «Generar manifiesto» (botón de la parte de abajo) deriva del directorio
 //   cargado la lista de ficheros de la combinación elegida (la base común,
-//   los de la placa y el programa de la etapa; en la vía GWC, los de
+//   los de la placa y el programa del tipo; en la vía GWC, los de
 //   src/carga_sd/ si existen), todas las entradas obligatorias (solo con
 //   su «nombre»),
-//   existan y baja el .json (<destino>_<etapa>_<gwc>.json) para guardarlo
+//   existan y baja el .json (<destino>_<generar>_<fondo>_<gwc>.json, con la
+//   palabra entera y el fondo con su número: mega_prueba_3_h.json) para guardarlo
 //   en sistemas_externos/.
 //   La nota de la ficha es el indicativo VIVO: describe el manifiesto
 //   elegido (o recuerda cargar la lista, con la combinación vigente de los
@@ -86,7 +88,7 @@
 //  Pantalla
 //    pintar     Construye la ficha (la primera vez) y cablea los botones.
 //  Lectura
-//    estado     La selección vigente { destino, etapa, formato, fondo,
+//    estado     La selección vigente { destino, tipo, formato, fondo,
 //               manifiestos, manifiesto } (null sin ficha).
 //  Generación
 //    Cargar directorio Lee el directorio (input carpetaGenerador) y llena el
@@ -103,7 +105,7 @@
 //    _textoDeFichero  _ficheroDeRuta _manifiestoElegido  _textoDeManifiesto
 //    _llenaSelector   _alCargarCarpeta
 //    _generar         _generarManifiesto  _alGenerarH     _pintaNota
-//    _ajustaGWC       _ajustaFondo   _opcionesDeFondo    _opcionesFondo
+//    _ajustaFondo     _opcionesDeFondo    _opcionesFondo
 // ====================================================================================================
 
 const baseGenerador = (function () {
@@ -112,7 +114,7 @@ const baseGenerador = (function () {
   let selManifiesto = null; // el selector de los manifiestos cargados (F6-I19)
   let nota = null;          // la línea informativa de la ficha
   let selDestino = null;    // el select de destino (manifiesto nuevo)
-  let selEtapa = null;      // el select de etapa (manifiesto nuevo)
+  let selTipo = null;       // el select de tipo (manifiesto nuevo)
   let selGWC = null;        // el select del formato de los datos (GWC / h)
   let selFondo = null;      // el select del formato del fondo del Bloque 5 (F6-I18)
 
@@ -123,10 +125,11 @@ const baseGenerador = (function () {
   let ficheros = new Map();
 
   const DESTINOS = [['mega', 'Mega'], ['esp', 'ESP']];
-  const ETAPAS = [['prueba', 'Prueba'], ['completa', 'Completa']];
-  // El formato de los datos del cartucho (F6-I03): con la etapa Prueba se
-  // elige entre el GWC completo (binario) y el .h para su carga directa;
-  // con la etapa Completa el valor es fijo GWC.
+  // El tipo de manifiesto (F6-I19): Prueba (los cartuchos y el programa de
+  // la prueba) o Juego (el juego entero; lo que antes se llamaba Completa).
+  const TIPOS = [['prueba', 'Prueba'], ['juego', 'Juego']];
+  // El formato de los datos del cartucho (F6-I03): se elige entre el GWC
+  // completo (binario) y el .h para su carga directa, libre en ambos tipos.
   const FORMATOS = [['GWC', 'GWC'], ['h', 'h']];
   // El formato del Bloque 5 del fondo (F6-I18): 0 sin fondo (por defecto;
   // la prueba del Mega va con fondo liso) o 1/2/3 para forzar el formato.
@@ -137,9 +140,11 @@ const baseGenerador = (function () {
   // el manifiesto ha de declarar el mismo (F6-I03).
   const FORMATO_GWC = 'GWC1';
   // La base común de todo manifiesto (F6-I19): lo que «Generar manifiesto»
-  // deriva del directorio antes de añadir placa y programa de la etapa.
+  // deriva del directorio antes de añadir placa y programa del tipo. Los
+  // .bat de la linea de comandos viajan con el resto (F6-I24).
   const BASE_FICHEROS = [
     'platformio.ini',
+    'compilar.bat', 'cargar.bat',
     'include/carga.h', 'include/comprobacion.h', 'include/director.h',
     'include/grafico.h', 'include/gws.h', 'include/plataforma.h',
     'include/tablas.h',
@@ -147,14 +152,14 @@ const baseGenerador = (function () {
     'src/nucleo/cartucho.cpp', 'src/nucleo/comprobacion.cpp',
     'src/nucleo/director.cpp', 'src/nucleo/estados.cpp'
   ];
-  // Los ficheros de cada placa y de cada etapa (F6-I19).
+  // Los ficheros de cada placa y de cada tipo (F6-I19).
   const FICHEROS_PLACA = {
     mega: ['src/mega/grafico_mega.cpp', 'src/mega/plataforma_mega.cpp'],
     esp: ['src/esp/grafico_esp.cpp', 'src/esp/plataforma_esp.cpp']
   };
-  const FICHEROS_ETAPA = {
+  const FICHEROS_TIPO = {
     prueba: 'src/pruebas/main.cpp',
-    completa: 'src/juego/main.cpp'
+    juego: 'src/juego/main.cpp'
   };
 
   /**
@@ -319,16 +324,16 @@ const baseGenerador = (function () {
   }
 
   /**
-   * Los textos de los selectores para una combinación (p. ej. «ESP + Completa»).
+   * Los textos de los selectores para una combinación (p. ej. «ESP + Juego»).
    * @param {string} destino - Valor del selector de destino ('mega'/'esp').
-   * @param {string} etapa - Valor del selector de etapa ('prueba'/'completa').
+   * @param {string} tipo - Valor del selector de tipo ('prueba'/'juego').
    * @param {string} [formato] - El formato de los datos, si se muestra.
    * @returns {string} La combinación con SUS textos.
    */
-  function _combinacion(destino, etapa, formato) {
+  function _combinacion(destino, tipo, formato) {
     const d = DESTINOS.find(par => par[0] === destino);
-    const e = ETAPAS.find(par => par[0] === etapa);
-    return (d ? d[1] : String(destino)) + ' + ' + (e ? e[1] : String(etapa)) +
+    const e = TIPOS.find(par => par[0] === tipo);
+    return (d ? d[1] : String(destino)) + ' + ' + (e ? e[1] : String(tipo)) +
       (formato ? ' (' + formato + ')' : '');
   }
 
@@ -388,18 +393,16 @@ const baseGenerador = (function () {
   }
 
   /**
-   * El texto del selector para un manifiesto cargado: «nombre — combinación,
-   * fondo X» y «(sin contenido)» si lo está (F6-I19).
+   * El texto del selector para un manifiesto cargado: «descripcion —
+   * combinación, fondo X» (F6-I19).
    * @param {{fichero:string, man:Object}} e - La entrada cargada.
    * @returns {string} El texto de la opción.
    */
   function _textoDeManifiesto(e) {
     const man = e.man;
     const destino = (man.destino === 'esp32') ? 'esp' : man.destino;
-    const formato = (man.etapa === 'completa') ? 'GWC' : man.gwc;
-    return String(man.nombre || e.fichero) + ' — ' +
-      _combinacion(destino, man.etapa, man.etapa === 'completa' ? null : formato) +
-      ', fondo ' + man.fondo;
+    return String(man.descripcion || e.fichero) + ' — ' +
+      _combinacion(destino, man.generar, man.gwc) + ', fondo ' + man.fondo;
   }
 
   /**
@@ -479,13 +482,13 @@ const baseGenerador = (function () {
    * @returns {void}
    */
   function _pintaNota() {
-    if (!nota || !selManifiesto || !selDestino || !selEtapa) return;
+    if (!nota || !selManifiesto || !selDestino || !selTipo) return;
     if (manifiestos.length === 0) {
-      const formato = (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+      const formato = (selGWC ? selGWC.value : 'h');
       nota.textContent = 'Sin manifiestos cargados: pulsa Cargar directorio y elige el directorio ' +
         '(p. ej. sistemas_externos); si aún no hay ninguno, crea el primero abajo con ' +
         'Generar manifiesto. La combinación de abajo es ' +
-        _combinacion(selDestino.value, selEtapa.value, selEtapa.value === 'completa' ? null : formato) +
+        _combinacion(selDestino.value, selTipo.value, formato) +
         ', fondo ' + (selFondo ? selFondo.value : '0') + '.';
       return;
     }
@@ -517,6 +520,10 @@ const baseGenerador = (function () {
       if (man.tipo !== 'GWM' || Number(man.version) !== 1) {
         throw new Error('el manifiesto «' + elegido.fichero + '» no es GWM/1 (tipo ' + man.tipo +
           ', version ' + man.version + ').');
+      }
+      if (man.generar !== 'prueba' && man.generar !== 'juego') {
+        throw new Error('el manifiesto «' + elegido.fichero +
+          '» no declara «generar» (prueba o juego): regéneralo con Generar manifiesto.');
       }
       if (man.formatoGWC !== FORMATO_GWC) {
         throw new Error('el manifiesto trabaja con el formato de GWC ' +
@@ -618,7 +625,7 @@ const baseGenerador = (function () {
   /**
    * El clic del botón «Generar manifiesto» (F6-I19): deriva de las listas
    * fijas la lista de ficheros de la combinación elegida (base común,
-   * placa y programa de la etapa; en la vía GWC, los de src/carga_sd/ si el
+   * placa y programa del tipo; en la vía GWC, los de src/carga_sd/ si el
    * directorio cargado los trae), comprueba que todos existan y baja el
    * .json con TODAS las entradas obligatorias (objetos solo con su
    * «nombre»), para guardarlo en sistemas_externos/.
@@ -632,11 +639,12 @@ const baseGenerador = (function () {
       // Con directorio cargado, además, se comprueba la existencia y se
       // descubre src/carga_sd/; sin él, el manifiesto es una declaración.
       const destino = selDestino ? selDestino.value : null;
-      const etapa = selEtapa ? selEtapa.value : null;
-      const gwc = (etapa === 'completa') ? 'GWC' : (selGWC ? selGWC.value : 'h');
+      const tipo = selTipo ? selTipo.value : null;
+      const gwc = (selGWC ? selGWC.value : 'h');
+      const fondo = (selFondo ? selFondo.value : '0');
       const lista = BASE_FICHEROS.slice();
       lista.push(...(FICHEROS_PLACA[destino] || []));
-      if (FICHEROS_ETAPA[etapa]) lista.push(FICHEROS_ETAPA[etapa]);
+      if (FICHEROS_TIPO[tipo]) lista.push(FICHEROS_TIPO[tipo]);
       if (gwc === 'GWC') {
         // La vía GWC necesita el programa que lee el GWC de la tarjeta SD:
         // con el directorio cargado se descubre si trae src/carga_sd/ (se
@@ -661,19 +669,24 @@ const baseGenerador = (function () {
         }
       }
       const d = DESTINOS.find(par => par[0] === destino);
-      const e = ETAPAS.find(par => par[0] === etapa);
+      const t = TIPOS.find(par => par[0] === tipo);
       const man = {
         tipo: 'GWM',
         version: 1,
-        nombre: (d ? d[1] : String(destino)) + ' + ' + (e ? e[1] : String(etapa)) + ' + ' + gwc,
+        descripcion: 'Manifiesto para ' + (d ? d[1] : String(destino)) + ', ' +
+          (t ? t[1] : String(tipo)) + ' con fondo ' + fondo +
+          ' cartucho ' + gwc.toLowerCase(),
         destino: destino,
-        etapa: etapa,
+        generar: tipo,                              // prueba / juego (F6-I19)
         gwc: gwc,
-        fondo: (selFondo ? selFondo.value : '0'),   // el fondo elegido, explícito (F6-I19)
+        fondo: fondo,                               // el fondo elegido, explícito (F6-I19)
         formatoGWC: FORMATO_GWC,
         ficheros: lista.map(ruta => ({ nombre: ruta }))
       };
-      const nombre = destino + '_' + etapa + '_' + gwc.toLowerCase() + '.json';
+      // El nombre del fichero lleva los CUATRO valores con palabra entera
+      // (F6-I19): mega_prueba_3_h.json, esp_juego_0_gwc.json.
+      const nombre = destino + '_' + tipo + '_' + fondo + '_' +
+        gwc.toLowerCase() + '.json';
       basePack.descargarBlob(new Blob([JSON.stringify(man, null, 2) + '\n'],
         { type: 'application/json' }), nombre);
       baseDirector.avisar('Generado el manifiesto ' + nombre + ' (' + lista.length +
@@ -709,17 +722,8 @@ const baseGenerador = (function () {
     baseDirector.avisar('Generado gwc.h: ' + baseCartucho.estadistica(p.gwc));
   }
 
-  /**
-   * El selector GWC solo es editable con la etapa Prueba (F6-I03): con la
-   * etapa Completa queda deshabilitado y fijo en GWC.
-   * @returns {void}
-   */
-  function _ajustaGWC() {
-    if (!selGWC || !selEtapa) return;
-    const completa = selEtapa.value === 'completa';
-    selGWC.disabled = completa;
-    if (completa) selGWC.value = 'GWC';
-  }
+  // Con el tipo Juego el selector GWC queda LIBRE (F6-I19): la vía h sigue
+  // disponible también para el juego entero, para quien no tenga tarjeta SD.
 
   /**
    * El selector del fondo sigue al destino (F6-I18): con destino Mega el
@@ -799,10 +803,10 @@ const baseGenerador = (function () {
     selDestino.id = 'genDestino';
     _lleno(selDestino, DESTINOS);
     _campo(rejilla2, 'Destino', selDestino, 'El sistema para el que se genera.');
-    selEtapa = document.createElement('select');
-    selEtapa.id = 'genEtapa';
-    _lleno(selEtapa, ETAPAS);
-    _campo(rejilla2, 'Etapa', selEtapa, 'Prueba: los cartuchos y el programa de la prueba. Completa: el juego entero.');
+    selTipo = document.createElement('select');
+    selTipo.id = 'genTipo';
+    _lleno(selTipo, TIPOS);
+    _campo(rejilla2, 'Tipo', selTipo, 'Prueba: los cartuchos y el programa de la prueba. Juego: el juego entero.');
     selGWC = document.createElement('select');
     selGWC.id = 'genGWC';
     _lleno(selGWC, FORMATOS);
@@ -839,24 +843,23 @@ const baseGenerador = (function () {
     selDestino.addEventListener('change', () => { _ajustaFondo(); _pintaNota(); });
     selGWC.addEventListener('change', _pintaNota);
     selFondo.addEventListener('change', _pintaNota);
-    selEtapa.addEventListener('change', () => { _ajustaGWC(); _pintaNota(); });
-    _ajustaGWC();
+    selTipo.addEventListener('change', _pintaNota);
     _ajustaFondo();
     _pintaNota();
   }
 
   /**
    * La selección vigente de la ficha.
-   * @returns {{destino:string, etapa:string, formato:string, fondo:string,
+   * @returns {{destino:string, tipo:string, formato:string, fondo:string,
    *            manifiestos:number, manifiesto:(string|null)}|null} Los
    *          valores, o null si la ficha no está construida.
    */
   function estado() {
-    if (!selDestino || !selEtapa) return null;
+    if (!selDestino || !selTipo) return null;
     const elegido = _manifiestoElegido();
     return {
-      destino: selDestino.value, etapa: selEtapa.value,
-      formato: (selEtapa.value === 'completa') ? 'GWC' : (selGWC ? selGWC.value : null),
+      destino: selDestino.value, tipo: selTipo.value,
+      formato: (selGWC ? selGWC.value : null),
       fondo: selFondo ? selFondo.value : '0',
       manifiestos: manifiestos.length,
       manifiesto: elegido ? elegido.fichero : null

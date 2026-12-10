@@ -38,7 +38,7 @@
 //       cartucho editable (como el Editor); arriba «Manifiestos» (el selector
 //       de los manifiestos cargados, deshabilitado sin lista) y abajo
 //       «Manifiesto nuevo» (el botón Generar manifiesto y los CUATRO
-//       selectores: Destino, Etapa, GWC —fijo en GWC con la etapa Completa—
+//       selectores: Destino, Tipo, GWC —libre en ambos tipos—
 //       y Fondo, con su restricción del Mega); la barra trae Cargar directorio,
 //       Generar Programa y Generar .h; la nota es indicativo VIVO de la
 //       combinación o del manifiesto elegido.
@@ -50,7 +50,7 @@
 //       su formatoGWC no es GWC1, o si un fichero OBLIGATORIO (entrada sin
 //       «opcional») falta o está sin contenido, da ERROR y no genera (una
 //       entrada «opcional» que falta solo avisa y no viaja);
-//       el manifiesto bueno (sistemas_externos/mega_prueba_h.json)
+//       el manifiesto bueno (sistemas_externos/mega_prueba_3_h.json)
 //       baja UN paquete ZIP con SOLO sus ficheros + include/gwc.h (el GWC sin
 //       bloque de fondo, revalidado con leerGWC) + include/config.h, SIN el
 //       manifiesto y SIN peticiones de red; el fondo del manifiesto es el
@@ -522,7 +522,7 @@
       document.body.dataset.vista);
     ok('D12: la ficha trae las DOS partes: el selector de manifiestos y los CUATRO selectores',
       !!document.getElementById('genManifiesto') &&
-      !!document.getElementById('genDestino') && !!document.getElementById('genEtapa') &&
+      !!document.getElementById('genDestino') && !!document.getElementById('genTipo') &&
       !!document.getElementById('genGWC') && !!document.getElementById('genFondo'));
     ok('D12: la barra trae Cargar directorio, Generar Programa y Generar .h, y la ficha Generar manifiesto',
       !!document.getElementById('btnGeneradorLista') &&
@@ -534,8 +534,8 @@
     ok('D12: sin lista cargada, el selector de manifiestos está deshabilitado',
       document.getElementById('genManifiesto').disabled && baseGenerador.estado().manifiestos === 0,
       JSON.stringify(baseGenerador.estado()));
-    ok('D12: valores por defecto: destino Mega, etapa Prueba y sin fondo',
-      baseGenerador.estado().destino === 'mega' && baseGenerador.estado().etapa === 'prueba' &&
+    ok('D12: valores por defecto: destino Mega, tipo Prueba y sin fondo',
+      baseGenerador.estado().destino === 'mega' && baseGenerador.estado().tipo === 'prueba' &&
       baseGenerador.estado().fondo === '0',
       JSON.stringify(baseGenerador.estado()));
     ok('D12: el formato GWC por defecto es h (la vía del .h para el Mega)',
@@ -581,25 +581,23 @@
     document.getElementById('genFondo').value = '0';
     document.getElementById('genFondo').dispatchEvent(new Event('change'));
     document.getElementById('genDestino').value = 'esp';
-    document.getElementById('genEtapa').value = 'completa';
-    document.getElementById('genEtapa').dispatchEvent(new Event('change'));
-    ok('D12: los selectores aceptan ESP y Completa',
-      baseGenerador.estado().destino === 'esp' && baseGenerador.estado().etapa === 'completa',
+    document.getElementById('genTipo').value = 'juego';
+    document.getElementById('genTipo').dispatchEvent(new Event('change'));
+    ok('D12: los selectores aceptan ESP y Juego',
+      baseGenerador.estado().destino === 'esp' && baseGenerador.estado().tipo === 'juego',
       JSON.stringify(baseGenerador.estado()));
-    ok('D12: con la etapa Completa el selector GWC queda fijo en GWC',
-      document.getElementById('genGWC').disabled &&
-      document.getElementById('genGWC').value === 'GWC' &&
-      baseGenerador.estado().formato === 'GWC',
+    ok('D12: con el tipo Juego el selector GWC sigue libre (la vía h disponible)',
+      !document.getElementById('genGWC').disabled &&
+      baseGenerador.estado().formato === 'h',
       JSON.stringify(baseGenerador.estado()));
     document.getElementById('genDestino').value = 'mega';
-    document.getElementById('genEtapa').value = 'prueba';
-    document.getElementById('genGWC').disabled = false;
+    document.getElementById('genTipo').value = 'prueba';
     document.getElementById('genGWC').value = 'h';
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
     document.getElementById('genFondo').value = '0';
     document.getElementById('genFondo').dispatchEvent(new Event('change'));
     ok('D12: al terminar, la combinación queda en Mega + Prueba (h) y sin fondo, la vía del .h',
-      baseGenerador.estado().destino === 'mega' && baseGenerador.estado().etapa === 'prueba' &&
+      baseGenerador.estado().destino === 'mega' && baseGenerador.estado().tipo === 'prueba' &&
       baseGenerador.estado().formato === 'h' && baseGenerador.estado().fondo === '0' &&
       /La combinación de abajo es Mega \+ Prueba \(h\), fondo 0/.test(document.getElementById('genNota').textContent),
       JSON.stringify(baseGenerador.estado()) + ' | ' + document.getElementById('genNota').textContent);
@@ -631,7 +629,7 @@
     // El directorio SIMULADO: los ficheros reales del repositorio, con el
     // webkitRelativePath que entrega el selector de directorios.
     const man = JSON.parse(new TextDecoder().decode(
-      await U.traerBytes('sistemas_externos/mega_prueba_h.json')));
+      await U.traerBytes('sistemas_externos/mega_prueba_3_h.json')));
     // Las entradas de ficheros son objetos {nombre, opcional?, renombrar?}
     // (F6-I19): las rutas reales del directorio salen del campo nombre.
     const rutasReales = man.ficheros.map(e => e.nombre);
@@ -649,9 +647,9 @@
     basePack.descargarBlob = function (blob, nombre) { primeros.push({ nombre: nombre, blob: blob }); };
     document.getElementById('btnGeneradorManifiesto').click();
     await U.esperar(1500);
-    ok('D13: sin directorio, Generar manifiesto baja el .json (mega_prueba_h.json)',
-      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_h.json' &&
-      /Generado el manifiesto mega_prueba_h\.json/.test(estado().textContent) &&
+    ok('D13: sin directorio, Generar manifiesto baja el .json (mega_prueba_0_h.json)',
+      primeros.length === 1 && primeros[0].nombre === 'mega_prueba_0_h.json' &&
+      /Generado el manifiesto mega_prueba_0_h\.json/.test(estado().textContent) &&
       /sin directorio: no se comprueba la existencia/.test(estado().textContent),
       primeros.map(b => b.nombre).join(', ') + ' | ' + estado().textContent);
     // La vía GWC sin directorio: ya SIN sinContenido (F6-I19), fondo 0 y
@@ -660,8 +658,8 @@
     document.getElementById('genGWC').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorManifiesto').click();
     await U.esperar(1500);
-    ok('D13: la vía GWC sin directorio baja mega_prueba_gwc.json',
-      primeros.length === 2 && primeros[1].nombre === 'mega_prueba_gwc.json',
+    ok('D13: la vía GWC sin directorio baja mega_prueba_0_gwc.json',
+      primeros.length === 2 && primeros[1].nombre === 'mega_prueba_0_gwc.json',
       primeros.map(b => b.nombre).join(', '));
     let primerGWC = null;
     if (primeros.length === 2) {
@@ -673,8 +671,9 @@
       });
       try { primerGWC = JSON.parse(texto); } catch (e) { primerGWC = null; }
     }
-    ok('D13: el manifiesto GWC sin directorio NO lleva sinContenido, fondo 0 y entradas objetos obligatorios',
+    ok('D13: el manifiesto GWC sin directorio NO lleva sinContenido, fondo 0, descripcion/generar y entradas objetos obligatorios',
       !!primerGWC && primerGWC.fondo === '0' && !primerGWC.sinContenido &&
+      primerGWC.generar === 'prueba' && typeof primerGWC.descripcion === 'string' &&
       primerGWC.ficheros.length > 0 &&
       primerGWC.ficheros.every(e => e && typeof e === 'object' && !Array.isArray(e) &&
         typeof e.nombre === 'string' && !e.opcional && !e.renombrar) &&
@@ -699,18 +698,19 @@
     basePack.descargarBlob = db0;
     // Los manifiestos (el primero queda elegido), dos malos de laboratorio,
     // un .json ajeno (que la carga ha de descartar) y los ficheros listados.
-    const nombresManifiestos = ['mega_prueba_h.json', 'mega_prueba_gwc.json',
-      'mega_completa_gwc.json', 'esp_prueba_h.json', 'esp_prueba_gwc.json',
-      'esp_completa_gwc.json', 'malo_formato.json', 'malo_falta.json', 'ajeno.json'];
+    const nombresManifiestos = ['mega_prueba_0_h.json', 'mega_prueba_0_gwc.json',
+      'mega_prueba_3_h.json', 'mega_juego_3_gwc.json', 'mega_juego_3_h.json',
+      'esp_prueba_0_h.json', 'esp_prueba_0_gwc.json', 'esp_juego_0_gwc.json',
+      'malo_formato.json', 'malo_falta.json', 'ajeno.json'];
     for (const nombre of nombresManifiestos) {
       let texto;
       if (nombre === 'malo_formato.json') {
-        texto = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Malo formato',
-          destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
+        texto = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Malo formato',
+          destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '0',
           formatoGWC: 'GWC2', ficheros: ['platformio.ini'] });
       } else if (nombre === 'malo_falta.json') {
-        texto = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Malo falta',
-          destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
+        texto = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Malo falta',
+          destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '0',
           formatoGWC: 'GWC1', ficheros: [{ nombre: 'platformio.ini' }, { nombre: 'lib/leeme.h' }] });
       } else if (nombre === 'ajeno.json') {
         texto = JSON.stringify({ tipo: 'GWI', version: 1, nombre: 'Ajeno' });
@@ -723,16 +723,16 @@
       ficherosDir.push(await deCarpeta(ruta, await U.traerBytes('sistemas_externos/' + ruta)));
     }
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
-    ok('D13: Cargar directorio deja el selector con los 8 manifiestos GWM y activo',
-      baseGenerador.estado().manifiestos === 8 &&
+    ok('D13: Cargar directorio deja el selector con los 10 manifiestos GWM y activo',
+      baseGenerador.estado().manifiestos === 10 &&
       !document.getElementById('genManifiesto').disabled &&
-      document.getElementById('genManifiesto').options.length === 8,
+      document.getElementById('genManifiesto').options.length === 10,
       JSON.stringify(baseGenerador.estado()));
     ok('D13: el .json ajeno se descarta, con el recuento en el aviso',
-      /cargados 8 manifiesto/.test(estado().textContent) && /1 \.json descartado/.test(estado().textContent),
+      /cargados 10 manifiesto/.test(estado().textContent) && /1 \.json descartado/.test(estado().textContent),
       estado().textContent);
     ok('D13: el primer manifiesto queda elegido (Mega + Prueba + h, fondo 0)',
-      baseGenerador.estado().manifiesto === 'mega_prueba_h.json' &&
+      baseGenerador.estado().manifiesto === 'mega_prueba_0_h.json' &&
       /Mega \+ Prueba/.test(nota().textContent) && /fondo 0/.test(nota().textContent),
       nota().textContent);
     ok('D13: el fondo del manifiesto se describe en la nota y el selector queda libre',
@@ -753,7 +753,7 @@
       descargas.push({ nombre: basePack.nombreFichero(nombreBase), bytes: bytes });
       return construido;
     };
-    // 1) EL FLUJO BUENO: el manifiesto elegido (mega_prueba_h) manda; sus
+    // 1) EL FLUJO BUENO: el manifiesto elegido (mega_prueba_3_h) manda; sus
     //    ficheros salen del directorio cargado, SIN peticiones de red.
     try {
       document.getElementById('btnGeneradorGenerar').click();
@@ -762,7 +762,7 @@
       basePack.guardarPACK = gpReal;
     }
     ok('D13: Mega + Prueba + h descarga UN paquete ZIP con el nombre del cartucho',
-      descargas.length === 1 && /_mega_prueba_h\.zip$/.test(descargas[0] ? descargas[0].nombre : ''),
+      descargas.length === 1 && /_mega_prueba_0_h\.zip$/.test(descargas[0] ? descargas[0].nombre : ''),
       descargas.map(d => d.nombre).join(', '));
     if (descargas.length !== 1) return out;
     const zip = await JSZip.loadAsync(descargas[0].bytes);
@@ -790,15 +790,16 @@
       const crcDelComentario = (cab.match(/CRC (#[0-9A-F]{4}#)/) || [])[1];
       ok('D13: el CRC declarado en el gwc.h coincide con el del GWC',
         crcDelComentario === leido.codigo, crcDelComentario || 'sin CRC en el comentario');
-      ok('D13: el gwc.h NO lleva bloque de fondo (fondoImagen nula, fondo 0 elegido)',
+      ok('D13: el gwc.h NO lleva bloque de fondo (fondo 0 del manifiesto elegido)',
         leido.fondoImagen === null, String(leido.fondoImagen));
     }
     const config = zip.files['include/config.h'] ? await zip.files['include/config.h'].async('string') : '';
-    ok('D13: el config.h trae Secuencia, ticks, pausa e ID de pantalla',
-      /const uint8_t SECUENCIA\[\]/.test(config) && /const uint8_t SECUENCIA_N/.test(config) &&
-      /const uint8_t TICKS/.test(config) && /const uint16_t PAUSA_MS/.test(config) &&
-      /const uint16_t ID_PANTALLA = 0x1602;/.test(config) && /const uint8_t ROTACION/.test(config),
-      config ? config.split('\n').filter(l => l.indexOf('const ') >= 0).join(' | ') : 'sin config.h');
+    ok('D13: el config.h trae el guard, la pausa del banco y los topes del Bloque 0',
+      /#ifndef CONFIG_H/.test(config) && /#define CONFIG_H/.test(config) &&
+      /const uint16_t PAUSA_MS/.test(config) &&
+      /#define GWC_SPRITES_N/.test(config) && /#define GWC_SEGMENTOS_N/.test(config) &&
+      !/^(const\s+\w+[^\n]*(SECUENCIA|ID_PANTALLA|ROTACION))/m.test(config),
+      config ? config.split('\n').filter(l => l.indexOf('const ') >= 0 || l.indexOf('#define') >= 0).join(' | ') : 'sin config.h');
     const cpp = zip.files['src/pruebas/main.cpp'] ? await zip.files['src/pruebas/main.cpp'].async('string') : '';
     ok('D13: el main.cpp de la plantilla incluye Arduino.h y los datos, y valida el cartucho',
       /#include <Arduino\.h>/.test(cpp) && /#include <config\.h>/.test(cpp) &&
@@ -809,12 +810,12 @@
       /megaatmega2560/.test(pio) && /MCUFRIEND_kbv/.test(pio) && /monitor_speed = 115200/.test(pio),
       pio ? 'platformio.ini' : 'sin platformio.ini');
     ok('D13: la nota de la ficha apunta al ZIP, a sistemas_externos_fuentes y a cómo compilarlo',
-      /_mega_prueba_h\.zip/.test(nota().textContent) &&
+      /_mega_prueba_0_h\.zip/.test(nota().textContent) &&
       /sistemas_externos_fuentes/.test(nota().textContent) && /pio run/.test(nota().textContent),
       nota().textContent);
     // 2) Vía GWC: ya NO lleva sinContenido (F6-I19); sus ficheros están
     //    todos con + en el directorio cargado y el ZIP sale con data/gwc.gwc.
-    document.getElementById('genManifiesto').value = '1';    // mega_prueba_gwc
+    document.getElementById('genManifiesto').value = '1';    // mega_prueba_0_gwc
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     const viaGwc = [];
     const gpGwc = basePack.guardarPACK;
@@ -832,7 +833,7 @@
       viaGwc.length === 1 && viaGwc[0].indexOf('data/gwc.gwc') >= 0,
       JSON.stringify(viaGwc));
     // 3) Un manifiesto con OTRO formato de GWC: ERROR.
-    document.getElementById('genManifiesto').value = '6';    // malo_formato
+    document.getElementById('genManifiesto').value = '8';    // malo_formato
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(1500);
@@ -840,7 +841,7 @@
       /formato de GWC GWC2/.test(estado().textContent),
       estado().textContent);
     // 4) Un manifiesto que lista un fichero que no está en el directorio: ERROR.
-    document.getElementById('genManifiesto').value = '7';    // malo_falta
+    document.getElementById('genManifiesto').value = '9';    // malo_falta
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(1500);
@@ -850,17 +851,17 @@
     // 5) Los atributos junto al fichero (F6-I19): un obligatorio vacío da
     //    ERROR; una entrada opcional que falta, aviso y NO viaja.
     ficherosDir.push(await deCarpeta('lib/vacio.h', new Uint8Array(0).buffer));
-    const obligVacio = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Obligatorio vacio',
-      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
+    const obligVacio = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Obligatorio vacio',
+      destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '0',
       formatoGWC: 'GWC1', ficheros: [{ nombre: 'lib/vacio.h' }] });
     ficherosDir.push(await deCarpeta('oblig_vacio.json', new TextEncoder().encode(obligVacio).buffer));
-    const opcionalFalta = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Opcional falta',
-      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
+    const opcionalFalta = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Opcional falta',
+      destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '0',
       formatoGWC: 'GWC1',
       ficheros: [{ nombre: 'platformio.ini' }, { nombre: 'lib/nosea.h', opcional: true }] });
     ficherosDir.push(await deCarpeta('opcional_falta.json', new TextEncoder().encode(opcionalFalta).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
-    document.getElementById('genManifiesto').value = '8';    // oblig_vacio
+    document.getElementById('genManifiesto').value = '10';   // oblig_vacio
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     document.getElementById('btnGeneradorGenerar').click();
     await U.esperar(1500);
@@ -868,7 +869,7 @@
       /lib\/vacio\.h es obligatorio/.test(estado().textContent) &&
       /sin contenido/.test(estado().textContent),
       estado().textContent);
-    document.getElementById('genManifiesto').value = '9';    // opcional_falta
+    document.getElementById('genManifiesto').value = '11';   // opcional_falta
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     const omitidas = [];
     const gpOpc = basePack.guardarPACK;
@@ -891,17 +892,17 @@
     // 5) El fondo lo decide el manifiesto (F6-I19): la nota describe el fondo
     //    del elegido y el selector queda SIEMPRE libre (para Generar .h y para
     //    el manifiesto nuevo).
-    const fondoFijo = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Fondo fijo',
-      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '3',
+    const fondoFijo = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Fondo fijo',
+      destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '3',
       formatoGWC: 'GWC1', ficheros: man.ficheros });
     ficherosDir.push(await deCarpeta('fondo_fijo.json', new TextEncoder().encode(fondoFijo).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
-    document.getElementById('genManifiesto').value = '10';   // fondo_fijo
+    document.getElementById('genManifiesto').value = '12';   // fondo_fijo
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     ok('D13: un manifiesto con fondo fijo (3) se describe en la nota y el selector queda libre',
       !document.getElementById('genFondo').disabled && /fondo 3/.test(nota().textContent),
       nota().textContent);
-    document.getElementById('genManifiesto').value = '0';    // mega_prueba_h, de nuevo
+    document.getElementById('genManifiesto').value = '0';    // mega_prueba_0_h, de nuevo
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     ok('D13: al volver a Mega + Prueba + h, la nota vuelve al fondo 0 del manifiesto',
       /fondo 0/.test(nota().textContent), nota().textContent);
@@ -918,8 +919,8 @@
     } finally {
       basePack.descargarBlob = dbReal;
     }
-    ok('D13: Generar manifiesto baja mega_prueba_h.json',
-      bajados.length === 1 && bajados[0].nombre === 'mega_prueba_h.json',
+    ok('D13: Generar manifiesto baja mega_prueba_0_h.json',
+      bajados.length === 1 && bajados[0].nombre === 'mega_prueba_0_h.json',
       bajados.map(b => b.nombre).join(', '));
     let gen = null;
     if (bajados.length === 1) {
@@ -931,18 +932,19 @@
       });
       try { gen = JSON.parse(texto); } catch (e) { gen = null; }
     }
-    ok('D13: el manifiesto derivado declara tipo GWM, version 1, fondo 0 y los ficheros del real',
-      !!gen && gen.tipo === 'GWM' && gen.version === 1 && gen.fondo === '0' &&
+    ok('D13: el manifiesto derivado declara tipo GWM, version 1, generar prueba, fondo 0 y los ficheros del real',
+      !!gen && gen.tipo === 'GWM' && gen.version === 1 && gen.generar === 'prueba' &&
+      typeof gen.descripcion === 'string' && gen.fondo === '0' &&
       gen.formatoGWC === 'GWC1' &&
       JSON.stringify(gen.ficheros) === JSON.stringify(man.ficheros),
       gen ? JSON.stringify({ tipo: gen.tipo, version: gen.version, ficheros: gen.ficheros.length }) : 'no se parsea');
     // 7) El renombrado dentro de la propia lista (F6-I19): «origen >> destino».
-    const renombre = JSON.stringify({ tipo: 'GWM', version: 1, nombre: 'Renombre',
-      destino: 'mega', etapa: 'prueba', gwc: 'h', fondo: '0',
+    const renombre = JSON.stringify({ tipo: 'GWM', version: 1, descripcion: 'Renombre',
+      destino: 'mega', generar: 'prueba', gwc: 'h', fondo: '0',
       formatoGWC: 'GWC1', ficheros: [{ nombre: 'platformio.ini', renombrar: 'plataforma.ini' }] });
     ficherosDir.push(await deCarpeta('renombre.json', new TextEncoder().encode(renombre).buffer));
     await U.cargarEn('carpetaGenerador', ficherosDir, 2500);
-    document.getElementById('genManifiesto').value = '11';   // renombre
+    document.getElementById('genManifiesto').value = '13';   // renombre
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     document.getElementById('genFondo').value = '3';         // el selector NO manda:
     document.getElementById('genFondo').dispatchEvent(new Event('change'));   // el fondo lo pone el manifiesto (0)
@@ -965,7 +967,7 @@
     document.getElementById('genManifiesto').value = '0';
     document.getElementById('genManifiesto').dispatchEvent(new Event('change'));
     ok('D13: al terminar, el manifiesto elegido vuelve a ser Mega + Prueba + h',
-      baseGenerador.estado().manifiesto === 'mega_prueba_h.json',
+      baseGenerador.estado().manifiesto === 'mega_prueba_0_h.json',
       JSON.stringify(baseGenerador.estado()));
     return out;
   }

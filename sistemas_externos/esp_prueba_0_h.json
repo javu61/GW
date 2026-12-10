@@ -1,0 +1,66 @@
+{
+  "tipo": "GWM",
+  "version": 1,
+  "descripcion": "Manifiesto para ESP, Prueba con fondo 0 cartucho h",
+  "destino": "esp",
+  "generar": "prueba",
+  "gwc": "h",
+  "fondo": "0",
+  "formatoGWC": "GWC1",
+  "ficheros": [
+    {
+      "nombre": "platformio.ini"
+    },
+    {
+      "nombre": "compilar.bat"
+    },
+    {
+      "nombre": "cargar.bat"
+    },
+    {
+      "nombre": "include/carga.h"
+    },
+    {
+      "nombre": "include/comprobacion.h"
+    },
+    {
+      "nombre": "include/director.h"
+    },
+    {
+      "nombre": "include/grafico.h"
+    },
+    {
+      "nombre": "include/gws.h"
+    },
+    {
+      "nombre": "include/plataforma.h"
+    },
+    {
+      "nombre": "include/tablas.h"
+    },
+    {
+      "nombre": "src/carga_h/carga_h.cpp"
+    },
+    {
+      "nombre": "src/nucleo/cartucho.cpp"
+    },
+    {
+      "nombre": "src/nucleo/comprobacion.cpp"
+    },
+    {
+      "nombre": "src/nucleo/director.cpp"
+    },
+    {
+      "nombre": "src/nucleo/estados.cpp"
+    },
+    {
+      "nombre": "src/esp/grafico_esp.cpp"
+    },
+    {
+      "nombre": "src/esp/plataforma_esp.cpp"
+    },
+    {
+      "nombre": "src/pruebas/main.cpp"
+    }
+  ]
+}

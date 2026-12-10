@@ -1,0 +1,66 @@
+{
+  "tipo": "GWM",
+  "version": 1,
+  "descripcion": "Manifiesto para Mega, Juego con fondo 3 cartucho h",
+  "destino": "mega",
+  "generar": "juego",
+  "gwc": "h",
+  "fondo": "3",
+  "formatoGWC": "GWC1",
+  "ficheros": [
+    {
+      "nombre": "platformio.ini"
+    },
+    {
+      "nombre": "compilar.bat"
+    },
+    {
+      "nombre": "cargar.bat"
+    },
+    {
+      "nombre": "include/carga.h"
+    },
+    {
+      "nombre": "include/comprobacion.h"
+    },
+    {
+      "nombre": "include/director.h"
+    },
+    {
+      "nombre": "include/grafico.h"
+    },
+    {
+      "nombre": "include/gws.h"
+    },
+    {
+      "nombre": "include/plataforma.h"
+    },
+    {
+      "nombre": "include/tablas.h"
+    },
+    {
+      "nombre": "src/carga_h/carga_h.cpp"
+    },
+    {
+      "nombre": "src/nucleo/cartucho.cpp"
+    },
+    {
+      "nombre": "src/nucleo/comprobacion.cpp"
+    },
+    {
+      "nombre": "src/nucleo/director.cpp"
+    },
+    {
+      "nombre": "src/nucleo/estados.cpp"
+    },
+    {
+      "nombre": "src/mega/grafico_mega.cpp"
+    },
+    {
+      "nombre": "src/mega/plataforma_mega.cpp"
+    },
+    {
+      "nombre": "src/juego/main.cpp"
+    }
+  ]
+}

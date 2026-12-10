@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 10 (**DESARROLLO EN EL MEGA CERRADO DEL TODO**: fondo, traza y bats superados, y el cartucho ya va en la SD del shield — I25 «El cartucho desde la SD», en PR; falta la Fase 7 con el selector real).
+* Actualizado: 2026 12 10 (**DESARROLLO EN EL MEGA CERRADO DEL TODO**: fondo, traza y bats superados, el cartucho va en la SD del shield (I25, mezclado) y los manifiestos GWM estan en el formato nuevo (nombre `D_E_F_C`, claves `descripcion`/`generar`); falta la Fase 7 con el selector real).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 1. Objetivos y prioridades
@@ -111,6 +111,16 @@ avisar si va a entrar algo más.
     núcleo, en `procesarBloque_2`); `carga_h` lo trata como no-op. Entorno nuevo
     `juego-sd-mega` (sin `carga_h`, con SdFat); `juego-mega` queda intacto como respaldo.
     `menu.bat` gana la opción 6.
+  * **Manifiestos GWM con formato nuevo** (en PR): nombre de fichero `D_E_F_C` con PALABRA ENTERA y el fondo con su número
+    (`mega_prueba_3_h.json`, `esp_juego_0_gwc.json`); «completa» DESAPARECE (solo prueba y juego; juego = lo que era completa,
+    `src/juego/main.cpp`); clave `nombre` → `descripcion` (texto «Manifiesto para Mega, Prueba con fondo 3 cartucho h») y clave
+    `etapa` → `generar` (prueba/juego); `tipo: "GWM"` igual; con tipo Juego el selector GWC queda LIBRE (fuera la regla
+    «completa fijo GWC»), la vía h sigue disponible (para quien no tenga SD); `compilar.bat`/`cargar.bat` van en la BASE común
+    de todo manifiesto (BASE_FICHEROS). Lector ESTRICTO sin tolerancia del formato viejo. **Los 8 .json de
+    `sistemas_externos/` YA regenerados en el repo** (mega_prueba_0_h, mega_prueba_3_h, mega_prueba_0_gwc, mega_juego_3_gwc,
+    mega_juego_3_h, esp_prueba_0_h, esp_prueba_0_gwc, esp_juego_0_gwc; los 7 viejos retirados). `mega_prueba_0_h.json` (sin
+    fondo) se añadió porque D13 la necesita como flujo bueno: el cartucho de prueba trae `img_f.png` con 2302 colores y el
+    fondo 3 la rechazaría. D12/D13 adaptadas; LaTeX I19 con subsection nueva `sec:F6I19Nombres`.
   * **Automatización compilar/cargar (bats)**, DOS niveles: (a) los GENERICOS que viajan
     en los 6 ZIP (añadidos a los manifiestos): `compilar.bat` y `cargar.bat` SIN parámetros,
     deducen el entorno mirando `src/` (el ZIP solo lleva las fuentes de su combinación);
@@ -177,7 +187,10 @@ avisar si va a entrar algo más.
 * **GWC con datos y fondo YA ESCALADOS**; el GWI mantiene el origen sin escalar; el emulador
   reescala al vuelo.
 * **El manifiesto GWM es la única fuente** del Generador: a los manifiestos no los toca el
-  JavaScript. El fondo es SIEMPRE explícito (0–3).
+  JavaScript. El fondo es SIEMPRE explícito (0–3). Formato: `{tipo:'GWM', version:1, descripcion,
+  destino, generar:'prueba'|'juego', gwc:'h'|'GWC', fondo:'0'..'3', formatoGWC:'GWC1',
+  ficheros:[{nombre, opcional?, renombrar?}]}`; nombre `destino_generar_fondo_gwc.json`; el lector
+  exige `generar` válido y NO admite el formato anterior.
 * **Contrato del motor gráfico (I15)**: `grafIniciar` rellena la pantalla con el color de fondo SIN
   tocar las marcas; nada que limpie marcas después de `meIniciar`. El `grafIniciar` del ESP32
   (fondo + compositor) debe cumplir el mismo contrato.

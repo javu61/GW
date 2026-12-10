@@ -123,13 +123,17 @@ prueba deja señalada.
 	comentario: de flash a flash, la cache no aporta nada).
 	\item \textbf{\texttt{cartucho.cpp}:} UNA línea en
 	\texttt{procesarBloque\_2}: el aviso con la región del bloque.
-	\item \textbf{\texttt{platformio.ini}:} el entorno
-	\texttt{juego-sd-mega}: mismo código que \texttt{juego-mega} pero con
+	\item \textbf{\texttt{platformio.ini}:} los entornos
+	\texttt{juego-sd-mega} y \texttt{pruebas-sd-mega}: mismo código que
+	\texttt{juego-mega} y \texttt{pruebas-mega} pero con
 	\texttt{carga\_sd} en el filtro (y \texttt{carga\_h} fuera), SdFat en
-	\texttt{lib\_deps} y los dos defines de las opciones de la librería.
+	\texttt{lib\_deps} y los defines de las opciones de la librería. El de la
+	prueba es imprescindible: sin él, el ZIP de una prueba con la vía GWC se
+	compila con \texttt{juego-sd-mega} (que filtra \texttt{src/juego}, que no
+	viene en el ZIP) y el enlazado falla sin \texttt{main}.
 	\texttt{juego-mega} no cambia: sigue siendo el respaldo con el cartucho
 	en flash.
-	\item \textbf{\texttt{menu.bat}:} el entorno nuevo como opción 6 en el
+	\item \textbf{\texttt{menu.bat}:} los entornos nuevos como opciones 6 y 7 en el
 	menú de entornos y en el monitor.
 	\item \textbf{\texttt{README.txt} de \texttt{carga\_sd}:} deja de decir
 	\guillemotleft{}PENDIENTE\guillemotright{} y describe lo que hace.

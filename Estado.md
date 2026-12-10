@@ -134,6 +134,16 @@ avisar si va a entrar algo más.
   * Retoques del usuario «2026 12 08 A–D»: erratas y secciones didácticas en I20, binarios del
     Parachute, y REGENERACIÓN de los 6 manifiestos (todos con `"fondo": "0"` menos
     `mega_prueba_h.json`, que va con `"fondo": "3"`).
+* **Corregidos la vía GWC y los bats** (en PR): (a) los manifiestos GWC llevaban
+  `src/carga_h/carga_h.cpp` (que incluye `gwc.h`, inexistente en esa vía) y por eso el ZIP
+  Mega-Juego-3-GWC no compilaba; ahora la vía GWC lleva `src/carga_sd/carga_sd.cpp` — el
+  `_generarManifiesto` lo cambia fijo (sin depender del directorio) y los 4 .json GWC del repo
+  están corregidos (defecto que ya arrastraban los *_completa_gwc viejos); (b) `compilar.bat`/
+  `cargar.bat` deducían `juego-esp` (el entorno real es `juego-esp32`) y con `src\carga_sd`
+  deducían `juego-mega` en vez de `juego-sd-mega`; deducción corregida; (c) ambos .bat hacen
+  `pause` al acabar (bien o mal): la ventana ya no se cierra sola al dar error. LaTeX I24
+  actualizado (deducción + pause). OJO: los entornos ESP32 con SD no existen aún (pendiente la
+  iteración del ESP32); los manifiestos esp_*_gwc son declarativos hasta entonces.
 * **Designer**: `baseCartucho.js` (`_montarFondo` ~línea 2381 devuelve `{bloque, color}`;
   `_leerFondoGWC` ~línea 2912; `generarGWC(json, spritesConImagen, pantalla, imgF, formatoFondo)`
   expone `colorFondo`; `estadistica` ~línea 2581), `baseGenerador.js` (Generador GWM),

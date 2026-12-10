@@ -39,7 +39,7 @@
       "nombre": "include/tablas.h"
     },
     {
-      "nombre": "src/carga_h/carga_h.cpp"
+      "nombre": "src/carga_sd/carga_sd.cpp"
     },
     {
       "nombre": "src/nucleo/cartucho.cpp"

@@ -82,6 +82,33 @@ luego el \texttt{pushColors} escribe), y en juego no se usa. El estado
 visto en el serie lo confirma: después del arranque, ninguna lectura más
 del cartucho.
 
+\subsection{La prueba de la tarjeta}\label{sec:F6I25Diag}
+
+Cuando la vía SD falla, lo primero es saber si el problema es de la tarjeta o del programa.
+Para responderlo sin tocar el juego hay un programa propio del repo, como la traza
+(iteración~\ref{sec:F6I16}): el entorno \texttt{diagsd-mega}, con un solo módulo
+(\texttt{src/diagsd}), que no viaja en los ZIP y se sube con
+\texttt{pio run -e diagsd-mega -t upload}. Usa EXACTAMENTE la misma tarjeta, los mismos pines
+y el mismo nombre de fichero que \texttt{carga\_sd}, y contesta por el serie a las tres
+preguntas del diagnóstico:
+
+\begin{itemize}
+	\item \textbf{¿Se ve la tarjeta?} Monta la SD igual que el juego y lista la raíz con
+	nombres y tamaños (\texttt{sd.ls}); si no monta, \texttt{sd.initErrorPrint} dice el punto
+	exacto del fallo (sin tarjeta, sin contacto, sin partición FAT16/FAT32).
+	\item \textbf{¿Está el cartucho?} Abre \texttt{juego.gwc} y dice su tamaño real; si no
+	está, lo dice con claridad.
+	\item \textbf{¿Es el cartucho que creemos?} Vuelca los primeros 32 bytes como caracteres
+	legibles (con un punto en los no imprimibles: ahí debe leerse \texttt{GWC1\#...}), en
+	hexadecimal, y compara: el tamaño declarado en la cabecera contra el real, y el CRC del
+	cuerpo calculado con el algoritmo de la comprobación (F6-I14) contra el
+	\texttt{\#HHHH\#} declarado.
+\end{itemize}
+
+Si el diagnóstico sale bien (raíz correcta, \texttt{GWC1}, CRC coincidente) y el juego aún
+falla, el problema está en el programa y no en la SD: es justamente la frontera que esta
+prueba deja señalada.
+
 \subsection{Los cambios}\label{sec:F6I25Cambios}
 
 \begin{itemize}
@@ -146,6 +173,8 @@ del cartucho.
 	dice y el juego sigue (lento): nunca falla la carga por eso.
 	\item La vía de flash (\texttt{juego-mega}) queda intacta como
 	respaldo.
+	\item \textbf{\texttt{src/diagsd} y el entorno \texttt{diagsd-mega}}: la prueba de la
+	tarjeta (subsección~\ref{sec:F6I25Diag}); solo en el repo, sin nucleo ni motores.
 \end{itemize}
 
 \subsection{Puntos abiertos}\label{sec:F6I25Abiertos}

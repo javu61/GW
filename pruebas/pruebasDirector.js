@@ -1037,20 +1037,20 @@
 
   Pruebas.registrar([
     // F5-I19: d5 y d6 necesitan la página RECIÉN cargada: d5 PRIMERO.
-    { id: 'd5', grupo: 'director', nombre: 'D5 GWC sin máquina (requiere página recién cargada)', destructiva: false, ejecutar: () => _pruebaD5() },
-    { id: 'd6', grupo: 'director', nombre: 'D6 carga sin setup (F5-I19)', destructiva: true, ejecutar: () => _pruebaD6() },
-    { id: 'd1', grupo: 'director', nombre: 'D1 GWC tras GWI', destructiva: true, ejecutar: (o) => _pruebaD1(o) },
-    { id: 'd3', grupo: 'director', nombre: 'D3 cartucho incompatible', destructiva: true, ejecutar: () => _pruebaD3() },
-    { id: 'd2', grupo: 'director', nombre: 'D2 GWB que no descompone', destructiva: true, ejecutar: () => _pruebaD2() },
-    { id: 'd4', grupo: 'director', nombre: 'D4 GWB sobre autoría', destructiva: true, ejecutar: () => _pruebaD4() },
-    { id: 'd7', grupo: 'director', nombre: 'D7 cambio de máquina en caliente (F5-I19)', destructiva: true, ejecutar: () => _pruebaD7() },
-    { id: 'd8', grupo: 'director', nombre: 'D8 botón Limpiar de la Carga (F5-I19)', destructiva: true, ejecutar: () => _pruebaD8() },
-    { id: 'd9', grupo: 'director', nombre: 'D9 aplicar propaga datos comunes y confirma (F5-I20)', destructiva: true, ejecutar: () => _pruebaD9() },
-    { id: 'd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
-    { id: 'd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
-    { id: 'd12', grupo: 'director', nombre: 'D12 la pestaña Generador en dos partes (F6-I19)', destructiva: true, ejecutar: () => _pruebaD12() },
-    { id: 'd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con el manifiesto del directorio (F6-I19)', destructiva: true, ejecutar: () => _pruebaD13() },
-    { id: 'd14', grupo: 'director', nombre: 'D14 fondo y portada sin limpiar (F6-I18)', destructiva: true, ejecutar: () => _pruebaD14() }
+    { id: 'pd01', grupo: 'director', nombre: 'D1 GWC tras GWI', destructiva: true, ejecutar: (o) => _pruebaD1(o) },
+    { id: 'pd02', grupo: 'director', nombre: 'D2 GWB que no descompone', destructiva: true, ejecutar: () => _pruebaD2() },
+    { id: 'pd03', grupo: 'director', nombre: 'D3 cartucho incompatible', destructiva: true, ejecutar: () => _pruebaD3() },
+    { id: 'pd04', grupo: 'director', nombre: 'D4 GWB sobre autoría', destructiva: true, ejecutar: () => _pruebaD4() },
+    { id: 'pd05', grupo: 'director', nombre: 'D5 GWC sin máquina (requiere página recién cargada)', destructiva: false, ejecutar: () => _pruebaD5() },
+    { id: 'pd06', grupo: 'director', nombre: 'D6 carga sin setup (F5-I19)', destructiva: true, ejecutar: () => _pruebaD6() },
+    { id: 'pd07', grupo: 'director', nombre: 'D7 cambio de máquina en caliente (F5-I19)', destructiva: true, ejecutar: () => _pruebaD7() },
+    { id: 'pd08', grupo: 'director', nombre: 'D8 botón Limpiar de la Carga (F5-I19)', destructiva: true, ejecutar: () => _pruebaD8() },
+    { id: 'pd09', grupo: 'director', nombre: 'D9 aplicar propaga datos comunes y confirma (F5-I20)', destructiva: true, ejecutar: () => _pruebaD9() },
+    { id: 'pd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
+    { id: 'pd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
+    { id: 'pd12', grupo: 'director', nombre: 'D12 la pestaña Generador en dos partes (F6-I19)', destructiva: true, ejecutar: () => _pruebaD12() },
+    { id: 'pd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con el manifiesto del directorio (F6-I19)', destructiva: true, ejecutar: () => _pruebaD13() },
+    { id: 'pd14', grupo: 'director', nombre: 'D14 fondo y portada sin limpiar (F6-I18)', destructiva: true, ejecutar: () => _pruebaD14() }
   ]);
 })();
 

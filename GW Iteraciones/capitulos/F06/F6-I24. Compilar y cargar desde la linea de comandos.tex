@@ -29,7 +29,7 @@ Cada ZIP del Generador lleva ya las fuentes de SU combinación de aparato y prog
 el \texttt{src/} de lo que toca. Eso permite que el mismo \texttt{.bat}, sin parámetros, sepa
 qué entorno de \texttt{platformio.ini} le corresponde: basta con mirar qué carpetas hay en
 \texttt{src/}. Los mismos \texttt{compilar.bat}, \texttt{cargar.bat}, \texttt{compilar-cargar.bat} y
-\texttt{serie.bat} sirven para los seis ZIP, y viajan dentro de ellos (los manifiestos los
+\texttt{serie.bat} sirven para todos los ZIP, y viajan dentro de ellos (los manifiestos los
 incluyen tras el \texttt{platformio.ini}), de forma que al descomprimir en un directorio
 cualquiera ya se puede compilar y cargar sin abrir VSC. Son cuatro porque el ciclo de trabajo
 los pide: compilar una vez, repetir solo la subida cada vez que se toca la tarjeta SD, y abrir
@@ -42,9 +42,13 @@ el serie sin tocar nada cuando toca ver qué dice el programa:
 	\emph{programa-placa}: \texttt{juego-mega}, \texttt{traza-mega}, \texttt{pruebas-esp32}, \dots
 	(mirando el nombre completo del entorno: \texttt{esp} se convierte en \texttt{esp32}).
 	\item Si hay \texttt{src\textbackslash carga\textbackslash{}sd}, el entorno es
-	\texttt{juego-sd-mega}: es la vía de la tarjeta SD (F6-I25), y compilar con
-	\texttt{juego-mega} fallaría porque su módulo de carga es \texttt{carga\_h}, que incluye
-	\texttt{gwc.h} y en la vía GWC el cartucho viaja como \texttt{data/gwc.gwc}.
+	\emph{programa-sd-mega}: \texttt{juego-sd-mega} o \texttt{pruebas-sd-mega}, según el
+	programa del ZIP (F6-I26). No vale siempre \texttt{juego-sd-mega}: un ZIP de la PRUEBA
+	con la vía GWC no lleva \texttt{src\textbackslash juego}, y ese entorno compila sin
+	ningún \texttt{main} y falla al enlazar (fallo real de la I23). Y no vale
+	\texttt{juego-mega}: su módulo de carga es \texttt{carga\_h}, que incluye \texttt{gwc.h},
+	inexistente en la vía GWC (allí el cartucho viaja como \texttt{data/gwc.gwc} y se copia
+	a la tarjeta).
 	\item Con parámetro, el entorno se fuerza (\texttt{compilar.bat juego-mega}), por si acaso.
 	\item \texttt{compilar.bat} solo compila (\texttt{pio run -e \textless{}entorno\textgreater{}}).
 	\item \texttt{compilar-cargar.bat} compila, sube (\texttt{-t upload}) y pregunta
@@ -84,6 +88,8 @@ el serie sin tocar nada cuando toca ver qué dice el programa:
 	if exist "src\juego\*.cpp" set "PROGRAMA=juego"
 	if exist "src\traza\*.cpp" set "PROGRAMA=traza"
 	set "E=%PROGRAMA%-%APARATO%"
+	if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
+	if exist "src\carga_sd\*.cpp" set "E=%PROGRAMA%-sd-mega"
 	if not "%~1"=="" set "E=%~1"
 
 	rem --- Localizar el PIO Core (nada que instalar) ---
@@ -156,7 +162,7 @@ saca por el puerto. Comparte con los genéricos la localización del PIO Core y 
 \begin{itemize}
 	\item Compilar y subir desde CMD, en un directorio cualquiera, sin abrir VSC y sin instalar
 	nada: los mismos resultados que desde la interfaz de PlatformIO.
-	\item Los cuatro \texttt{.bat} genéricos valen para los seis ZIP; el entorno correcto
+	\item Los cuatro \texttt{.bat} genéricos valen para todos los ZIP; el entorno correcto
 	sale de las carpetas de \texttt{src/}, no de parámetros ni de copias.
 	\item Todos los \texttt{.bat} terminan con \texttt{RESULTADO: OK} o \texttt{RESULTADO: ERROR} y código de salida, para poder encadenarlos.
 	\item Con doble clic, la ventana espera una tecla al acabar (\texttt{pause} también en los errores): el error de compilación se puede leer.

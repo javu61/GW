@@ -11,7 +11,7 @@ rem del entorno (monitor_speed de platformio.ini, 115200). Para salir del
 rem monitor, Ctrl+C: despues la ventana hace PAUSE y no se cierra sola.
 rem Sin parametro DEDUCE el entorno de platformio.ini por lo que hay en src/
 rem (el ZIP solo lleva las fuentes de su combinacion): src\traza, traza-mega;
-rem src\carga_sd, juego-sd-mega (la via de la tarjeta SD, F6-I25); src\esp +
+rem src\carga_sd, %PROGRAMA%-sd-mega: juego-sd-mega o pruebas-sd-mega (la via de la tarjeta SD, F6-I26); src\esp +
 rem src\juego, juego-esp32; src\esp, pruebas-esp32; src\juego, juego-mega;
 rem en cualquier otro caso, pruebas-mega. Con parametro, ese entorno. No
 rem instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
@@ -28,7 +28,7 @@ if exist "src\juego\*.cpp" set "PROGRAMA=juego"
 if exist "src\traza\*.cpp" set "PROGRAMA=traza"
 set "E=%PROGRAMA%-%APARATO%"
 if "%APARATO%"=="esp" set "E=%PROGRAMA%-esp32"
-if exist "src\carga_sd\*.cpp" set "E=juego-sd-mega"
+if exist "src\carga_sd\*.cpp" set "E=%PROGRAMA%-sd-mega"
 if not "%~1"=="" set "E=%~1"
 rem --- Localizar el PIO Core (nada que instalar) ---
 set "PIO=%USERPROFILE%\.platformio\penv\Scripts\pio.exe"

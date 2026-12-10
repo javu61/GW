@@ -2,7 +2,7 @@
 rem ============================================================================
 rem menu.bat - El sistema externo desde la linea de comandos, con un menu.
 rem Es el GENERAL (se queda junto al platformio.ini del repo); los GENERICOS
-rem compilar.bat y cargar.bat son los que viajan dentro de los ZIP.
+rem compilar.bat, cargar.bat, compilar-cargar.bat y serie.bat viajan en los ZIP.
 rem No instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
 rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de PLATFORMIO_CORE_DIR.
 rem ============================================================================
@@ -43,15 +43,17 @@ echo   3. traza-mega      la traza de equivalencia en el Mega
 echo   4. pruebas-esp32   la prueba en el ESP32
 echo   5. juego-esp32     el juego en el ESP32
 echo   6. juego-sd-mega   el juego con el cartucho en la SD
+echo   7. pruebas-sd-mega la prueba con el cartucho en la SD
 echo.
 set "E=%DEDUCIDO%"
-set /p OP="Elige (1-6) o Enter para %DEDUCIDO%: "
+set /p OP="Elige (1-7) o Enter para %DEDUCIDO%: "
 if "%OP%"=="1" set "E=pruebas-mega"
 if "%OP%"=="2" set "E=juego-mega"
 if "%OP%"=="3" set "E=traza-mega"
 if "%OP%"=="4" set "E=pruebas-esp32"
 if "%OP%"=="5" set "E=juego-esp32"
 if "%OP%"=="6" set "E=juego-sd-mega"
+if "%OP%"=="7" set "E=pruebas-sd-mega"
 set "UP="
 if not "%ACCION%"=="" set /p PUERTO="Puerto COM (Enter = el que detecte PIO): "
 if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"
@@ -65,13 +67,14 @@ goto MENU
 cls
 call :deducir
 set "E=%DEDUCIDO%"
-set /p OP="Entorno (Enter = %DEDUCIDO%) o 1-6: "
+set /p OP="Entorno (Enter = %DEDUCIDO%) o 1-7: "
 if "%OP%"=="1" set "E=pruebas-mega"
 if "%OP%"=="2" set "E=juego-mega"
 if "%OP%"=="3" set "E=traza-mega"
 if "%OP%"=="4" set "E=pruebas-esp32"
 if "%OP%"=="5" set "E=juego-esp32"
 if "%OP%"=="6" set "E=juego-sd-mega"
+if "%OP%"=="7" set "E=pruebas-sd-mega"
 echo.
 echo Abriendo el monitor serie de %E% a 115200 baudios (Ctrl+C para salir)...
 echo.
@@ -96,6 +99,8 @@ if exist "src\esp\*.cpp" set "DEDUCIDO=pruebas-esp32"
 if exist "src\juego\*.cpp" set "DEDUCIDO=juego-mega"
 if exist "src\juego\*.cpp" if exist "src\esp\*.cpp" set "DEDUCIDO=juego-esp32"
 if exist "src\traza\*.cpp" set "DEDUCIDO=traza-mega"
+if exist "src\carga_sd\*.cpp" set "DEDUCIDO=juego-sd-mega"
+if exist "src\carga_sd\*.cpp" if not exist "src\juego\*.cpp" set "DEDUCIDO=pruebas-sd-mega"
 exit /b 0
 
 :sin_pio

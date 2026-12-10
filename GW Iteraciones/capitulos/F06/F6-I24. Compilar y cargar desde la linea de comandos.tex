@@ -115,6 +115,7 @@ saca por el puerto. Comparte con los genéricos la localización del PIO Core y 
 	de VSC; \texttt{cargar.bat} además sube y ofrece el monitor.
 	\item El mismo ensayo con un ZIP del ESP32 (\texttt{src\textbackslash esp}): el entorno
 	deducido cambia a \texttt{pruebas-esp32} / \texttt{juego-esp32} sin tocar el \texttt{.bat}.
+	\item Sin aparato conectado, falla pero cierra la ventana sin que sea posible ver el mensaje. \textbf{Se cambian los BAT para que incluyan siempre una pausa antes de cerrarse}.
 	\item Sin aparato conectado, \texttt{cargar.bat} falla en la subida y termina en
 	\texttt{RESULTADO: ERROR} con código 1 (el error es de PIO, el \texttt{.bat} se limita a
 	traducirlo).

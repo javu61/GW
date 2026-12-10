@@ -68,7 +68,7 @@
 //   «Generar manifiesto» (botón de la parte de abajo) deriva del directorio
 //   cargado la lista de ficheros de la combinación elegida (la base común,
 //   los de la placa y el programa del tipo; en la vía GWC, los de
-//   src/carga_sd/ si existen), todas las entradas obligatorias (solo con
+//   en la vía GWC con src/carga_sd/), todas las entradas obligatorias (solo con
 //   su «nombre»),
 //   existan y baja el .json (<destino>_<generar>_<fondo>_<gwc>.json, con la
 //   palabra entera y el fondo con su número: mega_prueba_3_h.json) para guardarlo
@@ -625,10 +625,11 @@ const baseGenerador = (function () {
   /**
    * El clic del botón «Generar manifiesto» (F6-I19): deriva de las listas
    * fijas la lista de ficheros de la combinación elegida (base común,
-   * placa y programa del tipo; en la vía GWC, los de src/carga_sd/ si el
-   * directorio cargado los trae), comprueba que todos existan y baja el
-   * .json con TODAS las entradas obligatorias (objetos solo con su
-   * «nombre»), para guardarlo en sistemas_externos/.
+   * placa y programa del tipo; en la vía GWC el módulo de carga es
+   * src/carga_sd/, NO carga_h, que incluye gwc.h y en esta vía no existe),
+   * comprueba que todos existan y baja el .json con TODAS las entradas
+   * obligatorias (objetos solo con su «nombre»), para guardarlo en
+   * sistemas_externos/.
    * @returns {Promise<void>}
    */
   async function _generarManifiesto() {
@@ -643,24 +644,14 @@ const baseGenerador = (function () {
       const gwc = (selGWC ? selGWC.value : 'h');
       const fondo = (selFondo ? selFondo.value : '0');
       const lista = BASE_FICHEROS.slice();
+      // El módulo de carga depende de la vía (F6-I25): la h carga de la
+      // flash con src/carga_h/ (el ÚNICO que incluye gwc.h) y la GWC lee
+      // la tarjeta SD con src/carga_sd/. Con carga_h en un manifiesto GWC
+      // el ZIP no compila: gwc.h no viaja (va como data/gwc.gwc).
+      lista[lista.indexOf('src/carga_h/carga_h.cpp')] =
+        (gwc === 'GWC' ? 'src/carga_sd/carga_sd.cpp' : 'src/carga_h/carga_h.cpp');
       lista.push(...(FICHEROS_PLACA[destino] || []));
       if (FICHEROS_TIPO[tipo]) lista.push(FICHEROS_TIPO[tipo]);
-      if (gwc === 'GWC') {
-        // La vía GWC necesita el programa que lee el GWC de la tarjeta SD:
-        // con el directorio cargado se descubre si trae src/carga_sd/ (se
-        // lista, con «+» de obligatorio como todos); sin directorio el
-        // manifiesto no los trae (se regenera cuando haya que añadirlos).
-        const deCargaSD = [];
-        for (const rel of ficheros.keys()) {
-          if (/(^|\/)src\/carga_sd\/[^/]+$/.test(rel)) {
-            const prefijo = 'sistemas_externos/';
-            deCargaSD.push(rel.startsWith(prefijo) ? rel.slice(prefijo.length) : rel);
-          }
-        }
-        if (deCargaSD.length > 0) {
-          lista.push(...deCargaSD.sort());
-        }
-      }
       if (ficheros.size > 0) {
         // Solo con directorio tiene sentido comprobar la existencia.
         const faltan = lista.filter(ruta => !_ficheroDeRuta(ruta));

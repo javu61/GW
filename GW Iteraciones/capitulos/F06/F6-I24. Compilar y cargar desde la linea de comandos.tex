@@ -37,6 +37,11 @@ forma que al descomprimir en un directorio cualquiera ya se puede compilar sin a
 	juego} $\rightarrow$ el juego; \texttt{src\textbackslash traza} $\rightarrow$ la traza;
 	en cualquier otro caso, la prueba del paracaidista. El entorno es siempre
 	\emph{programa-placa}: \texttt{juego-mega}, \texttt{traza-mega}, \texttt{pruebas-esp32}, \dots
+	(mirando el nombre completo del entorno: \texttt{esp} se convierte en \texttt{esp32}).
+	\item Si hay \texttt{src\textbackslash carga\textbackslash{}sd}, el entorno es
+	\texttt{juego-sd-mega}: es la vía de la tarjeta SD (F6-I25), y compilar con
+	\texttt{juego-mega} fallaría porque su módulo de carga es \texttt{carga\_h}, que incluye
+	\texttt{gwc.h} y en la vía GWC el cartucho viaja como \texttt{data/gwc.gwc}.
 	\item Con parámetro, el entorno se fuerza (\texttt{compilar.bat juego-mega}), por si acaso.
 	\item \texttt{compilar.bat} solo compila (\texttt{pio run -e \textless{}entorno\textgreater{}}).
 	\item \texttt{cargar.bat} compila, sube (\texttt{-t upload}) y pregunta
@@ -44,7 +49,9 @@ forma que al descomprimir en un directorio cualquiera ya se puede compilar sin a
 	programa nada más acabar de subirlo.
 	\item Ambos se pueden llamar desde cualquier carpeta (usan su propia ruta), terminan
 	imprimiendo \texttt{RESULTADO: OK (entorno)} o \texttt{RESULTADO: ERROR} y devuelven código
-	de salida 0 o 1, pensado para encadenarse en otros scripts.
+	de salida 0 o 1, pensado para encadenarse en otros scripts. Llamados con doble clic, además,
+	hacen \texttt{pause} al acabar (bien o mal): la ventana espera una tecla y no se cierra sola,
+	que es como se pierde el error de compilación sin darse cuenta.
 \end{itemize}
 
 \noindent
@@ -134,6 +141,7 @@ saca por el puerto. Comparte con los genéricos la localización del PIO Core y 
 	\item Un solo \texttt{compilar.bat} y un solo \texttt{cargar.bat} valen para los seis ZIP;
 	el entorno correcto sale de las carpetas de \texttt{src/}, no de parámetros ni de copias.
 	\item Todos los \texttt{.bat} terminan con \texttt{RESULTADO: OK} o \texttt{RESULTADO: ERROR} y código de salida, para poder encadenarlos.
+	\item Con doble clic, la ventana espera una tecla al acabar (\texttt{pause} también en los errores): el error de compilación se puede leer.
 	\item Nada se instala automáticamente: si falta el PIO Core, se avisa y se acaba en error.
 \end{itemize}
 

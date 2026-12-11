@@ -47,7 +47,7 @@
 #define BOTON_8_NOMBRE     "T3"
 
 // ---------- Lo propio del ESP32 (PROVISIONAL) ----------
-// Pantalla ILI9341 SPI 2.8": SCL->GPIO18, SDA->GPIO23, MISO sin conectar.
+// Pantalla ILI9341 SPI 2.8" (A04): SCL->GPIO18, SDA->GPIO23, MISO->GPIO19.
 #define BOTON_0_ESP32      32    // IZQ
 #define BOTON_4_ESP32      33    // DER
 #define BOTON_6_ESP32      25    // Start

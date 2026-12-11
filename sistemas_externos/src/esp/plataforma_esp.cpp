@@ -1,6 +1,7 @@
 // La capa de plataforma del ESP32 (F6-I08): la TFT SPI ILI9341 de 2,8
-// pulgadas y los botones del aparato. Esqueleto de pantalla: pendiente de
-// la primera prueba (F6-I91/I92). El objeto tft no sale de aqui; el comun
+// pulgadas y los botones del aparato. La pantalla quedo probada en el
+// aparato real (F8-I01): el VSPI de fabrica (SCK=18, MOSI=23, MISO=19
+// cableado) y el bus a 40 MHz. El objeto tft no sale de aqui; el comun
 // pide y responde esta capa. La medida de RAM libre tambien es de cada
 // placa (F6-I09). El cableado viene del gws.h, el setup del aparato
 // (F6-I10): no hay nada a mano en el codigo.
@@ -12,9 +13,10 @@
 #include <config.h>
 #include <gws.h>
 
-// Cableado de la ILI9341 (gws.h): SCL->GPIO18 y SDA->GPIO23 son los del
-// SPI de hardware (VSPI); MISO queda sin conectar. VCC y BLK van a 3,3 V,
-// GND comun (F6-I08).
+// Cableado de la ILI9341 (gws.h, montaje del A04): SCL->GPIO18 y
+// SDA->GPIO23 son los del SPI de hardware (VSPI); el MISO va al GPIO19 y
+// permite leer registros del controlador. VCC y BLK van a 3,3 V, GND
+// comun (F6-I08).
 Adafruit_ILI9341 tft(PANTALLA_CS_ESP32, PANTALLA_DC_ESP32, PANTALLA_RES_ESP32);
 
 void pantallaIniciar() {

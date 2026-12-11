@@ -1,10 +1,11 @@
 @echo off
 rem ============================================================================
 rem pantid-esp32.bat - La prueba de la pantalla del ESP32 (F8-I01): compila,
-rem sube por USB y abre el monitor serie, sin abrir VSC.
+rem sube y abre el monitor serie, sin abrir VSC.
 rem Es SOLO del repositorio (no viaja en los ZIP): compila el entorno
-rem pantid-esp32 (src/pantid_esp, la prueba de la pantalla de la Waveshare
-rem ESP32-S3-Touch-LCD-2.8) y abre el serie a 115200 para ver su salida.
+rem pantid-esp32 (src/pantid_esp, la prueba de la pantalla: el modulo ILI9341
+rem de 2.8" conectado al ESP32, conexiones del A04) y abre el serie a
+rem 115200 para ver su salida.
 rem Salir del monitor: Ctrl+C y responder N (o cerrar la ventana).
 rem No instala nada: usa el PIO Core que ya trae la extension PlatformIO de
 rem VSC (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de

@@ -1,41 +1,41 @@
 \section{Primera iteración de la Fase 8: La puesta en marcha del ESP32}\label{sec:F08I01}
 
-El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega la placa del ESP32, el destino real del proyecto: una Waveshare ESP32-S3-Touch-LCD-2.8, con la pantalla integrada. Esta iteración repite con ella los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación para la placa nueva (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
+El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega el aparato del ESP32, el destino real del proyecto: el DevKit clásico con el módulo TFT de 2.8 pulgadas cableado sobre placa de prototipos, tal y como recoge el anexo~\ref{sec:A04}. Esta iteración repite con él los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
 
-El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
+El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
 
-\subsection{La placa}\label{sec:F08I01Placa}
+\subsection{El aparato}\label{sec:F08I01Aparato}
+
+El montaje es el del anexo~\ref{sec:A04}: ESP32 DevKit clásico (módulo ESP32-WROOM-32) más el módulo TFT SPI de 2.8 pulgadas con controlador ILI9341, sobre placa de prototipos. Frente al Mega, no hay shield: todo se cablea, y las conexiones son:
 
 \begin{itemize}
-	\item \textbf{Todo integrado en una sola placa.} A diferencia del Mega, que es la placa más un shield con pantalla, aquí no hay nada que cablear ni encastrar: el <<montaje>> se reduce a alimentar la placa y conectar el USB.
-	\item \textbf{ESP32-S3:} doble núcleo LX7 a 240 MHz, 512~KB de SRAM, 8~MB de PSRAM y 16~MB de flash. La PSRAM existe, pero el diseño de la iteración~\ref{sec:F08I02} no depende de ella: no se usa.
-	\item \textbf{Pantalla:} 2.8 pulgadas, 240$\times$320 nativas (apaisada, 320$\times$240, la resolución de los cartuchos), IPS, controlador ST7789 por SPI de cuatro hilos. El mismo controlador que en el Mega por SPI en lugar del bus paralelo del shield.
-	\item \textbf{Táctil capacitivo} por I2C (CST328 en la revisión V1, CST3530 en la V2; se identifica por la etiqueta del reverso de la placa). Fuera del alcance de esta iteración: los cartuchos se mueven con botones, y el táctil se decidirá más adelante.
-	\item \textbf{Ranura de tarjeta TF} (microSD): aquí se repetirá la vía SD de la iteración~\ref{sec:F07I22} cuando toque; el reparto de pines del bus SPI queda por confirmar con el esquema de la placa.
-	\item \textbf{USB Type-C} con puerto serie integrado (USB CDC): la subida y el monitor serie no necesitan adaptador ni driver externo.
+	\item \textbf{El bus SPI es el VSPI de hardware del ESP32}, los pines de fábrica: SCK al GPIO 18, MOSI (SDI) al 23 y MISO (SDO) al 19. La pantalla no se lee, pero el MISO va cableado, y eso permite intentar la lectura del identificador del controlador.
+	\item \textbf{CS} al GPIO 5, \textbf{DC} al GPIO 2 y \textbf{RESET} al GPIO 4. Ojo con el DC: el GPIO 2 es un pin de strapping (aviso del anexo~\ref{sec:A04}); si la placa no entra en modo de carga o arranca colgada, se mueve a un pin libre y se actualiza el GWS.
+	\item \textbf{La retroiluminación} (BLK) va fija a 3,3 V: siempre encendida, sin pin de control.
+	\item \textbf{Resolución:} 240$\times$320 nativas (apaisada, 320$\times$240, la resolución de los cartuchos), con la rotación apaisada de la biblioteca.
+	\item \textbf{USB:} el DevKit lleva su puente UART-USB, así que la subida y el monitor serie no necesitan nada externo.
 \end{itemize}
 
 \subsection{El entorno de compilación}\label{sec:F08I01Entorno}
 
-Los entornos \texttt{pruebas-esp32} y \texttt{juego-esp32} existen desde la iteración~\ref{sec:F07I04} y compilan el esqueleto, pero están hechos para un \texttt{esp32dev} genérico con \texttt{Adafruit\_ILI9341}: ni la placa ni el controlador son los reales. Los ajustes previstos:
+Los entornos \texttt{pruebas-esp32} y \texttt{juego-esp32} existen desde la iteración~\ref{sec:F07I04} y compilan el esqueleto, y ya apuntan al \texttt{esp32dev} con la biblioteca \texttt{Adafruit\_ILI9341}: con este aparato \textbf{ya son los correctos} y no hacen falta ajustes. Solo se añade el entorno nuevo de la prueba:
 
 \begin{itemize}
-	\item \textbf{La placa:} el \texttt{board} pasa a un ESP32-S3 con la flash y la PSRAM de la placa; la plataforma (\texttt{pioarduino}) ya es la que usan los entornos del ESP32.
-	\item \textbf{El serie:} por USB CDC a 115200, como en el resto del proyecto.
-	\item \textbf{Los nombres de los entornos no cambian:} los manifiestos los citan, y cambiarlos obligaría a regenerar paquetes. Solo cambia su interior.
-	\item \textbf{La biblioteca del controlador, la decisión principal de la iteración.} El demo del fabricante usa \texttt{Arduino\_GFX} (\texttt{Arduino\_ESP32SPI} + \texttt{Arduino\_ST7789}), que trae el bus SPI configurado para esta placa; las alternativas son \texttt{TFT\_eSPI} y la familia Adafruit \texttt{ST77xx}. El criterio no es la más rica en funciones, sino la que mejor encaje con el motor gráfico por filas y tiras de la iteración~\ref{sec:F08I02} (ventana + vuelco de píxeles). Se decide con la prueba de la pantalla.
+	\item \textbf{\texttt{pantid-esp32}:} compila solo su carpeta \texttt{src/pantid\_esp/}, con las mismas bibliotecas del proyecto (\texttt{Adafruit\_GFX}, \texttt{Adafruit\_BusIO} y \texttt{Adafruit\_ILI9341}); los demás entornos la excluyen por sus filtros, para que cada programa tenga su propio \texttt{setup()} y \texttt{loop()}.
+	\item \textbf{La biblioteca del controlador:} la candidata es \texttt{Adafruit\_ILI9341}, que ya usan los entornos del proyecto; esta prueba la confirma (o no) como motor de la capa de plataforma del ESP32, con \texttt{TFT\_eSPI} y \texttt{Arduino\_GFX} como alternativas. El criterio no es la más rica en funciones, sino la que mejor encaje con el motor gráfico por filas y tiras de la iteración~\ref{sec:F08I02} (ventana + vuelco de píxeles).
 	\item \textbf{El \texttt{nucleo} no cambia:} lector del GWC, director y motores de estados ya compilan para esp32 y funcionan sin cambios.
 \end{itemize}
 
 \subsection{El programa de prueba de la pantalla}\label{sec:F08I01Pantalla}
 
-Igual que en la iteración~\ref{sec:F07I01}: un entorno nuevo \texttt{pantid-esp32} que compila solo su carpeta \texttt{src/pantid\_esp/}, y los demás entornos la excluyen para que cada programa tenga su propio \texttt{setup()} y \texttt{loop()}. El programa repite las comprobaciones de la prueba del Mega, para poder comparar resultados:
+Igual que en la iteración~\ref{sec:F07I01}: el programa (\texttt{src/pantid\_esp/main.cpp}) repite las comprobaciones de la prueba del Mega, para poder comparar resultados:
 
 \begin{itemize}
-	\item \textbf{Identificación:} el controlador y su configuración por el serie (con el ST7789 el identificador es conocido, no hace falta el apaño del shield del Mega).
+	\item \textbf{Identificación:} la placa (chip, flash) y el identificador del controlador por el serie (con el MISO cableado, la lectura es posible).
 	\item \textbf{Las cuatro rotaciones:} en cada una, una letra F (que delata espejos y giros), un marco, un cuadro de color en cada esquina (rojo arriba a la izquierda, verde arriba a la derecha, azul abajo a la izquierda, blanco abajo a la derecha) y el número de rotación. Se elige la rotación apaisada.
 	\item \textbf{Colores:} rellenos de rojo, verde, azul, negro y blanco para comprobar el orden de los colores.
 	\item \textbf{Velocidad:} el tiempo de rellenar la pantalla entera, de una línea de 320 píxeles y de un rectángulo de 20$\times$30, que son las operaciones del motor gráfico de fondo liso. Referencia a batir por debajo: los ~4,8~$\mu$s por píxel del Mega (tabla~\ref{tab:F07I01Velocidad}).
+	\item \textbf{El bucle repite la prueba entera:} el monitor serie se abre después de subir, y así la salida aparece sin reprogramar.
 \end{itemize}
 
 \subsection{El camino después}\label{sec:F08I01Camino}
@@ -53,8 +53,9 @@ Vista la pantalla, se repite la secuencia del Mega, con la ventaja de que el có
 \subsection{Los cambios}\label{sec:F08I01Cambios}
 
 \begin{enumerate}
-	\item \texttt{platformio.ini}: el interior de los entornos \texttt{pruebas-esp32} y \texttt{juego-esp32} ajustado a la placa (board, serie USB, biblioteca), y el entorno nuevo \texttt{pantid-esp32} con su exclusión en los demás.
+	\item \texttt{platformio.ini}: el entorno nuevo \texttt{pantid-esp32}.
 	\item \texttt{src/pantid\_esp/main.cpp}: nuevo, el programa de prueba de la pantalla.
+	\item \texttt{pantid-esp32.bat} en \texttt{sistemas\_externos/} (solo del repositorio, no viaja en los ZIP): compila, sube y abre el monitor serie, con el mismo estilo de RESULTADO y \texttt{pause} que los demás (iteración~\ref{sec:F07I20}).
 	\item README y Estado al día.
 \end{enumerate}
 
@@ -63,8 +64,8 @@ No toca los manifiestos (los nombres de los entornos no cambian), ni el Designer
 \subsection{La prueba}\label{sec:F08I01Prueba}
 
 \begin{enumerate}
-	\item \texttt{pio run -e pantid-esp32 -t upload} por USB, y el monitor serie a 115200 sin adaptadores.
-	\item La identificación del controlador por el serie.
+	\item \texttt{pio run -e pantid-esp32 -t upload} por USB (o el \texttt{pantid-esp32.bat}), y el monitor serie a 115200.
+	\item La identificación de la placa y del controlador por el serie.
 	\item Las cuatro rotaciones con la F, el marco y las esquinas; elección de la rotación apaisada.
 	\item Los rellenos de colores en el orden correcto.
 	\item Las medidas de velocidad, anotadas y comparadas con la tabla del Mega.
@@ -77,16 +78,16 @@ No toca los manifiestos (los nombres de los entornos no cambian), ni el Designer
 	\item La placa acepta la subida por USB y el monitor serie funciona sin instalar nada fuera de PlatformIO.
 	\item La pantalla pinta correctamente en la rotación apaisada elegida (320$\times$240), con los colores en orden y sin espejos ni giros.
 	\item Las medidas de velocidad quedan anotadas y comparadas con las del Mega.
-	\item Los entornos del Mega siguen compilando exactamente igual que antes.
+	\item Los entornos del Mega (y el resto del proyecto) siguen compilando exactamente igual que antes.
 \end{itemize}
 
 \subsection{Puntos abiertos}\label{sec:F08I01Abiertos}
 
 \begin{itemize}
-	\item \textbf{La numeración de fases:} si el ESP32 pasa a ser la Fase~7 y el selector de cartuchos la Fase~8, este capítulo (y las iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}) se mudan de fase tal cual: el contenido no cambia, solo el sitio.
-	\item \textbf{La revisión de la placa:} V1 (táctil CST328) o V2 (CST3530), según la etiqueta del reverso; y los pines del bus SPI, según el esquema y el demo del fabricante.
-	\item \textbf{La biblioteca gráfica:} \texttt{Arduino\_GFX}, \texttt{TFT\_eSPI} o Adafruit; se decide con la prueba de la pantalla.
-	\item \textbf{El táctil:} fuera de alcance por ahora; los cartuchos se mueven con botones.
+	\item \textbf{El DC en el GPIO 2:} pin de strapping; hoy funciona, pero si la placa no entra en modo de carga o arranca colgada, se mueve a un pin libre y se actualiza el GWS (aviso del anexo~\ref{sec:A04}).
+	\item \textbf{La biblioteca gráfica:} \texttt{Adafruit\_ILI9341} (la candidata, ya en el proyecto), \texttt{TFT\_eSPI} o \texttt{Arduino\_GFX}; se decide con esta prueba.
+	\item \textbf{La velocidad del bus:} el anexo~\ref{sec:A04} la fija a 40 MHz; se confirma con las medidas de esta prueba, y se prueba a subir si sobra margen.
+	\item \textbf{El táctil:} fuera de alcance por ahora; los cartuchos se mueven con botones (los del anexo~\ref{sec:A04}).
 	\item \textbf{El binario del ESP32} para la herramienta de subir sin fuentes (varios ficheros, \texttt{esptool}): pendiente de la iteración~\ref{sec:F07I23}.
-	\item \textbf{La subida por USB:} si la placa entra sola en modo de carga o hay que pulsar BOOT; se verá en la prueba.
+	\item \textbf{El aparato definitivo:} hoy el DevKit con el módulo ILI9341; si más adelante se pasa a otra placa (p.~ej. una S3 con pantalla integrada), solo toca la capa de plataforma y el GWS: el diseño del fondo no depende de PSRAM (iteración~\ref{sec:F08I02}).
 \end{itemize}

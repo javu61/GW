@@ -1,42 +1,39 @@
 // La prueba de la pantalla del ESP32 (F8-I01): el primer programa del
-// proyecto en tocar la placa Waveshare ESP32-S3-Touch-LCD-2.8. Identifica
-// la placa por el serie, recorre las cuatro rotaciones de la pantalla con
-// una imagen asimetrica (letra F, marco, un cuadro de color en cada
-// esquina y el numero de rotacion, que delata espejos, giros y el orden
-// de los colores), rellena con los colores basicos y mide la velocidad de
-// las tres operaciones del motor grafico de fondo liso (fillScreen,
-// drawFastHLine y fillRect), para comparar con la prueba del Mega
-// (F7-I01).
+// proyecto en tocar el aparato ESP32. Repite las comprobaciones de la
+// prueba del Mega (F7-I01): identifica la placa por el serie, recorre las
+// cuatro rotaciones con una imagen asimetrica (letra F, marco, un cuadro
+// de color en cada esquina y el numero de rotacion, que delata espejos,
+// giros y el orden de los colores), rellena con los colores basicos y
+// mide la velocidad de las tres operaciones del motor grafico de fondo
+// liso (fillScreen, drawFastHLine y fillRect), para comparar con la tabla
+// del Mega.
+//
+// El aparato: el ESP32 DevKitC con el modulo de 2.8" ILI9341 por SPI, con
+// las conexiones del A04: el VSPI de hardware (SCK=18, MOSI=23, MISO=19,
+// los pines de fabrica), CS=5, DC=2 (pin de strapping: aviso del A04) y
+// RESET=4. La retroiluminacion (BLK) va fija a 3,3 V: sin pin de control.
 //
 // Es SOLO del repositorio: el entorno pantid-esp32 (platformio.ini) compila
 // unicamente esta carpeta y los demas entornos la excluyen por sus
 // filtros; no viaja en los ZIP de los paquetes.
 //
-// La biblioteca es Arduino_GFX (la de los demos del fabricante), una de
-// las candidatas a motor de pantalla; la decision definitiva se toma con
-// esta prueba (F8-I01).
-//
 // El bucle repite la prueba entera: el monitor serie se abre despues de
 // subir, y asi la salida aparece sin reprogramar.
 
 #include <Arduino.h>
-#include <Arduino_GFX_Library.h>
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ILI9341.h>
 
-// Los pines del bus SPI de la pantalla: del esquema y el demo del
-// fabricante (wiki Waveshare de la placa). El tactil (I2C) y la tarjeta
-// TF quedan para mas adelante.
-#define LCD_SCLK 40
-#define LCD_MOSI 45
-#define LCD_MISO 46
-#define LCD_CS   42
-#define LCD_DC   41
-#define LCD_RST  39
-#define LCD_BL   5
+// Las conexiones del A04 (los GPIO, no los pines fisicos de la placa).
+#define PANTALLA_SCK  18  // VSPI de fabrica
+#define PANTALLA_MISO 19  // VSPI de fabrica (cableado: permite leer el ID)
+#define PANTALLA_MOSI 23  // VSPI de fabrica
+#define PANTALLA_CS   5
+#define PANTALLA_DC   2   // pin de strapping: aviso del A04
+#define PANTALLA_RES  4
 
-// El bus y la pantalla: 240x320 nativas, IPS. La rotacion apaisada se
-// fija en la prueba (setRotation), como en el Mega.
-Arduino_DataBus *bus = new Arduino_ESP32SPI(LCD_DC, LCD_CS, LCD_SCLK, LCD_MOSI, LCD_MISO);
-Arduino_GFX *gfx = new Arduino_ST7789(bus, LCD_RST, 0 /* rotacion */, true /* IPS */, 240, 320);
+Adafruit_ILI9341 tft(&SPI, PANTALLA_DC, PANTALLA_CS, PANTALLA_RES);
 
 // Una imagen que no admite confusion: si sale en espejo, girada o con los
 // colores cambiados, se ve al momento. La letra F (que delata espejos),
@@ -44,43 +41,43 @@ Arduino_GFX *gfx = new Arduino_ST7789(bus, LCD_RST, 0 /* rotacion */, true /* IP
 // izquierda, verde arriba a la derecha, azul abajo a la izquierda y
 // blanco abajo a la derecha) y el numero de rotacion en el centro.
 void pantallaAsimetrica(uint8_t rotacion) {
-  gfx->fillScreen(BLACK);
-  gfx->drawRect(0, 0, gfx->width(), gfx->height(), WHITE);
-  gfx->drawRect(2, 2, gfx->width() - 4, gfx->height() - 4, WHITE);
+  tft.fillScreen(0x0000);                          // negro
+  tft.drawRect(0, 0, tft.width(), tft.height(), 0xFFFF);
+  tft.drawRect(2, 2, tft.width() - 4, tft.height() - 4, 0xFFFF);
   // La letra F: vertical, horizontales arriba y en medio.
-  gfx->fillRect(30, 40, 4, 24, WHITE);
-  gfx->fillRect(34, 40, 10, 4, WHITE);
-  gfx->fillRect(34, 50, 7, 4, WHITE);
+  tft.fillRect(30, 40, 4, 24, 0xFFFF);
+  tft.fillRect(34, 40, 10, 4, 0xFFFF);
+  tft.fillRect(34, 50, 7, 4, 0xFFFF);
   // Un cuadro de color en cada esquina (8x8).
-  gfx->fillRect(4, 4, 8, 8, RED);
-  gfx->fillRect(gfx->width() - 12, 4, 8, 8, GREEN);
-  gfx->fillRect(4, gfx->height() - 12, 8, 8, BLUE);
-  gfx->fillRect(gfx->width() - 12, gfx->height() - 12, 8, 8, WHITE);
+  tft.fillRect(4, 4, 8, 8, 0xF800);                       // rojo
+  tft.fillRect(tft.width() - 12, 4, 8, 8, 0x07E0);        // verde
+  tft.fillRect(4, tft.height() - 12, 8, 8, 0x001F);       // azul
+  tft.fillRect(tft.width() - 12, tft.height() - 12, 8, 8, 0xFFFF); // blanco
   // El numero de rotacion, grande, en el centro.
-  gfx->setTextColor(WHITE);
-  gfx->setTextSize(4);
-  gfx->setCursor(gfx->width() / 2 - 12, gfx->height() / 2 - 14);
-  gfx->print(rotacion);
+  tft.setTextColor(0xFFFF);
+  tft.setTextSize(4);
+  tft.setCursor(tft.width() / 2 - 12, tft.height() / 2 - 14);
+  tft.print(rotacion);
 }
 
 // La velocidad de las tres operaciones del motor grafico de fondo liso
 // (F7-I05), en la rotacion apaisada (320 de ancho), como en el capitulo.
 void medirVelocidad() {
-  gfx->setRotation(1);
+  tft.setRotation(1);
   uint32_t t0 = micros();
-  gfx->fillScreen(BLACK);
+  tft.fillScreen(0x0000);
   uint32_t t1 = micros() - t0;
   Serial.print(F("Pantalla completa (fillScreen): "));
   Serial.print(t1);
   Serial.println(F(" us"));
   t0 = micros();
-  gfx->drawFastHLine(0, gfx->height() / 2, 320, WHITE);
+  tft.drawFastHLine(0, tft.height() / 2, 320, 0xFFFF);
   t1 = micros() - t0;
   Serial.print(F("Una linea de 320 pixeles (drawFastHLine): "));
   Serial.print(t1);
   Serial.println(F(" us"));
   t0 = micros();
-  gfx->fillRect(150, gfx->height() / 2 - 15, 20, 30, RED);
+  tft.fillRect(150, tft.height() / 2 - 15, 20, 30, 0xF800);
   t1 = micros() - t0;
   Serial.print(F("Un rectangulo de 20x30 (fillRect): "));
   Serial.print(t1);
@@ -89,9 +86,7 @@ void medirVelocidad() {
 
 void setup() {
   Serial.begin(115200);
-  // El serie viaja por el USB del chip (CDC): da un momento a que el host
-  // abra el puerto antes de escribir.
-  delay(1500);
+  delay(1000);
   Serial.println();
   Serial.println(F("=== La prueba de la pantalla del ESP32 (F8-I01) ==="));
   Serial.print(F("Chip: "));
@@ -102,34 +97,38 @@ void setup() {
   Serial.println(ESP.getChipCores());
   Serial.print(F("Flash: "));
   Serial.print(ESP.getFlashChipSize() / 1048576);
-  Serial.print(F(" MB. PSRAM: "));
-  Serial.print(ESP.getPsramSize() / 1048576);
-  Serial.println(F(" MB (no se usa: F8-I02)."));
-  pinMode(LCD_BL, OUTPUT);
-  digitalWrite(LCD_BL, HIGH);  // retroiluminacion encendida
-  gfx->begin();
-  Serial.print(F("Pantalla iniciada (ST7789 por SPI, 240x320 IPS)."));
+  Serial.println(F(" MB."));
+  // Los pines del A04, explicitos aunque el VSPI sea el de fabrica.
+  SPI.begin(PANTALLA_SCK, PANTALLA_MISO, PANTALLA_MOSI, PANTALLA_CS);
+  tft.begin();
+  // El identificador del controlador, por si el modulo no es el que se
+  // cree (el MISO esta cableado, asi que la lectura es posible).
+  Serial.print(F("ID del controlador: 0x"));
+  Serial.print(tft.readcommand8(ILI9341_RDID1), HEX);
+  Serial.print(tft.readcommand8(ILI9341_RDID2), HEX);
+  Serial.print(tft.readcommand8(ILI9341_RDID3), HEX);
+  Serial.print(tft.readcommand8(ILI9341_RDID4), HEX);
   Serial.println();
 }
 
 void loop() {
   // Las cuatro rotaciones, dos segundos cada una.
   for (uint8_t r = 0; r < 4; r++) {
-    gfx->setRotation(r);
+    tft.setRotation(r);
     pantallaAsimetrica(r);
     Serial.print(F("Rotacion "));
     Serial.print(r);
     Serial.print(F(": "));
-    Serial.print(gfx->width());
+    Serial.print(tft.width());
     Serial.print(F(" x "));
-    Serial.println(gfx->height());
+    Serial.println(tft.height());
     delay(2000);
   }
   // Los colores basicos, un segundo cada uno.
-  gfx->setRotation(1);
-  const uint16_t colores[] = {RED, GREEN, BLUE, BLACK, WHITE};
+  tft.setRotation(1);
+  const uint16_t colores[] = {0xF800, 0x07E0, 0x001F, 0x0000, 0xFFFF};
   for (uint8_t c = 0; c < 5; c++) {
-    gfx->fillScreen(colores[c]);
+    tft.fillScreen(colores[c]);
     switch (c) {
       case 0: Serial.println(F("Relleno: ROJO")); break;
       case 1: Serial.println(F("Relleno: VERDE")); break;

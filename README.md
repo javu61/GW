@@ -178,6 +178,22 @@ Con expresiones regulares (Alt+R):
 
     %%MEMORIA\|[^|]*\|\|    pendientes de cualquier tipo
 
+# CONEXIONES DE LA SD DEL MODULO TFT (Fase 8, I07)
+
+- El modulo TFT de 2,8" lleva ranura microSD en la parte trasera, con 4 pines
+  propios: CS, MOSI, MISO y SCK. Falta soldarles los pines.
+- Comparte el bus SPI con la pantalla, cada uno con su CS (dos esclavos en el
+  mismo bus):
+
+      SCK   -> GPIO 18  (el mismo de la pantalla)
+      MOSI  -> GPIO 23  (el mismo de la pantalla)
+      MISO  -> GPIO 19  (el mismo de la pantalla)
+      CS    -> GPIO 13  (propuesta: pin libre sin strapping; a fijar al soldar)
+
+- La pantalla tiene su CS en GPIO 5 y la SD el suyo: mientras un CS este
+  activo, el otro esclavo libera el bus. Montaje y confirmacion definitiva
+  en el anexo A04 al soldarlo.
+
 
 
 

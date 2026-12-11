@@ -8,8 +8,35 @@ Este capítulo recoge el detalle completo del desarrollo de la Fase 8, generando
 
 Tras ponerlo en marcha en el Arduino Mega, sabemos que es posible su manejo en el ESP por ser mucho mas potente y disponer de mas recursos, solo hay que ajustar algún tema para ponerlo en marcha, y luego se verá si es necesario desarrollar el motor gráfico específico mejorado para este aparato, aunque ya se ha visto que no es realmente necesario.
 
+La decisión tomada con las medidas del aparato (sección~\ref{sec:F08I01}: 0,60~$\mu$s por píxel, ocho veces más rápido que el Mega) es repetir el camino del Mega tal cual, con el mismo motor gráfico, y dejar el compositor como posibilidad. La tabla~\ref{tab:F08Plan} recoge la equivalencia de iteraciones entre ambas fases.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{@{} l l p{6.2cm} @{}}
+		\toprule
+		\textbf{Fase 8} & \textbf{Equivale a (Fase 7)} & \textbf{Contenido y diferencias} \\
+		\midrule
+		I01 La puesta en marcha & I01 & La pantalla ILI9341 por SPI en vez del shield paralelo; la misma prueba de rotaciones, colores y velocidad. Hecha y medida (sección~\ref{sec:F08I01}). \\
+		\addlinespace
+		I04 La lectura del GWC y el paracaidista & I02 + I03 & Una sola iteración: el programa y el entorno ya existían y no cambian (sección~\ref{sec:F08I04}). \\
+		\addlinespace
+		I05 El núcleo y los motores & I04 a I16 & El código es común: director, motores de estados, pantalla de comprobación, juego completo, imágenes en caliente y manifiestos. Se documentan las diferencias (capa de plataforma, botones del \texttt{gws.h}, RAM de montón) y se ejecuta la traza de equivalencia con el entorno \texttt{traza-esp32} nuevo (sección~\ref{sec:F08I05}). \\
+		\addlinespace
+		I06 El fondo en el ESP32 & I17 + I18 & La imagen de fondo en JavaScript y la conversión y vuelta: \texttt{procesarBloque\_5} es común; solo se porta \texttt{pintarFondo} a la capa del ESP32. El RGB565 es el formato nativo del ILI9341: no se añade RGB888 (punto abierto). \\
+		\addlinespace
+		I07 Herramientas y cierre & I19 a I23 & Bats, número de build, la SD de la ranura del módulo TFT (pines por soldar; conexiones en el README), el binario con \texttt{esptool} y los manifiestos del ESP32. \\
+		\addlinespace
+		Posibilidad: I92 e I93 & --- & El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Equivalencia de iteraciones entre el Mega (Fase 7) y el ESP32 (Fase 8).}
+	\label{tab:F08Plan}
+\end{table}
+
 \input{capitulos/F08/F08-I01. La puesta en marcha del ESP32.tex}
 \input{capitulos/F08/F08-I04. La lectura del GWC y el paracaidista en el ESP32.tex}
+\input{capitulos/F08/F08-I05. El nucleo y los motores en el ESP32.tex}
 
 
 \input{capitulos/F08/F08-I92. Fondo y sprites en el ESP32.tex}	
@@ -17,56 +44,21 @@ Tras ponerlo en marcha en el Arduino Mega, sabemos que es posible su manejo en e
 
 
 
-% A. La plataforma
-%
-%  *A1. La puesta en marcha del ESP32: placa, entorno y prueba de la pantalla. 
-%       Deja abierto si usar Arduino_GFX, TFT_eSPI o Adafruit. La 5 no debería
-%       empezar sin eso
-%
-%	A2. La plataforma y los botones: reloj, serie, aleatorios y teclado, y los pines
-%       del gws.h evitando los GPIO reservados. El táctil queda fuera.
-%	
-% B. El cartucho
-%
-%	B3. El cartucho en la flash: tabla de particiones, mapeo, CRC y volcado por serie.
-%       Es el antiguo PB01 de temas pendientes.
-%	B4. La lectura del GWC en el ESP32: el nucleo/cartucho.cpp común sobre la flash
-%       mapeada, y la RAM libre medida.
-%	
-% C. El motor gráfico (lo único realmente nuevo)
-%	C05. El motor gráfico sin fondo: pantalla ST7789 por SPI, tiras y la primera 
-%        prueba del paracaidista. Aquí se sustituye la biblioteca ILI9341 
-%        del esqueleto actual.
-%  *C06. El fondo y los sprites en el ESP32: el diseño del compositor.
-%	C07. El fondo en el ESP32: Bloque 5 en formato RGB565, grafIniciar con fondo y 
-%        borrado con el color del fondo. Es el antiguo PB04.
-%	C08. El compositor de rectángulos sucios.
-%  *C09. Prueba de fondo y segmento móvil.
-%	C10. Rendimiento: velocidad del SPI, fotogramas por segundo y RAM.
-%	
-% D. El juego
-%	D11. El núcleo común en el ESP32: director y motores de estados con juego-esp32.
-%         Una sola iteración, porque el código es el mismo del Mega. Incluye la RAM
-%         real y el antiguo PB06.
-%	D12. La traza de equivalencia contra el simulador.
-%	D13. El juego completo con fondo: pantalla de comprobación, bucle del juego 
-%        y ajustes.
-%	
-% E. Herramientas y cierre
-%	E14. El cartucho desde la SD en el ESP32, con la ranura TF de la placa.
-%	E15. Manifiestos y Generador para el ESP32. Es el antiguo PB05 y PB08.
-%	E16. El binario del ESP32 y subirlo sin fuentes: bootloader, particiones, 
-%        programa y datos con esptool.
-%	E17. El cierre del ESP32.
-%	
-% Equivalencias con el Mega, para ver qué no se repite:
-%	
-%	- Una sola iteración para varias del Mega. 
-%     - La 11 cubre F07-I06 a I09 (director, motores de estados y traducción). 
-%     - La 13 cubre I10 y I11 (pantalla de comprobación y bucle).
-%	- Sin equivalente en el Mega. Las iteraciones 3, 6 a 10 y 14 existen por la flash 
-%     mapeada, el fondo con compositor y el rendimiento.
-	
-	
+% Plan de la fase (2026 12 11, tabla tab:F08Plan), con las medidas del
+% aparato en la mano: se repite el camino del Mega con el MISMO motor
+% grafico, y el compositor queda como posibilidad.
+%   I01 hecha: pantalla ILI9341 por SPI, 0,60 us/pixel (8x el Mega).
+%   I04 = F7-I02+I03 (lectura del GWC y paracaidista): el programa y el
+%        entorno ya existian.
+%   I05 = F7-I04..I16 (nucleo y motores): codigo comun; solo diferencias
+%        documentadas + traza de equivalencia (entorno traza-esp32).
+%   I06 = F7-I17+I18 (el fondo): procesarBloque_5 comun; solo se porta
+%        pintarFondo a la capa del ESP32. RGB565 nativo; sin RGB888.
+%   I07 = F7-I19..I23 (herramientas y cierre): bats, build, SD de la
+%        ranura del modulo TFT (pines por soldar), esptool, manifiestos.
+%   Posibilidad: I92/I93 (compositor de rectangulos sucios), diseno hecho
+%        (sec:F08I02/I03); no necesario con las medidas actuales.
+%   El cartucho en la flash mapeada (particiones, CRC, volcado) queda
+%   como punto abierto de I07, solo si la SD de la ranura no bastara.
 
 \end{document}

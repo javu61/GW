@@ -12,8 +12,8 @@ El diario pasó de «Fase 6 = sistema externo completo» a una fase por objetivo
 | I01–I03 | F6-I01–I03 | Estrategia Mega/ESP, análisis de la prueba gráfica, pestaña Generador |
 | I04 | F6-I04 | Instalación en el PC (entorno listo para trabajar en sistemas externos) |
 | I05–I25 | F7-I01–I23 | Todo el desarrollo del Mega (desplazamiento de -4; ver detalle abajo) |
-| I91 | F8-I92 | Fondo y sprites en el ESP32 (diseño del compositor) |
-| I92 | F8-I93 | Prueba de fondo y segmento móvil |
+| I91 | F8-I92 | Fondo y sprites en el ESP32 (diseño del compositor) NUMERO PROVISIONAL |
+| I92 | F8-I93 | Prueba de fondo y segmento móvil NUMERO PROVISIONAL |
 | — | F8-I01 | La puesta en marcha del ESP32 (placa, entorno, pantalla ILI9341 en el aparato y anexo A04; PR #129) |
 | — | F9-I01 | Selector de cartuchos desde la SD (prevista) |
 | — | F10 | Ampliaciones y mejoras (MB/MC; el selector aparece aquí como idea y en F9 como desarrollo) |
@@ -28,7 +28,7 @@ El usuario (JoseAntonio, hispanohablante) desarrolla **GW** (`javu61/GW`): el De
 
 Fases vigentes: F1 editor, F2 motor gráfico, F3 motor de estados, F4 director (simulador completo), F5 cartucho compacto y generador, F6 instalación en el PC, F7 Mega (**cerrada**), F8 ESP32 (**en curso, frente actual**), F9 selector de cartuchos, F10 ampliaciones y mejoras.
 
-El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y **mezcla los PRs de GitHub muy rápido** (riesgo de carrera: ya ha pasado CINCO veces — #103→#104, #105→#106, #108, #111→#112 —). Si un PR se mezcla con menos commits de los previstos, recuperar los que faltan con `cherry-pick` sobre main actualizado en rama nueva + PR; NUNCA empujar a la rama del PR cerrado. Commits propios estilo «2026 12 11 X». Convención crítica: **AVISAR claramente cuando un PR esté completo**, y avisar si va a entrar algo más.
+El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y **mezcla los PRs de GitHub muy rápido** (riesgo de carrera: ya ha pasado MUCHAS veces — #103→#104, #105→#106, #108, #111→#112 —). Si un PR se mezcla con menos commits de los previstos, recuperar los que faltan con `cherry-pick` sobre main actualizado en rama nueva + PR; NUNCA empujar a la rama del PR cerrado. Commits propios estilo «2026 12 11 X». Convención crítica: **AVISAR claramente cuando un PR esté completo**, y avisar si va a entrar algo más.
 
 ## 2. Estado exacto
 

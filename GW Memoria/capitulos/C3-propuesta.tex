@@ -52,18 +52,19 @@ La estructura del repositorio se divide en dos bloques principales: el entorno d
 
 \begin{verbatim}
 	GW/
-		index.html          	-> Página base: controles, carcasa y panel de estado
-		designer/				-> Desarrollo en JavaScript y auxiliares
-			director.js     		-> Director: orquesta setup, cartuchos y motores
-			extractor.js    		-> Extracción de segmentos desde imágenes
-			motor-grafico.js		-> Motor Gráfico
-			motor-juego.js			-> Motor del Juego
-			estilos.css     		-> Hoja de estilos de la herramienta			
-		firmware/           	-> Port C++ al ESP32
-			gw.hpp					-> Includes necesarios
-			motor-grafico.cpp		-> Motor Gráfico
-			motor-juego.cpp			-> Motor del Juego
+	  index.html                  -> Página base: controles, carcasa y panel de estado
+	  designer/                   -> Desarrollo en JavaScript y auxiliares
+	    director.js               -> Director: orquesta setup, cartuchos y motores
+	    extractor.js              -> Extracción de segmentos desde imágenes
+	    motor-grafico.js          -> Motor Gráfico
+	    motor-juego.js            -> Motor del Juego
+	    estilos.css               -> Hoja de estilos de la herramienta
+	  firmware/                   -> Port C++ al ESP32
+	    gw.hpp                    -> Includes necesarios
+	    motor-grafico.cpp         -> Motor Gráfico
+	    motor-juego.cpp           -> Motor del Juego
 \end{verbatim}
+
 
 El modelo de trabajo elegido sigue el esquema \emph{subir $\rightarrow$ procesar $\rightarrow$ descargar}, ejecutado en su totalidad en el navegador:
 
@@ -129,20 +130,25 @@ No se emplea ningún proceso de \emph{build} ni \emph{bundler}: el proyecto se c
 	
 	\begin{table}[H]
 		\centering
-		\begin{tabular}{p{3.6cm}p{4.8cm}p{4.8cm}}
+		\begin{tabularx}{\textwidth}{@{} p{4.6cm} p{4.8cm} X @{}}
 			\toprule
-			Alternativa & Ventajas & Inconvenientes \\
+			\textbf{Alternativa} & \textbf{Ventajas} & \textbf{Inconvenientes} \\
 			\midrule
 			Servidor local (Node u otro) y \texttt{fetch} & Resuelve la lectura de ficheros sin cambiar el Diseñador. & Obliga a instalar una herramienta y a arrancar un servidor solo para usar el Diseñador; contradice el principio de no necesitar \texttt{npm install} ni ningún proceso de \emph{build}; excluye a quien no pueda instalarla. \\
+			\addlinespace
 			Publicar en un servidor (por ejemplo, GitHub Pages) & Sin instalación para el usuario, y gratuito. & Hace depender de un servidor algo que funcionaba en local. Válido a futuro, no necesario ahora. \\
+			\addlinespace
 			Plantillas convertidas a ficheros \texttt{.js} con un guion de generación & Funciona con \texttt{file://}, porque los scripts sí se cargan. & Exige un paso de generación (y por tanto Node para quien mantenga el proyecto) y las copias pueden quedar desincronizadas del código que se prueba en PlatformIO. \\
+			\addlinespace
 			Aplicación de escritorio (C\# o Visual Basic, la opción considerada al inicio del proyecto) & Acceso libre al disco, y a las herramientas de compilación y de carga. & Exige instalar la aplicación, ata a un sistema operativo, dificulta compartir la herramienta y que otros contribuyan. \\
-			\textbf{Selector de carpeta} (elegida) & No exige instalar nada, funciona con \texttt{file://} en cualquier navegador y mantiene una sola fuente del código. & Hay que elegir la carpeta cada vez que se genera, para evitar errores en cada carpeta hay un fichero jon que indica para que se aplica, de forma que al generar el paquete evite errores. \\
+			\addlinespace
+			\textbf{Selector de carpeta} (elegida) & No exige instalar nada, funciona con \texttt{file://} en cualquier navegador y mantiene una sola fuente del código. & Hay que elegir la carpeta cada vez que se genera; para evitar errores, en cada carpeta hay un fichero JSON que indica para qué se aplica, de forma que al generar el paquete evite errores. \\
 			\bottomrule
-		\end{tabular}
+		\end{tabularx}
 		\caption{Alternativas para que el Diseñador lea los ficheros de la plantilla}
 		\label{tab:AlternativasPlantilla}
 	\end{table}
+
 	
 	\subsubsection{Decisión}
 	

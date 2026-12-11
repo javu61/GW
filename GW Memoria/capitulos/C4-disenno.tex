@@ -37,27 +37,30 @@ El prototipado evolutivo es muy adecuado para el scrum, y aunque no hay un equip
 \section{Fases del proyecto}
 \label{sec:fases}
 
-El ciclo de vida del proyecto se ha estructurado de forma deliberada en tres fases estratégicas independientes y consecutivas, detalladas en la Tabla~\ref{tab:fases_proyecto}. Cada fase representa un hito arquitectónico concreto que debe quedar completamente validado antes de iniciar el trabajo con la posterior. En cada fase, la primera interacción seria siempre el análisis de lo que se desea obtener, imprescindible para poder alcanzar el objetivo, pero el desarrollo evolutivo permite ir afinando el sistema poco a poco, añadiendo alguna característica no contemplada inicialmente, pero que en la fase de pruebas de la iteración se ve conveniente o incluso necesaria.
+El ciclo de vida del proyecto se ha estructurado de forma deliberada en tres fases estratégicas independientes y consecutivas, detalladas en la Tabla~\ref{tab:fases_proyecto}. Cada fase representa un hito arquitectónico concreto que debe quedar completamente validado antes de iniciar el trabajo con la posterior. En cada fase, la primera interacción sería siempre el análisis de lo que se desea obtener, imprescindible para poder alcanzar el objetivo, pero el desarrollo evolutivo permite ir afinando el sistema poco a poco, añadiendo alguna característica no contemplada inicialmente, pero que en la fase de pruebas de la iteración se ve conveniente o incluso necesaria.
 
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{@{} p{3.0cm} p{6.0cm} p{6.0cm} @{}}
+	\begin{tabularx}{\textwidth}{@{} p{1.8cm} p{6.0cm} X @{}}
 		\toprule
 		\textbf{Fase} & \textbf{Objetivo Principal} & \textbf{Alcance y Hitos Clave} \\ 
 		\midrule
-		\textbf{A: Autoría} & Diseño del conjunto de segmentos, sus propiedades y relaciones, y del cartucho compacto que los transporta. & El Diseñador Gráfico de los segmentos y el Generador de cartuchos (GWI, GWB, GWC y GWS, con sus manifiestos GWM), fuente común que alimenta tanto al simulador como al sistema externo. \\ 
+		\textbf{Autoría} & Diseño del conjunto de segmentos, sus propiedades y relaciones, y del cartucho compacto que los transporta. & El Diseñador Gráfico de los segmentos y el Generador de cartuchos (GWI, GWB, GWC y GWS, con sus manifiestos GWM), fuente común que alimenta tanto al simulador como al sistema externo. \\ 
 		\addlinespace
-		\textbf{B: Simulador} & Implementación en JavaScript del Director del sistema, el Motor Gráfico y el Motor de Juego. & Simulación completa del juego en el navegador leyendo el cartucho binario (\texttt{GWC}): gestión de estados complejos, colisiones discretas y aceleración por reloj. \\ 
+		\textbf{Simulador} & Implementación en JavaScript del Director del sistema, el Motor Gráfico y el Motor de Juego. & Simulación completa del juego en el navegador leyendo el cartucho binario (\texttt{GWC}): gestión de estados complejos, colisiones discretas y aceleración por reloj. \\ 
 		\addlinespace
-		\textbf{C: Sistema externo} & Traslado arquitectónico (\textit{porting}) del simulador a C++ para microcontroladores. & Un núcleo común (lector del \texttt{GWC}, motores y director) con una capa de plataforma por aparato: validado en el Arduino Mega 2560 como banco de pruebas y destinado al ESP32 como plataforma final. Incluye el fondo con imagen, la carga del cartucho desde tarjeta SD y la herramienta de compilado y carga por línea de comandos. \\ 
+		\textbf{Sistemas externos} & Traslado arquitectónico (\textit{porting}) del simulador a C++ para microcontroladores. & Un núcleo común (lector del \texttt{GWC}, motores y director) con una capa de plataforma por aparato: validado en el Arduino Mega 2560 como banco de pruebas y destinado al ESP32 como plataforma final. Incluye el fondo con imagen, la carga del cartucho desde tarjeta SD y la herramienta de compilado y carga por línea de comandos. \\ 
 		\bottomrule
-	\end{tabular}
+	\end{tabularx}
 	\caption{Fases estratégicas del ciclo de desarrollo incremental.}
 	\label{tab:fases_proyecto}
 \end{table}
 
-Cada una de estas fases maestras se pueden subdividir en fases mas pequeñas para mejorar el tratamiento de cada parte, siempre pensando en poder finalziar cada fase con un artefacto funcional. 
+
+Cada una de estas fases maestras se pueden subdividir en fases más pequeñas para mejorar el tratamiento de cada parte, siempre pensando en poder finalizar cada fase con un artefacto funcional. 
+
+Cada Fase se divide en iteraciones, en cada una se realiza un análisis del desarrollo a abordar, el desarrollo en sí, mejoras al mismo, ampliaciones o solución de problemas. La idea principal es que en la medida de lo posible las iteraciones sean pequeñas.
 
 	\section{Entornos de desarrollo}
 	\label{sec:entornos-desarrollo}

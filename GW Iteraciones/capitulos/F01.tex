@@ -4,7 +4,11 @@
 \chapter{Fase 1. Desarrollo del Generador Gráfico}
 \label{sec:DerarrolloFase1}
 
-	Este capítulo recoge el detalle completo del desarrollo de la Fase 1, generando como artefacto el editor gráfico de cartuchos.
+	Este capítulo recoge el detalle completo del desarrollo de la Fase 1, generando como artefacto el \textbf{editor gráfico de cartuchos}.
+	
+	Esta fase construye la herramienta con la que se crea un juego: el \textbf{diseñador gráfico}. Un juego Game \& Watch se define con una imagen de todos sus segmentos, y el trabajo del diseñador es descomponerla en segmentos individuales, dejar que el usuario les dé sus propiedades y sus relaciones (quién es jugador, qué se mueve, qué sigue a qué) y guardar el resultado como cartucho intermedio (GWI). La idea central es que \emph{un cartucho se dibuja, no se programa}: si el usuario tuviera que editar a mano ficheros de datos relacionados entre sí, el sistema sería inmanejable.
+	
+	A lo largo de las iteraciones se fija el algoritmo que extrae los segmentos de la imagen, se resuelve cómo se marcan y seleccionan en pantalla, se añade el deshacer y se cierra el conjunto con la definición de los formatos de cartucho.
 	
 	\input{capitulos/F01/F1-Fase 1. Editor gráfico.tex}
 	\input{capitulos/F01/F1-I01-Setup.tex}

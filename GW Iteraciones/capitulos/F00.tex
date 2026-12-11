@@ -1,0 +1,25 @@
+\documentclass[../main.tex]{subfiles}
+
+\begin{document}
+	
+\chapter*{Introducción} 
+
+El proyecto consiste en un \textbf{motor para juegos de tipo Game \& Watch}: máquinas cuya pantalla es un conjunto fijo de segmentos que se encienden y se apagan sobre un fondo, y cuyo juego se reduce a las reglas que relacionan esos segmentos con los botones. En lugar de programar cada juego, el motor lee un \emph{cartucho} que describe los segmentos, sus relaciones y sus reglas, y el mismo cartucho debe funcionar en el simulador de un navegador y en una máquina real con pantalla TFT y botones. El destino final es un ESP32; un Arduino Mega sirve de banco de pruebas, con una pantalla del mismo tipo (ILI9341, de 320x240).
+
+El sistema tiene tres partes. El \textbf{diseñador}, en JavaScript, convierte una imagen con todos los segmentos en un cartucho editable, donde se les dan propiedades y relaciones. El \textbf{simulador}, también en JavaScript, ejecuta ese cartucho con su motor gráfico, su motor de estados y su director. El \textbf{sistema externo}, en C++ con PlatformIO, hace lo mismo en el aparato, a partir de un cartucho compacto. Hay cuatro formatos de cartucho (setup, base, intermedio y compacto) y un manifiesto que declara qué ficheros viajan a cada aparato, descritos en el anexo de formatos.
+
+Este documento es el \textbf{diario de iteraciones}: el registro del desarrollo, ordenado por fases, con el detalle que en la memoria principal aparece resumido. Cada fase tiene una introducción y toda la serie de iteraciones numeradas que se han desarrollado; cada iteración plantea un problema, razona la solución, enumera los cambios y la prueba que los comprueba, y deja anotados sus puntos abiertos. Las fases son:
+
+\begin{itemize}
+	\item \textbf{Fase 1}: el editor gráfico de segmentos.
+	\item \textbf{Fase 2}: el motor gráfico.
+	\item \textbf{Fase 3}: el motor de estados.
+	\item \textbf{Fase 4}: el director del juego. Juntas dejan el simulador completo.
+	\item \textbf{Fase 5}: el cartucho compacto y su generador.
+	\item \textbf{Fase 6}: el desarrollo en el sistema externo, primero en el Mega, ya terminado, y después en el ESP32.
+	\item \textbf{Fase 7}: ampliaciones y mejoras que no son imprescindibles.
+\end{itemize}
+
+Los anexos recogen la lista de funciones, los formatos de cartucho y el montaje del Mega y del ESP32, y el documento termina con los temas pendientes. Como es un diario, algunos textos conservan decisiones que luego se corrigieron, se intenta especificar en cada punto donde se ha corregido.
+	
+\end{document}

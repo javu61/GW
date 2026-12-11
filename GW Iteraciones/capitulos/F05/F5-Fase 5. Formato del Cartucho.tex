@@ -3,3 +3,4 @@
 
 La Fase 4 dejó el juego en marcha en el PC. Ahora comenzamos el trabajo para el \textbf{ESP32}, con la primera tarea que es crear un nuevo formato de cartucho compacto, que sea sencillo de manejar por el \textbf{ESP32}, y lo mas pequeño posible, ya que no disponemos de excesiva memoria. 
 
+La idea central es que el generador se comporta como un compilador: \emph{el mismo GWI produce siempre el mismo GWC, byte a byte}, con su comprobación de integridad. A partir de ahí se añaden validaciones, un lector que unifica la carga de todos los tipos de cartucho, la pestaña que los maneja, un sistema de pruebas automático que comprueba la equivalencia entre el GWI y el GWC, y, al final, la imagen de fondo dentro del propio cartucho.

@@ -1,12 +1,12 @@
 \section{Primera iteración de la Fase 8: La puesta en marcha del ESP32}\label{sec:F08I01}
 
-El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega el aparato del ESP32, el destino real del proyecto: el DevKit clásico con el módulo TFT de 2.8 pulgadas cableado sobre placa de prototipos, tal y como recoge el anexo~\ref{sec:A04}. Esta iteración repite con él los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
+El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega el apartado del ESP32, el destino inicial del proyecto: el DevKit clásico con el módulo TFT de 2.8 pulgadas cableado sobre placa de prototipos, tal y como recoge el anexo~\ref{sec:A04}. Esta iteración repite con él los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
 
 El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
 
 \subsection{El aparato}\label{sec:F08I01Aparato}
 
-El montaje es el del anexo~\ref{sec:A04}: ESP32 DevKit clásico (módulo ESP32-WROOM-32) más el módulo TFT SPI de 2.8 pulgadas con controlador ILI9341, sobre placa de prototipos. Frente al Mega, no hay shield: todo se cablea, y las conexiones son:
+El montaje es el del anexo~\ref{sec:A04}: ESP32 DevKit clásico (módulo ESP32-WROOM-32) más el módulo TFT SPI de 2.8 pulgadas con controlador ILI9341,montado sobre placa de prototipos. A diferencia del Mega no hay shield: todo se cablea, y las conexiones son:
 
 \begin{itemize}
 	\item \textbf{El bus SPI es el VSPI de hardware del ESP32}, los pines de fábrica: SCK al GPIO 18, MOSI (SDI) al 23 y MISO (SDO) al 19. La pantalla no se lee, pero el MISO va cableado, y eso permite intentar la lectura del identificador del controlador.

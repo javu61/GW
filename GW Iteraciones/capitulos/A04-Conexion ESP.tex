@@ -20,7 +20,7 @@ A diferencia del Mega (anexo~\ref{sec:A03}), la pantalla del ESP32 no tiene shie
 
 \section*{La pantalla}
 
-La ILI9341 va por el SPI de hardware del ESP32 (VSPI): SCL y SDA a los GPIO 18 y 23; MISO queda sin conectar porque no se lee nada de la pantalla. El bus va a 40 MHz (\texttt{plataforma\_esp.cpp}, F6-I91). VCC y BLK (retroiluminación) van a 3,3 V --- la ILI9341 no es tolerante a 5 V --- y GND es común con la placa.
+La ILI9341 va por el SPI de hardware del ESP32 (VSPI): SCL y SDA a los GPIO 18 y 23; MISO queda sin conectar porque no se lee nada de la pantalla. El bus va a 40 MHz (\texttt{plataforma\_esp.cpp}, F08-I02). VCC y BLK (retroiluminación) van a 3,3 V --- la ILI9341 no es tolerante a 5 V --- y GND es común con la placa.
 
 \begin{table}[H]
 \centering
@@ -64,7 +64,7 @@ Igual que en el Mega: cada botón entre su pin y GND, \texttt{INPUT\_PULLUP} (\t
 
 \section*{Por qué esos pines}
 
-La elección evita los pines delicados del ESP32; es la misma regla que se aplicará en el selector de cartuchos (F7-I01):
+La elección evita los pines delicados del ESP32; es la misma regla que se aplicará en el selector de cartuchos (F09-I01):
 
 \begin{itemize}
 	\item \textbf{GPIO 6 a 11}: reservados a la flash interna del módulo; nunca se cablean.

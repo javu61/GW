@@ -4,35 +4,35 @@
 	\chapter{Fase 7. Desarrollo para el Mega}
 	\label{sec:DerarrolloFase7}
 	
-Este capítulo recoge el detalle completo del desarrollo de la Fase 6, generando como artefacto \textbf{el sistema funcionando en sistemas externo}, se prueba primero en Arduino Mega si es posibe, y luego el desarrollo en el ESP32.
+Este capítulo recoge el detalle completo del desarrollo de la Fase 7, generando como artefacto \textbf{el sistema funcionando en sistemas externo}, se prueba primero en Arduino Mega si es posibe, y luego el desarrollo en el ESP32.
 
 Esta fase lleva el motor del simulador a los aparatos reales. El destino final es  el ESP32, pero por disponer del aparato hace tiempo, y como pequeño reto, se comienza primero todo en un \textbf{Arduino Mega} con un shield de pantalla, que sirve de banco de pruebas: si el motor cabe y funciona allí, con mucha menos memoria, la traducción a C++ queda demostrada.
 
 La idea central es que \emph{el código de juego es común y solo cambia la plataforma}: un núcleo compartido de lectura del cartucho, motores y director, con una capa fina para cada pantalla. En el Mega se recorre ese camino completo, desde la primera prueba gráfica hasta el juego con fondo y con el cartucho en la tarjeta SD, y se comprueba con una traza que su comportamiento coincide con el del simulador. Por el camino se construyen las herramientas del sistema externo: el generador que empaqueta los proyectos, la compilación desde línea de comandos y el binario que se sube directo.	
 	
-	\input{capitulos/F07/F7-I05. La primera prueba del Mega.tex}
-	\input{capitulos/F07/F7-I06. La lectura del GWC en el Mega.tex}
-	\input{capitulos/F07/F7-I07. La prueba del paracaidista en el Mega.tex}
-	\input{capitulos/F07/F7-I08. La base común y la capa de plataforma.tex}
-	\input{capitulos/F07/F7-I09. El motor grafico del Mega.tex}
-	\input{capitulos/F07/F7-I10. El director.tex}
-	\input{capitulos/F07/F7-I11. El motor de estados (I).tex}
-	\input{capitulos/F07/F7-I12. El motor de estados (II).tex}
-	\input{capitulos/F07/F7-I13. La traducción del JavaScript al C++.tex}
-	\input{capitulos/F07/F7-I14. Pantalla de comprobación y ajuste.tex}
-	\input{capitulos/F07/F7-I15. Problema con el CLS, nuevo bucle del juego.tex}
-	\input{capitulos/F07/F7-I16. El cierre del Mega.tex}
-	\input{capitulos/F07/F7-I17. El nombre del cartucho en el GWC.tex}
-	\input{capitulos/F07/F7-I18. Cambiar imagenes del cartucho}
-	\input{capitulos/F07/F7-I19. Los manifiestos de sistemas externos.tex}
-	\input{capitulos/F07/F7-I20. Incluir la imagen de fondo.tex}
-	\input{capitulos/F07/F7-I21. La imagen de fondo en JavaScript.tex}
-	\input{capitulos/F07/F7-I22. La conversion del fondo y su vuelta en el Mega.tex}
-	\input{capitulos/F07/F7-I23. Solucionando Problemas.tex}
-	\input{capitulos/F07/F7-I24. Compilar y cargar desde la linea de comandos.tex}
-	\input{capitulos/F07/F7-I25. El numero de build.tex}
-	\input{capitulos/F07/F7-I26. El cartucho desde la SD.tex}
-	\input{capitulos/F07/F7-I27. El binario del motor.tex}
+	\input{capitulos/F07/F07-I01. La primera prueba del Mega.tex}
+	\input{capitulos/F07/F07-I02. La lectura del GWC en el Mega.tex}
+	\input{capitulos/F07/F07-I03. La prueba del paracaidista en el Mega.tex}
+	\input{capitulos/F07/F07-I04. La base común y la capa de plataforma.tex}
+	\input{capitulos/F07/F07-I05. El motor grafico del Mega.tex}
+	\input{capitulos/F07/F07-I06. El director.tex}
+	\input{capitulos/F07/F07-I07. El motor de estados (I).tex}
+	\input{capitulos/F07/F07-I08. El motor de estados (II).tex}
+	\input{capitulos/F07/F07-I09. La traducción del JavaScript al C++.tex}
+	\input{capitulos/F07/F07-I10. Pantalla de comprobación y ajuste.tex}
+	\input{capitulos/F07/F07-I11. Problema con el CLS, nuevo bucle del juego.tex}
+	\input{capitulos/F07/F07-I12. El cierre del Mega.tex}
+	\input{capitulos/F07/F07-I13. El nombre del cartucho en el GWC.tex}
+	\input{capitulos/F07/F07-I14. Cambiar imagenes del cartucho}
+	\input{capitulos/F07/F07-I15. Los manifiestos de sistemas externos.tex}
+	\input{capitulos/F07/F07-I16. Incluir la imagen de fondo.tex}
+	\input{capitulos/F07/F07-I17. La imagen de fondo en JavaScript.tex}
+	\input{capitulos/F07/F07-I18. La conversion del fondo y su vuelta en el Mega.tex}
+	\input{capitulos/F07/F07-I19. Solucionando Problemas.tex}
+	\input{capitulos/F07/F07-I20. Compilar y cargar desde la linea de comandos.tex}
+	\input{capitulos/F07/F07-I21. El numero de build.tex}
+	\input{capitulos/F07/F07-I22. El cartucho desde la SD.tex}
+	\input{capitulos/F07/F07-I23. El binario del motor.tex}
 	
 
 \end{document}

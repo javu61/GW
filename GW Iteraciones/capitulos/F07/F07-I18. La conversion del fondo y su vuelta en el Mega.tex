@@ -1,0 +1,271 @@
+\section{Decimoctava iteración de la Fase 7: La conversión del fondo y su vuelta en el Mega}\label{sec:F07I18}
+
+Esta iteración cierra el ciclo del fondo: la iteración~\ref{sec:F07I14} definió el formato del Bloque 5, la~\ref{sec:F07I17} lo llevó al Designer, y esta describe la conversión \emph{de ida} (del PNG al RGB565 y a la tabla de colores que viajan en el GWC) y \emph{la vuelta} (el Mega lee ese mismo Bloque 5 y lo pinta en la pantalla), con el código real que se ha desarrollado. La conversión no es simétrica por casualidad: el Mega pinta leyendo los mismos bytes que escribió el Designer, sin ninguna transformación en el aparato.
+
+\subsection{La ida: del PNG al Bloque 5}\label{sec:F07I18Ida}
+
+El Designer no cuantiza ni difumina: solo acepta una imagen cuyos colores EXACTOS quepan en el formato elegido. El camino de \texttt{img\_f} a bytes es:
+
+\begin{enumerate}
+	\item Se dibuja la imagen en un canvas al tamaño de la pantalla declarada (Bloque 0), con el suavizado desactivado, y se pide el \texttt{ImageData}. Si un solo píxel tiene el canal alfa distinto de opaco, la generación se rechaza: el canvas premultiplica los RGB y falsearía la paleta y la cuenta de colores.
+	\item Cada píxel se convierte a RGB565 con la fórmula de siempre, que recorta 5--6--5 bits por canal:
+	\begin{lstlisting}[
+		frame=single,
+		breaklines=true,
+		basicstyle=\ttfamily\small,
+		language=JavaScript,
+		caption={La conversion a RGB565 y la cuenta de colores (baseCartucho.js)},
+		label={lst:F07I18RGB565}
+		]
+		const rgb565 = (r, g, b) => (((r & 0xF8) << 8) | 
+		                             ((g & 0xFC) << 3)  | 
+		                              (b >> 3));
+	 	// clave RGB565 -> pixeles con ese color               
+		const usos = new Map();   
+		for (let i = 0; i < px.length; i += 4) {
+			const clave = claveDe(i);
+			usos.set(clave, (usos.get(clave) || 0) + 1);
+		}
+		// el formato mas pequeno que conserve 
+		// los colores exactos
+		if (elegido === 'auto') {           
+			elegido = usos.size <= 16 ? 3 : 
+			(usos.size <= 256 ? 2 : 1);
+		}
+	\end{lstlisting}
+	\item Si la cuenta de colores no cabe en el formato pedido, error bloqueante con el color más habitual (el RGB565 con más píxeles, expandido a \texttt{\#RRGGBB}), que es la sugerencia del color de borrado de la iteración~\ref{sec:F07I14}.
+	\item La paleta es, en el orden del \texttt{Map}, la de primera aparición de cada color; cada píxel se guarda como su índice. En el formato 1 los píxeles van ya convertidos, dos bytes por píxel con el byte ALTO primero. En el formato 3 van dos índices por byte, el nibble ALTO primero, en una cadena continua sin rellenar filas:
+	
+	\noindent
+	\begin{minipage}{\linewidth}
+	\begin{lstlisting}[
+		frame=single,
+		breaklines=true,
+		basicstyle=\ttfamily\small,
+		language=JavaScript,
+		caption={La paleta y los datos del Bloque 5 (baseCartucho.js)},
+		label={lst:F07I18Paquete}
+		]
+		const contenido = [elegido, ..._u32LE(tamDatos)];
+		if (conPaleta) {
+			contenido.push(..._u16LE(usos.size));
+			// byte ALTO primero
+			for (const clave of usos.keys()) {
+				contenido.push((clave >> 8) & 0xFF, clave & 0xFF);
+			}                            
+		}
+		const indiceDe = new Map();
+		let siguiente = 0;
+		for (const clave of usos.keys()) 
+			indiceDe.set(clave, siguiente++);
+		if (elegido === 1) {
+			// RGB565
+			for (let p = 0; p < total; p++) {
+				const v = claveDe(p * 4);
+				contenido.push((v >> 8) & 0xFF, v & 0xFF);
+			}
+		} else if (elegido === 2) {
+			// Tabla de colores de 8 bits
+			for (let p = 0; p < total; p++) 
+			  contenido.push(indiceEn(p));
+		} else {                  
+			// Tabla de colores de 4 bits: dos indices por byte,
+			for (let p = 0; p < total; p += 2) { 
+				// nibble ALTO primero
+				contenido.push((indiceEn(p) << 4) |
+				(p + 1 < total ? indiceEn(p + 1) : 0));
+			}
+		}
+	\end{lstlisting}
+	\end{minipage}
+\end{enumerate}
+
+El resultado es un bloque autodescrito: \texttt{formato} (1 byte), \texttt{tamano de los datos} (u32 little-endiano), la paleta si el formato la lleva, y los datos. Sin ancho ni alto: los manda el Bloque 0. La prueba del aparato no necesita saber nada de editores gráficos: lo que recibe ya está en su representación final.
+
+\subsection{La vuelta (I): leer el Bloque 5 en el Mega}\label{sec:F07I18Lectura}
+
+En el núcleo común, \texttt{procesarBloque\_5} (cartucho.cpp) se lee como los bloques 2 y 3 \emph{después} del recorrido, porque necesita la pantalla que declara el Bloque 0. El contrato es el mismo que el del lector del Designer (iteración~\ref{sec:F07I17}): validar tamaños exactos y rechazar lo que no entienda.
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={La lectura del Bloque 5 (cartucho.cpp)},
+	label={lst:F07I18Lectura}
+	]
+	static bool procesarBloque_5(uint32_t tam,uint32_t contenido) 
+	{
+		if (tam < 5) return false;
+		uint8_t formato = byteEn(contenido);
+		uint32_t tamDatos = u32En(contenido + 1);
+		uint32_t tamPaleta = 0;
+		if (formato == 2 || formato == 3) {
+			if (tam < 7) return false;
+			uint16_t n = u16En(contenido + 5);
+			if (n == 0 || n > 256 || (formato == 3 && n > 16)) 
+			  return false;
+			tamPaleta = 2UL + 2UL * n;
+			// byte ALTO primero (F07-I14)
+			for (uint16_t c = 0; c < n; c++) {  
+				fondoCartucho.paleta[c] =
+				((uint16_t)byteEn(contenido + 7 + 2UL * c) << 8) |
+				byteEn(contenido + 8 + 2UL * c);
+			}
+			fondoCartucho.numColores = n;
+		} else if (formato != 1) {
+			return false;            // 10 = PNG solo simulador
+		}
+		// El tamano de los datos lo manda la pantalla del Bloque 0
+		uint32_t pixeles = (uint32_t)anchoPantalla * altoPantalla;
+		uint32_t esperados = (formato == 1) ? 2UL * pixeles :
+		                     (formato == 2) ? pixeles       :
+		                     (pixeles + 1) / 2;
+		if (tamDatos != esperados) return false;
+		if (tam != 5 + tamPaleta + tamDatos) return false;
+		fondoCartucho.formato  = formato;
+		fondoCartucho.tamDatos = tamDatos;
+		fondoCartucho.dirDatos = contenido + 5 + tamPaleta;
+		fondoCartucho.presente = true;
+		return true;
+	}
+\end{lstlisting}
+\end{minipage}
+
+La imagen NO se copia: \texttt{dirDatos} es la dirección absoluta del bloque de datos \emph{dentro de la flash del cartucho} (el array \texttt{GWC[]} de \texttt{gwc.h}, leído con \texttt{pgm\_read\_byte} a través de \texttt{byteEn}). La paleta sí se copia a RAM, ya montada en words de 16 bits listas para la pantalla: son $2 \times \text{numColores}$ bytes, 32 en el formato 3 del Parachute. El estado queda en una sola estructura de \texttt{tablas.h}:
+
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={El fondo en las tablas (tablas.h)},
+	label={lst:F07I18Tablas}
+	]
+	struct FondoCartucho {
+		bool presente;         // false si el GWC no lleva Bloque 5
+		uint8_t formato;       // 1 = RGB565 crudo, 
+		                       // 2 = paleta de 8 bits,
+		                       // 3 = paleta de 4 bits (F07-I14)
+		uint32_t dirDatos;     // direccion absoluta en la flash
+		uint32_t tamDatos;     // bytes de la imagen
+		uint16_t numColores;   // 1..16 (formato 3) o 
+		                       // 1..256 (formato 2)
+		uint16_t paleta[256];  // RGB565 montado 
+		                       // en formato 1 no se usa
+	};
+	extern FondoCartucho fondoCartucho;
+\end{lstlisting}
+\end{minipage}
+
+\subsection{La vuelta (II): pintar el fondo por filas}\label{sec:F07I18Pintar}
+
+En \texttt{grafico\_mega.cpp}, \texttt{pintarFondo} decodifica cada formato y vuelca por filas: un buffer de una fila (640 bytes de RAM) y un solo vuelco por fila con \texttt{setAddrWindow} y \texttt{pushColors}, en lugar de 76\,800 llamadas a \texttt{drawPixel}. Es el espejo exacto del paquete del Designer: lo que allí se empaquetó por columnas ordenadas, aquí se desempaqueta por filas, sin ninguna transformación intermedia.
+
+\noindent
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[
+	frame=single,
+	breaklines=true,
+	basicstyle=\ttfamily\small,
+	language=C++,
+	caption={El pintado del fondo (grafico\_mega.cpp)},
+	label={lst:F07I18Pintar}
+	]
+	#ifndef FONDO_ANCHO_MAX     // el ancho maximo es del APARATO:
+	#define FONDO_ANCHO_MAX 320 // cada gws.h define el suyo;
+	#endif                      // el respaldo, 320 (el Mega)
+	static uint16_t filaFondo[FONDO_ANCHO_MAX];
+	
+	static void pintarFondo() {
+		const uint16_t ancho = anchoPantalla, alto = altoPantalla;
+		if (ancho > FONDO_ANCHO_MAX) return;   // defensa
+		const uint32_t datos = fondoCartucho.dirDatos;
+		for (uint16_t y = 0; y < alto; y++) {
+			for (uint16_t x = 0; x < ancho; x++) {
+				uint16_t color;
+				if (fondoCartucho.formato == 1) {  
+				  // RGB565 crudo, byte alto primero
+					uint32_t i = datos + 2UL * ((uint32_t)ancho * y + x);
+					color = ((uint16_t)byteEn(i) << 8) | byteEn(i + 1);
+				} else if (fondoCartucho.formato == 2) {  
+					// un indice por pixel
+					aux1 = byteEn(datos+(uint32_t)ancho*y+x);
+					color = fondoCartucho.paleta[aux1];
+				} else {                 
+				  // paleta de 4 bits: nibble alto primero;
+					// la cadena es CONTINUA, sin rellenar filas: 
+					// el byte del pixel (x, y) es el de la posicion
+					// ancho*y+x de la cadena
+					uint32_t pixel = (uint32_t)ancho * y + x;
+					uint8_t b = byteEn(datos + pixel / 2);
+					aux2 = (x & 1) == 0 ? (b >> 4) : (b & 0x0F);
+					color = fondoCartucho.paleta[aux2];
+				}
+				filaFondo[x] = color;
+			}
+			tft.setAddrWindow(0, y, ancho - 1, y);
+			tft.pushColors(filaFondo, ancho, true);
+		}
+	}
+\end{lstlisting}
+\end{minipage}
+
+\texttt{grafIniciar} lo llama una sola vez, después del \texttt{fillScreen} del color de borrado y antes de la primera marca: la guarda \texttt{escenaLista} asegura que ningún segmento se pinta sobre un fondo a medias. El tiempo de pintado sale por el \texttt{Serial}, que es la medida que pedía la iteración~\ref{sec:F07I16Prueba}.
+
+\subsection{Decisiones}\label{sec:F07I18Decisiones}
+
+\begin{itemize}
+	\item \textbf{La paleta se ubica en la RAM, la imagen en la flash.} Copiar la paleta (en formato 2 \textbf{512 bytes} y en el 3 solo \textbf{32 bytes}) simplifica el bucle de dibujo y evita dos \texttt{pgm\_read\_byte} por píxel; la imagen se queda en la flash y se lee con \texttt{byteEn}, igual que las máscaras.
+	\item \textbf{El Bloque 5 se lee diferido, como los 2 y 3.} Su validación depende de la pantalla del Bloque 0, así que el recorrido guarda su posición y la lectura va detrás de las tablas.
+	\item \textbf{El formato 10 o superior da un error en el aparato.} El PNG tal cual es una vía solo del simulador (iteración~\ref{sec:F07I17}); un cartucho con formato 10 hace fallar la carga, y el mensaje del Designer recuerda que hay que regenerar el fondo. Lo mismo con formatos superiores.
+	\item \textbf{El buffer de fila lo dimensiona el aparato.} La RAM es estática y el buffer existe en tiempo de compilación, así que su ancho máximo no puede salir de la pantalla que declara el cartucho; es un dato del aparato, como el ID de la pantalla o los pines: cada \texttt{gws.h} define \texttt{FONDO\_ANCHO\_MAX} según su pantalla y el respaldo es 320, el del Mega (F07-I05). Si la pantalla declarada por el cartucho supera el máximo del aparato, el fondo no se pinta y se avisa por el \texttt{Serial}, en lugar de desbordar el buffer.
+	\item \textbf{Sin fondo, nada cambia.} Con \texttt{presente} a falso, \texttt{grafIniciar} queda como en la iteración~\ref{sec:F07I05}: color liso y tiras de la máscara.
+\end{itemize}
+
+\subsection{Los cambios}\label{sec:F07I18Cambios}
+
+\begin{itemize}
+	\item \textbf{\texttt{tablas.h}:} la estructura \texttt{FondoCartucho} y su \texttt{extern}, junto a las demás tablas del cartucho.
+	\item \textbf{\texttt{cartucho.cpp}:} la definición de \texttt{fondoCartucho}, \texttt{procesarBloque\_5}, el caso 5 del recorrido (diferido) y su lectura tras los bloques 2 y 3.
+	\item \textbf{\texttt{grafico\_mega.cpp}:} \texttt{pintarFondo} con el buffer de fila, y \texttt{grafIniciar} que lo llama si hay fondo, con la medida en milisegundos por el \texttt{Serial}.
+	\item \textbf{\texttt{grafico.h}:} el comentario de \texttt{grafIniciar} refleja la escena nueva.
+	\item \textbf{El Designer no cambia:} la iteración~\ref{sec:F07I17} ya genera exactamente estos bytes; esta iteración solo los lee y los pinta.
+\end{itemize}
+
+\subsection{La prueba}\label{sec:F07I18Prueba}
+
+\begin{enumerate}
+	\item Compilar la plantilla Mega (\texttt{pio run}) y revisar el mapa del enlazador: el array \texttt{GWC[]} con el fondo formato 3 (unos 45\,7 KB con el Parachute) sigue por debajo de los 64 KB que alcanza el \texttt{pgm\_read\_byte} de 16 bits del Mega.
+	\item Antes de subirlo al aparato, un banco de pruebas en el ordenador (el núcleo y el motor del Mega compilados con cabeceras de sustitución) recorre el ciclo completo con un GWC sintético en formato 3: el parseo deja la paleta montada con el byte alto primero y \texttt{dirDatos} en su sitio, un barrido de 5\,000 píxeles del vuelco coincide con la fórmula del empaquetado continuo (fue este barrido el que destapó el salto de fila incorrecto de la primera versión), y los rechazos (formato 10, 17 colores en formato 3, tamaño de los datos incorrecto) hacen fallar la carga; un cartucho sin fondo deja \texttt{presente} a falso aunque se haya parseado antes uno con él.
+	\item Generar el \texttt{.h} con fondo desde el manifiesto \texttt{mega\_prueba\_h.json} (\texttt{"fondo": "3"}), subirlo al aparato y comprobar que el fondo aparece completo en el arranque, antes de la primera marca.
+	\item Anotar los milisegundos de pintado que saca el \texttt{Serial} y la RAM histórica del resumen cada 20 iteraciones.
+	\item Jugar una partida con el borrado en BLANCO (el defecto cuando el cartucho no declara \texttt{ColorFondo} en el Bloque~0): los segmentos se encienden y se borran igual que sin fondo, y los huecos blancos sobre el fondo se notan claramente. Es la prueba visual de que el borrado pinta de verdad, y no simplemente deja sin pintar.
+	\item Repetir la partida con el color del fondo declarado en el cartucho (\texttt{\#869995}, la sugerencia del Designer de la iteración~\ref{sec:F07I14}; el dominante real del PNG es \texttt{\#809890}, el mismo RGB565): ahora los huecos del borrado deben ser inapreciables, pintados con el color de fondo.
+	\item Repetir con un cartucho sin fondo: el arranque queda como siempre y la carga no falla.
+	\item Regenerar el \texttt{.h} con un fondo con más de 16 colores y formato 3 forzado: la carga debe fallar por el tamaño de los datos.
+\end{enumerate}
+
+Las pruebas son todas correctas, el juego funciona con el nuevo fondo, los segmentos se borran en el color general de fondo sin problemas y sin dejar rastros. Por tanto el juego en el Mega queda completamente operativo.
+
+\subsection{Criterios de aceptación}\label{sec:F07I18Criterios}
+
+\begin{itemize}
+	\item El fondo del aparato es idéntico, píxel a píxel, al que pinta el simulador: mismos datos, mismas tablas, ninguna transformación en el Mega.
+	\item La imagen no ocupa RAM: solo la paleta ($2 \times \text{numColores}$ bytes) y el buffer de una fila (640 bytes).
+	\item El tiempo de pintado del fondo es conocido y razonable (arranque, no juego).
+	\item Los segmentos se encienden y borran igual que sin fondo; el fin de partida no cambia.
+	\item Sin fondo, el comportamiento es idéntico al de la iteración~\ref{sec:F07I05}.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F07I18Abiertos}
+
+\begin{itemize}
+	\item El ESP32 comparte el mismo contrato (\texttt{procesarBloque\_5} es núcleo común); su pintado del fondo va con el compositor y la lectura desde la partición de datos de la iteración~\ref{sec:F08I02}, pendiente de retomar.
+	\item El formato 10 (PNG) sigue siendo solo del simulador; decidir, si algún día hace falta, cómo se genera.
+	\item La reducción automática de colores en el Designer sigue siendo una ampliación, no un objetivo.
+	\item Queda pendiente actualizar la sección de análisis de la~\ref{sec:F08I02Analisis} al formato nuevo del Bloque 5 cuando se retome el ESP32.
+\end{itemize}

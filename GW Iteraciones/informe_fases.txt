@@ -1,0 +1,109 @@
+INFORME de reorganizarFases.js (APLICADO)
+
+Ficheros con cambios: 81   referencias cambiadas: 1160
+Ficheros renombrados/movidos: 0
+
+== TOKENS QUE NO ESTAN EN LA TABLA (no se han tocado) ==
+  (ninguno)
+
+== TITULOS "N iteracion de la Fase 6/7/8" NO CAMBIADOS (numero fuera de la tabla) ==
+  (ninguno)
+
+== "FASE 6/7/8" EN PROSA Y F6/F7/F8 A SECAS (revisar a mano; las marcas %%MEMORIA|...|C5-F6| tampoco se tocan) ==
+  Total: 69
+  capitulos/A02/A02-GWC.tex:5: simulador y el firmware del ESP32 (Fase 6). Esta referencia recoge la
+  capitulos/A02/A02-GWC.tex:174: \footnotetext{Se añade en la Iteración 12 de la Fase 7, ver \ref{sec:F07I12Nombre}.}
+  capitulos/A02/A02-GWS.tex:46: simulador no lo usa: es el dato que leerá el firmware de la Fase 6.
+  capitulos/F00.tex:20: \item \textbf{Fase 6}: el desarrollo en el sistema externo, primero en el Mega, ya terminado, y después en el ESP32.
+  capitulos/F00.tex:21: \item \textbf{Fase 7}: ampliaciones y mejoras que no son imprescindibles.
+  capitulos/F05/F5-I01. Añalisis.tex:195: elegida en la Fase 6, deliberadamente aplazada a pruebas de
+  capitulos/F05/F5-I01. Añalisis.tex:208: \textbf{bloque opcional de fondo} que la Fase 6 rellenará (o no)
+  capitulos/F05/F5-I22. Imagen de fondo en el GWC.tex:4: El GWC es el cartucho para el sistema externo y por eso lleva los datos ya escalados a la resolución declarada (F05-I21): el destino no debe reescalar nada. Fal
+  capitulos/F05/F5-I22. Imagen de fondo en el GWC.tex:6: Esta iteración incluye la imagen de fondo en el Bloque 5 con un formato \textbf{PROVISIONAL}, re-escalada adecuadamente, pensado solo para que el emulador la pr
+  capitulos/F05/F5-I22. Imagen de fondo en el GWC.tex:11: En esta iteración usaremos el sistema mas rápido, guardar la imagen PNG directamente, es lo mas rápido de implementar, el formato PNG ya se encarga de la compre
+  capitulos/F05/F5-I22. Imagen de fondo en el GWC.tex:15: \item \textbf{La imagen irá escalada a la resolución declarada}. Aunque este punto no es necesario, pues el emulador ya reescala en el canvas, si \texttt{img\_f
+  capitulos/F05/F5-I22. Imagen de fondo en el GWC.tex:48: \item Documentado como provisional: F6 sustituirá el formato del Bloque 5 por el definitivo del ESP32.
+  capitulos/F06/F6-Fase 6. Desarrollo en el sistema externo.tex:1: \section*{Fase 6: Desarrollo en el sistema externo}
+  capitulos/F06/F6-I01. Mega y ESP32, comparación y estrategia.tex:1: \section{Primera iteración de la Fase 6: Mega y ESP32, comparación y estrategia}
+  capitulos/F06/F6-I01. Mega y ESP32, comparación y estrategia.tex:102: \subsection{Hoja de ruta de la Fase 6}
+  capitulos/F06/F6-I01. Mega y ESP32, comparación y estrategia.tex:109: \item \textbf{MP2} Motor de estados completo (teclado, rutas, aleatorios, colisiones, contadores y fin del juego, las Fases 2 y 3) llevado al Mega, con botones 
+  capitulos/F06/F6-I01. Mega y ESP32, comparación y estrategia.tex:116: \item \textbf{Tercera Etapa (se desarrolla en la Fase 7):} selector de cartuchos desde la SD.
+  capitulos/F06/F6-I01. Mega y ESP32, comparación y estrategia.tex:153: \item La Fase~6 se hace en etapas: Mega sin fondo y ESP32 con fondo, primero la prueba simple y luego la completa.
+  capitulos/F06/F6-I02. Análisis de la prueba gráfica en el Mega.tex:1: \section{Segunda iteración de la Fase 6: Análisis de la prueba gráfica en el Mega}
+  capitulos/F06/F6-I03. La pestaña Generador.tex:1: \section{Tercera iteración de la Fase 6: La pestaña Generador}\label{sec:F06I03}
+  capitulos/F06/F6-I03. La pestaña Generador.tex:3: Hasta ahora el Designer genera sus cartuchos con los botones del Editor: Guardar GWI, Guardar GWB y Generar GWI+GWC (el GWC). Ese camino sirve para el simulador
+  capitulos/F06/F6-I03. La pestaña Generador.tex:27: \item \textbf{Destino:} selector con dos valores, \emph{Mega} y \emph{ESP}. Es el sistema al que va lo generado en la Fase 6: el Arduino Mega o el ESP32. Cada d
+  capitulos/F06/F6-I03. La pestaña Generador.tex:165: \item \textbf{Pestaña nueva y no más botones en el Editor:} el generador es una tarea distinta (producir lo que consume el hardware) de la autoría (construir el
+  capitulos/F06/F6-I04. Instalación y prueba del funcionamiento.tex:1: \section{Cuarta iteración de la Fase 6: Instalación en el PC}\label{sec:F06I04}
+  capitulos/F06.tex:4: \chapter{Fase 6. Desarrollo en el sistema externo}
+  capitulos/F06.tex:7: Este capítulo recoge el detalle completo del desarrollo de la Fase 6, generando como artefacto \textbf{el sistema preparado para trabajar en sistemas externos},
+  capitulos/F06.tex:9: \input{capitulos/F06/F06-Fase 6. Desarrollo en el sistema externo}
+  capitulos/F07/F7-I05. La primera prueba del Mega.tex:1: \section{Quinta iteración de la Fase 6: Primera prueba del Mega}\label{sec:F07I01}
+  capitulos/F07/F7-I06. La lectura del GWC en el Mega.tex:1: \section{Sexta iteración de la Fase 6: La lectura del GWC en el Mega}\label{sec:F07I02}
+  capitulos/F07/F7-I07. La prueba del paracaidista en el Mega.tex:1: \section{Séptima iteración de la Fase 6: La prueba del paracaidista en el Mega}\label{sec:F07I03}
+  capitulos/F07/F7-I08. La base común y la capa de plataforma.tex:1: \section{Octava iteración de la Fase 6: La base común y la capa de plataforma}\label{sec:F07I04}
+  capitulos/F07/F7-I09. El motor grafico del Mega.tex:1: \section{Novena iteración de la Fase 6: El motor gráfico del Mega}\label{sec:F07I05}
+  capitulos/F07/F7-I10. El director.tex:1: \section{Décima iteración de la Fase 6: El director}\label{sec:F07I06}
+  capitulos/F07/F7-I11. El motor de estados (I).tex:1: \section{Undécima iteración de la Fase 6: El motor de estados (I), el jugador y las rutas}\label{sec:F07I07}
+  capitulos/F07/F7-I12. El motor de estados (II).tex:1: \section{Duodécima iteración de la Fase 6: El motor de estados (II), contar y terminar}\label{sec:F07I08}
+  capitulos/F07/F7-I13. La traducción del JavaScript al C++.tex:1: \section{Decimotercera iteración de la Fase 6: La traducción del JavaScript al C++, el mismo código en dos lenguas}\label{sec:F07I09}
+  capitulos/F07/F7-I14. Pantalla de comprobación y ajuste.tex:1: \section{Decimocuarta iteración de la Fase 6: La pantalla de comprobación y ajuste del aparato}\label{sec:F07I10}
+  capitulos/F07/F7-I15. Problema con el CLS, nuevo bucle del juego.tex:2: \section{Decimoquinta iteración de la Fase 6: El bucle del juego y el CLS}\label{sec:F07I11}
+  capitulos/F07/F7-I16. El cierre del Mega.tex:2: \section{Decimosexta iteración de la Fase 6: El cierre del Mega}\label{sec:F07I12}
+  capitulos/F07/F7-I16. El cierre del Mega.tex:43: Como en este momento no hay un selector de cartuchos todavía ni analizado ni tampoco está programado, es de la Fase 7 posterior, y solo está previsto, para dife
+  capitulos/F07/F7-I17. El nombre del cartucho en el GWC.tex:2: \section{Decimoséptima iteración de la Fase 6: Cambios en el generador de JavaScript}\label{sec:F07I13}
+  capitulos/F07/F7-I18. Cambiar imagenes del cartucho.tex:2: \section{Decimo octava iteración de la Fase 6: Cambiar imágenes del cartucho}\label{sec:F07I14}
+  capitulos/F07/F7-I19. Los manifiestos de sistemas externos.tex:1: \section{Decimonovena iteración de la Fase 6: Los manifiestos de sistemas externos}\label{sec:F07I15}
+  capitulos/F07/F7-I20. Incluir la imagen de fondo.tex:2: \section{Vigésima iteración de la Fase 6: Incluir la imagen de fondo}\label{sec:F07I16}
+  capitulos/F07/F7-I21. La imagen de fondo en JavaScript.tex:1: \section{Vigésimo primera iteración de la Fase 6: La imagen de fondo en JavaScript}\label{sec:F07I17}
+  capitulos/F07/F7-I22. La conversion del fondo y su vuelta en el Mega.tex:1: \section{Vigesimosegunda iteración de la Fase 6: La conversión del fondo y su vuelta en el Mega}\label{sec:F07I18}
+  capitulos/F07/F7-I23. Solucionando problemas.tex:3: \section{Vigesimotercera iteración de la Fase 6: Solucionando Problemas}\label{sec:F07I19}
+  capitulos/F07/F7-I24. Compilar y cargar desde la linea de comandos.tex:1: \section{Vigesimocuarta iteración de la Fase 6: Compilar y cargar desde la línea de comandos}\label{sec:F07I20}
+  capitulos/F07/F7-I25. El numero de build.tex:1: \section{Vigesimoquinta iteración de la Fase 6: El número de build}\label{sec:F07I21}
+  capitulos/F07/F7-I26. El cartucho desde la SD.tex:1: \section{Vigesimosexta iteración de la Fase 6: El cartucho desde la SD}\label{sec:F07I22}
+  capitulos/F07/F7-I26. El cartucho desde la SD.tex:3: El juego ya corre en el Mega con su fondo (iteraciones~\ref{sec:F07I18} a~\ref{sec:F07I20}), pero el cartucho sigue siendo parte del código fuente: viaja dentro
+  capitulos/F07/F7-I27. El binario del motor.tex:1: \section{Vigésimoséptima iteración de la Fase 6: El binario del motor}\label{sec:F07I23}
+  capitulos/F07.tex:4: \chapter{Fase 7. Desarrollo para el Mega}
+  capitulos/F07.tex:7: Este capítulo recoge el detalle completo del desarrollo de la Fase 6, generando como artefacto \textbf{el sistema funcionando en sistemas externo}, se prueba pr
+  capitulos/F08/F8-I28. La puesta en marcha del ESP32.tex:1: \section{Vigesimoctava iteración de la Fase 6: La puesta en marcha del ESP32}\label{sec:F08I01}
+  capitulos/F08/F8-I28. La puesta en marcha del ESP32.tex:86: \item \textbf{La numeración de fases:} si el ESP32 pasa a ser la Fase~7 y el selector de cartuchos la Fase~8, este capítulo (y las iteraciones~\ref{sec:F08I02} 
+  capitulos/F08/F8-I91. Fondo y sprites en el ESP32.tex:9: \section{Vigésima iteración de la Fase 6: El fondo y los sprites en el ESP32}
+  capitulos/F08/F8-I92. Prueba de fondo y segmento móvil.tex:1: \section{Vigésima Primera iteración de la Fase 6: Prueba de fondo y segmento móvil}
+  capitulos/F08.tex:4: \chapter{Fase 8. Desarrollo para el ESP32}
+  capitulos/F08.tex:7: Este capítulo recoge el detalle completo del desarrollo de la Fase 6, generando como artefacto \textbf{el sistema funcionando en sistemas externo}, se prueba pr
+  capitulos/F10/F10-I01. Selector de cartuchos desde la SD.tex:1: \section{Primera iteración de la Fase 7: Selector de cartuchos desde la SD}
+  capitulos/F10/F10-I01. Selector de cartuchos desde la SD.tex:4: Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~7, que recoge ampliaciones que el proyecto original no contemplaba. El planteamiento
+  capitulos/F10.tex:7: Este capítulo recoge el detalle completo del desarrollo de la Fase 7, con ampliaciones y mejoras sobre el sistema que no son fundamentales, generando como artef
+  capitulos/I99-Temas Pendientes.tex:8: Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que queda de la Fase 6.
+  capitulos/I99-Temas Pendientes.tex:39: \item Fase 7 — el selector de cartuchos: lista de .gwc en la raíz de la SD, se elige con las teclas y carga\_sd solo cambia el nombre de fichero. Vale para Mega
+  capitulos/I99-Temas Pendientes.tex:107: C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias; y revisar
+  capitulos/I99-Temas Pendientes.tex:120: \item Fase 7: notas de mejoras en LaTeX — no tocar de momento.
+  capitulos/I99-Temas Pendientes.tex:147: R03 & \textbf{Una sola tabla de campos (JSON y GWC):}\newline extendir el patrón de \texttt{TABLA\_LIMITES} (\texttt{BaseCartucho.js}, F05-I16) a los campos que
+  iteraciones.tex:140: % para los listados de la Fase 6 (I13). Sensitive: las palabras clave
+
+== NUMEROS DE ITERACION SUELTOS (I16 a secas) EN LOS CAPITULOS ANTIGUOS DE LA F6, I99 Y Estado.md ==
+  Si el numero era de la antigua F6, la propuesta va tras la flecha. Si seguia a un F5-I.. u otra fase, dejalo.
+  Total: 23
+  capitulos/I99-Temas Pendientes.tex:8: I27 -> si es de la antigua F6: F07-I23   | Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que queda de la Fase 6.
+  capitulos/I99-Temas Pendientes.tex:11: I27 -> si es de la antigua F6: F07-I23   | \item Paso 0 — Cerrar la I27 (mañana, tras tus pruebas)
+  capitulos/I99-Temas Pendientes.tex:17: I27 -> si es de la antigua F6: F07-I23   | \item 4 Estado.md al día (cierre del Mega + I27). Si quieres te lo preparo yo.
+  capitulos/I99-Temas Pendientes.tex:20: I91 -> si es de la antigua F6: F08-I02   | \item Bloque ESP32 (I91/I92 ya dan el diseño)
+  capitulos/I99-Temas Pendientes.tex:20: I92 -> si es de la antigua F6: F08-I03   | \item Bloque ESP32 (I91/I92 ya dan el diseño)
+  capitulos/I99-Temas Pendientes.tex:25: I92 -> si es de la antigua F6: F08-I03   | \item 2. I92 «Prueba de fondo y segmento móvil» — el mínimo compositor. Es la iteración de arranque que ya tienes diseña
+  capitulos/I99-Temas Pendientes.tex:28: I91 -> si es de la antigua F6: F08-I02   | \item Fondo en grafico\_esp.cpp: pintar desde flash al arrancar (en el ESP32 la flash se lee mapeada, sin pgm\_read\_byt
+  capitulos/I99-Temas Pendientes.tex:29: I91 -> si es de la antigua F6: F08-I02   | \item Compositor de rectángulos sucios (el corazón de la I91): presentar/borrar sprites recalculando el rectángulo contr
+  capitulos/I99-Temas Pendientes.tex:29: I91 -> si es de la antigua F6: F08-I02   | \item Compositor de rectángulos sucios (el corazón de la I91): presentar/borrar sprites recalculando el rectángulo contr
+  capitulos/I99-Temas Pendientes.tex:31: I22 -> si es de la antigua F6: F07-I18   | \item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iterac
+  capitulos/I99-Temas Pendientes.tex:31: I23 -> si es de la antigua F6: F07-I19   | \item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iterac
+  capitulos/I99-Temas Pendientes.tex:31: I91 -> si es de la antigua F6: F08-I02   | \item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iterac
+  capitulos/I99-Temas Pendientes.tex:31: I92 -> si es de la antigua F6: F08-I03   | \item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iterac
+  capitulos/I99-Temas Pendientes.tex:41: I27 -> si es de la antigua F6: F07-I23   | \item Detalle pendiente que saldrá solo: la copia de binarios de la I27 no cubre el ESP (genera .bin y además son varios
+  capitulos/I99-Temas Pendientes.tex:41: I27 -> si es de la antigua F6: F07-I23   | \item Detalle pendiente que saldrá solo: la copia de binarios de la I27 no cubre el ESP (genera .bin y además son varios
+  capitulos/I99-Temas Pendientes.tex:68: I91 -> si es de la antigua F6: F08-I02   | \item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el
+  capitulos/I99-Temas Pendientes.tex:68: I92 -> si es de la antigua F6: F08-I03   | \item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el
+  capitulos/I99-Temas Pendientes.tex:68: I92 -> si es de la antigua F6: F08-I03   | \item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el
+  capitulos/I99-Temas Pendientes.tex:69: I15 -> si es de la antigua F6: F07-I11   | \item \textbf{PB04.} \texttt{grafIniciar} del ESP32 con fondo y compositor, cumpliendo el contrato de I15 (rellenar sin 
+  capitulos/I99-Temas Pendientes.tex:95: I03 -> si es de la antigua F6: F06-I03   | \item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refac
+  capitulos/I99-Temas Pendientes.tex:95: I04 -> si es de la antigua F6: F06-I04   | \item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refac
+  capitulos/I99-Temas Pendientes.tex:95: I09 -> si es de la antigua F6: F07-I05   | \item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refac
+  capitulos/I99-Temas Pendientes.tex:101: I22 -> si es de la antigua F6: F07-I18   | \item F05-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos 

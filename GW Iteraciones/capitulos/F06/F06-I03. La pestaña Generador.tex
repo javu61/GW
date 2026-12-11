@@ -1,0 +1,194 @@
+\section{Tercera iteración de la Fase 6: La pestaña Generador}\label{sec:F06I03}
+
+Hasta ahora el Designer genera sus cartuchos con los botones del Editor: Guardar GWI, Guardar GWB y Generar GWI+GWC (el GWC). Ese camino sirve para el simulador, pero la Fase 6 trae un destino nuevo, el sistema externo, y con él necesidades nuevas: el Bloque 5 del fondo en su formato definitivo (se definirá mas adelante) va en el generador del GWC, pero ahora hay que preparar para los sistemas externos lo que no tiene que ver con los cartuchos realmente: los ficheros de cabecera con los datos del cartucho de pruebas, con variantes según lo que se quiera probar en cada momento, y el programa en C/C++ que los ejecuta. Meter todo eso en los botones que ya tiene el Editor los convertiría en una lista más confusa de botones.
+
+Esta iteración crea el lugar adecuado donde vive todo eso: una pestaña nueva, \textbf{Generador}, con los selectores de \textbf{Destino} (Mega o ESP) y \textbf{Etapa} (Prueba o Completa) y un botón \textbf{Generar}. La parte de pantalla (la pestaña, su activación y los selectores) se creó como estaba previsto. Lo que hace el botón se abordó primero de una forma que se ha revisado al probarla en el hardware (apartado~\ref{sec:F06I03Rumbo}): \textbf{el Generador no escribe código, empaqueta} el cartucho con un programa que ya existe. Como esta iteración todavía no estaba cerrada, el cambio se recoge aquí y no como una iteración nueva.
+
+\subsection{La pestaña y cuándo está activa}
+\label{sec:F06I03Pestanna}
+
+La pestaña se añade tras el Simulador, como última de las pestañas de trabajo (solo la de Pruebas, que es de depuración, va después), y su activación replica el mecanismo de la función \texttt{actualizarPestanas}:
+
+\begin{itemize}
+	\item \textbf{Con un cartucho editable (GWB o GWI):} habilitada. Generar necesita la autoría completa: los mismos datos que usa el Editor para guardar y generar.
+	\item \textbf{Con solo el setup cargado:} deshabilitada. Sin cartucho no hay nada que generar.
+	\item \textbf{Tras cargar un GWC:} deshabilitada. El GWC es ejecución pura y no trae la autoría (igual que el Editor).
+	\item \textbf{Durante una partida:} deshabilitada, como el resto de pestañas salvo el Simulador.
+\end{itemize}
+
+La condición es, por tanto, la misma que la del Editor: \texttt{enJuego || !setupGWS || !editable || soloSimulador}.
+
+\subsection{La ficha del generador}
+\label{sec:F06I03Ficha}
+
+La pestaña muestra una ficha pequeña, construida por un módulo nuevo (\texttt{baseGenerador.js}) con el mismo patrón que las fichas de Setup y Cartucho (se construye una vez y conserva lo escrito entre visitas):
+
+\begin{itemize}
+	\item \textbf{Destino:} selector con dos valores, \emph{Mega} y \emph{ESP}. Es el sistema al que va lo generado en la Fase 6: el Arduino Mega o el ESP32. Cada destino tiene su propio formato de entrega (por ahora solo se decide a quién va dirigido el resultado).
+	\item \textbf{Etapa:} selector con actualmente dos valores, \emph{Prueba} y \emph{Completa}. Prueba prepara el paquete de la prueba inicial gráfica en el Mega (sección~\ref{sec:F06I02}); Completa, el del juego entero para el aparato destino.
+	\item \textbf{GWC:} Solo si se ha seleccionado Etapa prueba, se puede elegir en este campo con un selector con dos valores, GWC y h. En el primer caso se incluye el GWC completo, en el segundo un .h para su carga directa. Si se ha elegido Etapa Completa el valor es fijo siempre GWC.
+	\item \textbf{Generar:} abre el selector de carpeta de la plantilla y, con ella y los datos del cartucho, descarga un paquete (apartados~\ref{sec:F06I03Rumbo} y~\ref{sec:F06I03Selector}). No hay un botón por destino ni por etapa: lo que genera lo deciden los selectores, de modo que la pestaña puede crecer por dentro (nuevos destinos o etapas, o incluso nuevos selectores) sin crecer por fuera.
+	\item \textbf{Nota informativa:} una línea bajo el botón que indica siempre \textbf{la carpeta de la plantilla que hay que elegir en el selector, escrita a partir de \texttt{plantillas/}} y según los tres selectores (por ejemplo, \texttt{plantillas/mega\_prueba\_h}). Si la combinación no tiene plantilla, lo dice (\emph{«Nada que generar en este momento»}). Los errores de la selección (apartado~\ref{sec:F06I03Selector}) se muestran también en la nota.
+\end{itemize}
+
+\subsection{Corrección de rumbo: el Generador empaqueta, no escribe código}
+\label{sec:F06I03Rumbo}
+
+\subsubsection{Lo que se hizo primero y por qué se cambia}
+
+La primera versión del botón generaba desde el Designer los dos ficheros de la prueba del Mega: los datos del cartucho (un \texttt{.h}) y \textbf{el programa completo (un \texttt{.ino}) escrito como texto dentro del código JavaScript}, con los valores del cartucho incrustados (la secuencia, la pausa, etc.). Pero nada más hacerlo me di cuenta de que era el enfoque equivocado:
+
+\begin{itemize}
+	\item \textbf{No es flexible:} cambiar un solo carácter del código que se genera obliga a tocar el código JavaScript, generar el \texttt{.ino}, pasarlo al compilador adecuado, descargarlo en el sistema externo y probarlo; y otro cambio exige volver a repetirlo todo.
+	\item \textbf{El programa es código y debe vivir como código:} como ficheros reales, compilados y probados en PlatformIO, con control de versiones y sin plantillas de texto dentro de otro lenguaje. Un programa que existe solo como cadena de texto en el Designer no se puede compilar, ni depurar, ni probar por separado.
+	\item \textbf{No escala a la etapa Completa:} el motor completo serán varios ficheros (director, motor de estados, lector del GWC, motor gráfico), no un solo sketch que se pueda emitir como cadena.
+	\item \textbf{Lo que cambia entre cartuchos son datos, no código:} el cartucho y unos pocos valores de configuración.
+	\item \textbf{Varias plataformas y etapas:} Mega y ESP32, Prueba y Completa, son programas distintos que conviene mantener como proyectos distintos, no como ramas de un generador de texto.
+\end{itemize}
+
+\subsubsection{El sistema nuevo}
+
+Tras generar el primer sketch de pruebas con el sistema, se vio el error y se hizo el cambio:
+
+\begin{itemize}
+	\item \textbf{El Generador empaqueta:} toma la \textbf{plantilla} elegida con Destino y Etapa (un programa que ya existe, escrito y probado aparte) y le añade los \textbf{datos del cartucho}. El resultado se descarga como un único \textbf{ZIP}, que \texttt{basePack} ya sabe construir, y se sube al sistema externo sin más. Un navegador no puede escribir carpetas libremente, por eso el ZIP.
+	
+	\item \textbf{Cada plantilla es una carpeta,} y es en sí un proyecto completo de PlatformIO: su \texttt{platformio.ini} (la placa y las bibliotecas), su código y un hueco para los datos. Con \texttt{pio run -t upload} desde esa carpeta se compila y se sube, sin tocar el repositorio del firmware. Como el motor de la etapa Completa serán varios ficheros, la plantilla es desde el principio un árbol de carpetas y no un solo fichero.
+	
+	\item \textbf{Un paquete lleva un solo programa:} cada programa tiene su propia \texttt{setup()} y \texttt{loop()}, así que no pueden ir varios en un fichero. Los distintos motores son carpetas distintas del repositorio de plantillas, y cada paquete contiene únicamente la que se eligió con los selectores.
+	
+	\item \textbf{Solo datos generados,} con nombres fijos para que el programa no cambie de un cartucho a otro:
+	\begin{itemize}
+		\item \texttt{gwc.h}: el GWC como datos en la memoria de programa (\texttt{const uint8\_t GWC\lbrack\rbrack\ PROGMEM} y \texttt{GWC\_TAM}), con el CRC, los contadores y el tamaño comentados en la cabecera.
+		
+		
+		\item \texttt{config.h}: lo que antes salía incrustado en el código (la secuencia de la prueba y sus ticks, la pausa y los datos de la pantalla: identificador del controlador y rotación). El identificador del cartucho va en el nombre del ZIP.
+	\end{itemize}
+	
+	\item \textbf{Dónde están las plantillas:} una carpeta \texttt{plantillas/} con una subcarpeta por combinación de Destino, Etapa y tipo de GWC. La plantilla la elige el usuario con un selector de carpeta (apartado~\ref{sec:F06I03Selector}), y la ficha indica siempre cuál, escrita a partir de \texttt{plantillas/}:
+\end{itemize}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{llll}
+		\toprule
+		\textbf{Destino} & \textbf{Etapa} & \textbf{GWC} & \textbf{Carpeta de la plantilla} \\
+		\midrule
+		Mega & Prueba   & h   & \texttt{plantillas/mega\_prueba\_h/} \\
+		Mega & Prueba   & GWC & \texttt{plantillas/mega\_prueba\_GWC/} \\
+		Mega & Completa & GWC & \texttt{plantillas/mega\_completa/} \\
+		ESP  & Prueba   & h   & \texttt{plantillas/esp32\_prueba\_h/} \\
+		ESP  & Prueba   & GWC & \texttt{plantillas/esp32\_prueba\_GWC/} \\
+		ESP  & Completa & GWC & \texttt{plantillas/esp32\_completa/} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Plantillas del Generador por Destino, tipo de GWC y Etapa}
+	\label{tab:F06I03Plantillas}
+\end{table}
+
+\begin{itemize}
+	\item \textbf{Cada plantilla lleva un \texttt{manifest.json}} en su raíz, con la lista de sus ficheros y, sobre todo, \textbf{lo que es la plantilla:} destino, etapa y tipo de GWC (\texttt{h} o \texttt{GWC}), además de su versión y del formato del GWC con el que trabaja. Es lo que usa el Designer para comprobar que la carpeta elegida es la que corresponde a los selectores, y para saber qué ficheros incluir en el ZIP. El sufijo del nombre de la carpeta (\texttt{\_h} o \texttt{\_GWC}) es solo una convención: lo que vale es lo que dice el manifiesto. Una combinación sin plantilla sigue avisando \emph{«Nada que generar en este momento»}.
+	\item \textbf{Compatibilidad de versiones:} el manifiesto declara con qué formato del GWC trabaja la plantilla; el Designer se niega a empaquetar si no coincide con el que genera.
+	\item \textbf{Dónde está el código fuente:} las plantillas son copias dentro del repositorio del Designer, sincronizadas a mano con el repositorio del firmware, con su versión anotada en el manifiesto. Se descarta de momento tener un solo repositorio con submódulos de git: no solo añade complejidad, sino que molesta al resaltado de código y al \emph{intellisense}.
+	\item \textbf{Sin servidor:} como la carpeta se elige con el selector del navegador, el Designer sigue funcionando abierto directamente desde el disco (\texttt{file://}), sin servidor local, y en cualquier navegador. Si más adelante se aloja en un servidor, el mecanismo no cambia.
+\end{itemize}
+
+\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, caption={Estructura del archivo \texttt{manifest.json} para un sistema ya desarrollado}, label={lst:EjemploManifest1}]
+	{
+		"nombre": "Prueba grafica del Arduino Mega con cartucho .h",
+		"version": "1",
+		"destino": "mega",
+		"etapa": "prueba",
+		"gwc": "h",
+		"formatoGWC": "GWC1",
+		"ficheros": [
+		"platformio.ini",
+		"src/main.cpp"
+		]
+	}
+\end{lstlisting}
+
+\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small, caption={Estructura del archivo \texttt{manifest.json} para un sistema no desarrollado}, label={lst:EjemploManifest2}]
+	{
+		"nombre": "Desarrollo completo para ESP32 con cartucho GWC ",
+		"version": "1",
+		"destino": "esp32",
+		"etapa": "completa",
+		"gwc": "GWC",
+		"version": "0",
+		"formatoGWC": "GWC1",
+		"sinContenido": "Esta combinacion de elementos todavia no se ha desarrollado"
+	}
+\end{lstlisting}
+
+
+\subsubsection{El selector de carpeta}
+\label{sec:F06I03Selector}
+
+Se pensó primero en que el Designer pidiese los ficheros de la plantilla por su dirección (\texttt{fetch}) a un servidor local, pero un navegador abierto desde el disco no permite leer otros ficheros por ese camino, y se descartó por frágil. Se adopta el mismo sistema que ya usa la carga de cartuchos por carpeta: \textbf{el usuario elige la carpeta de la plantilla con el selector del navegador.}
+
+\begin{enumerate}
+	\item \textbf{Se pulsa Generar} y se abre el selector de carpeta. Debe abrirse directamente al pulsar el botón, sin trabajo previo, porque algunos navegadores bloquean el selector si ha pasado tiempo desde el clic. El GWC (o el \texttt{.h}) se monta después de elegir la carpeta, no antes.
+	\item \textbf{La carpeta a elegir se indica siempre} en la nota de la ficha, escrita a partir de \texttt{plantillas/} (por ejemplo, \texttt{plantillas/mega\_prueba\_h}). La carpeta puede estar en cualquier sitio del disco, incluso dentro del repositorio del firmware: lo que importa es lo que declara su manifiesto.
+	\item \textbf{El navegador entrega los ficheros de la carpeta} con su ruta relativa; el Designer lee el \texttt{manifest.json} de la raíz y comprueba la plantilla.
+
+	\item \textbf{Se lee el manifest.json,} Si no existe datá un error de directorio no válido, si existe se lee y revisa si coincide con los datos del selector (Destino, Etapa y GWC) dará un error de que no es apropiado.
+	
+	\item \textbf{Si todo es correcto,} toma solo los ficheros que lista el manifiesto (lo demás que haya en la carpeta, como \texttt{.pio} o \texttt{.git}, se ignora), añade el GWC o el \texttt{.h}, mas el \texttt{config.h}, y descarga el ZIP.
+\end{enumerate}
+
+\textbf{Comprobaciones, con su mensaje de error y sin generar nada:}
+
+\begin{itemize}
+	\item La carpeta \textbf{no tiene \texttt{manifest.json}} en su raíz: no es una carpeta de plantilla (suele ser una carpeta equivocada o la raíz del proyecto).
+	\item El \textbf{destino, la etapa o el tipo de GWC} del manifiesto no coinciden con los selectores: el mensaje dice qué es la carpeta y qué se había pedido (por ejemplo, <<la carpeta es de Mega, Prueba, h y has elegido ESP, Completa, GWC>>).
+	\item La plantilla está \textbf{marcada sin contenido} (todavía no existe): el mensaje explica el motivo del manifiesto.
+	\item \textbf{Falta algún fichero} de la lista del manifiesto.
+	\item El \textbf{formato del GWC} de la plantilla no coincide con el que genera el Designer.
+\end{itemize}
+
+Si se cancela el selector no ocurre nada. El coste del sistema es elegir la carpeta cada vez que se genera, que la nota de la ficha facilita; a cambio, no hace falta servidor, ni ningún guion que regenere copias, ni hay plantillas que se queden desincronizadas del código que se prueba en PlatformIO.
+
+\subsubsection{Qué se aprovecha de lo hecho}
+
+\begin{itemize}
+	\item \textbf{La pestaña y la ficha} (Destino, Etapa, botón y nota) no cambian.
+	\item \textbf{\texttt{prepararGWC}} de \texttt{baseDescomponer}, que monta el GWC reutilizando las comprobaciones del Editor, sigue siendo la fuente de los datos del cartucho.
+	\item \textbf{El programa de la prueba del Mega} (F07-I01) deja de ser texto del Designer y pasa a ser la primera plantilla, \texttt{mega\_prueba\_h}, como fichero \texttt{main.cpp} con \texttt{\#include <Arduino.h>}. Lo que tenía incrustado (secuencia, pausa, identificador de pantalla) sale de \texttt{config.h}.
+	\item \textbf{Las pruebas D12 y D13} se rehacen: D12 comprueba además que la nota indica la carpeta correcta según los selectores; D13 deja de mirar el contenido del programa y comprueba el paquete (apartado~\ref{sec:F06I03Pruebas}).
+\end{itemize}
+
+\subsection{Decisiones}
+\label{sec:F06I03Decisiones}
+
+\begin{itemize}
+	\item \textbf{Pestaña nueva y no más botones en el Editor:} el generador es una tarea distinta (producir lo que consume el hardware) de la autoría (construir el cartucho). Separada, el Editor conserva sus tres botones de siempre y la Fase 6 tiene un sitio propio donde crecer.
+	\item \textbf{Un solo botón:} la combinación Destino + Etapa es la orden completa; un botón por caso sería una botonera que solo crece.
+	\item \textbf{Los valores son texto simple:} \texttt{mega}/\texttt{esp} y \texttt{prueba}/\texttt{completa} como valores internos, con el texto visible en español. F07-I01 los usa para elegir el generador que toque.
+	\item \textbf{Sin persistencia:} la selección vive solo en la página. Si más adelante conviene recordarla entre sesiones, se estudiaría la forma de hacerlo.
+	\item \textbf{Módulo independiente:} \texttt{baseGenerador.js} no conoce ni al director ni a los generadores de cartuchos; cuando tenga contenido, recibirá los datos que necesite, como hacen las fichas.
+	\item \textbf{El Generador no escribe código:} empaqueta una plantilla escrita y probada aparte con los datos del cartucho. El código vive como ficheros reales y los datos como ficheros de datos (apartado~\ref{sec:F06I03Rumbo}).
+	\item \textbf{Un paquete, un programa:} varios motores son varias carpetas de plantillas, no varios programas en un mismo fichero.
+	\item \textbf{Nombres fijos de los ficheros de datos} (\texttt{gwc.h} y \texttt{config.h}) para que la plantilla no dependa del cartucho.
+	\item \textbf{La carpeta de la plantilla la elige el usuario} con un selector, y el manifiesto (destino, etapa y tipo de GWC) la valida: si no coincide con los selectores, error y no se genera nada.
+	\item \textbf{La ficha indica siempre la carpeta a elegir,} a partir de \texttt{plantillas/}.
+	\item \textbf{Sin servidor:} el Designer sigue abriéndose directamente desde el disco.
+\end{itemize}
+
+\subsection{Pruebas}
+\label{sec:F06I03Pruebas}
+
+La prueba D12 del grupo \texttt{director} cubre la parte de pantalla de la iteración: con solo el setup cargado la pestaña está deshabilitada; con un GWI editable se habilita; al entrar, la vista queda delante y la ficha trae los dos selectores y el botón; los valores por defecto son Mega y Prueba; los selectores aceptan sus valores (ESP, Completa); y la nota de la ficha indica la carpeta de plantilla que corresponde a la combinación elegida. Las demás suites no cambian: la pestaña nueva no toca datos ni cartuchos.
+
+La prueba D13 comprueba el paquete. Como el selector de carpeta se puede rellenar desde la prueba (Playwright acepta una carpeta como entrada), se hace con las plantillas reales:
+
+\begin{itemize}
+	\item \textbf{Carpeta correcta:} se descarga un solo ZIP, con la estructura esperada, el \texttt{manifest.json}, los ficheros de la lista (y nada más), el \texttt{gwc.h} (cuyo array, reconstruido, se revalida con el lector del GWC: cabecera, CRC y código) y el \texttt{config.h}.
+	\item \textbf{Carpeta equivocada} (de otro destino, etapa o tipo de GWC), \textbf{sin manifiesto}, \textbf{sin contenido}, \textbf{con un fichero de la lista que falta} o \textbf{con otro formato de GWC:} no se descarga nada y se muestra el mensaje de error que corresponde.
+	\item \textbf{Cancelar el selector:} no ocurre nada.
+\end{itemize}
+
+\subsection{Lo que traerán las siguientes iteraciones}
+\label{sec:F06I03Siguiente}
+
+El contenido que genera el botón se define en las siguientes iteraciones, según lo que se necesita en cada momento. Lo inmediato es construir el sistema de paquetes de este apartado: la plantilla \texttt{mega\_prueba\_h} (a partir del programa de F07-I01), su \texttt{manifest.json} con el tipo de GWC, el selector de carpeta con sus comprobaciones, el empaquetado en ZIP con \texttt{gwc.h} y \texttt{config.h}, y las pruebas.

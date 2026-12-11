@@ -1,0 +1,64 @@
+\section{Séptima iteración de la Fase 7: El motor de estados (I), el jugador y las rutas}\label{sec:F07I07}
+
+Con director, motor gráfico y cartucho en su sitio, llega el motor grande: el \textbf{motor de estados}, la traducción de \texttt{juegoMotorEstados.js}, el módulo que decide qué segmento está encendido en cada tick. Es el mayor de los tres y, como se anunció en la iteración anterior (sección~\ref{sec:F07I06Siguiente}), se parte en dos: esta primera parte trae lo que \textbf{mueve la pantalla} ---el jugador y sus enlaces, las rutas encadenadas con su barrido en dos fases y su lanzamiento por el PRNG---, y la segunda (I12) traerá los \textbf{contadores y la terminación} ---los contadores y sus presentaciones por barras y dígitos, la Secuencia del Bloque~4, la colisión, la congelación del desenlace y el fin de partida---. Con esta iteración el proyecto \texttt{juego} deja de ser un esqueleto: el Parachute cae por la pantalla del Mega y el bote responde a los botones.
+
+\subsection{Del simulador al Mega: el tick paso a paso}\label{sec:F07I07Traduccion}
+
+El corazón del motor es su \texttt{tick()}, y conviene fijar su estructura porque la traducción la respeta línea a línea. En el simulador, cada paso del reloj del director ejecuta cuatro acciones en este orden (F05-I15):
+
+\begin{enumerate}
+	\item \textbf{LIMPIEZA}: apaga las banderas de \texttt{cambiar} del tick anterior; el estado ya está presentado. Las marcas que la entrada dé después sobreviven al tick.
+	\item \textbf{ENTRADA}: vacía la cola de pulsaciones del director y mueve al jugador (sección~\ref{sec:F07I07Entrada}).
+	\item \textbf{RUTAS}: el barrido de las cadenas visibles, en dos fases (sección~\ref{sec:F07I07Rutas}); al terminar, cuenta las rutas vivas mirando la pantalla y lanza una nueva si toca.
+	\item \textbf{PRESENTACIÓN}: las banderas \texttt{cambiar} ya alimentan al motor gráfico (sección~\ref{sec:F07I04Grafico}).
+\end{enumerate}
+
+En C++ el orden es idéntico, y las tres primeras acciones viven en \texttt{meTick()}, que el director ya llama en su tick (sección~\ref{sec:F07I06Reloj}). Lo que se deja a propósito para I12, porque son los capítulos de «contar y terminar»: la foto previa del contador de fin, los puntos de colisión y su decisión, la marca de desenlace y la congelación (la cola se vacía sin efecto), los contadores internos y sus iconos, los secundarios por \texttt{mostrarJunto}, los adicionales con su bucle propio y la Secuencia del Bloque~4. Nada de eso existe todavía en el Mega: el barrido avanza solo los tipos de ruta (juego e inicio), y el que llega al final de la cadena sin \texttt{siguiente} desaparece, sin contar nada.
+
+\subsection{El Bloque 3, completo por fin}\label{sec:F07I07Bloque3}
+
+Hasta ahora el parser solo leía del registro de 32~bytes del Bloque~3 los cuatro primeros campos (tipo, x, y, sprite, sección~\ref{sec:F07I04Carga}). El registro completo, que la Fase~5 fijó, reserva los bytes 6 a 25 para \textbf{veinte enlaces} en orden fijo ---\texttt{siguiente}, \texttt{salvado}, \texttt{muerte}, \texttt{mostrarJunto}, \texttt{izquierda}, \texttt{derecha}, \texttt{arriba}, \texttt{abajo}, \texttt{colision}, las seis barras \texttt{a} a \texttt{f} y los cuatro dígitos---, y cierra con \texttt{salvadoContador} (byte 26), \texttt{muerteContador} (27), \texttt{propiedades} (28, bit~0 = marca del primer jugador), \texttt{contadorInterno} (29), \texttt{valorInicial} (30) y \texttt{ruta} (31). Todos los enlaces son índices del propio Bloque~3, con \texttt{0xFF} como nulo; ya no hacen falta búsquedas por \texttt{id} como en JavaScript: el enlace \emph{es} el índice.
+
+Esta iteración lee los cinco enlaces que mueven la pantalla ---\texttt{siguiente} y los cuatro direccionales--- más \texttt{ruta} y la marca \texttt{primero} del byte de propiedades; los quince restantes y los contadores los leerá I12, con sus consumidores. El presupuesto de RAM lo decidió el análisis previo: siete bytes más por segmento (cinco índices \texttt{uint8\_t}, la \texttt{ruta} y la marca) son unos 378~bytes sobre los 54 segmentos del Parachute, con lo que la RAM libre baja de 7084 a unos 6700~bytes: cabe con holgura, y la prueba lo medirá. La tabla \texttt{MOVER} de botón a enlace ---0 a \texttt{izquierda}, 4 a \texttt{derecha}; los números 6, 7 y 8 se consumen sin efecto--- sigue siendo una constante del programa, como en el simulador: el día que las reglas vengan del cartucho, esta tabla viaja en el GWC.
+
+\subsection{La entrada: mover es cambiar de segmento}\label{sec:F07I07Entrada}
+
+El paso~1 vacía la cola del director (sección~\ref{sec:F07I06Cola}) con la regla del simulador: cada pulsación es un paso, en orden de llegada ---el Parachute no declara la reducción a ejes («combinar»), y esa regla tampoco se traduce de momento---. Las pulsaciones de números que no están en \texttt{MOVER} se consumen y no hacen nada: así Start y los botones silenciosos ya se comportan como en la máquina real.
+
+Mover al jugador \textbf{no toca coordenadas}: se sigue el enlace que la autoría dibujó desde el segmento actual (\texttt{izquierda}, \texttt{derecha}, \texttt{arriba} o \texttt{abajo}); si el enlace existe, el actual se apaga y el nuevo se enciende ---dos marcas en el motor gráfico---, y el nuevo pasa a ser el jugador. Si no hay enlace (el borde de la red: el bote ya está en el último hueco), la pulsación se consume y el jugador se queda donde está, como en la máquina real. «Mover es cambiar de segmento, no desplazarlo»: la pantalla es una red de casillas, no un plano continuo.
+
+El jugador se busca al iniciar la partida, con los cuatro pasos del simulador: primero el segmento con la marca \texttt{primero} (la palabra del autor), si no el primero de tipo jugador (0), si no el primero con algún enlace direccional (la red del jugador), si no el primero de la lista. Y \texttt{meIniciar()} deja ya encendido al jugador encontrado, igual que el simulador: la referencia visual de que el juego está vivo.
+
+\subsection{Las rutas: barrido en dos fases y lanzamiento}\label{sec:F07I07Rutas}
+
+El paso~2 avanza las rutas. Antes de tocar nada se toma una \textbf{foto} de los encendidos de cadena (tipos juego e inicio, que son los que I11 trata); después viene el \textbf{barrido en dos fases} de la F05-I15: en la fase~1 \emph{todos} los de la foto dejan su casilla a la vez (se apagan), y en la fase~2 \emph{cada uno} actúa ---enciende su \texttt{siguiente}--- o muere si había llegado al final sin enlace. Dos fases para que el resultado no dependa del orden de la lista: dos rutas seguidas en la misma cadena avanzan las dos en el mismo tick, y la que llega a un final donde otra muere sobrevive.
+
+Contar las rutas vivas es también del simulador más reciente (F05-I15): se cuenta \textbf{mirando la pantalla} ---encendidos de tipo juego o inicio---, no apuntando nacimientos y muertes, y el recuento se hace tras el barrido, antes de decidir el lanzamiento.
+
+El lanzamiento consulta al director, que ya le dejó hechas sus puertas (sección~\ref{sec:F07I06Azar}): se lanza una ruta nueva mientras las vivas sean menos que el máximo de simultáneas vigente (\texttt{dirMaxRutas()}, con el tope de seguridad de no pasar del número de inicios del cartucho; en el Parachute, con \texttt{rutas.aumentarCada} nulo, máximo 1, la regla histórica). Los inicios se ordenan por su número de \texttt{ruta}, aplica la regla de variedad ---con las dos últimas lanzadas iguales, esa ruta queda fuera de los candidatos, siempre que haya más inicios (F03-I8)---, el PRNG elige con \texttt{dirAleatorio}, el inicio elegido se enciende, y \texttt{dirRutaLanzada()} cuenta el lanzamiento al director. Determinista de principio a fin: la misma semilla atraviesa los mismos estados.
+
+\subsection{La prueba: el juego en marcha}\label{sec:F07I07Prueba}
+
+Con el motor traducido, el proyecto \texttt{juego} muestra por fin el Parachute moviéndose en el Mega. La cadencia la manda el cartucho ---pausa de 500\,ms del Bloque~1 (sección~\ref{sec:F07I06Reloj})---, así que cada paso de caída dura medio segundo: cada tick, el paracaidista deja su casilla y enciende la siguiente de la cadena, hasta morir al final del recorrido; el tick que ve la pantalla sin rutas vivas lanza la siguiente por el PRNG. En pantalla se verá al paracaidista cayendo por las cadenas del cartucho, uno cada vez.
+
+Y por primera vez en el sistema externo, la entrada mueve algo: con los botones conectados a los pines del \texttt{gws.h} (sección~\ref{sec:F07I06Gws}) ---los pines provisionales de banco, hasta que el cableado definitivo fije los suyos---, el botón~0 mueve al bote a la izquierda y el~4 a la derecha, un hueco por pulsación; mantener apretado no repite (solo hay borde de bajada), y una ráfaga se aplica en orden de llegada. Los botones 6, 7 y 8 se consumen sin efecto, a la espera de los usos que les dé la autoría.
+
+La pantalla queda \textbf{sin desenlace} a propósito: el que llega al final de la cadena desaparece sin contar nada, no hay tiburones, ni vidas, ni fin de partida; todo eso llega con I12. Por serie siguen los diagnósticos del director (pausa vigente, pendientes de la cola) más ahora un contador de pasos del motor, para seguir la partida sin pantalla.
+
+\subsection{Criterios de aceptación}\label{sec:F07I07Criterios}
+
+\begin{itemize}
+	\item El Parachute cae en el Mega: se ven nacer las rutas por sus inicios, avanzar eslabón a eslabón con la cadencia del cartucho (500\,ms por paso) y desaparecer al final de la cadena, una cada vez.
+	\item El bote se mueve con los botones 0 y 4, un hueco por pulsación, sin repetir por mantener; en el borde de la red la pulsación se consume y no pasa nada.
+	\item Los botones 6, 7 y 8 no alteran la partida (sus pulsaciones se consumen).
+	\item Con la misma semilla, la secuencia de rutas lanzadas es la misma partida: determinismo intacto, criterio de equivalencia con el simulador.
+	\item La RAM libre tras montar baja del orden de 400~bytes respecto a la medida anterior (7084), sin entrar en peligro; cero \texttt{\#if} de placa en el motor.
+\end{itemize}
+
+\subsection{Resultados de la prueba}\label{sec:F07I07Resultados}
+
+Funciona correctamente, aparece en pantalla el paracaidista cayendo y el bote respondiendo a los botones recién cableados.
+
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F07I07Siguiente}
+
+La segunda parte del motor (I12) termina de contar y de terminar: los contadores internos con sus puntos \texttt{salvado} y \texttt{muerte}, las barras y los dígitos, los iconos de familia y el aterrizaje de las cadenas, la \textbf{colisión} en sus puntos de decisión, la Secuencia del Bloque~4 y la congelación del desenlace, y el \textbf{fin de partida} con el mecanismo que el Bloque~1 ya trajo ---en el Parachute, por muerte---. Con ella el juego estará completo en el Mega, siempre sin fondo.

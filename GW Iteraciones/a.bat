@@ -1,0 +1,1 @@
+node reorganizarFases.js --aplicar

@@ -1,0 +1,97 @@
+\section{Vigesimoprimera iteración de la Fase 7: El número de build}\label{sec:F07I21}
+
+Con el cartucho ya en la SD y dos vías de carga (el \texttt{gwc.h} y la tarjeta, F07-I21), empieza a pasar lo propio de todo desarrollo en aparato: no se sabe con seguridad \emph{qué versión} es la que corre. La compilación desde el ZIP regenerado y la copia manual a la tarjeta multiplican los puntos donde el programa puede quedarse anticuado, y el único síntoma era un comportamiento raro sin firma. Esta iteración añade un número de build que el programa declara al arrancar por el serie y en la pantalla de arranque, para confirmar en un vistazo que el aparato lleva lo que creemos; y, para saber \emph{dónde} falla, el juego anuncia por el serie la fase en la que está (subsección~\ref{sec:F07I21Fases}).
+
+\subsection{El número de build}\label{sec:F07I21Version}
+
+El número vive en \texttt{include/version.h}, que viaja con el resto en la base común de todo manifiesto:
+
+\begin{lstlisting}
+#ifndef VERSION_H
+#define VERSION_H
+
+#define GW_BUILD 1
+
+#endif  // VERSION_H
+\end{lstlisting}
+
+El número es \textbf{manual}: se sube cada vez que cambia el \emph{código} del sistema externo, no el cartucho (cambiar el \texttt{juego.gwc} de la tarjeta no obliga a subir el build). Como \texttt{version.h} viaja en los manifiestos, cada ZIP generado lleva el número del momento y el aparato y el Designer van sincronizados.
+
+El historial de lo que era cada build va APARTE, en \texttt{sistemas\_externos/Builds.md}: una línea por build con la fecha y el motivo. Vive en el repositorio y no viaja en los ZIP (no sirve para compilar nada).
+
+\subsection{La vía del cartucho, automática}\label{sec:F07I21Via}
+
+Junto al build se muestra la vía del cartucho (\texttt{h} si viene del \texttt{gwc.h} en flash, \texttt{sd} si viene de la tarjeta). Esta vía \emph{no} se escribe a mano: la declara el propio módulo de carga, con una función nueva en el contrato de \texttt{carga.h} (F07-I04):
+
+\begin{lstlisting}
+const char* cargaVia();
+\end{lstlisting}
+
+\texttt{carga\_h} responde \texttt{"h"} y \texttt{carga\_sd} responde \texttt{"sd"}. Como cada entorno del \texttt{platformio.ini} compila uno y solo un módulo de carga, la vía mostrada es siempre la que de verdad corre: el \texttt{version.h} no la lleva y así nunca puede quedarse desactualizada.
+
+\subsection{Las dos salidas}\label{sec:F07I21Salidas}
+
+\begin{itemize}
+	\item \textbf{El serie}, lo primero de \texttt{setup()} en los tres programas (prueba, juego y traza), antes de tocar nada más: \texttt{GW build 1 via sd}. Si el programa se cuelga o se reinicia, la repetición de esa línea en el monitor lo delata enseguida.
+	\item \textbf{La pantalla de arranque} (\texttt{pantallaArranque}, F07-I10), una línea nueva entre los puertos y la velocidad: \texttt{GW build 1 via sd}. Se pinta antes del bloque de error fatal, de modo que se ve también con el cartucho en error (justo cuando más hace falta saber qué programa es).
+\end{itemize}
+
+\subsection{Las fases por el serie}\label{sec:F07I21Fases}
+
+El build identifica la versión, pero no dice \emph{dónde} está el programa cuando algo falla.
+El caso real que lo pidió: el juego con la vía SD y el fondo 3 no salía de la pantalla de
+teclas, y sin más pistas no se distingue un bucle lógico de un reinicio del aparato. Por eso el
+juego anuncia por el serie cada fase, justo al entrar en ella:
+
+\begin{itemize}
+	\item \texttt{Inicio}: al arrancar, tras la línea del build.
+	\item \texttt{Prueba teclas}: antes de la prueba de botones de \texttt{setup()}.
+	\item \texttt{Selector}: al entrar en el selector, cada vez que el bucle vuelve a él.
+	\item \texttt{Comienza el juego}: al entrar en una partida (se repite por partida, a
+	propósito: también delata el encadenado de partidas).
+\end{itemize}
+
+La lectura es directa: si la serie repite una fase que ya había pasado, el aparato se ha
+\emph{reiniciado}, y la última fase impresa dice dónde estaba cuando falló; si avanza de fase
+pero no sale de la siguiente, es un bucle lógico de esa fase. Todos los mensajes van con
+\texttt{F()}, de modo que viven en la flash y no gastan RAM.
+
+\subsection{Los cambios}\label{sec:F07I21Cambios}
+
+\begin{enumerate}
+	\item \textbf{Núcleo y carga:} \texttt{carga.h} declara \texttt{cargaVia()}; \texttt{carga\_h} responde \texttt{"h"} y \texttt{carga\_sd} responde \texttt{"sd"}; \texttt{version.h} nuevo con \texttt{GW\_BUILD 1}.
+	\item \textbf{Pantalla de arranque:} línea nueva con el build y la vía, pintada también con error fatal en el cartucho.
+	\item \textbf{Los tres mains:} tras \texttt{Serial.begin}, la línea del build por el
+	serie; el juego añade además los mensajes de fase (\texttt{Inicio},
+	\texttt{Prueba teclas}, \texttt{Selector}, \texttt{Comienza el juego}).
+	\item \textbf{Manifiestos:} \texttt{include/version.h} entra en la base común (\texttt{BASE\_FICHEROS}) y en los ocho manifiestos del repositorio; \texttt{sistemas\_externos/Builds.md} nuevo con el build 1.
+\end{enumerate}
+
+\subsection{La prueba}\label{sec:F07I21Prueba}
+
+\begin{enumerate}
+	\item Compilar cualquier combinación y abrir el monitor: la primera línea es \texttt{GW build 1 via h} (vía \texttt{.h}) o \texttt{GW build 1 via sd} (vía SD).
+	\item En el aparato, la pantalla de arranque muestra la misma línea entre los puertos y la velocidad.
+	\item En el juego, el serie muestra las fases en orden: \texttt{Inicio},
+	\texttt{Prueba teclas}, \texttt{Selector} y, tras elegir cartucho,
+	\texttt{Comienza el juego}; al terminar la partida y volver al selector,
+	\texttt{Selector} vuelve a aparecer (es el bucle normal del programa).
+	\item El ZIP del Generador (vía h y vía SD) trae \texttt{include/version.h} y compila sin él en pantalla solo si el manifiesto lo lleva.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F07I21Criterios}
+
+\begin{itemize}
+	\item El build y la vía se ven por el serie y en la pantalla de arranque en las dos vías (h y SD).
+	\item La vía no se escribe a mano en ninguna parte: sale del módulo de carga que compila cada entorno.
+	\item Los ZIP de las dos vías compilan tal cual con el \texttt{version.h} incluido.
+	\item Cada fase del juego se anuncia por el serie; repetir una fase ya pasada delata un
+	reinicio del aparato, y la última fase impresa localiza el fallo.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F07I21Abiertos}
+
+\begin{itemize}
+	\item El número es manual a conciencia: automatizarlo (contarlo del git, por ejemplo) añadiría maquinaria al ZIP por poco valor; si algún día se lleva mal el número, se revisa.
+	\item \texttt{Builds.md} es un histórico a mano; si crece mucho, se puede pasar a una línea por entrada de \texttt{Estado.md} o al revés, según lo que se consulte más.
+\end{itemize}

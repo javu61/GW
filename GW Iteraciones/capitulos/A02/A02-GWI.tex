@@ -4,7 +4,7 @@
 
 El GWI (Game \& Watch Intermedio) es el cartucho con los datos del juego y los comandos efectuados, mas los datos de intercambio: guarda las listas que produce el editor (sprites y segmentos),
 las imágenes desglosadas y el HISTORIAL de la autoría. Se guarda como un ZIP
-(\texttt{cartucho\_gwi.zip}), aunque se puede descomprimir y usar la carpeta generada \footnote{Esto se decide realmente en la Fase 5 Iteración 9 (ver sección \ref{sec:F5I9Usuario})} con esta disposición (el simulador lo carga
+(\texttt{cartucho\_gwi.zip}), aunque se puede descomprimir y usar la carpeta generada \footnote{Esto se decide realmente en la Fase 5 Iteración 9 (ver sección \ref{sec:F05I9Usuario})} con esta disposición (el simulador lo carga
 IGUAL en ZIP que descomprimido en carpeta: la forma la detecta el
 programa por el contenido, no el botón):
 
@@ -40,16 +40,16 @@ Los campos incluidos en el json son:
 		\texttt{version} & número & Versión del formato (1) \\
 		\texttt{nombre} & cadena & Nombre del cartucho \\
 
-		\texttt{descripcion} & cadena & OPCIONAL, texto libre: el «para qué es esta máquina» (el mismo significado que en el GWS; incluido desde F5-I17, M13, ver \ref{sec:F5I17Codigo}). El GWC, binario, no la lleva \\
-		\texttt{estilo} & cadena & Estilo de la máquina: OBLIGATORIO en el GWI (es autosuficiente y debe poder cargar sin setup previo, F5-I19) \\
-		\texttt{memoria} & objeto & OPCIONAL: \texttt{\{RAM, FLASH\}} en KB, para el porcentaje de ocupación al generar el GWC (conceptos comunes y \ref{sec:F5I20}) \\
-		\texttt{resolucion}\footnotemark\setcounter{fnA02GWIuno}{\value{footnote}} & objeto & \texttt{\{ancho, alto\}} en píxeles de la pantalla LCD, dentro del rango de pantallas (F5-I16). Este dato es necesario para escalar, por lo que es obligatorio incluirlo siempre.\\
-		\texttt{ColorFondo} & cadena & OPCIONAL (\texttt{"\#RRGGBB"}, F5-I14): el color del fondo de la pantalla cuando el cartucho no lleva img\_f (blanco si falta); solo viaja si no es el blanco por defecto \\
-		\texttt{botones} & array & \texttt{[\{numero, id, tecla?\}]} por botón (la \texttt{tecla}, F5-I17, sigue la misma regla que en el setup) \\
+		\texttt{descripcion} & cadena & OPCIONAL, texto libre: el «para qué es esta máquina» (el mismo significado que en el GWS; incluido desde F05-I17, M13, ver \ref{sec:F05I17Codigo}). El GWC, binario, no la lleva \\
+		\texttt{estilo} & cadena & Estilo de la máquina: OBLIGATORIO en el GWI (es autosuficiente y debe poder cargar sin setup previo, F05-I19) \\
+		\texttt{memoria} & objeto & OPCIONAL: \texttt{\{RAM, FLASH\}} en KB, para el porcentaje de ocupación al generar el GWC (conceptos comunes y \ref{sec:F05I20}) \\
+		\texttt{resolucion}\footnotemark\setcounter{fnA02GWIuno}{\value{footnote}} & objeto & \texttt{\{ancho, alto\}} en píxeles de la pantalla LCD, dentro del rango de pantallas (F05-I16). Este dato es necesario para escalar, por lo que es obligatorio incluirlo siempre.\\
+		\texttt{ColorFondo} & cadena & OPCIONAL (\texttt{"\#RRGGBB"}, F05-I14): el color del fondo de la pantalla cuando el cartucho no lleva img\_f (blanco si falta); solo viaja si no es el blanco por defecto \\
+		\texttt{botones} & array & \texttt{[\{numero, id, tecla?\}]} por botón (la \texttt{tecla}, F05-I17, sigue la misma regla que en el setup) \\
 		\texttt{codigoGWC}\footnotemark\setcounter{fnA02GWIdos}{\value{footnote}} & cadena & OPCIONAL: El Código GWC del par, un texto con formato \texttt{"\#HHHH\#"}. Se guarda al generar el GWC y GWI a la vez; si solo se guarda el GWI, se genera sin este campo \\
 		\texttt{imagenes} & objeto & \texttt{\{img\_m, img\_f, img\_s\}} (igual que el GWB) \\
 
-		\texttt{combinar} & booleano & OPCIONAL (F3-I1): la regla «combinar» del juego (dos acciones de teclas en un mismo tick). Solo viaja si está activa; de aquí toma el GWC el bit de Reglas del Bloque 0 \\
+		\texttt{combinar} & booleano & OPCIONAL (F03-I1): la regla «combinar» del juego (dos acciones de teclas en un mismo tick). Solo viaja si está activa; de aquí toma el GWC el bit de Reglas del Bloque 0 \\
 		\texttt{fin} & objeto & OPCIONAL: \texttt{\{mecanismo, contador\}} con \texttt{mecanismo} en \texttt{vida}, \texttt{muerte} o \texttt{contador} (contador solo con el tercero, 1--4). Propiedad del cartucho, no un segmento \\
 		\texttt{secuencia} & objeto & OPCIONAL: \texttt{\{ticks, segmentos\}}: animación periódica, hasta 5 segmentos lanzados en orden, uno por tick \\
 		\texttt{pausas} & objeto & OPCIONAL: \texttt{\{simulador, externo\}} en ms; ausente o sin pausa: 500 ms \\

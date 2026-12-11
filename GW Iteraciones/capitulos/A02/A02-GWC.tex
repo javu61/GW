@@ -4,8 +4,8 @@
 El GWC (Game \& Watch Cartucho) es el cartucho binario que ejecutan el
 simulador y el firmware del ESP32 (Fase 6). Esta referencia recoge la
 definición formal de su estructura; las decisiones de diseño y las
-iteraciones de origen están en la sección \ref{sec:F5I2} (creación) y en
-las que la fueron ajustando (\ref{sec:F5I13}, \ref{sec:F5I14CRC}).
+iteraciones de origen están en la sección \ref{sec:F05I2} (creación) y en
+las que la fueron ajustando (\ref{sec:F05I13}, \ref{sec:F05I14CRC}).
 
 \subsection{Datos numéricos y el valor nulo}
 \label{sec:A02GWCNulo}
@@ -88,7 +88,7 @@ El fichero comienza por una cabecera de tamaño fijo que lo identifica unívocam
 		
 		Versión & Char & 1 & Versión del formato, inicialmente «1» \\ \hline
 		
-		CheckSum & Char & 6 & \sout{Suma de verificación} CRC-16/CCITT\footnote{Cambiado en la iteración \ref{sec:F5I14CRC}.} de 16 bits del resto del fichero tras esta cabecera, sin incluirla, en formato «\#hhhh\#» para que sea visible\footnotemark \\ \hline
+		CheckSum & Char & 6 & \sout{Suma de verificación} CRC-16/CCITT\footnote{Cambiado en la iteración \ref{sec:F05I14CRC}.} de 16 bits del resto del fichero tras esta cabecera, sin incluirla, en formato «\#hhhh\#» para que sea visible\footnotemark \\ \hline
 		
 		Tamaño & Num & 4 & Tamaño del fichero \\ \hline	
 		\hline\hline
@@ -127,9 +127,9 @@ Este bloque define los datos generales del cartucho y el juego, siendo una estru
 \end{table}
 
 \addtocounter{footnote}{-1} % Retrocede el contador para la primera nota
-\footnotetext{Se añade el byte de reglas, ver \ref{sec:F5I14Reglas}.}
+\footnotetext{Se añade el byte de reglas, ver \ref{sec:F05I14Reglas}.}
 \stepcounter{footnote} % Avanza el contador para la segunda nota
-\footnotetext{Se añade el nombre del cartucho, ver \ref{sec:F6I17}.}
+\footnotetext{Se añade el nombre del cartucho, ver \ref{sec:F07I13}.}
 
 
 La estructura de este bloque está pensada para que el ESP32 la lea entera en una
@@ -171,11 +171,11 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 
 % Ajuste del contador para que coincidan los números de las dos notas
 \addtocounter{footnote}{-2}
-\footnotetext{Se añade en la Iteración 16 de la Fase 6, ver \ref{sec:F6I16Nombre}.}
+\footnotetext{Se añade en la Iteración 12 de la Fase 7, ver \ref{sec:F07I12Nombre}.}
 \stepcounter{footnote}
-\footnotetext{Se define desde el cartucho en la iteración \ref{sec:F5I14Fondo}; antes valía siempre blanco.}
+\footnotetext{Se define desde el cartucho en la iteración \ref{sec:F05I14Fondo}; antes valía siempre blanco.}
 \stepcounter{footnote}
-\footnotetext{Antes era el valor 08 del Bloque 1, ver \ref{sec:F5I14Reglas}.}
+\footnotetext{Antes era el valor 08 del Bloque 1, ver \ref{sec:F05I14Reglas}.}
 
 
 Los punteros al inicio de los bloques se establecen solo para que sea
@@ -187,7 +187,7 @@ Si no hay secuencias o imagen de fondo, los punteros a dichos bloques tendrán e
 \subsection{Bloque 1: Configuración general del juego}
 \label{sec:A02GWCBl1}
 
-\textbf{NOTA:} Inicialmente eran 8 valores, se ampliaron a 9 al detectar un error (ver \ref{sec:F5I13}) y vuelven a ser 8 al pasar las reglas del juego al Bloque 0 (ver \ref{sec:F5I14Reglas}).
+\textbf{NOTA:} Inicialmente eran 8 valores, se ampliaron a 9 al detectar un error (ver \ref{sec:F05I13}) y vuelven a ser 8 al pasar las reglas del juego al Bloque 0 (ver \ref{sec:F05I14Reglas}).
 
 Es necesario disponer de varios datos generales sobre el juego, velocidades, aceleraciones, lanzamientos, etc. Para guardar estos datos usaremos una tabla de \textbf{ocho} valores numéricos de 16 bits, de esta manera se reservan estos 16 bytes que estarán siempre presentes, y serán leídos por el firmware en una sola pasada como un array de \texttt{uint16\_t}.
 
@@ -213,8 +213,8 @@ Es necesario disponer de varios datos generales sobre el juego, velocidades, ace
 
 Cada campo contiene
 el valor que se definió en el diseñador y, si no se hizo, el valor \sout{por
-defecto ya definido en el GWI} \textbf{nulo}\footnote{ver \ref{sec:F5I13}}: así viajan las pausas (00, 01), la aceleración (02--04) si el GWI no lleva el bloque, el aumento de rutas (05) y el fin (06--07) si no se declara. De esta manera el campo viaja siempre, sea cual
-sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tabla completa de defectos del lector está en \ref{sec:F5I13}) lo aplica quien lee el cartucho, igual en el navegador que en el ESP32:
+defecto ya definido en el GWI} \textbf{nulo}\footnote{ver \ref{sec:F05I13}}: así viajan las pausas (00, 01), la aceleración (02--04) si el GWI no lleva el bloque, el aumento de rutas (05) y el fin (06--07) si no se declara. De esta manera el campo viaja siempre, sea cual
+sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tabla completa de defectos del lector está en \ref{sec:F05I13}) lo aplica quien lee el cartucho, igual en el navegador que en el ESP32:
 
 \begin{table}[H]
 	\centering
@@ -244,7 +244,7 @@ sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tab
 	\label{tab:A02ConfGeneral}
 \end{table}
 
-Las reglas del juego ya no viajan en este bloque: su bit \textbf{combinar} pasa por el campo \textbf{Reglas} del Bloque 0 (ver \ref{sec:F5I14Reglas}), que es su única ubicación; el generador lo toma del \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva). No existe un noveno valor.
+Las reglas del juego ya no viajan en este bloque: su bit \textbf{combinar} pasa por el campo \textbf{Reglas} del Bloque 0 (ver \ref{sec:F05I14Reglas}), que es su única ubicación; el generador lo toma del \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva). No existe un noveno valor.
 
 
 \subsection{Bloque de Sprites}
@@ -490,11 +490,11 @@ La imagen de fondo no existe en todas las máquinas reales, por ejemplo en Ball 
 
 Si el bloque existe se usará como imagen de fondo, si no existe el fondo será una pantalla con el color indicado en el campo \textbf{Fondo} del Bloque 0, que es el blanco por defecto.
 
-El formato de la imagen usará el formato \textbf{RGB565} directo: 2 bytes por píxel con el byte alto primero, $\text{Ancho} \times \text{Alto}$ píxeles según lo indicado en el Bloque 0, sin compresión ni decodificador — el formato nativo del TFT del ESP32, listo para volcar. El contenido completo se define en la sección \ref{sec:F6I18}.
+El formato de la imagen usará el formato \textbf{RGB565} directo: 2 bytes por píxel con el byte alto primero, $\text{Ancho} \times \text{Alto}$ píxeles según lo indicado en el Bloque 0, sin compresión ni decodificador — el formato nativo del TFT del ESP32, listo para volcar. El contenido completo se define en la sección \ref{sec:F07I14}.
 
 Pero reservaremos una iteración solo para buscar la mejor técnica para poder optimizar la ocupación de las imágenes, como usar compresión RLE, usar paletas de colores separadas de la imagen, o ya que la mayor parte de la pantalla no tiene nada en el fondo, ya que taparía a los segmentos, es muy prometedor usar Skip RLE, con un color de fondo predominante y guardar solo las áreas con otros colores.
 
-El contenido no estuvo bien definido inicialmente, solo previsto usar este bloque para la imagen. Se define definitivamente el contenido en la sección \ref{sec:F6I18}
+El contenido no estuvo bien definido inicialmente, solo previsto usar este bloque para la imagen. Se define definitivamente el contenido en la sección \ref{sec:F07I14}
 
 \begin{table}[H]
 	\centering

@@ -1,0 +1,243 @@
+\section{Novena iteración de la Fase 7: La traducción del JavaScript al C++, el mismo código en dos lenguas}\label{sec:F07I09}
+
+Los tres motores del simulador ya viven en C++: el gráfico (sección~\ref{sec:F07I05}), el director (sección~\ref{sec:F07I06}) y el motor de estados en dos partes (secciones~\ref{sec:F07I07} y~\ref{sec:F07I08}). Esta iteración no trae código nuevo: es de \textbf{taller}. Coge tres funciones del simulador y su gemela del sistema externo, las pone una al lado de la otra y deja constancia de \emph{cómo} se ha trasladado el código de JavaScript a C++. Las tres están elegidas a propósito entre las que \textbf{menos han cambiado}, para que la comparación muestre la pauta general de la traducción y no las excepciones: el azar del director, el recuento de rutas vivas y el lanzamiento de una ruta nueva.
+
+\subsection{Cómo se lee esta comparación}\label{sec:F07I09Como}
+
+Primero se presenta el código en JavaScript escrito para su ejecución en el simulador en los ficehros \texttt{juegoDirector.js} y \texttt{juegoMotorEstados.js}, en la carpeta \texttt{designer/}; abajo está el código en C++ del proyecto (\texttt{plantillas/src/nucleo/}). Los listados están recortados de sus comentarios largos ---la documentación JSDoc del simulador, con sus \texttt{@param} y \texttt{@since}, se queda fuera---, pero el código ejecutable es el literal de ambos repositorios, salvo el blindaje de tipos del simulador (los \texttt{typeof} que comprueban que el director existe), que se cita simplificado. Los comentarios conservan las etiquetas de iteración (F03-I8, F04-I2\ldots) para que cada línea se pueda rastrear hasta el LaTeX que la decidió.
+
+\subsection{El azar: \texttt{aleatorio} y \texttt{dirAleatorio}}\label{sec:F07I09Azar}
+
+El generador de aleatorios es la traducción más fiel de todas: el mismo LCG de 16~bits (F03-I4), las mismas constantes y la misma decisión de usar los bits altos (REVISION~\#3).
+
+En JavaScript (juegoDirector.js):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={El azar en JavaScript (juegoDirector.js)}, 
+	label={lst:F07I09AzarJS}
+  ]
+  function aleatorio(max) {
+    // x = (a*x + c) mod 2^16 -- el AND 0xFFFF ES el modulo del 
+    // uint16 (en el ESP32 el desbordamiento del uint16_t lo 
+    //hace solo)
+    estadoLCG = (estadoLCG * LCG_A + LCG_C) & 0xFFFF;
+    // Se usan los bits ALTOS: con a y c impares el bit 0 
+    // alterna 0,1,0,1 y "% 2" daria siempre la misma 
+    // secuencia (REVISION #3). Vale para max <= 256.
+    return (estadoLCG >>> 8) % max;
+  }
+\end{lstlisting}
+
+En C++ (director.cpp):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={El azar en C++ (director.cpp)}, 
+	label={lst:F07I09AzarCPP}
+	]
+	uint16_t dirAleatorio(uint16_t max) {
+	  if (max == 0) return 0;
+	  // La aritmetica se hace en 32 bits y se corta a 16: el
+	  // corte ES el modulo del uint16 (y en el Mega, int de
+	  // 16 bits con signo, no puede hacer la multiplicacion
+	  // directamente). Se usan los bits ALTOS: con a y c
+	  // impares el bit 0 alterna 0,1,0,1 y un modulo 2
+	  // daria siempre lo mismo (REVISION #3 del simulador).
+	  estadoLCG = (uint16_t)((uint32_t)estadoLCG * LCG_A + LCG_C);
+	  return (uint16_t)((estadoLCG >> 8) % max);
+	}
+\end{lstlisting}
+
+%La única diferencia real es la aritmética del desbordamiento. En JavaScript los números son dobles de 64~bits: la multiplicación no desborda y el \texttt{\& 0xFFFF} es el módulo $2^{16}$ hecho a mano. En el Mega, un \texttt{int} es de 16~bits \emph{con signo}: la multiplicación directa desbordaría por el signo, así que la aritmética se hace en \texttt{uint32\_t} y el corte a 16~bits hace de módulo. El desplazamiento también cambia de nombre: \texttt{>>>~8} en JavaScript (que no respeta signo) es simplemente \texttt{>>~8} en C++ sobre un \texttt{uint16\_t}, que ya es unsigned. El resultado es bit a bit el mismo: por eso las partidas del Mega repiten las del simulador con la misma semilla (criterio de equivalencia, secciones~\ref{sec:F07I07Criterios} y~\ref{sec:F07I08Criterios}).
+
+\subsection{Contar las vivas: \texttt{\_contarRutasVivas} y \texttt{contarVivas}}\label{sec:F07I09Vivas}
+
+El recuento de rutas vivas de la F05-I15 ---contar \emph{mirando la pantalla}, no apuntando nacimientos y muertes--- es casi idéntico en las dos lenguas.
+
+En JavaScript (juegoMotorEstados.js):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={Contar las vivas en JavaScript (juegoMotorEstados.js)}, label={lst:F07I09VivasJS}
+  ]
+function _contarRutasVivas(segs) {
+var n = 0;
+for (var i = 0; i < segs.length; i++) {
+  var seg = segs[i];
+  if (seg.visible && _esDeRuta(seg) && !marcaDesenlace[seg.id] &&
+    !animados[seg.id]) n++;
+}
+nRutasVivas = n;
+}
+\end{lstlisting}
+
+En C++ (estados.cpp):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={Contar las vivas en C++ (estados.cpp)}, 
+	label={lst:F07I09VivasCPP}
+	]
+static void contarVivas() {
+nVivas = 0;
+for (uint8_t i = 0; i < nSegmentos; i++)
+ if (visible[i] && esDeRuta(i) && !marcaDesenlace[i] && !animados[i])
+   nVivas++;
+}
+\end{lstlisting}
+
+La condición es la misma cuatro veces encadenada: visible, es de ruta, no es eslabón de un desenlace y no lo tiene encendido la Secuencia. Lo que cambia es el sustento: la lista de objetos con su \texttt{id} de cadena se convierte en la tabla \texttt{segmentos[]} dimensionada por el cartucho, y \texttt{marcaDesenlace[seg.id]} pasa a \texttt{marcaDesenlace[i]} ---el identificador \emph{es} el índice---. Ni \texttt{length} ni \texttt{var}: \texttt{nSegmentos} y \texttt{uint8\_t}, que en el Parachute (54~segmentos) no llega ni a la mitad del rango.
+
+\subsection{Lanzar una ruta: \texttt{\_lanzarRuta} y \texttt{lanzarRuta}}\label{sec:F07I09Lanzar}
+
+Es la función más larga de las tres, y aun así la traducción respeta sus \textbf{cinco decisiones en el mismo orden}: la congelación, la reunión de los inicios, el máximo de simultáneas con su tope de seguridad, la ordenación por número de ruta con la regla de variedad (F03-I8) y el lanzamiento con el PRNG y la cuenta al director.
+
+En JavaScript (juegoMotorEstados.js):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=JavaScript, 
+	caption={Lanzar una ruta en JavaScript (juegoMotorEstados.js)}, label={lst:F07I09LanzarJS}
+  ]
+function _lanzarRuta(segs) {
+  // CONGELACION (duodecima iteracion): con un desenlace en curso
+  // no se lanzan rutas nuevas
+  if (congelada) return;
+  var inicios = [];
+  segs.forEach(function (seg) {
+    if (seg.tipo === tiposEnum.inicio) inicios.push(seg);
+  });
+  if (inicios.length === 0) return;      // sin inicios, no nace nada
+  // F04-I2: se lanza mientras las VIVAS sean menos que el MAXIMO de
+  // simultaneas del director; tope: nunca mas que las DEFINIDAS
+  var maxSim = juegoDirector.maxRutasSimultaneas();
+  if (maxSim > inicios.length) maxSim = inicios.length;
+  if (nRutasVivas >= maxSim) return;
+  inicios.sort(function (a, b) { return (a.ruta || 0) - (b.ruta || 0); });
+  // Variedad (F03-I8): con las ultimas lanzadas todas iguales, esa
+  // ruta se queda fuera de los candidatos (si hay otras)
+  var candidatos = inicios;
+  if (ultimasRutas.length === MAX_REPETICIONES_RUTA && inicios.length > 1) {
+    var saturada = ultimasRutas[0];
+    var todasIguales = ultimasRutas.every(function (r) { return r === saturada; });
+    if (todasIguales) {
+      var otros = inicios.filter(function (s) {
+        return (s.ruta || 0) !== saturada;
+      });
+      if (otros.length > 0) candidatos = otros;
+    }
+  }
+  var elegido = candidatos[juegoDirector.aleatorio(candidatos.length)];
+  ultimasRutas.push(elegido.ruta || 0);
+  while (ultimasRutas.length > MAX_REPETICIONES_RUTA) ultimasRutas.shift();
+  elegido.visible = true;
+  elegido.cambiar = true;
+  nRutasVivas++;
+  juegoDirector.rutaLanzada();   // el director cuenta el lanzamiento
+}
+\end{lstlisting}
+
+En C++ (estados.cpp):
+
+\begin{lstlisting}[
+	frame=single, 
+	breaklines=true, 
+	basicstyle=\ttfamily\small, 
+	language=C++, 
+	caption={Lanzar una ruta en C++ (estados.cpp)}, 
+	label={lst:F07I09LanzarCPP}
+	]
+static void lanzarRuta() {
+  if (congelada) return;
+  uint8_t nInicios = 0;
+  for (uint8_t i = 0; i < nSegmentos; i++) {       // insercion por ruta: el
+    if (segmentos[i].tipo != 2) continue;          // orden del simulador
+    uint8_t j = nInicios++;
+    while (j > 0 && segmentos[inicios[j - 1]].ruta > segmentos[i].ruta) {
+      inicios[j] = inicios[j - 1];
+      j--;
+    }
+    inicios[j] = i;
+  }
+  if (nInicios == 0) return;                       // sin inicios, no nace nada
+  uint16_t maxSim = dirMaxRutas();
+  if (maxSim > nInicios) maxSim = nInicios;        // tope de seguridad (F04-I2)
+  if (nVivas >= maxSim) return;
+  bool excluir = false;                            // la variedad (F03-I8)
+  uint8_t saturada = 0;
+  if (nUltimas == MAX_REPETICIONES_RUTA && nInicios > 1) {
+    saturada = ultimasRutas[0];
+    if (ultimasRutas[1] == saturada) {
+      for (uint8_t j = 0; j < nInicios && !excluir; j++)
+        if (segmentos[inicios[j]].ruta != saturada) excluir = true;
+    }
+  }
+  uint8_t nCandidatos = excluir ? (uint8_t)(nInicios - 1) : nInicios;
+  uint8_t elegido = (uint8_t)dirAleatorio(nCandidatos);
+  uint8_t visto = 0, elegidoIdx = inicios[0];
+  for (uint8_t j = 0; j < nInicios; j++) {         // los candidatos, en orden:
+    uint8_t idx = inicios[j];                      // sin la saturada si toca
+    if (excluir && segmentos[idx].ruta == saturada) continue;
+    if (visto == elegido) { elegidoIdx = idx; break; }
+    visto++;
+  }
+  mgFijarSegmento(elegidoIdx, true);               // la ruta nace encendida
+  if (nUltimas == MAX_REPETICIONES_RUTA) {         // la memoria corta, al dia
+    ultimasRutas[0] = ultimasRutas[1];
+    nUltimas = 1;
+  }
+  ultimasRutas[nUltimas++] = segmentos[elegidoIdx].ruta;
+  nVivas++;                                        // nace una viva mas
+  dirRutaLanzada();                                // el director cuenta el
+}                                                  // lanzamiento (F04-I2)
+\end{lstlisting}
+
+Aquí se ven las tres pautas de la traducción trabajando juntas:
+
+\begin{itemize}
+	\item \textbf{Los objetos se vuelven índices.} El simulador maneja objetos \texttt{seg} con su \texttt{id} de cadena; el C++ solo mueve \texttt{uint8\_t} que son posiciones del Bloque~3. El \texttt{sort} con comparador de JavaScript se convierte en una inserción directa en la tabla \texttt{inicios[]} (con pocos inicios, ordenar es recoger), y el \texttt{filter} de la variedad se convierte en un bucle que se salta la ruta saturada al contar candidatos.
+	\item \textbf{Las llamadas entre módulos pasan por las puertas del director.} \texttt{juegoDirector.aleatorio(...)}, \texttt{maxRutasSimultaneas()} y \texttt{rutaLanzada()} se convierten en \texttt{dirAleatorio()}, \texttt{dirMaxRutas()} y \texttt{dirRutaLanzada()} (sección~\ref{sec:F07I06Azar}): las mismas puertas, nombres \texttt{dir*}.
+	\item \textbf{Escribir en pantalla es una sola llamada.} Las dos asignaciones del objeto (\texttt{elegido.visible = true; elegido.cambiar = true;}) se funden en \texttt{mgFijarSegmento(elegidoIdx, true)}, que marca encendido y cambio para el motor gráfico (sección~\ref{sec:F07I04Grafico}).
+\end{itemize}
+
+También cambia una sutileza que conviene dejar anotada: la memoria de variedad del simulador es una lista que empuja y recorta (\texttt{push}/\texttt{shift}); en C++ es un anillo fijo de dos casillas que se recorta \emph{al día} (se vacía cuando está llena, justo antes de apuntar la nueva). Misma regla, distinta contabilidad: nunca hay más de \texttt{MAX\_REPETICIONES\_RUTA} recuerdos en ninguna de las dos.
+
+\subsection{Lo que la comparación enseña}\label{sec:F07I09Lecciones}
+
+Las tres parejas repiten el mismo patrón, que es la pauta general de toda la traducción de la fase:
+
+\begin{itemize}
+	\item \textbf{El algoritmo no se toca.} El orden del \texttt{tick}, las políticas del Bloque~1, el barrido en dos fases, el determinismo: todo llega igual del simulador, porque la equivalencia es el criterio de aceptación (secciones~\ref{sec:F07I07Criterios} y~\ref{sec:F07I08Criterios}).
+	\item \textbf{Cambian el sustento de los datos.} Objetos con \texttt{id} $\rightarrow$ tabla fija de structs dimensionada por el cartucho; listas dinámicas $\rightarrow$ arrays estáticos; \texttt{Number} $\rightarrow$ enteros de ancho fijo (\texttt{uint8\_t}, \texttt{uint16\_t}); propiedades sueltas $\rightarrow$ campos del registro de 32~bytes del Bloque~3.
+	\item \textbf{Cambian las fronteras, no el interior.} Las llamadas entre los tres módulos pasan por las puertas acordadas (\texttt{dir*} hacia el director, \texttt{mg*}/\texttt{me*} desde él), y nada del núcleo sabe de hardware: la placa está detrás de la capa de plataforma (sección~\ref{sec:F07I04Plataforma}).
+	\item \textbf{El coste está en la RAM, no en el código.} Lo que JavaScript resuelve en ejecución (garbage collector, objetos anónimos, listas que crecen) aquí son bytes estáticos contados: es el precio de que corra en 8~KB, y es también lo que lo hace predecible.
+\end{itemize}
+
+\subsection{Criterios de aceptación}\label{sec:F07I09Criterios}
+
+Esta iteración no trae código nuevo ni prueba en el aparato: es de documentación, y sus criterios son de taller:
+
+\begin{itemize}
+	\item Cada pareja de funciones está citada de sus repositorios ---el JavaScript de \texttt{designer/}, el C++ de \texttt{plantillas/src/nucleo/}--- y el código ejecutable de ambos listados es el literal de la rama, salvo el recorte de comentarios largos y del blindaje \texttt{typeof} declarado en la sección~\ref{sec:F07I09Como}.
+	\item Toda diferencia entre las dos versiones está señalada y justificada (aritmética del desbordamiento, \texttt{id} contra índice, sort contra inserción, listas contra anillos); ninguna de ellas cambia el comportamiento observable.
+	\item La equivalencia de comportamiento la siguen garantizando las pruebas de las iteraciones de origen (secciones~\ref{sec:F07I07Criterios} y~\ref{sec:F07I08Criterios}): esta iteración no añade nada que probar en el Mega.
+\end{itemize}
+
+\subsection{Lo que traerá la iteración siguiente}\label{sec:F07I09Siguiente}
+
+Con los tres motores traducidos y documentada la pauta de la traducción, la iteración siguiente vuelve al aparato: la \textbf{pantalla de comprobación y ajuste} (I14), la que se muestra antes de jugar para comprobar que el aparato y el cartucho se entienden ---identificación, CRC, prueba de los botones uno a uno--- y para fijar el ajuste de velocidad con el que la partida arrancará. Llega con su LaTeX propio, el fichero \texttt{comprobacion.h} (F07-I10) y el cambio correspondiente en el director.

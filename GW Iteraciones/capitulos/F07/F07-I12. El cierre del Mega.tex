@@ -1,0 +1,230 @@
+%%REVISADO 2026/12/04
+\section{Decimosegunda iteración de la Fase 7: El cierre del Mega}\label{sec:F07I12}
+
+La anterior iteración dejó el juego funcionando con el nuevo bucle, el texto mas grande de la carga inicial y la prueba de botones compacta, y anotó lo que quedaba en sus puntos abiertos. Esta iteración no añade código: es el plan de cierre del aparato Mega. Fija el orden de ese trabajo, toma la única decisión de diseño que condiciona el cableado (el botón de Salir) y define el criterio con el que el Mega se dará por cerrado, de modo que cuando el foco pase al ESP32 todo lo que debe hacer el programa y el manejo del aparato esté decidido y rematado. En el ESP solo habrá que cambiar el motor gráfico, el resto será copiado de lo desarrollado para el Mega.
+
+\subsection{Los temas pendientes para el cierre}\label{sec:F07I12Plan}
+
+Esta es la lista de temas pendientes de rematar, en el orden que creo adecuado para abordarlos:
+
+\begin{enumerate}
+	\item \textbf{El botón de Salir:} es la decisión que condiciona el cableado (sección~\ref{sec:F07I12Salir}).
+	
+	\item \textbf{Acabar de cablear los botones y probar I14 e I15 en el aparato:} con eso se cierran los PENDIENTE de I10 e I14 (sección~\ref{sec:F07I12Cableado}).
+	
+	\item \textbf{Los restos:} (sección~\ref{sec:F07I12Restos}).
+	
+	\item \textbf{Las rutas del Parachute:} contra los 5 segmentos del Bloque 4 y, después, la traza de equivalencia simulador/Mega (sección~\ref{sec:F07I12Rutas}). Ver mas adelante apartado \ref{sec:F07I12traza} con la traza completa.
+	
+	\item \textbf{Guardar el nombre del juego:} se decide dónde va, aunque se aplique junto al selector (sección~\ref{sec:F07I12Nombre}).
+\end{enumerate}
+
+\subsection{El botón de Salir}\label{sec:F07I12Salir}
+
+Las tres opciones que apuntaba la decimoquinta iteración, con su precio:
+
+\begin{itemize}
+	\item \textbf{Botones no usados B (7) o R (8):} El trío de sistema del simulador es 6-7-8 = A/B/R, como GAME A / GAME B / TIME en las máquinas reales (F05-I10): la R es ahí el botón del reloj. Ni el Mega ni el ESP32 llevan RTC, así que ese papel está vacío y el botón queda libre. Se usará como Salir, el que vuelve a la pantalla de selección de juegos. Se cablea y se detecta como los demás (un borde de bajada, sin mecanismos nuevos) y la B (7) queda reservada para el futuro Game B de las máquinas reales.
+	\item \textbf{Pulsación larga de Start:} La cola del director solo guarda bordes de bajada (sección~\ref{sec:F07I11Bucle}): medir la duración exige contar ticks con la tecla apretada dentro de \texttt{dirTick}, un mecanismo que hoy no existe.
+	\item \textbf{IZQ+DER a la vez:} También barato de detectar, pero hay que modificar el sistema como en el punto anterior para que encole pulsaciones simultáneas como una sola tecla, y además complica la prueba de botones que comprueba los pulsos uno a uno.
+\end{itemize}
+
+La decisión es usar R (8), y no hay que cambiar mucho pues el selector ya está preparado para ello: el bucle del juego definido en (\texttt{main.cpp}) es:
+
+		\begin{verbatim}
+						Bucle
+								selector(); 
+								juego();
+						end Bucle
+		\end{verbatim}
+
+De este modo, salir es terminar la partida y finalizar la función \texttt{juego()} con un return, lo que  vuelve a iniciar el bucle llamando al selector; hoy carga de nuevo el cartucho y mañana mostrará la pantalla de selección. De paso resuelve PA03c: un cartucho incompatible muestra el error y se sale con el mismo botón, sin quedarse encerrado en la pantalla de arranque. Como dice la iteración anterior, la opción se mostrará solo cuando haya selector y el botón esté definido, así que nada de esto estorba mientras el selector no llegue.
+
+Como en este momento no hay un selector de cartuchos todavía ni analizado ni tampoco está programado, es de la Fase 7 posterior, y solo está previsto, para diferenciar mejor en que punto del programa estamos se añade una pantalla para el selector, que indica unicamente \textbf{Selector de Cartuchos}, al pulsar una tecla sale de esta pantalla y pasa a la de inicio del juego con el cambio de velocidad.
+
+Por tanto en este momento \textbf{la secuencia de manejo del aparato es}:
+
+\begin{enumerate}
+	\item En el arranque, aparece la pantalla de verificación, con la validación de los botones
+	\item Aparece el selector de cartuchos, se elije uno de los posibles (en este momento solo una pantalla esperando un botón)
+	\item Aparece el ajuste del juego que indica el nombre, características y permite ajustar la velocidad.
+	\item Se lanza el juego, al terminar la partida: 
+	\item 
+		\begin{itemize}
+			\item \textbf{Pulsando A:} vuelve a [3], se reinicia el juego que este cargado en memoria. 
+			\item \textbf{Pulsando R:} vuelve a [2], se presenta el selector de cartuchos.
+		\end{itemize}
+\end{enumerate}
+
+\subsection{El cableado y la prueba en el aparato}\label{sec:F07I12Cableado}
+
+El montaje completo está documentado en el anexo de conexión del Mega (sección~\ref{sec:A03}): el shield se enchufa sobre la placa sin cablear nada, y los cinco botones van a los pines 22 a 26, entre cada pin y \textbf{GND}, para lo que usaremos los pines de masa 44 y 45 que quedan fuera del shield, usando (\texttt{INPUT\_PULLUP} sin necesidad de resistencias externas. La prueba es doble: la pantalla de comprobación (sección~\ref{sec:F07I10}), que valida el CRC, el ajuste de velocidad y la lista de botones con su pin, y una partida entera del Parachute con el bucle de la sección~\ref{sec:F07I11Bucle}: lanzar, jugar, terminar y rearrancar. Con eso quedan cerrados los apartados pendientes de las iteraciones 10 y 14 de esta fase.
+
+\subsection{Cambios menores}\label{sec:F07I12Restos}
+
+Estas son pequeñas decisiones que se han aplazado:
+
+\begin{itemize}
+	\item \textbf{Cambio de tamaño del texto:} En una ppantalla tan pequeña no se ve bien los textos, el sistema solo permite usar escalado entero en el tamao de las fuentres,por lo que se usa x2 ajustando un poco los textos para que se vean mejor en pantalla.
+	\item \textbf{La reentrada de \texttt{parsearCartucho}:} comprobado que llamarla más de una vez no duplica ni pierde las tablas de RAM, pruebna importante para cuando exista el selector.
+	\item \textbf{El cartucho con datos erróneos:} Se quedaba la pantalla con el error sin poder salir de allí, ahora se resuelve al usar el botón R para volver al selector de cartuchos, como se describe en   \ref{sec:F07I12Salir}. 
+	\item \textbf{Quitar la traza serie «Pulsaciones en cola»:} que ya cumplió su papel en la puesta a punto del director.
+\end{itemize}
+
+\subsection{Las rutas y los cinco segmentos}\label{sec:F07I12Rutas}
+
+El Bloque 4 del GWC lleva SOLO 5 segmentos por Secuencia y la prueba saca la secuencia completa del GWI. Antes de la Etapa Completa hay que comprobar que las rutas del Parachute caben: contar los segmentos por ruta en el Designer y comparar con el tope. Si alguna ruta fuera más larga, el GWC no contendría lo mismo que el GWI y habría que ampliar el formato, con el principio descrito en la iteración 13 de la fase 5. Después viene la traza de equivalencia simulador/Mega: el simulador de JavaScript es determinista (el azar es una tabla fija), se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce para compararlas.
+
+\subsection{El nombre del juego}\label{sec:F07I12Nombre}
+
+Hoy el nombre es una constante escrita a mano en \texttt{plantillas/include/config.h}, el campo : \texttt{CARTUCHO\_NOMBRE} con el valor \textbf{Parachute}; se usa para mostrar en la pantalla de comprobación (sección~\ref{sec:F07I10}) y el Generador solo la escribe en un comentario. También para el selector y el futuro menú de cartuchos hace falta que viaje en el GWC.
+
+Se limita a un máximo de 12 caracteres para que quepa bien en las pantallas. Para guardarlo se hace un pequeño cambio de formato en el cartucho \textbf{GWC}, en su lugar natural que es el Bloque 0:
+
+\begin{itemize}
+	\item \textbf{Se usarán 13 bytes:} Se guarda en un espacio de 13 bytes rellenos a ceros por la derecha, ya que esto define perfectamente una cadena en C/C++ sin necesidad de hacer nada. Se necesitan 13 posiciones para asegurar el cero final siempre.
+	
+	\item \textbf{Posición:} al inicio del Bloque 0. Los 36 bytes actuales (estilo, ancho, alto, colores, reglas, las 6 direcciones u32) se desplazan. Es un cambio aditivo: el tamaño del   contenido del  Bloque 0 pasa de 41 a 54 bytes (todavía no hay cartuchos generados mas que para pruebas, por lo que no hace falta verificar versiones para su tratamiento).
+	
+	\item \textbf{Solo ASCII:} validado en el Designer. La fuente usada en las pantallas es ASCII; si el campo se limita en el editor a letras/números/guiones (y maxlength 12), te ahorras UTF-8 multibyte en el C++ y nombres raros en la pantalla. El CRC-16 del GWC cubre la integridad de los 13 bytes, y el lector del simulador puede además rechazar caracteres de control.
+\end{itemize}
+
+De esta forma el bloque queda definido así:
+
+\begin{table}[htbp]
+	\centering
+	\begin{tabular}{|l|c|c|p{8.4cm}|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} \\
+		\hline
+		Tipo del bloque & Num & 1 & Número fijo: 0\\
+		\hline
+		
+		Tamaño & Num & 4 & Tamaño del bloque. 49 fijo \\
+		\hline
+		
+		Contenido & Variable & 49 & Contenido del bloque \\
+		
+		\hline\hline
+		\multicolumn{4}{c}{\textbf{Tamaño: 54 Bytes}} \\ \hline
+	\end{tabular}
+	\caption{Nuevo Bloque de Datos Generales.}
+\end{table}
+
+La estructura de este bloque está pensada para que el ESP32 la lea entera en una
+estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamente los bloques obligatorios y los opcionales):
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|c|c|p{7.4cm}|c|}
+		\hline
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Bytes} & \textbf{Contenido} & \textbf{Bloque} \\
+		\hline
+		
+		Nombre & Char & 13 & Nombre del cartucho, 12 caracteres en ASCII puro \texttt{[a-z][A-Z][0-9][ ][-][\_]} (números y letras con espacio, guion y subrayado, pero sin ñ o ç)& -  \\ \hline
+		Estilo & Num & 1 & Estilo necesario: Se comprueba que el cartucho es adecuado para esa máquina & -  \\ \hline
+		Ancho & Num & 2 & Ancho de la pantalla al que el generador ha escalado el cartucho & -  \\ \hline
+		Alto & Num & 2 & Igual para el alto de la pantalla & -  \\ \hline
+		Sprites & Num & 1 & Número de sprites en el cartucho & -  \\ \hline
+		Segmentos & Num & 1 & Número de segmentos en el cartucho & -  \\ \hline
+		Secuencias & Num & 1 & Número de secuencias en el cartucho: 0 o 1 (hoy el cartucho admite una sola secuencia; sin ella el Bloque 4 no viaja) & - \\ \hline
+		Fondo & Num & 3 & Color de fondo en RGB (campo \texttt{ColorFondo} del cartucho, blanco por defecto)\footnotemark. & - \\ \hline
+		Reglas & Num & 1 & Campo de bits con las reglas del juego:
+		\begin{itemize}
+			\item  el bit 0 es la regla \textbf{combinar}: su valor es el del campo \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva; 0 = no combinar, 1 = combinar);
+			\item los demás bits están reservados y valen 0\footnotemark
+		\end{itemize} & - \\ \hline
+		Inicio Bloque 0 & Num & 4 & Inicio del bloque 0 & Ob. \\ \hline
+		Inicio Bloque 1 & Num & 4 & Inicio del bloque 1 & Ob. \\ \hline
+		Inicio Bloque 2 & Num & 4 & Inicio del bloque 2 & Ob. \\ \hline
+		Inicio Bloque 3 & Num & 4 & Inicio del bloque 3 & Ob. \\ \hline
+		Inicio Bloque 4 & Num & 4 & Inicio del bloque 4 o \textbf{nulo} & Opc \\ \hline
+		Inicio Bloque 5 & Num & 4 & Inicio del bloque 5 o \textbf{nulo} & Opc \\
+		
+		\hline\hline
+		\multicolumn{5}{c}{\textbf{Tamaño:54 Bytes}} \\ \hline
+	\end{tabular}
+	\caption{Bloque 0: Datos Generales.}
+	\label{tab:F07I12Bloque0}
+\end{table}
+
+
+\subsection{El criterio de cierre}\label{sec:F07I12Cierre}
+
+El Mega se da por cerrado cuando se cumple todo esto:
+
+\begin{itemize}
+	\item La partida completa corre en el aparato cableado: comprobación, juego, fin y rearranque.
+	\item La salida con R (8) funciona correctamente.
+	\item Los temas menores están resueltos.
+	\item Las rutas del Parachute caben en los 5 segmentos (o el formato está ampliado) y la traza de equivalencia coincide (ver apartado \ref{sec:F07I12traza} con la traza completa).
+	\item El sitio del nombre se carga bien desde el \textbf{GWC}.
+\end{itemize}
+
+Con esto se cierra el desarrollo en el Arduino Mega y el foco pasa al ESP32, con lo que se cierra el desarrollo de los motores del juego en los sistemas externos, y quedará pendiente el selector de cartuchos.
+
+\subsection{Traza de las pruebas}\label{sec:F07I12traza}
+
+
+\begin{lstlisting}
+TRAZA INICIO
+Cartucho: Parachute
+Segmentos: 54
+Motor grafico del Mega: sin fondo ni compositor (F07-I05).
+0 000000000100000010000000000000000010010000000000000000
+1 000000000100000100000000000000000000101000000000000000
+2 000000000100000000000000000000000000011000000001000000
+3 000000000100000000000000000000000010100000100000000000
+Colision NEGATIVA (muerte)
+4 000000000100000000000000000000000010010000000000000100
+5 000000000100000000010000000000000010100000000000001000
+6 000000000100000000001000000000000010010000000000010000
+7 000000000100000000000000101000000010100000000000000000
+8 000000000100000000000001000000000010010000000000000000
+9 000000000100000000000110000000000010100000000000000000
+10 000000000100000000000000000001000010010000000000000000
+11 000000000100000010000000000001000000101000000000000000
+12 000000000100000100010000000001000000011000000000000000
+13 000000000100000000001000000001000010100000000001000000
+14 000000000100000000000000001001000010010000100000000000
+Colision NEGATIVA (muerte)
+15 000000000100000000000000000001000010100000000000000100
+16 000000000100000000010000000001000010010000000000001000
+17 000000000100000000001000000001000010100000000000010000
+18 000000000100000000000000101001000010010000000000000000
+19 000000000100000000000001000001000010100000000000000000
+20 000000000100000000000110000001000010010000000000000000
+21 000000000100000001000000000001000010100000000000000000
+22 000000000100001001000000000001000010010000000000000000
+23 000000000100010001000000000001000010100000000000000000
+24 000000000100000001000000000001000010010000000000100000
+25 000000000100000001000000000001000010100000001000000000
+26 000000000100000001000000000001000000011000010000000000
+Colision POSITIVA (rescate)
+27 000000000110000001010000000001000000101000000000000000
+28 000000000101000001001000000001000010010000000000000000
+29 000000000100000001000000001001100010100000000000000000
+30 000000000100000001000000010001010010010000000000000000
+31 000000000100000001000100000001000001101000000000000000
+32 000000000100000001000000000001001000011000000000000000
+Colision POSITIVA (rescate), contador 1: 1
+33 000001000100000011000000000001000010100000000000000000
+34 000001000100000101000000000001000010010000000000000000
+35 000001000100000001000000000001000010100000000001000000
+36 000001000100000001000000000001000000011000100000000000
+Colision NEGATIVA (muerte)
+37 000001000100000001000000000001000000101000000000000100
+38 000001000100000001010000000001000000011000000000001000
+39 000001000100000001001000000001000000101000000000010000
+40 000001000100000001000000101001000000011000000000000000
+41 000001000100000001000001000001000000101000000000000000
+42 000001000100000001000110000001000000011000000000000000
+Partida terminada (mecanismo muerte)
+43 000001000100000001000110000001000000011000000000000000
+\end{lstlisting}
+
+Se verifica que la traza coincide con la esperada, generada por el motor del simulador, salvo un desfase de un tick motivado por un error propio, en el simulador no se guardó ese tick inicial.
+
+Los motores son equivalentes: revisado aplicarEntrada/congelación, decidirColision, el barrido en dos fases y la secuencia en ambos, y son espejo. No hay ningún fallo de lógica de juego.
+
+

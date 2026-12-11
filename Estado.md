@@ -1,6 +1,6 @@
 # Estado del proyecto — resumen de conversación
 
-* Actualizado: 2026 12 11 (**REORGANIZACIÓN DE FASES APLICADA** — commits «2026 12 11 Reorganizar Fases 1–4» y PR #129 mezclado). Fase 6 = instalación del entorno en el PC; Fase 7 = desarrollo para el Mega (**CERRADA del todo**, incluida la vía SD); Fase 8 = desarrollo para el ESP32 (**en curso**, I01 con la pantalla probada en el aparato); Fase 9 = selector de cartuchos; Fase 10 = ampliaciones y mejoras).
+* Actualizado: 2026 12 11 (**REORGANIZACIÓN DE FASES APLICADA** — commits «2026 12 11 Reorganizar Fases 1–4» y PRs #129 y #131 mezclados). Fase 6 = instalación del entorno en el PC; Fase 7 = desarrollo para el Mega (**CERRADA del todo**, incluida la vía SD); Fase 8 = desarrollo para el ESP32 (**en curso**, I01 probado en el aparato y medido, I04 en marcha); Fase 9 = selector de cartuchos; Fase 10 = ampliaciones y mejoras).
 * Propósito: referencia para retomar el trabajo en una sesión nueva. Toda la comunicación en español.
 
 ## 0. Renumeración de fases (2026 12 11)
@@ -32,7 +32,7 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y **mezcla lo
 
 ## 2. Estado exacto
 
-### GW (main = `3cbac4a`, 2026 12 11; PRs mezclados hasta el #129)
+### GW (main = `b821914`, 2026 12 11; PRs mezclados hasta el #131)
 
 * **Fase 6 (instalación en el PC)**: I01–I04 cerradas. El sistema entero (Designer + `sistemas_externos/` PlatformIO + pruebas + LaTeX) instalado y operativo en el PC del usuario.
 * **Fase 7 (Mega): CERRADA DEL TODO.**
@@ -42,7 +42,8 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y **mezcla lo
   * F7-I19..I23: problemas del `.h` grande (troceo en `GWC_0..N` de `GWC_TROZO` 16384 + `GWC_TROZO_DIR`, `cargaByte` lo compone), config.h viajero en el ZIP, bats `compilar.bat`/`cargar.bat`/`menu.bat`/`prueba.bat`, número de build, cartucho desde la SD (`carga_sd.cpp`, SdFat v2 SPI software, `SPI_DRIVER_SELECT=2`, `SDFAT_FILE_TYPE=1`, entorno `juego-sd-mega`, cache de sprites `GWC_CACHE_TAM` 2048, `cargaPrecachear`).
   * **PRUEBAS EN EL APARATO SUPERADAS**: fondo pintado, traza ejecutada y SD probada (8 GB FAT32, `juego.gwc` en la raíz, entorno `juego-sd-mega`; la vía GWC con SD queda cerrada). Manifiestos GWM en formato nuevo (nombre `D_E_F_C`, `descripcion`/`generar`), los 8 .json regenerados en el repo.
 * **Fase 8 (ESP32): EN CURSO.**
-  * **F8-I01 cerrada (PR #129)**: puesta en marcha del ESP32 con la prueba de la pantalla del aparato real, ILI9341 y el anexo A04; `pantid_esp` y su bat.
+  * **F8-I01 cerrada (PR #129/#131)**: puesta en marcha del ESP32 con la prueba de la pantalla del aparato real, ILI9341 y el anexo A04; `pantid_esp` y su bat. Medido: fillScreen 45.820 µs (0,60 µs/píxel, 8× el Mega), bus a 40 MHz confirmado (mínimo físico 0,40 µs/píxel, corre a ~2/3); ID por RDID `0x000E0` no canónico (la firma 0x9341 vive en 0xD3); Adafruit_ILI9341 confirmada; resultados anotados en el capítulo con la tabla `tab:F08I01Velocidad`.
+  * **F8-I04 en curso (PR #132)**: la lectura del GWC y el paracaidista en el ESP32 (fusiona F7-I02+I03). El programa (`src/pruebas/main.cpp`) y el entorno (`pruebas-esp32`) ya existían y NO cambian (la noticia de la iteración); solo comentarios del esqueleto (`src/esp/plataforma_esp.cpp`, `grafico_esp.cpp`), `gws.h` (MISO cableado al GPIO 19, A04) y cabecera de `platformio.ini` (10 entornos). Capítulo nuevo `F08-I04` (label `sec:F08I04`; I02/I03 quedan reservados por los diseños, hoy en los ficheros provisionales I92/I93). README: línea de `sistemas_externos_binarios/` actualizada a la convención F7-I23 (binarios/ junto al .bat + estante manual). PENDIENTE: prueba en el aparato (`pio run -e pruebas-esp32 -t upload`) y anotar resultados en el capítulo (referencia Mega: 72 µs mínimo, 7.084 bytes de RAM).
   * F8-I92/I93 movidas del viejo F6 (diseño del compositor y prueba de fondo y segmento móvil).
   * Plan de la fase (comentarios de `F08.tex`), bloques: A plataforma (puesta en marcha, plataforma y botones/pines del gws.h), B cartucho (flash mapeada, tabla de particiones, CRC y volcado por serie; lectura del GWC con `cartucho.cpp` común), C motor gráfico (ST7789 por SPI, tiras, compositor de rectángulos sucios, fondo RGB565, rendimiento), D juego (núcleo común con `juego-esp32`, traza de equivalencia, juego completo con fondo), E herramientas y cierre (SD con la ranura TF, manifiestos y Generador, binario con esptool, cierre).
   * OJO: los entornos ESP32 con SD de los manifiestos `esp_*_gwc` son declarativos hasta que exista la iteración de carga SD del ESP32.
@@ -79,7 +80,7 @@ El usuario trabaja en Windows (2 máquinas), usa VSC + PlatformIO, y **mezcla lo
 
 ## 6. Temas pendientes (en orden propuesto)
 
-1. **Fase 8, ESP32 (frente actual)**, siguiendo el plan de `F08.tex`: A plataforma (botones/pines del gws.h, evitando GPIO reservados; el táctil fuera), B cartucho en la flash mapeada (tabla de particiones, CRC, volcado por serie; `cartucho.cpp` común), C motor gráfico (ST7789 por SPI, compositor de rectángulos sucios, fondo RGB565, rendimiento), D juego (`juego-esp32`, traza de equivalencia, juego completo con fondo), E herramientas y cierre (SD con la ranura TF, manifiestos, binario con esptool).
+1. **Fase 8, ESP32 (frente actual)**: I04 (lectura del GWC + paracaidista, PR #132) pendiente de probar en el aparato; después, siguiendo el plan de `F08.tex`: A plataforma (botones/pines del gws.h, evitando GPIO reservados; el táctil fuera), B cartucho en la flash mapeada (tabla de particiones, CRC, volcado por serie; `cartucho.cpp` común), C motor gráfico (ST7789 por SPI, compositor de rectángulos sucios, fondo RGB565, rendimiento), D juego (`juego-esp32`, traza de equivalencia, juego completo con fondo), E herramientas y cierre (SD con la ranura TF, manifiestos, binario con esptool).
 2. **F8-I92, sección de análisis** (`sec:F6I91Analisis`) al formato nuevo del Bloque 5: documental.
 3. **Fase 9**: selector de cartuchos desde la SD (F9-I01).
 4. **Fase 10**: ampliaciones y mejoras (MB/MC de `F10.tex`); las de Bloque B empezando por MB02 (ZIP conjunto GWC + emulador).

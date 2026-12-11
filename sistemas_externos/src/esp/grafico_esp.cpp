@@ -1,5 +1,5 @@
 // El motor grafico del ESP32 (F6-I08/I09): con fondo (el Bloque 5 en la
-// flash, F6-I91) y compositor de rectangulos sucios (F6-I91/I92).
+// flash, F8-I92) y compositor de rectangulos sucios (F8-I92/I93).
 // ESQUELETO compilable: mientras la recomposicion no exista, enciende y
 // apaga segmentos pintando tiras, como en el Mega (vale mientras no haya
 // imagen de fondo); el compositor lo sustituira.
@@ -22,7 +22,7 @@ static void pantallaTira(int16_t x, int16_t y, int16_t longitud, uint16_t color)
 }
 
 // PROVISIONAL: las tiras de la mascara, como en el Mega. El compositor de
-// rectangulos sucios (F6-I91) las sustituira: grafSegmento solo anotara el
+// rectangulos sucios (F8-I92/I93) las sustituira: grafSegmento solo anotara el
 // rectangulo sucio y su nuevo estado, y grafPresentar recompondra desde el
 // fondo y enviara el bloque a la pantalla (F6-I08).
 static void pintarSegmento(uint8_t i, uint16_t color) {
@@ -52,8 +52,8 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
  
 void grafIniciar() {
   colorFondo565 = pantallaColor(colorFondoRGB[0], colorFondoRGB[1], colorFondoRGB[2]);
-  tft.fillScreen(colorFondo565);      // provisional: la imagen del Bloque 5 vendra (F6-I91)
-  Serial.println(F("Motor grafico del ESP32: esqueleto, sin fondo ni compositor (F6-I09)."));
+  tft.fillScreen(colorFondo565);      // provisional: la imagen del Bloque 5 vendra (F8-I92)
+  Serial.println(F("Motor grafico del ESP32: esqueleto, sin fondo ni compositor (F8-I92)."));
   escenaLista = true;
 }
 

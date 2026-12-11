@@ -63,7 +63,7 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 
 \subsection*{PB. El ESP32}
 \begin{itemize}
-	\item \textbf{PB01.} ESP32 sin pantalla: leer el GWC de una partición, validar el CRC y escribir por serie lo que lee; prueba el mapeo de la flash y la tabla de particiones ANTES de que llegue el hardware.
+	\item \textbf{ESP32:} : leer el GWC de una partición, validar el CRC y escribir por serie lo que lee; prueba el mapeo de la flash y la tabla de particiones ANTES de que llegue el hardware.
 	\item \textbf{PB02.} Bloque 5 del GWC con el fondo definitivo (RGB565 o paleta, ahora incluye el PNG solo para pruebas): implementado en el PR \#89 (F08-I02). Queda comprobar que el generador del Designer, el lector del simulador y la prueba de equivalencia del fondo están completos, y validar el fondo en el ESP32 (PB03, PB04).
 	\item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el SPI con la ILI9341; la prueba del segmento móvil, reducida por las posiciones discretas de I92. Los entornos esp32 de \texttt{plantillas/} ya tienen esqueleto (\texttt{src/esp/}, ILI9341, pioarduino 55.03.313).
 	\item \textbf{PB04.} \texttt{grafIniciar} del ESP32 con fondo y compositor, cumpliendo el contrato de I15 (rellenar sin tocar las marcas; el orden de \texttt{jugar()} ya le vale sin cambios).
@@ -73,7 +73,7 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 	
 	\item \textbf{PB08.} Etapa Completa del Generador: el selector GWC queda fijo; empaquetar la plantilla de juego (\texttt{juego-mega} ya existe como entorno).
 	\begin{itemize}
-		\item \textbf{PB08a.} Decidir qué generapara la plantilla de juego: solo el cartucho (\texttt{gwc.gwc} o \texttt{gwc.h}) y \texttt{config.h}; el motor vive como código fuente en módulos (F07-I04).
+		\item \textbf{PB08a.} Decidir qué genera para la plantilla de juego: solo el cartucho (\texttt{gwc.gwc} o \texttt{gwc.h}) y \texttt{config.h}; el motor vive como código fuente en módulos (F07-I04).
 		
 		\item \textbf{PB08b.} En el Mega, en iteraciones pequeñas (espejo de la Fase 3): botones y estados A/B/R $\to$ segmentos de jugador movidos por teclado $\to$ rutas y secuencias $\to$ aleatorios (la tabla en PROGMEM) $\to$ colisiones $\to$ contadores y fin de juego. Cada una se prueba sola.
 		

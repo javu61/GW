@@ -1,17 +1,17 @@
 \section{Primera iteración de la Fase 8: La puesta en marcha del ESP32}\label{sec:F08I01}
 
-El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega la placa del ESP32, el destino real del proyecto: una Waveshare ESP32-S3-Touch-LCD-2.8, con la pantalla integrada. Esta iteración repite con ella los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación para la placa nueva (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
+El Mega queda cerrado, le llega el turno a la placa del ESP32, el destino real del proyecto: un ESP32 con pantalla LCD de 2.8 pulgadas. Esta iteración repite con ella los pasos que ya se dieron con el Mega: preparar el entorno de compilación para la placa nueva (equivale a la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
 
 El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
 
 \subsection{La placa}\label{sec:F08I01Placa}
 
 \begin{itemize}
-	\item \textbf{Todo integrado en una sola placa.} A diferencia del Mega, que es la placa más un shield con pantalla, aquí no hay nada que cablear ni encastrar: el <<montaje>> se reduce a alimentar la placa y conectar el USB.
-	\item \textbf{ESP32-S3:} doble núcleo LX7 a 240 MHz, 512~KB de SRAM, 8~MB de PSRAM y 16~MB de flash. La PSRAM existe, pero el diseño de la iteración~\ref{sec:F08I02} no depende de ella: no se usa.
-	\item \textbf{Pantalla:} 2.8 pulgadas, 240$\times$320 nativas (apaisada, 320$\times$240, la resolución de los cartuchos), IPS, controlador ST7789 por SPI de cuatro hilos. El mismo controlador que en el Mega por SPI en lugar del bus paralelo del shield.
-	\item \textbf{Táctil capacitivo} por I2C (CST328 en la revisión V1, CST3530 en la V2; se identifica por la etiqueta del reverso de la placa). Fuera del alcance de esta iteración: los cartuchos se mueven con botones, y el táctil se decidirá más adelante.
-	\item \textbf{Ranura de tarjeta TF} (microSD): aquí se repetirá la vía SD de la iteración~\ref{sec:F07I22} cuando toque; el reparto de pines del bus SPI queda por confirmar con el esquema de la placa.
+	\item \textbf{Conectar la placa.} A diferencia del Mega, que es la placa más un shield con pantalla, el ESP32 v2 se conectar a la pantalla por SPI, por lo que es necesario cablear ambos.
+	\item \textbf{ESP32 V2:} CPU Xtensa LX6 doble núcleo de 32 bits a entre 80 y 240 MHz, 512~KB de SRAM, 448Kb de ROM y 4~MB de flash. La PSRAM existe, pero el diseño no la usará.
+	\item \textbf{Pantalla:} 2.8 pulgadas TFT, 320$\times$240 nativas, IPS, controlador ST7789 por SPI de cuatro hilos. El controlador es el ILI9341, pero conectada por SPI en lugar del bus paralelo del shield.
+	\item \textbf{Táctil capacitivo} por I2C inicialmente queda fuera del alcance de esta iteración: los cartuchos se mueven con botones, y el manejo del táctil se decidirá más adelante si se aborda.
+	\item \textbf{Ranura de tarjeta TF} (microSD): Aunque no tiene soldados los pines.
 	\item \textbf{USB Type-C} con puerto serie integrado (USB CDC): la subida y el monitor serie no necesitan adaptador ni driver externo.
 \end{itemize}
 

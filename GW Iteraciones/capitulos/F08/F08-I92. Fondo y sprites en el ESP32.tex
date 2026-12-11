@@ -16,7 +16,7 @@ Esta iteración es de DISEÑO: no toca código. Deja decidido y documentado cóm
 
 \begin{itemize}
 	\item \textbf{Pantalla:} 320$\times$240 píxeles en el equipo de pruebas, pero el diseño debe valer para pantallas algo mayores (p.~ej. 480$\times$320) y, como máximo, para el rango que admite el GWC (320$\times$240 a 1024$\times$600). El controlador habitual (ILI9341, ST7789 u otro similar) se maneja por SPI y la memoria de vídeo está \textbf{en la pantalla, no en el ESP32}.
-	\item \textbf{ESP32 sin PSRAM} en el equipo de pruebas. La RAM interna útil ronda los 320\,KB y, descontando pila, sistema y lo que ocupe el programa, la libre es bastante menor y fragmentada. Aunque el hardware final previsto (Waveshare ESP32-S3-LCD-2.8) pueda traer PSRAM, \textbf{el diseño no debe depender de ella}.
+	\item \textbf{ESP32 sin PSRAM} en el equipo de pruebas. La RAM interna útil ronda los 320\,KB y, descontando pila, sistema y lo que ocupe el programa, la libre es bastante menor y fragmentada. Aunque el hardware final pueda traer PSRAM, \textbf{el diseño no debe depender de ella}.
 	\item \textbf{Escritura sola:} en la práctica la pantalla SPI se trata como de solo escritura; no se puede leer de ella lo que hay dibujado (o no compensa por lentitud).
 	\item \textbf{Sprites monocromos en negro,} como en las Game \& Watch originales: no hay otros colores posibles. Cada sprite es una cadena de bits en la que 0 es <<fondo (transparente)>> y 1 es <<negro>>.
 	\item \textbf{Posición fija:} un sprite no se mueve por píxeles; solo puede estar PRESENTADO en su sitio o BORRADO. Hay una tabla con el ancho, el alto y la posición (x, y) de cada uno, de modo que su rectángulo (caja) es constante y se conoce desde que se carga el cartucho.

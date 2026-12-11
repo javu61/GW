@@ -46,11 +46,11 @@ El ciclo de vida del proyecto se ha estructurado de forma deliberada en tres fas
 		\toprule
 		\textbf{Fase} & \textbf{Objetivo Principal} & \textbf{Alcance y Hitos Clave} \\ 
 		\midrule
-		\textbf{A: Autoría} & Diseño del conjunto de segmentos, sus propiedades y relaciones. & El objetivo es disponer de un Diseñador Gráfico de los segmentos y un test funcional de movimiento aislado para probar los gráficos extraidos. \\ 
+		\textbf{A: Autoría} & Diseño del conjunto de segmentos, sus propiedades y relaciones, y del cartucho compacto que los transporta. & El Diseñador Gráfico de los segmentos y el Generador de cartuchos (GWI, GWB, GWC y GWS, con sus manifiestos GWM), fuente común que alimenta tanto al simulador como al sistema externo. \\ 
 		\addlinespace
-		\textbf{B: Simulador} & Implementación del bucle secuencial del Director del sistema, el Motor Gráfico y el Motor de Juego en JavaScript. & Simulación de un juego en el navegador, gestión de estados complejos, colisiones discretas y aceleración por reloj. \\ 
+		\textbf{B: Simulador} & Implementación en JavaScript del Director del sistema, el Motor Gráfico y el Motor de Juego. & Simulación completa del juego en el navegador leyendo el cartucho binario (\texttt{GWC}): gestión de estados complejos, colisiones discretas y aceleración por reloj. \\ 
 		\addlinespace
-		\textbf{C: ESP32} & Traslado arquitectónico (\textit{porting}) a la plataforma física basada en el microcontrolador ESP32. & Reescritura del simuladro en C++, lectura del formato binario compacto (\texttt{GWC}) y cableado físico de botones y pantalla SPI. \\ 
+		\textbf{C: Sistema externo} & Traslado arquitectónico (\textit{porting}) del simulador a C++ para microcontroladores. & Un núcleo común (lector del \texttt{GWC}, motores y director) con una capa de plataforma por aparato: validado en el Arduino Mega 2560 como banco de pruebas y destinado al ESP32 como plataforma final. Incluye el fondo con imagen, la carga del cartucho desde tarjeta SD y la herramienta de compilado y carga por línea de comandos. \\ 
 		\bottomrule
 	\end{tabular}
 	\caption{Fases estratégicas del ciclo de desarrollo incremental.}

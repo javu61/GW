@@ -9,7 +9,7 @@ El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~
 El montaje es el del anexo~\ref{sec:A04}: ESP32 DevKit clásico (módulo ESP32-WROOM-32) más el módulo TFT SPI de 2.8 pulgadas con controlador ILI9341, sobre placa de prototipos. Frente al Mega, no hay shield: todo se cablea, y las conexiones son:
 
 \begin{itemize}
-	\item \textbf{El bus SPI es el VSPI de hardware del ESP32}, los pines de fábrica: SCK al GPIO 18, MOSI (SDI) al 23 y MISO (SDO) al 19. La pantalla no se lee, pero el MISO va cableado, y eso permite intentar la lectura del identificador del controlador.
+	\item \textbf{El bus SPI es el VSPI de hardware del ESP32}, los pines de fábrica: SCK al GPIO 18, MOSI (SDI) al 23 y MISO (SDO) al 19. La pantalla no necesita lecturas para pintar, pero el MISO va cableado, y eso permite leer registros del controlador, como el identificador.
 	\item \textbf{CS} al GPIO 5, \textbf{DC} al GPIO 2 y \textbf{RESET} al GPIO 4. Ojo con el DC: el GPIO 2 es un pin de strapping (aviso del anexo~\ref{sec:A04}); si la placa no entra en modo de carga o arranca colgada, se mueve a un pin libre y se actualiza el GWS.
 	\item \textbf{La retroiluminación} (BLK) va fija a 3,3 V: siempre encendida, sin pin de control.
 	\item \textbf{Resolución:} 240$\times$320 nativas (apaisada, 320$\times$240, la resolución de los cartuchos), con la rotación apaisada de la biblioteca.
@@ -72,6 +72,32 @@ No toca los manifiestos (los nombres de los entornos no cambian), ni el Designer
 	\item Compilar después los entornos del Mega y comprobar que siguen intactos.
 \end{enumerate}
 
+\subsection{El resultado de la prueba}\label{sec:F08I01Resultado}
+
+La prueba se ejecuta en el aparato real con el resultado previsto. La placa se presenta como un ESP32-D0WDQ6 de dos núcleos con 4~MB de flash. La lectura de los registros RDID devuelve \texttt{0x000E0}, no la firma canónica del ILI9341 (la firma \texttt{0x9341} se lee en otro registro, el \texttt{0xD3}): los módulos económicos no la exponen ahí, de modo que la identificación fiable es la visual, y es correcta: las cuatro rotaciones pintan bien (la 0 y la 2 en vertical, la 1 y la 3 apaisadas), el orden de los colores es el previsto y no hay espejos ni giros; se elige la rotación apaisada (320$\times$240).
+
+Las velocidades medidas (tabla~\ref{tab:F08I01Velocidad}) quedan muy por debajo de la referencia del Mega:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{@{} l r r @{}}
+		\toprule
+		\textbf{Operación} & \textbf{Tiempo medido} & \textbf{Por píxel} \\
+		\midrule
+		Pantalla completa, \texttt{fillScreen} (76.800 píxeles) & 45.820~$\mu$s & 0,60~$\mu$s \\
+		\addlinespace
+		Línea de 320 píxeles, \texttt{drawFastHLine} & 237~$\mu$s & 0,74~$\mu$s \\
+		\addlinespace
+		Rectángulo de 20$\times$30, \texttt{fillRect} (600 píxeles) & 391~$\mu$s & 0,65~$\mu$s \\
+		\bottomrule
+	\end{tabular}
+	\caption{Velocidades del ESP32 en la rotación apaisada (320$\times$240) con el bus a 40~MHz, frente a los ~4,8~$\mu$s por píxel del Mega (tabla~\ref{tab:F07I01Velocidad}).}
+	\label{tab:F08I01Velocidad}
+\end{table}
+
+El relleno completo baja de los ~4,8~$\mu$s por píxel del Mega a ~0,60: ocho veces más rápido. Y el margen es real: a 40~MHz, cada píxel de 16 bits cuesta como mínimo 0,40~$\mu$s en el bus, así que el relleno corre a cerca de dos tercios del límite físico; lo que encarece la línea suelta es la llamada de cada operación, no el bus. Para el motor gráfico es la confirmación buscada: repintar la pantalla entera cuesta unos 46~ms, de modo que el fondo por filas y tiras del diseño de la iteración~\ref{sec:F08I02} encaja con holgura, e incluso queda margen para probar el bus a 80~MHz.
+
 \subsection{Criterios de aceptación}\label{sec:F08I01Criterios}
 
 \begin{itemize}
@@ -86,7 +112,7 @@ No toca los manifiestos (los nombres de los entornos no cambian), ni el Designer
 \begin{itemize}
 	\item \textbf{El DC en el GPIO 2:} pin de strapping; hoy funciona, pero si la placa no entra en modo de carga o arranca colgada, se mueve a un pin libre y se actualiza el GWS (aviso del anexo~\ref{sec:A04}).
 	\item \textbf{La biblioteca gráfica:} \texttt{Adafruit\_ILI9341} (la candidata, ya en el proyecto), \texttt{TFT\_eSPI} o \texttt{Arduino\_GFX}; se decide con esta prueba.
-	\item \textbf{La velocidad del bus:} el anexo~\ref{sec:A04} la fija a 40 MHz; se confirma con las medidas de esta prueba, y se prueba a subir si sobra margen.
+	\item \textbf{La velocidad del bus:} confirmada a 40 MHz con las medidas de la prueba (tabla~\ref{tab:F08I01Velocidad}); queda por probar si conviene subir a 80 MHz, con el margen que dejan.
 	\item \textbf{El táctil:} fuera de alcance por ahora; los cartuchos se mueven con botones (los del anexo~\ref{sec:A04}).
 	\item \textbf{El binario del ESP32} para la herramienta de subir sin fuentes (varios ficheros, \texttt{esptool}): pendiente de la iteración~\ref{sec:F07I23}.
 	\item \textbf{El aparato definitivo:} hoy el DevKit con el módulo ILI9341; si más adelante se pasa a otra placa (p.~ej. una S3 con pantalla integrada), solo toca la capa de plataforma y el GWS: el diseño del fondo no depende de PSRAM (iteración~\ref{sec:F08I02}).

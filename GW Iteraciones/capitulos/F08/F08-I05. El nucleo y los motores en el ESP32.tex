@@ -1,0 +1,69 @@
+\section{Quinta iteración de la Fase 8: El núcleo y los motores en el ESP32}\label{sec:F08I05}
+
+Con el cartucho leído y el paracaidista corriendo en la pantalla (sección~\ref{sec:F08I04}), esta iteración pone en marcha \textbf{el sistema entero} en el ESP32: director, motores de estados, pantalla de comprobación, bucle del juego y juego completo, certificados por la traza de equivalencia. Cubre de una vez lo que en el Mega fueron las iteraciones de la Fase 7 de la~\ref{sec:F07I04} a la~\ref{sec:F07I16} (tabla~\ref{tab:F08Plan}), no porque se haga poco, sino porque casi nada es nuevo: el código es el común que ya compila para las dos placas desde la iteración~\ref{sec:F07I04}. Lo que queda es cablear los botones, compilar los entornos, medir y \emph{documentar las diferencias}.
+
+\subsection{Lo que ya es común y no se toca}\label{sec:F08I05Comun}
+
+\begin{itemize}
+	\item \textbf{El núcleo:} la lectura del GWC y sus tablas (sección~\ref{sec:F07I02}), el director (sección~\ref{sec:F07I06}) y los motores de estados (secciones~\ref{sec:F07I07} y~\ref{sec:F07I08}) son los mismos ficheros C++ compilados para otra arquitectura, sin un solo \texttt{\#if} de placa (la convención de la iteración~\ref{sec:F07I04}): la elección de placa, programa y carga vive solo en el \texttt{platformio.ini}.
+	\item \textbf{El nombre del cartucho en el GWC} (sección~\ref{sec:F07I13}): los 13 bytes del Bloque~0 viajan dentro del cartucho; el ESP32 no sabe que existen.
+	\item \textbf{Imágenes en caliente} (sección~\ref{sec:F07I14}) y \textbf{manifiestos} (sección~\ref{sec:F07I15}): son del Designer y del Generador, comunes; el repo ya trae los manifiestos del ESP32 (\texttt{esp\_prueba\_0\_h}, \texttt{esp\_prueba\_0\_gwc} y \texttt{esp\_juego\_0\_gwc}).
+	\item \textbf{El formato del Bloque~5} (sección~\ref{sec:F07I16}): el lector \texttt{procesarBloque\_5} es núcleo común; el \emph{pintado} del fondo es lo único que va por capa de plataforma, y es la iteración siguiente (sección~\ref{sec:F08I02} para el diseño, la iteración I06 para la práctica).
+\end{itemize}
+
+\subsection{La capa de plataforma: los botones}\label{sec:F08I05Plataforma}
+
+La pantalla ya está probada y medida (sección~\ref{sec:F08I01}). Lo nuevo de esta iteración es \textbf{el hardware}: los cinco botones del aparato, con los pines del \texttt{gws.h} (IZQ al GPIO~32, DER al~33, Start al~25, T2 al~26 y T3 al~27), a GND al pulsar y con \texttt{INPUT\_PULLUP}. La lectura (\texttt{botonesLeer()}) devuelve el mismo mapa de bits por número físico del GWS que en el Mega, y los bordes de bajada y el antirrebote los pone el director (\texttt{dirPulsar}), que es común: nada nuevo ahí. La RAM libre se mide con \texttt{ESP.getFreeHeap()} (el montón del ESP32, cientos de KB, frente a los 8~KB de estáticos del Mega).
+
+\subsection{La pantalla de comprobación y el juego}\label{sec:F08I05Juego}
+
+La pantalla de comprobación de la iteración~\ref{sec:F07I10} (nombre del juego, sprites, segmentos y prueba de botones) y el bucle del juego de la~\ref{sec:F07I11} (con el contrato del motor gráfico tras el problema del CLS: \texttt{grafIniciar} rellena el fondo sin tocar las marcas) funcionan con el entorno \texttt{juego-esp32} tal cual. \texttt{PAUSA\_MS} y \texttt{TICKS} siguen siendo constantes de la plantilla, no del programa.
+
+\subsection{La traza de equivalencia}\label{sec:F08I05Traza}
+
+La prueba que cerró el Mega (sección~\ref{sec:F07I12}) se repite en el ESP32, y es la única novedad de código de esta iteración ---cinco líneas de \texttt{platformio.ini}, porque \texttt{src/traza} también es agnóstico de placa:
+
+\begin{itemize}
+	\item \textbf{El entorno \texttt{traza-esp32}:} \texttt{nucleo/ + esp/ + carga\_h/ + traza/}, con las mismas bibliotecas que \texttt{pruebas-esp32}.
+	\item \textbf{El programa no cambia:} reproduce el flujo de \texttt{jugar()} y ejecuta 300 ticks con el guion determinista de pulsaciones, volcando por el serie el estado visible de los segmentos tras cada uno.
+	\item \textbf{La comparación no cambia:} el mismo \texttt{pruebas/compararTraza.py} contra la misma referencia \texttt{pruebas/traza\_parachute.json}. El desfase del primer tick ya explicado en la sección~\ref{sec:F07I12} (la puerta de reloj del \texttt{dirTick()}) debe aparecer igual: es señal de que la traducción es la misma, no un error.
+\end{itemize}
+
+Si la traza sale limpia, los motores del ESP32 no solo \emph{deberían} funcionar como el Mega: están certificados con los mismos datos.
+
+\subsection{Los cambios}\label{sec:F08I05Cambios}
+
+\begin{enumerate}
+	\item \texttt{platformio.ini}: el entorno nuevo \texttt{traza-esp32}.
+	\item Hardware (no código): los cinco botones cableados a sus GPIO del \texttt{gws.h}.
+	\item Este capítulo y el Estado del proyecto al día.
+\end{enumerate}
+
+No toca el núcleo común, ni los programas (\texttt{src/pruebas}, \texttt{src/juego}, \texttt{src/traza}), ni los manifiestos, ni el Designer.
+
+\subsection{La prueba}\label{sec:F08I05Prueba}
+
+\begin{enumerate}
+	\item Cablear los cinco botones del \texttt{gws.h} (GPIO 32, 33, 25, 26 y 27, a GND al pulsar).
+	\item \texttt{pio run -e juego-esp32 -t upload}: la pantalla de comprobación (nombre del juego, sprites, botones) y después el juego completo, jugable con los botones y sin rastro ni parpadeo.
+	\item \texttt{pio run -e traza-esp32 -t upload}, volcar la traza por el serie y compararla con \texttt{pruebas/compararTraza.py}: cero desviaciones aparte del desfase del primer tick.
+	\item Las medidas de tiempo del bucle (min/med/max) y de RAM libre con su mínimo histórico, anotadas y comparadas con las del Mega.
+	\item Compilar los entornos del Mega y comprobar que no cambia nada.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F08I05Criterios}
+
+\begin{itemize}
+	\item La pantalla de comprobación pasa con los cinco botones reales.
+	\item El juego completo se juega en el ESP32 igual que en el Mega y que en el simulador.
+	\item La traza de equivalencia no presenta desviaciones frente al simulador.
+	\item El código compartido sigue sin un solo \texttt{\#if} de placa, y las medidas quedan anotadas.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F08I05Abiertos}
+
+\begin{itemize}
+	\item \textbf{La RAM de montón:} el ESP32 mide \texttt{getFreeHeap()}, que no equivale a la RAM estática del Mega; lo relevante es que sea estable (sin fugas) durante la partida, como en la prueba del paracaidista.
+	\item \textbf{La SD de la ranura del módulo TFT:} los pines por soldar (conexiones propuestas al final del README); su iteración es la I07, no esta.
+	\item \textbf{El aparato definitivo:} si cambia la placa, solo toca la capa de plataforma y el \texttt{gws.h}; el resto es común.
+\end{itemize}

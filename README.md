@@ -7,11 +7,11 @@ NOTA: Los ficheros binarios no se deben tocar a mano: los *.gwc (cartuchos compa
       deben ir en camelCase.
 
 # Tipos de Cartucho:
-GWS: Setup, el de la máquina final (pantalla y botones)
-GWB: Base, imágenes de partida y botones a usar
-GWI: Intermedio, todo lo necesario para el juego, en formato legible + imágenes
-GWC: Compacto, el único binario preparado para la carga en el ESP32
-GWM: Manifiesto, declara qué ficheros viajan a cada sistema externo (sistemas_externos/)
+- GWS: Setup, el de la máquina final (pantalla y botones)
+- GWB: Base, imágenes de partida y botones a usar
+- GWI: Intermedio, todo lo necesario para el juego, en formato legible + imágenes
+- GWC: Compacto, el único binario preparado para la carga en el ESP32
+- GWM: Manifiesto, declara qué ficheros viajan a cada sistema externo (sistemas_externos/)
 
 # Estructura de ficheros
 Directorio  GW Memoria        : Memoria del proyecto
@@ -39,11 +39,11 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
                               directo al aparato (pendiente de iteración futura)
 
 # PRUEBAS:
-  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza
+-  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza
   de dos formas con el MISMO código: el botón de la pestaña «Pruebas» (visible solo con
   GW_DEBUG) o un comando de consola. index.html debe abrirse por servidor local (http).
 
-  Ficheros de pruebas (directorio pruebas):
+-  Ficheros de pruebas (directorio pruebas):
     pruebas.js           Ejecutor: catálogo, botones y panel «Desde consola»
     lanzador.js          Lanzador de Node + Playwright (lo usan los de abajo)
     pruebasMotor.js      Motor de estados                         (botón + comando)
@@ -59,7 +59,7 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
     *.ps1                Scripts de PowerShell que llama lanzar.bat; _preparar.ps1
                          instala Playwright (npm i -g playwright) y el navegador si faltan
 
-  Comandos (copiar una línea y pegarla en CMD o PowerShell, parado en la carpeta
+-  Comandos (copiar una línea y pegarla en CMD o PowerShell, parado en la carpeta
   pruebas del proyecto, donde está este lanzar.bat; la primera vez instala
   Playwright, necesita Node.js):
     Lanzar.bat motor
@@ -72,7 +72,7 @@ Directorio  sistemas_externos_binarios  : Reservado para el compilado que se sub
   Cada una termina con «RESULTADO: OK» o «RESULTADO: ERROR (detalle)» y código de salida
   0 o 1. Las pruebas de juego (gwi_gwc) tardan; «todas» tarda unos minutos.
 
-  Opciones de gwi_gwc (variables de entorno, en PowerShell: $env:SEMILLAS="1,6699"):
+-  Opciones de gwi_gwc (variables de entorno, en PowerShell: $env:SEMILLAS="1,6699"):
     SEMILLAS=1,6699  TICKS=400  SIN_PULSAR=1
     GRABAR=fichero   guarda las partidas jugadas
     COMPARAR=fichero las compara con las guardadas (red de seguridad del motor)

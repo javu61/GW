@@ -176,3 +176,210 @@ Sin expresiones regulares:
 Con expresiones regulares (Alt+R):
 
     %%MEMORIA\|[^|]*\|\|    pendientes de cualquier tipo
+
+
+
+Compressed 339520 bytes to 193124...
+
+[KWriting at 0x0001c92a [██░░░░░░░░░░░░░░░░░░░░░░░░░░░░]   8.5% 16.00kB/188.60kB [0s]
+
+[KWriting at 0x00028534 [█████░░░░░░░░░░░░░░░░░░░░░░░░░]  17.0% 32.00kB/188.60kB [0s]
+
+[KWriting at 0x0002dbf1 [███████░░░░░░░░░░░░░░░░░░░░░░░]  25.5% 48.00kB/188.60kB [1s]
+
+[KWriting at 0x0003367d [██████████░░░░░░░░░░░░░░░░░░░░]  33.9% 64.00kB/188.60kB [1s]
+
+[KWriting at 0x0003953e [████████████░░░░░░░░░░░░░░░░░░]  42.4% 80.00kB/188.60kB [1s]
+
+[KWriting at 0x0003ec30 [███████████████░░░░░░░░░░░░░░░]  50.9% 96.00kB/188.60kB [2s]
+
+[KWriting at 0x0004413e [█████████████████░░░░░░░░░░░░░]  59.4% 112.00kB/188.60kB [2s]
+
+[KWriting at 0x00049742 [████████████████████░░░░░░░░░░]  67.9% 128.00kB/188.60kB [2s]
+
+[KWriting at 0x0004f0e4 [██████████████████████░░░░░░░░]  76.4% 144.00kB/188.60kB [2s]
+
+[KWriting at 0x00058073 [█████████████████████████░░░░░]  84.8% 160.00kB/188.60kB [3s]
+
+[KWriting at 0x0005e14b [███████████████████████████░░░]  93.3% 176.00kB/188.60kB [3s]
+
+[KWriting at 0x00062e40 [██████████████████████████████] 100.0% 188.60kB/188.60kB [3s]
+Wrote 339520 bytes (193124 compressed) at 0x00010000 in 3.9 seconds (701.0 kbit/s).
+Verifying written data...
+Hash of data verified.
+
+Hard resetting via RTS pin...
+============================================= [SUCCESS] Took 41.87 seconds =============================================
+
+Environment    Status    Duration
+-------------  --------  ------------
+pantid-esp32   SUCCESS   00:00:41.874
+============================================= 1 succeeded in 00:00:41.874 =============================================
+
+Abriendo el monitor serie de pantid-esp32 a 115200 baudios (Ctrl+C para salir)...
+
+--- Terminal on COM6 | 115200 8-N-1
+--- Available filters and text transformations: debug, default, direct, esp32_exception_decoder, hexlify, log2file, nocontrol, printable, send_on_enter, time
+--- More details at https://bit.ly/pio-monitor-filters
+--- Quit: Ctrl+C | Menu: Ctrl+T | Help: Ctrl+T followed by Ctrl+H
+ts Ju␀
+=== La prueba de la pantalla del ESP32 (F8-I01) ===
+Chip: ESP32-D0WDQ6, rev 100, nucleos: 2
+Flash: 4 MB.
+ID del controlador: 0x000E0
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45820 us
+Una linea de 320 pixeles (drawFastHLine): 237 us
+Un rectangulo de 20x30 (fillRect): 391 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us
+Rotacion 0: 240 x 320
+Rotacion 1: 320 x 240
+Rotacion 2: 240 x 320
+Rotacion 3: 320 x 240
+Relleno: ROJO
+Relleno: VERDE
+Relleno: AZUL
+Relleno: NEGRO
+Relleno: BLANCO
+Velocidad (rotacion apaisada, 320x240):
+Pantalla completa (fillScreen): 45819 us
+Una linea de 320 pixeles (drawFastHLine): 213 us
+Un rectangulo de 20x30 (fillRect): 383 us

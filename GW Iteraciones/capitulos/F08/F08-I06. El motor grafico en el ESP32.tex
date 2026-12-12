@@ -1,0 +1,20 @@
+\section{Sexta iteración de la Fase 8: El motor gráfico en el ESP32}\label{sec:F08I06}
+
+\textbf{Iteración de decisión:} no hay código, no hay medidas nuevas y no abre frente; deja por escrito por qué el sistema NO cambia de motor gráfico, y dónde queda el diseño alternativo si algún día hiciera falta.
+
+\subsection{La decisión}\label{sec:F08I06Decision}
+
+El motor gráfico del ESP32 es el mismo que el del Mega (secciones~\ref{sec:F08I03} y~\ref{sec:F08I04}): la pantalla se rellena de fondo una vez en \texttt{grafIniciar} y los segmentos se encienden y apagan pintando las tiras de su máscara. Cuando se diseñó (Fase 6) se pensó que el ESP32 necesitaría un motor propio ---el fondo estático servido desde una flash mapeada y un compositor de rectángulos sucios--- porque el Mega se quedaba corto. Las medidas del aparato (sección~\ref{sec:F08I01}) dicen lo contrario: cada píxel sale a 0,60~$\mu$s (ocho veces más rápido que el Mega) y repintar la pantalla entera cuesta unos 46~ms, una cifra sin valor para el juego pero que muestra el margen del bus. Las tiras del paracaidista son pocos cientos de píxeles: el motor del Mega sobra.
+
+\textbf{Decisión: no se cambia el motor.} El mismo código común sirve en las dos placas, que era la promesa de la base común (sección~\ref{sec:F07I04}), y una pieza menos específica del ESP32 es una pieza menos que mantener.
+
+\subsection{La mejora posible, anotada donde corresponde}\label{sec:F08I06Mejora}
+
+El motor nuevo no se descarta: se \emph{aplaza}. Si algún día un cartucho exigiera más de lo que las tiras dan (muchos sprites con solape, repintados continuos), el diseño está hecho y esperando en la Fase~10:
+
+\begin{itemize}
+	\item \textbf{El diseño}, en la ampliación~\ref{sec:F10I01}: fondo estático desde la flash mapeada, compositor de rectángulos sucios (\texttt{grafSegmento} solo anota el rectángulo tocado y \texttt{grafPresentar} recompone desde el fondo una vez por iteración), presupuesto de memoria y tiempos estimados.
+	\item \textbf{La prueba}, en la ampliación~\ref{sec:F10I02}: el cartucho de prueba con fondo y segmento móvil que certificaría el compositor.
+\end{itemize}
+
+Nada de esto se desarrolla en esta fase. La Fase~8 queda cerrada con el motor del Mega, y la mejora se retomará (si se retoma) como ampliación del proyecto.

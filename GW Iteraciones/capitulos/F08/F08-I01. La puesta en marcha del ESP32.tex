@@ -2,7 +2,7 @@
 
 El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega el apartado del ESP32, el destino inicial del proyecto: el DevKit clásico con el módulo TFT de 2.8 pulgadas cableado sobre placa de prototipos, tal y como recoge el anexo~\ref{sec:A04}. Esta iteración repite con él los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
 
-El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I92} y~\ref{sec:F08I93}), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
+El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (secciones~\ref{sec:F10I01} y~\ref{sec:F10I02} de la Fase 10), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
 
 \subsection{El aparato}\label{sec:F08I01Aparato}
 
@@ -45,7 +45,7 @@ Vista la pantalla, se repite la secuencia del Mega, con la ventaja de que el có
 \begin{enumerate}
 	\item \textbf{Lectura del GWC} (iteración~\ref{sec:F07I02}): el lector es común; casi directo.
 	\item \textbf{La prueba del paracaidista} (iteración~\ref{sec:F07I03}) con fondo liso, y las medidas de tiempo y RAM libre.
-	\item \textbf{El motor gráfico con fondo:} en el Mega se hizo en las iteraciones~\ref{sec:F07I05} y~\ref{sec:F07I18}; en el ESP32 se porta el mismo motor (iteración~\ref{sec:F08I04}) siguiendo el diseño de la iteración~\ref{sec:F08I92}.
+	\item \textbf{El motor gráfico con fondo:} en el Mega se hizo en las iteraciones~\ref{sec:F07I05} y~\ref{sec:F07I18}; en el ESP32 se porta el mismo motor (iteración~\ref{sec:F08I04}) siguiendo el diseño de la sección~\ref{sec:F10I01} de la Fase 10.
 	\item \textbf{Director y motores de estados} (iteraciones~\ref{sec:F07I06} a~\ref{sec:F07I08}): comunes, ya funcionan.
 	\item \textbf{La casa en orden:} número de build (iteración~\ref{sec:F07I21}), la vía SD (iteración~\ref{sec:F07I22}) y la herramienta de línea de comandos (iteraciones~\ref{sec:F07I20} y~\ref{sec:F07I23}), con el matiz de que el binario del ESP32 son varios ficheros que escribe \texttt{esptool} (punto abierto de la iteración~\ref{sec:F07I23}).
 \end{enumerate}

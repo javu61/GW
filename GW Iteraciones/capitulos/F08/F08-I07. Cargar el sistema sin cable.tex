@@ -1,0 +1,33 @@
+\section{Séptima iteración de la Fase 8: Cargar el sistema sin cable (análisis)}\label{sec:F08I07}
+
+\textbf{Iteración de análisis:} deja planteado y decidido el \emph{cómo}, no el desarrollo, que irá más adelante o como ampliación del proyecto (Fase~10). Se adelanta el análisis para que la decisión quede tomada antes de tocar hardware.
+
+Hoy todo lo que llega al aparato llega por cable o por tarjeta: el programa se sube con \texttt{esptool} (sección~\ref{sec:F08I05CierreElegir}) y el cartucho viaja dentro del programa (vía \texttt{h}) o en la SD (vía \texttt{sd}, sección~\ref{sec:F07I22}). Esta iteración analiza las dos piezas que quedan fuera: \textbf{actualizar el programa} y \textbf{repartir cartuchos} sin cable en el ESP32. En el Mega no se plantea: no tiene radio, y su única entrada es el serie y la SD.
+
+\subsection{Actualizar el programa desde la SD}\label{sec:F08I07Sd}
+
+La tabla de particiones por defecto del ESP32 trae dos ranuras de aplicación (\texttt{app0} y \texttt{app1}) y un registro de arranque (\texttt{otadata}). El SDK (\texttt{esp\_ota\_ops}) permite escribir el firmware nuevo en la ranura \emph{inactiva}, validarlo y marcar esa como la de arranque: si la actualización falla a mitad, la ranura vieja sigue intacta y el aparato arranca como estaba. No se puede tocar el \texttt{bootloader} ni las particiones así ---eso sigue siendo solo por cable---, ni hace falta: cambian una vez y no con cada versión.
+
+\begin{itemize}
+	\item \textbf{El flujo:} la SD lleva \texttt{juego.gwc} y, si hay actualización, \texttt{firmware.bin} (el que el estante ya produce, sección~\ref{sec:F08I05CierreBats}). El usuario decide: una combinación de botones al arrancar entra en modo actualización, se escribe la ranura inactiva, se valida, se reinicia y el fichero se renombra para no repetir. Sin pulsación, arranque normal.
+	\item \textbf{El prerrequisito, en orden:} soldar la SD de la ranura del módulo TFT (CS propuesto GPIO~13, anexo~\ref{sec:A04}); cerrar la vía SD del \emph{cartucho} en el ESP32 (los entornos \texttt{*\_esp32} con SD de los manifiestos son hoy declarativos); y este después.
+	\item \textbf{El riesgo, controlado:} la escritura A/B garantiza que un corte de luz a mitad deje el aparato con el firmware anterior.
+\end{itemize}
+
+\subsection{Repartir cartuchos por WiFi o Bluetooth}\label{sec:F08I07Red}
+
+La clave del análisis es separar \textbf{transporte} de \textbf{almacenamiento}: WiFi y BT no serían una vía nueva de carga (una vía es \emph{dónde vive} el cartucho, y \texttt{cargaVia()} seguiría diciendo \texttt{h} o \texttt{sd}), sino canales que dejan el GWC en un sitio que el aparato ya sabe leer (la SD, o la partición de datos de la flash mapeada del plan de la fase). Todo pasa por \texttt{cargaByte()}, así que el núcleo común no se entera.
+
+\begin{itemize}
+	\item \textbf{WiFi (la natural):} el ESP32 monta un servidor HTTP mínimo y el cartucho llega como un \texttt{POST} a la SD o a la flash; velocidad sobrada (un cartucho con fondo, 150~KB, en un instante) y el mismo mecanismo que el OTA por red (\texttt{ArduinoOTA} desde el PC, \texttt{esp\_https\_ota} desde un servidor). Lo frenan las credenciales (se guardarían una vez en la NVS, configuradas por el serie o por un cartucho) y que el uso normal de la máquina es sin red. El puente desde el PC sería un \texttt{.bat} con \texttt{curl}, como mandan los navegadores no tocar red ni disco (sección~\ref{sec:F07I23Futuro}).
+	\item \textbf{Bluetooth clásico SPP (el sin-red):} el aparato se empareja con Windows como un puerto COM más y un \texttt{.bat} manda el GWC por ahí con un protocolo mínimo. A favor, no necesita router ni credenciales; en contra, velocidad práctica de decenas de KB/s, emparejamiento torpe y todo a medida (no hay OTA ni transferencia estándar por BT en el núcleo Arduino). BLE, descartado: MTUs pequeños y sin transferencia de ficheros.
+	\item \textbf{La decisión:} WiFi si llega a desarrollarse, por velocidad y por reutilizar el mecanismo del OTA; BT solo si el caso fuera << actualizar fuera de casa, sin red>> , que no es el nuestro.
+\end{itemize}
+
+\subsection{La conclusión del análisis}\label{sec:F08I07Conclusion}
+
+\begin{itemize}
+	\item \textbf{Se hace, en este orden y cuando toque hardware:} OTA por SD (primero), cartuchos por WiFi (después, como ampliación). BT, descartado de momento.
+	\item \textbf{El desarrollo no va en esta fase:} va en la Fase~10, cuando la SD esté soldada y la vía SD del cartucho esté cerrada en el ESP32.
+	\item \textbf{El premio final} de la vía red sería cerrar el círculo del Generador: pestaña Generador << Generar y subir al aparato>>{} sin pasar por SD ni cable (sección~\ref{sec:F07I15}).
+\end{itemize}

@@ -1,8 +1,8 @@
 \section{Cuarta iteración de la Fase 8: El fondo en el ESP32}\label{sec:F08I04}
 
-Con el sistema entero corriendo en el ESP32 (sección~\ref{sec:F08I03}), esta iteración lleva a la pantalla la última pieza gráfica que quedó en el esqueleto: \textbf{la imagen de fondo del Bloque~5}. Es la iteración~\ref{sec:F07I17} y~\ref{sec:F07I18} del Mega repetida, y la repetición es casi literal: la conversión y la lectura ya son comunes, y del trabajo hecho entonces solo hay que portar \emph{pintarFondo}, la función que vuelca la imagen a la pantalla. El RGB565 es el formato nativo del ILI9341, así que aquí ni siquiera hay conversión en el vuelco.
+Con el sistema corriendo en el ESP32, esta iteración lleva a la pantalla la última pieza gráfica que quedó en el esqueleto: \textbf{la imagen de fondo del Bloque~5}. Se corresponde con las iteraciones~\ref{sec:F07I17} y~\ref{sec:F07I18} que se ejecutaron para el Mega, y la repetición es casi literal: la conversión y la lectura ya son comunes, y del trabajo hecho entonces solo hay que portar \emph{pintarFondo}, la función que vuelca la imagen a la pantalla. El RGB565 es el formato nativo del ILI9341, así que aquí ni siquiera hay conversión en el vuelco.
 
-\subsection{Lo que ya es común y no se toca}\label{sec:F08I04Comun}
+\subsection{Lo que ya es común y no requiere cambios}\label{sec:F08I04Comun}
 
 \begin{itemize}
 	\item \textbf{La conversión} (sección~\ref{sec:F07I17}): es del Designer; el GWC ya lleva la imagen en el formato final de la pantalla (sección~\ref{sec:F07I16}), sin RGB888 intermedio en el aparato.
@@ -12,7 +12,7 @@ Con el sistema entero corriendo en el ESP32 (sección~\ref{sec:F08I03}), esta it
 
 \subsection{El puerto de pintarFondo}\label{sec:F08I04Puerto}
 
-En el Mega (sección~\ref{sec:F07I18}) el fondo se pinta por filas: un buffer de una fila en RAM (640~bytes) y un vuelco por fila con \texttt{setAddrWindow} y \texttt{pushColors}, en lugar de 76\,800 \texttt{drawPixel}. El puerto al ESP32 es directo porque \texttt{Adafruit\_ILI9341} hereda de \texttt{Adafruit\_SPITFT} las dos funciones que el vuelco necesita: la capa de la pantalla cambia, el algoritmo no. Es el mismo código de \texttt{grafico\_mega.cpp} con el tipo del \texttt{tft} cambiado:
+En el Mega (sección~\ref{sec:F07I18}) el fondo se pinta por filas: un buffer de una fila en RAM (640~bytes) y un vuelco por fila con \texttt{setAddrWindow} y \texttt{pushColors}, en lugar de 76\,800 \texttt{drawPixel}. El traspaso al ESP32 es directo porque \texttt{Adafruit\_ILI9341} hereda de \texttt{Adafruit\_SPITFT} las dos funciones que el vuelco necesita: la capa de la pantalla cambia, el algoritmo no. Es el mismo código de \texttt{grafico\_mega.cpp} con el tipo del \texttt{tft} cambiado:
 
 \begin{itemize}
 	\item \textbf{Formato 1} (RGB565 crudo, byte alto primero): dos lecturas de \texttt{byteEn} por píxel.
@@ -53,7 +53,6 @@ En el Mega (sección~\ref{sec:F07I18}) el fondo se pinta por filas: un buffer de
 \subsection{Puntos abiertos}\label{sec:F08I04Abiertos}
 
 \begin{itemize}
-	\item \textbf{La medida en el aparato:} esta iteración se cierra sin él (el código compila y enlaza en el banco de las ocho combinaciones); la prueba real y sus ms quedan para la sesión con el aparato, junto con las de las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}.
 	\item \textbf{El compositor de rectángulos sucios} (diseño en la sección~\ref{sec:F08I93}): sigue como posibilidad, no como necesidad; con 46~ms de relleno completo no hace falta.
 	\item \textbf{El fondo desde la flash mapeada} (partición de datos del ESP32, en el plan de la fase): después; hoy el cartucho viaja dentro del programa, como en el Mega.
 \end{itemize}

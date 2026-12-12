@@ -1,8 +1,8 @@
 \section{Quinta iteración de la Fase 8: Herramientas y cierre}\label{sec:F08I05}
 
-El ESP32 ya hace lo mismo que el Mega (secciones~\ref{sec:F08I02} a~\ref{sec:F08I04}); esta iteración le da lo que el Mega consiguió en las iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}: compilar y subir desde la línea de comandos, el estante de binarios, el número de build y los manifiestos. Casi todo estaba hecho y solo había que estirarlo al ESP32; la pieza realmente nueva es el binario, porque el ESP32 no produce un \texttt{firmware.hex} único sino tres ficheros que se escriben en tres direcciones.
+El ESP32 ya funciona como el Mega (secciones~\ref{sec:F08I02} a~\ref{sec:F08I04}); esta iteración completa lo que ya se hizo para el Mega en las iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}: compilar y subir desde la línea de comandos, el estante de binarios, el número de build y los manifiestos. Casi todo estaba hecho y solo había que ajustarlo al ESP32; la pieza realmente nueva es el binario, porque el ESP32 no produce un \texttt{firmware.hex} único sino tres ficheros que se escriben en tres direcciones.
 
-\subsection{El binario del ESP32 en el estante}\label{sec:F08I05CierreBats}
+\subsection{El binario del ESP32 en el directorio}\label{sec:F08I05CierreBats}
 
 Al compilar un entorno del ESP32, PlatformIO deja en \texttt{.pio\textbackslash build\textbackslash \textless{}entorno\textgreater{}} tres ficheros: \texttt{bootloader.bin} (el cargador de arranque, que se escribe en \texttt{0x1000}), \texttt{partitions.bin} (la tabla de particiones, en \texttt{0x8000}) y \texttt{firmware.bin} (el programa, en \texttt{0x10000}). Los \texttt{.bat} que compilan (\texttt{compilar.bat} y \texttt{compilar-cargar.bat}) copian ahora los tres al directorio \texttt{binarios/} junto al propio \texttt{.bat} (F7-I23), con el nombre de la carpeta del paquete y el apellido de cada pieza:
 
@@ -21,7 +21,7 @@ El estante con selector (sección~\ref{sec:F07I23}) subía \texttt{.hex} con \te
 	\item La escritura la hace \texttt{esptool} (el \texttt{tool-esptoolpy} que trae PlatformIO, como \texttt{avrdude} trae el suyo), con el intérprete de Python del propio PlatformIO (\texttt{penv\textbackslash Scripts\textbackslash python.exe}); nada que instalar:
 	
 	\medskip
-	\texttt{esptool.py -{}-chip esp32 -{}-port COMn -{}-baud 921600 write\_flash 0x1000 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin}
+	\texttt{esptool.py -{}-chip esp32 -{}-port COMn -{}-baud 921600 write\_flash 0x1000 \\bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin}
 	\medskip
 	
 	\item El baudio es el \texttt{upload\_speed} de los entornos del ESP32 en \texttt{platformio.ini}. Los mensajes de error dicen qué ruta se buscó, como en el Mega.
@@ -33,7 +33,7 @@ El contador manual de la iteración~\ref{sec:F07I21} sigue la misma regla: se su
 
 \subsection{La SD de la ranura del módulo TFT}\label{sec:F08I05CierreSd}
 
-El módulo ILI9341 trae una ranura microSD con cuatro pines por soldar (CS, MOSI, MISO y SCK); comparte el bus SPI de la pantalla y el CS propuesto es el GPIO~13, a fijar al soldar (conexiones al final del README, confirmación definitiva en el anexo~\ref{sec:A04}). Sin soldadura no hay prueba, y sin prueba no hay código: la vía SD del ESP32 (el equivalente de la sección~\ref{sec:F07I22}) queda abierta para cuando el hardware esté; los entornos \texttt{*\_esp32} con SD de los manifiestos siguen siendo declarativos hasta entonces.
+El módulo ILI9341 trae una ranura microSD con cuatro pines por soldar (CS, MOSI, MISO y SCK); comparte el bus SPI de la pantalla y el CS propuesto es el GPIO~13, a fijar al soldar (conexiones definidas en el anexo~\ref{sec:A04}). Sin soldadura no hay prueba, y sin prueba no hay código: la vía SD del ESP32 (el equivalente de la sección~\ref{sec:F07I22}) queda abierta para cuando el hardware esté; los entornos \texttt{*\_esp32} con SD de los manifiestos siguen siendo declarativos hasta entonces.
 
 \subsection{Los manifiestos del ESP32}\label{sec:F08I05CierreManifiestos}
 

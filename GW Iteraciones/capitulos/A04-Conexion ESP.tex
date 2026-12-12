@@ -74,13 +74,55 @@ La elección evita los pines delicados del ESP32; es la misma regla que se aplic
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.7\linewidth]{imagenes/propias/A04-I02.png}
-\caption{ESP32 con pantalla}
+\includegraphics[width=1\linewidth]{imagenes/propias/A04-I02.png}
+\caption{ESP32 con pantalla, SD y botones cableados}
 \label{fig:ESP02}
 \end{figure}
+
+Las conexiones son: 
+\begin{table}[htbp]
+	\centering
+	\begin{tabular}{|l|l|}
+		\hline
+		\textbf{Pin de pantalla} & \textbf{ESP32} \\ \hline
+		VCC        & 3V3 \\ \hline
+		GND        & GND \\ \hline
+		CS         & P5  \\ \hline
+		RESET      & P4  \\ \hline
+		DC         & P2  \\ \hline
+		SDI (MOSI) & P23 \\ \hline
+		SCK        & P18 \\ \hline
+		LED        & 3V3 \\ \hline
+		SDO (MISO) & P19 \\ \hline
+	\end{tabular}
+	\caption{Conexión de pines entre la pantalla y el ESP32}
+	\label{tab:pines_pantalla}
+\end{table}
+
 
 \section*{Carga y monitor serie}
 
 Los entornos son \texttt{pruebas-esp32} (primera prueba de pantalla) y \texttt{juego-esp32} (juego con el núcleo común). El comando: \texttt{pio run -e pruebas-esp32 -t upload}. El monitor serie está a 115200 baudios y la carga a 921600 (\texttt{platformio.ini}). 
+
+\section*{Conexión de la SD}
+
+El modulo TFT de 2,8" lleva ranura SD en la parte trasera, con una conexión de 4 pines propios: CS, MOSI, MISO y SCK, aunque falta soldarles los pines.
+
+Comparte el bus SPI con la pantalla, cada uno con su CS (dos esclavos en el mismo bus)- Las conexiones necesarias son:
+
+\begin{table}[htbp]
+	\centering
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Señal SPI} & \textbf{Pin ESP32} & \textbf{Observaciones} \\ \hline
+		SCK  & GPIO 18 & El mismo de la pantalla \\ \hline
+		MOSI & GPIO 23 & El mismo de la pantalla \\ \hline
+		MISO & GPIO 19 & El mismo de la pantalla \\ \hline
+		CS   & GPIO 13 & Pin libre sin strapping \\ \hline
+	\end{tabular}
+	\caption{Asignación de pines de la SD}
+	\label{tab:pines_spi}
+\end{table}
+
 
 \end{document}

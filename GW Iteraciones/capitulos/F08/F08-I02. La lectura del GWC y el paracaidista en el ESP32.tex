@@ -16,7 +16,7 @@ El módulo de carga es el común \texttt{carga\_h}: el cartucho viaja dentro del
 
 \subsection{El paracaidista sobre el esqueleto del motor}\label{sec:F08I02Motor}
 
-El motor gráfico del ESP32 sigue siendo el esqueleto provisional de la iteración~\ref{sec:F07I04}: rellena la pantalla con el \texttt{ColorFondo} del cartucho (el mismo contrato que el Mega, sección~\ref{sec:F07I11}) y enciende y apaga segmentos pintando tiras de la máscara, como el Mega de la iteración~\ref{sec:F07I05}. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}) vienen después: esta prueba no los necesita, porque el Parachute va sin imagen de fondo y el fondo liso es el \texttt{ColorFondo} del Bloque~0. Los botones del aparato (los pines del \texttt{gws.h}) los lee \texttt{botonesLeer()} por si el director los pide, pero esta prueba no los usa: la Secuencia mueve al paracaidista sola, como en el Mega.
+El motor gráfico del ESP32 sigue siendo el esqueleto provisional de la iteración~\ref{sec:F07I04}: rellena la pantalla con el \texttt{ColorFondo} del cartucho (el mismo contrato que el Mega, sección~\ref{sec:F07I11}) y enciende y apaga segmentos pintando tiras de la máscara, como el Mega de la iteración~\ref{sec:F07I05}. El fondo viene en la iteración siguiente (sección~\ref{sec:F08I04}) y el compositor de rectángulos sucios más adelante (diseño en la sección~\ref{sec:F08I93}): esta prueba no los necesita, porque el Parachute va sin imagen de fondo y el fondo liso es el \texttt{ColorFondo} del Bloque~0. Los botones del aparato (los pines del \texttt{gws.h}) los lee \texttt{botonesLeer()} por si el director los pide, pero esta prueba no los usa: la Secuencia mueve al paracaidista sola, como en el Mega.
 
 \subsection{Lo que se observa y lo que se mide}\label{sec:F08I02Medidas}
 
@@ -56,6 +56,6 @@ No toca el núcleo común, ni \texttt{src/pruebas}, ni los manifiestos: el progr
 
 \begin{itemize}
 	\item \textbf{Los botones:} esta prueba no los usa; la lectura por \texttt{botonesLeer()} con los pines del \texttt{gws.h} se comprobará con la pantalla de comprobación del juego (sección~\ref{sec:F07I10}).
-	\item \textbf{El fondo y el compositor:} el diseño está en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}; el esqueleto de tiras vale mientras no haya imagen de fondo.
+	\item \textbf{El fondo y el compositor:} el fondo se porta en la iteración siguiente (sección~\ref{sec:F08I04}) y el compositor queda como posibilidad (diseño en la sección~\ref{sec:F08I93}); el esqueleto de tiras vale mientras no haya imagen de fondo.
 	\item \textbf{El cartucho en la flash mapeada} (partición de datos, CRC y volcado por serie, en el plan de la fase): después; hoy el cartucho viaja dentro del programa, como en el Mega.
 \end{itemize}

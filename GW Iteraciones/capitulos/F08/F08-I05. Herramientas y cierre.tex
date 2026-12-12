@@ -1,0 +1,78 @@
+\section{Quinta iteración de la Fase 8: Herramientas y cierre}\label{sec:F08I05}
+
+El ESP32 ya hace lo mismo que el Mega (secciones~\ref{sec:F08I02} a~\ref{sec:F08I04}); esta iteración le da lo que el Mega consiguió en las iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}: compilar y subir desde la línea de comandos, el estante de binarios, el número de build y los manifiestos. Casi todo estaba hecho y solo había que estirarlo al ESP32; la pieza realmente nueva es el binario, porque el ESP32 no produce un \texttt{firmware.hex} único sino tres ficheros que se escriben en tres direcciones.
+
+\subsection{El binario del ESP32 en el estante}\label{sec:F08I05CierreBats}
+
+Al compilar un entorno del ESP32, PlatformIO deja en \texttt{.pio\textbackslash build\textbackslash \textless{}entorno\textgreater{}} tres ficheros: \texttt{bootloader.bin} (el cargador de arranque, que se escribe en \texttt{0x1000}), \texttt{partitions.bin} (la tabla de particiones, en \texttt{0x8000}) y \texttt{firmware.bin} (el programa, en \texttt{0x10000}). Los \texttt{.bat} que compilan (\texttt{compilar.bat} y \texttt{compilar-cargar.bat}) copian ahora los tres al directorio \texttt{binarios/} junto al propio \texttt{.bat} (F7-I23), con el nombre de la carpeta del paquete y el apellido de cada pieza:
+
+\begin{itemize}
+	\item \texttt{\textless{}carpeta\textgreater{}.bin} ---el firmware---, \texttt{\textless{}carpeta\textgreater{}\_bootloader.bin} y \texttt{\textless{}carpeta\textgreater{}\_partitions.bin}: los tres juntos son el sistema, y así viajan y se guardan juntos en el estante.
+	\item La regla de la iteración~\ref{sec:F07I23} se mantiene: si no hay \texttt{firmware.hex} (el Mega) ni \texttt{firmware.bin} (el ESP32), no se copia nada y no es un error.
+	\item Con el cartucho en el \texttt{gwc.h}, el cartucho (y su fondo) viaja dentro del \texttt{firmware.bin}: igual que en el Mega, un solo sistema por compilación.
+\end{itemize}
+
+\subsection{Subir el binario del ESP32 sin fuentes: elegirYsubir.bat}\label{sec:F08I05CierreElegir}
+
+El estante con selector (sección~\ref{sec:F07I23}) subía \texttt{.hex} con \texttt{avrdude}; ahora reconoce también los \texttt{.bin} y elige la herramienta por la extensión:
+
+\begin{itemize}
+	\item La lista del directorio muestra \texttt{.hex} y \texttt{.bin} juntos, numerados y con su fecha; elegido un \texttt{.bin}, busca a su lado los dos ficheros de apoyo (primero con su mismo nombre base, \texttt{\textless{}nombre\textgreater{}\_bootloader.bin} y \texttt{\textless{}nombre\textgreater{}\_partitions.bin}; si no están, con el nombre genérico \texttt{bootloader.bin} y \texttt{partitions.bin} en el mismo directorio). Si faltan, mensaje claro y nada más.
+	\item La escritura la hace \texttt{esptool} (el \texttt{tool-esptoolpy} que trae PlatformIO, como \texttt{avrdude} trae el suyo), con el intérprete de Python del propio PlatformIO (\texttt{penv\textbackslash Scripts\textbackslash python.exe}); nada que instalar:
+	
+	\medskip
+	\texttt{esptool.py -{}-chip esp32 -{}-port COMn -{}-baud 921600 write\_flash 0x1000 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin}
+	\medskip
+	
+	\item El baudio es el \texttt{upload\_speed} de los entornos del ESP32 en \texttt{platformio.ini}. Los mensajes de error dicen qué ruta se buscó, como en el Mega.
+\end{itemize}
+
+\subsection{El número de build}\label{sec:F08I05CierreBuild}
+
+El contador manual de la iteración~\ref{sec:F07I21} sigue la misma regla: se sube cuando cambia el CÓDIGO del sistema externo, no el cartucho. Sube a \textbf{build 2}: el fix de \texttt{cargaByte} (\texttt{pgm\_read\_ptr}, sección~\ref{sec:F08I02}) y el fondo del ESP32 (sección~\ref{sec:F08I04}) son cambios del sistema. El historial queda en \texttt{sistemas\_externos/Builds.md}. La vía del cartucho (\texttt{h}/\texttt{sd}) sigue sin escribirse: la declara \texttt{cargaVia()}.
+
+\subsection{La SD de la ranura del módulo TFT}\label{sec:F08I05CierreSd}
+
+El módulo ILI9341 trae una ranura microSD con cuatro pines por soldar (CS, MOSI, MISO y SCK); comparte el bus SPI de la pantalla y el CS propuesto es el GPIO~13, a fijar al soldar (conexiones al final del README, confirmación definitiva en el anexo~\ref{sec:A04}). Sin soldadura no hay prueba, y sin prueba no hay código: la vía SD del ESP32 (el equivalente de la sección~\ref{sec:F07I22}) queda abierta para cuando el hardware esté; los entornos \texttt{*\_esp32} con SD de los manifiestos siguen siendo declarativos hasta entonces.
+
+\subsection{Los manifiestos del ESP32}\label{sec:F08I05CierreManifiestos}
+
+Ya existen y están en el formato nuevo (sección~\ref{sec:F07I15}): \texttt{esp\_prueba\_0\_h.json}, \texttt{esp\_prueba\_0\_gwc.json} y \texttt{esp\_juego\_0\_gwc.json}, con el entorno de destino correcto en cada caso y \texttt{compilar.bat}/\texttt{cargar.bat} en la base común. Esta iteración solo los verifica; no hace falta regenerarlos.
+
+\subsection{Los cambios}\label{sec:F08I05CierreCambios}
+
+\begin{enumerate}
+	\item \texttt{compilar.bat} y \texttt{compilar-cargar.bat}: copia del \texttt{firmware.bin} (+ \texttt{bootloader.bin} y \texttt{partitions.bin}) al estante \texttt{binarios/}, con el nombre de la carpeta.
+	\item \texttt{elegirYsubir.bat}: lista \texttt{.hex} y \texttt{.bin}; para el \texttt{.bin}, esptool con las tres direcciones y búsqueda de los ficheros de apoyo junto al elegido.
+	\item \texttt{include/version.h}: \texttt{GW\_BUILD} sube a 2; \texttt{sistemas\_externos/Builds.md}: fila del build 2.
+	\item \texttt{menu.bat}: el comentario de la opción de subir un binario menciona el \texttt{.bin} del ESP32.
+	\item Este capítulo y el Estado del proyecto al día.
+\end{enumerate}
+
+\subsection{La prueba}\label{sec:F08I05CierrePrueba}
+
+\begin{enumerate}
+	\item Compilar \texttt{pruebas-esp32} con \texttt{compilar.bat} y comprobar en \texttt{binarios/} los tres ficheros con el nombre de la carpeta; compilar de nuevo y ver que se sustituyen.
+	\item Desconectado el aparato, \texttt{elegirYsubir.bat}: la lista muestra los \texttt{.bin}; elegido uno sin su bootloader junto, el mensaje de error dice qué faltó y dónde se buscó.
+	\item Con el ESP32 conectado, \texttt{elegirYsubir.bat} sin fuentes delante: elige el \texttt{.bin}, esptool escribe las tres direcciones y el aparato arranca con el build 2 por el serie.
+	\item Ocultar (renombrar) \texttt{tool-esptoolpy} y comprobar el mensaje de dónde se buscó y \texttt{RESULTADO: ERROR}.
+	\item Compilar un entorno del Mega y comprobar que su \texttt{.hex} sigue copiándose igual.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F08I05CierreCriterios}
+
+\begin{itemize}
+	\item Compilar un entorno del ESP32 deja en \texttt{binarios/} el \texttt{firmware.bin} con su bootloader y sus particiones, con el nombre de la carpeta; y compilar uno del Mega sigue dejando su \texttt{.hex}.
+	\item \texttt{elegirYsubir.bat} sube el \texttt{.bin} del ESP32 sin compilar, sin fuentes y sin abrir VSC, y el aparato arranca; los \texttt{.hex} del Mega siguen subiendo por \texttt{avrdude} como antes.
+	\item El aparato anuncia el build 2 al arrancar, y \texttt{Builds.md} explica qué era.
+	\item Los manifiestos del ESP32 generan paquetes que compilan y suben con los .bat sin ningún ajuste manual.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F08I05CierreAbiertos}
+
+\begin{itemize}
+	\item \textbf{La prueba con aparato:} como las anteriores, esta iteración se cierra sin él; compilar, subir con esptool y ver el build 2 queda para la sesión con el aparato.
+	\item \textbf{Los pines de la SD de la ranura} (por soldar; CS propuesto GPIO~13): cuando estén, la vía SD del ESP32; los entornos declarativos de los manifiestos esperan ese momento.
+	\item \textbf{El cartucho en la flash mapeada} (partición de datos, CRC y volcado por serie, en el plan de la fase): solo si la SD de la ranura no bastara.
+	\item \textbf{La ruta de \texttt{tool-esptoolpy}:} como con \texttt{tool-avrdude}, puede variar con la versión de PlatformIO; si cambia, solo hay que ajustar la búsqueda de \texttt{elegirYsubir.bat}.
+\end{itemize}

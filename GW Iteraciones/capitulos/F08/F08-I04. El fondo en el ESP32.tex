@@ -1,0 +1,59 @@
+\section{Cuarta iteración de la Fase 8: El fondo en el ESP32}\label{sec:F08I04}
+
+Con el sistema entero corriendo en el ESP32 (sección~\ref{sec:F08I03}), esta iteración lleva a la pantalla la última pieza gráfica que quedó en el esqueleto: \textbf{la imagen de fondo del Bloque~5}. Es la iteración~\ref{sec:F07I17} y~\ref{sec:F07I18} del Mega repetida, y la repetición es casi literal: la conversión y la lectura ya son comunes, y del trabajo hecho entonces solo hay que portar \emph{pintarFondo}, la función que vuelca la imagen a la pantalla. El RGB565 es el formato nativo del ILI9341, así que aquí ni siquiera hay conversión en el vuelco.
+
+\subsection{Lo que ya es común y no se toca}\label{sec:F08I04Comun}
+
+\begin{itemize}
+	\item \textbf{La conversión} (sección~\ref{sec:F07I17}): es del Designer; el GWC ya lleva la imagen en el formato final de la pantalla (sección~\ref{sec:F07I16}), sin RGB888 intermedio en el aparato.
+	\item \textbf{La lectura} (sección~\ref{sec:F07I16}): \texttt{procesarBloque\_5} es núcleo común y rellena \texttt{fondoCartucho} (\texttt{presente}, formato 1/2/3, \texttt{dirDatos}, \texttt{numColores} y la paleta ya montada en RGB565 en RAM). La imagen NO se copia: queda donde está el cartucho (la flash, vía \texttt{gwc.h}) y se lee con \texttt{byteEn()} en el momento de pintar.
+	\item \textbf{El ancho y el alto} los manda el Bloque~0 (\texttt{anchoPantalla} y \texttt{altoPantalla}), como en el Mega.
+\end{itemize}
+
+\subsection{El puerto de pintarFondo}\label{sec:F08I04Puerto}
+
+En el Mega (sección~\ref{sec:F07I18}) el fondo se pinta por filas: un buffer de una fila en RAM (640~bytes) y un vuelco por fila con \texttt{setAddrWindow} y \texttt{pushColors}, en lugar de 76\,800 \texttt{drawPixel}. El puerto al ESP32 es directo porque \texttt{Adafruit\_ILI9341} hereda de \texttt{Adafruit\_SPITFT} las dos funciones que el vuelco necesita: la capa de la pantalla cambia, el algoritmo no. Es el mismo código de \texttt{grafico\_mega.cpp} con el tipo del \texttt{tft} cambiado:
+
+\begin{itemize}
+	\item \textbf{Formato 1} (RGB565 crudo, byte alto primero): dos lecturas de \texttt{byteEn} por píxel.
+	\item \textbf{Formato 2} (paleta de 8 bits): un índice por píxel y una lectura a la paleta en RAM.
+	\item \textbf{Formato 3} (paleta de 4 bits, nibble alto primero): la cadena es continua, sin rellenar filas; el byte del píxel $(x, y)$ es el de la posición $ancho \cdot y + x$ de la cadena.
+	\item \textbf{La defensa del ancho:} \texttt{FONDO\_ANCHO\_MAX} es del aparato (como el ID de la pantalla o los pines); el respaldo, 320, es exactamente el ancho del ILI9341 apaisado. Si un cartucho declarara una pantalla más ancha, \texttt{pintarFondo} avisa por el serie y no pinta.
+\end{itemize}
+
+\texttt{grafIniciar} cumple el mismo contrato que en el Mega (sección~\ref{sec:F07I11}): rellena la pantalla con el \texttt{ColorFondo}, y si el cartucho trae fondo lo pinta UNA VEZ, antes de la primera marca y sin tocar las marcas nunca. La medida de \texttt{millis()} que pidió la iteración del Mega se repite aquí: el serie imprime <<Fondo del Bloque 5 pintado en N ms.>>
+
+\subsection{Los cambios}\label{sec:F08I04Cambios}
+
+\begin{enumerate}
+	\item \texttt{src/esp/grafico\_esp.cpp}: \texttt{pintarFondo} (los tres formatos, buffer de fila, defensa del ancho), \texttt{grafIniciar} con el fondo y la medida, y los comentarios del esqueleto puestos al día (ya no es un esqueleto: fondo y tiras, como el Mega).
+	\item Nada del núcleo común, ni \texttt{src/mega}, ni \texttt{src/pruebas}, ni \texttt{src/juego}, ni los manifiestos: es la capa de plataforma del ESP32 sola.
+	\item Este capítulo y el Estado del proyecto al día.
+\end{enumerate}
+
+\subsection{La prueba}\label{sec:F08I04Prueba}
+
+\begin{enumerate}
+	\item Un cartucho con fondo (generado desde el Designer con la imagen de fondo activada, en cualquiera de los formatos 1, 2 o 3), compilado en el entorno \texttt{juego-esp32} y subido con \texttt{pio run -e juego-esp32 -t upload} o los .bat del paquete.
+	\item Al arrancar, el fondo completo en la pantalla (el mismo dibujo que en el simulador y en el Mega) y en el serie la línea <<Fondo del Bloque 5 pintado en N ms.>>
+	\item El juego corre encima del fondo sin rastro ni parpadeo: las tiras de la máscara borran con el color del fondo solo donde hicieron falta.
+	\item Repetir con los tres formatos de fondo y comparar los ms con los del Mega (sección~\ref{sec:F07I18}): la referencia del Mega es la fila por \texttt{pushColors}; en el ESP32, con el bus a 40~MHz y 0,60~$\mu$s por píxel (sección~\ref{sec:F08I01}), se espera del orden del relleno completo, unos 46~ms.
+	\item Compilar los entornos del Mega y comprobar que no cambia nada.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F08I04Criterios}
+
+\begin{itemize}
+	\item El fondo del Bloque~5 se pinta en el ESP32 con los tres formatos, igual que en el simulador y que en el Mega.
+	\item El fondo se pinta una sola vez en \texttt{grafIniciar}, bajo los segmentos, y las marcas no se ven afectadas (contrato de la sección~\ref{sec:F07I11}).
+	\item El tiempo de pintado queda anotado y comparado con el del Mega.
+	\item El código del fondo es el mismo fichero de algoritmo en las dos placas; solo cambia la capa de la pantalla.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F08I04Abiertos}
+
+\begin{itemize}
+	\item \textbf{La medida en el aparato:} esta iteración se cierra sin él (el código compila y enlaza en el banco de las ocho combinaciones); la prueba real y sus ms quedan para la sesión con el aparato, junto con las de las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}.
+	\item \textbf{El compositor de rectángulos sucios} (diseño en la sección~\ref{sec:F08I93}): sigue como posibilidad, no como necesidad; con 46~ms de relleno completo no hace falta.
+	\item \textbf{El fondo desde la flash mapeada} (partición de datos del ESP32, en el plan de la fase): después; hoy el cartucho viaja dentro del programa, como en el Mega.
+\end{itemize}

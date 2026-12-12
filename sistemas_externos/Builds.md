@@ -9,3 +9,4 @@ fichero es el historial de lo que era cada build; no viaja en los ZIP.
 | Build | Fecha      | Que era                                                        |
 |------:|------------|----------------------------------------------------------------|
 | 1     | 2026 12 10 | La version por el serie y en pantalla (F6-I26); via h y via SD |
+| 2     | 2026 12 12 | Fase 8: fix de cargaByte (pgm_read_ptr) y el fondo en el ESP32 (F8-I02/I04); los .bat copian el firmware.bin del ESP32 |

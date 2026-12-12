@@ -2,7 +2,7 @@
 
 El Mega queda cerrado (sección~\ref{sec:F07I12}) y con su herramienta de línea de comandos completa (iteraciones~\ref{sec:F07I20} a~\ref{sec:F07I23}). Llega el apartado del ESP32, el destino inicial del proyecto: el DevKit clásico con el módulo TFT de 2.8 pulgadas cableado sobre placa de prototipos, tal y como recoge el anexo~\ref{sec:A04}. Esta iteración repite con él los primeros pasos que ya se dieron con el Mega: preparar el entorno de compilación (la iteración~\ref{sec:F06I04}) y la primera prueba de la pantalla, con su identificación, sus rotaciones, sus colores y sus velocidades (la iteración~\ref{sec:F07I01}).
 
-El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I02} y~\ref{sec:F08I03}), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
+El resto del camino es repetir la secuencia del Mega ---leer el GWC (iteración~\ref{sec:F07I02}), la prueba del paracaidista (iteración~\ref{sec:F07I03}), el motor gráfico (iteración~\ref{sec:F07I05}), el director (iteración~\ref{sec:F07I06}) y los motores de estados (iteraciones~\ref{sec:F07I07} y~\ref{sec:F07I08})--- y casi todo el código ya existe y es común: \texttt{src/esp} comparte el \texttt{nucleo} con el Mega desde la iteración~\ref{sec:F07I04}. El diseño del fondo y del compositor también está hecho (iteraciones~\ref{sec:F08I92} y~\ref{sec:F08I93}), y no depende de PSRAM ni de un controlador concreto. Esta iteración no toca nada de eso: primero hay que ver píxeles en la pantalla real.
 
 \subsection{El aparato}\label{sec:F08I01Aparato}
 
@@ -22,7 +22,7 @@ Los entornos \texttt{pruebas-esp32} y \texttt{juego-esp32} existen desde la iter
 
 \begin{itemize}
 	\item \textbf{\texttt{pantid-esp32}:} compila solo su carpeta \texttt{src/pantid\_esp/}, con las mismas bibliotecas del proyecto (\texttt{Adafruit\_GFX}, \texttt{Adafruit\_BusIO} y \texttt{Adafruit\_ILI9341}); los demás entornos la excluyen por sus filtros, para que cada programa tenga su propio \texttt{setup()} y \texttt{loop()}.
-	\item \textbf{La biblioteca del controlador:} la candidata es \texttt{Adafruit\_ILI9341}, que ya usan los entornos del proyecto; esta prueba la confirma (o no) como motor de la capa de plataforma del ESP32, con \texttt{TFT\_eSPI} y \texttt{Arduino\_GFX} como alternativas. El criterio no es la más rica en funciones, sino la que mejor encaje con el motor gráfico por filas y tiras de la iteración~\ref{sec:F08I02} (ventana + vuelco de píxeles).
+	\item \textbf{La biblioteca del controlador:} la candidata es \texttt{Adafruit\_ILI9341}, que ya usan los entornos del proyecto; esta prueba la confirma (o no) como motor de la capa de plataforma del ESP32, con \texttt{TFT\_eSPI} y \texttt{Arduino\_GFX} como alternativas. El criterio no es la más rica en funciones, sino la que mejor encaje con el motor gráfico por filas y tiras (ventana + vuelco de píxeles, el mismo motor que el del Mega).
 	\item \textbf{El \texttt{nucleo} no cambia:} lector del GWC, director y motores de estados ya compilan para esp32 y funcionan sin cambios.
 \end{itemize}
 
@@ -45,7 +45,7 @@ Vista la pantalla, se repite la secuencia del Mega, con la ventaja de que el có
 \begin{enumerate}
 	\item \textbf{Lectura del GWC} (iteración~\ref{sec:F07I02}): el lector es común; casi directo.
 	\item \textbf{La prueba del paracaidista} (iteración~\ref{sec:F07I03}) con fondo liso, y las medidas de tiempo y RAM libre.
-	\item \textbf{El motor gráfico con fondo:} en el Mega se hizo en las iteraciones~\ref{sec:F07I05} y~\ref{sec:F07I18}; en el ESP32 se aplica el diseño de la iteración~\ref{sec:F08I02} (fondo desde flash, compositor de rectángulos sucios) siguiendo los pasos de la iteración~\ref{sec:F08I03}.
+	\item \textbf{El motor gráfico con fondo:} en el Mega se hizo en las iteraciones~\ref{sec:F07I05} y~\ref{sec:F07I18}; en el ESP32 se porta el mismo motor (iteración~\ref{sec:F08I04}) siguiendo el diseño de la iteración~\ref{sec:F08I92}.
 	\item \textbf{Director y motores de estados} (iteraciones~\ref{sec:F07I06} a~\ref{sec:F07I08}): comunes, ya funcionan.
 	\item \textbf{La casa en orden:} número de build (iteración~\ref{sec:F07I21}), la vía SD (iteración~\ref{sec:F07I22}) y la herramienta de línea de comandos (iteraciones~\ref{sec:F07I20} y~\ref{sec:F07I23}), con el matiz de que el binario del ESP32 son varios ficheros que escribe \texttt{esptool} (punto abierto de la iteración~\ref{sec:F07I23}).
 \end{enumerate}
@@ -124,7 +124,7 @@ Las velocidades medidas (tabla~\ref{tab:F08I01Velocidad}) quedan muy por debajo 
 	\label{tab:F08I01Velocidad}
 \end{table}
 
-El relleno completo baja de los ~4,8~$\mu$s por píxel del Mega a ~0,60: ocho veces más rápido. Y el margen es real: a 40~MHz, cada píxel de 16 bits cuesta como mínimo 0,40~$\mu$s en el bus, así que el relleno corre a cerca de dos tercios del límite físico; lo que encarece la línea suelta es la llamada de cada operación, no el bus. Para el motor gráfico es la confirmación buscada: repintar la pantalla entera cuesta unos 46~ms, de modo que el fondo por filas y tiras del diseño de la iteración~\ref{sec:F08I02} encaja con holgura, e incluso queda margen para probar el bus a 80~MHz.
+El relleno completo baja de los ~4,8~$\mu$s por píxel del Mega a ~0,60: ocho veces más rápido. Y el margen es real: a 40~MHz, cada píxel de 16 bits cuesta como mínimo 0,40~$\mu$s en el bus, así que el relleno corre a cerca de dos tercios del límite físico; lo que encarece la línea suelta es la llamada de cada operación, no el bus. Para el motor gráfico es la confirmación buscada: repintar la pantalla entera cuesta unos 46~ms, de modo que el fondo por filas y tiras del motor del Mega (sección~\ref{sec:F08I04}) encaja con holgura, e incluso queda margen para probar el bus a 80~MHz.
 
 \subsection{Criterios de aceptación}\label{sec:F08I01Criterios}
 
@@ -143,5 +143,5 @@ El relleno completo baja de los ~4,8~$\mu$s por píxel del Mega a ~0,60: ocho ve
 	\item \textbf{La velocidad del bus:} confirmada a 40 MHz con las medidas de la prueba (tabla~\ref{tab:F08I01Velocidad}); queda por probar si conviene subir a 80 MHz, con el margen que dejan.
 	\item \textbf{El táctil:} fuera de alcance por ahora; los cartuchos se mueven con botones (los del anexo~\ref{sec:A04}).
 	\item \textbf{El binario del ESP32} para la herramienta de subir sin fuentes (varios ficheros, \texttt{esptool}): pendiente de la iteración~\ref{sec:F07I23}.
-	\item \textbf{El aparato definitivo:} hoy el DevKit con el módulo ILI9341; si más adelante se pasa a otra placa (p.~ej. una S3 con pantalla integrada), solo toca la capa de plataforma y el GWS: el diseño del fondo no depende de PSRAM (iteración~\ref{sec:F08I02}).
+	\item \textbf{El aparato definitivo:} hoy el DevKit con el módulo ILI9341; si más adelante se pasa a otra placa (p.~ej. una S3 con pantalla integrada), solo toca la capa de plataforma y el GWS: el diseño del fondo no depende de PSRAM (iteración~\ref{sec:F08I04}).
 \end{itemize}

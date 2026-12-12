@@ -29,7 +29,7 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 		\midrule
 		I19 a I23 & \textbf{I05}\newline  Herramientas y cierre & Bats, número de build, la SD de la ranura del módulo TFT (pines por soldar; conexiones en el README), el binario con \texttt{esptool} y los manifiestos del ESP32. \\
 		\midrule
-		--- & \textbf{I06 e I07}\newline Nuevo motor gráfico & Nuevo motor gráfico. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
+		--- & \textbf{I06 e I07}\newline Nuevo motor gráfico & Nuevo motor gráfico. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I92} y~\ref{sec:F08I93}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
 		\bottomrule
 	\end{tabularx}
 	\caption{Equivalencia de iteraciones entre el Mega (Fase 7) y el ESP32 (Fase 8).}
@@ -39,6 +39,8 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 \input{capitulos/F08/F08-I01. La puesta en marcha del ESP32.tex}
 \input{capitulos/F08/F08-I02. La lectura del GWC y el paracaidista en el ESP32.tex}
 \input{capitulos/F08/F08-I03. El nucleo y los motores en el ESP32.tex}
+\input{capitulos/F08/F08-I04. El fondo en el ESP32.tex}
+\input{capitulos/F08/F08-I05. Herramientas y cierre.tex}
 
 
 \input{capitulos/F08/F08-I92. Fondo y sprites en el ESP32.tex}	
@@ -46,21 +48,21 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 
 
 
-% Plan de la fase (2026 12 11, tabla tab:F08Plan), con las medidas del
-% aparato en la mano: se repite el camino del Mega con el MISMO motor
-% grafico, y el compositor queda como posibilidad.
+% Plan de la fase (2026 12 11, tabla tab:F08Plan; renumerado 2026 12 12),
+% con las medidas del aparato en la mano: se repite el camino del Mega con
+% el MISMO motor grafico, y el compositor queda como posibilidad.
 %   I01 hecha: pantalla ILI9341 por SPI, 0,60 us/pixel (8x el Mega).
-%   I04 = F7-I02+I03 (lectura del GWC y paracaidista): el programa y el
-%        entorno ya existian.
-%   I05 = F7-I04..I16 (nucleo y motores): codigo comun; solo diferencias
+%   I02 = F7-I02+I03 (lectura del GWC y paracaidista): el programa y el
+%        entorno ya existian; fix de cargaByte (pgm_read_ptr).
+%   I03 = F7-I04..I16 (nucleo y motores): codigo comun; solo diferencias
 %        documentadas + traza de equivalencia (entorno traza-esp32).
-%   I06 = F7-I17+I18 (el fondo): procesarBloque_5 comun; solo se porta
+%   I04 = F7-I17+I18 (el fondo): procesarBloque_5 comun; solo se porta
 %        pintarFondo a la capa del ESP32. RGB565 nativo; sin RGB888.
-%   I07 = F7-I19..I23 (herramientas y cierre): bats, build, SD de la
+%   I05 = F7-I19..I23 (herramientas y cierre): bats, build, SD de la
 %        ranura del modulo TFT (pines por soldar), esptool, manifiestos.
 %   Posibilidad: I92/I93 (compositor de rectangulos sucios), diseno hecho
-%        (sec:F08I02/I03); no necesario con las medidas actuales.
+%        (sec:F08I92/I93); no necesario con las medidas actuales.
 %   El cartucho en la flash mapeada (particiones, CRC, volcado) queda
-%   como punto abierto de I07, solo si la SD de la ranura no bastara.
+%   como punto abierto de I05, solo si la SD de la ranura no bastara.
 
 \end{document}

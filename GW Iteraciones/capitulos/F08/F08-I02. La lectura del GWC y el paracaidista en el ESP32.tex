@@ -1,8 +1,8 @@
-\section{Cuarta iteración de la Fase 8: La lectura del GWC y el paracaidista en el ESP32}\label{sec:F08I04}
+\section{Segunda iteración de la Fase 8: La lectura del GWC y el paracaidista en el ESP32}\label{sec:F08I02}
 
 La pantalla del ESP32 está probada y medida en el aparato real (sección~\ref{sec:F08I01}). Esta iteración da el siguiente paso del camino del Mega: \textbf{el cartucho real}. Primero la lectura del GWC con sus tablas montadas (la iteración~\ref{sec:F07I02}), después la prueba completa del paracaidista (la iteración~\ref{sec:F07I03}): el Parachute cayendo por la pantalla del ESP32, movido por la Secuencia del cartucho, con las medidas de tiempo y de RAM libre. Y todo ello pone a prueba de la forma más directa la promesa de la base común (sección~\ref{sec:F07I04}): el programa de esta prueba es \emph{el mismo fichero} que el del Mega, sin una línea cambiada.
 
-\subsection{El programa y el entorno ya existían}\label{sec:F08I04Entorno}
+\subsection{El programa y el entorno ya existían}\label{sec:F08I02Entorno}
 
 \begin{itemize}
 	\item \textbf{El programa:} \texttt{src/pruebas/main.cpp} no sabe en qué placa corre (iteración~\ref{sec:F07I03}). Valida el GWC, monta las tablas, inicia la pantalla por la capa de plataforma y mueve al paracaidista con \texttt{meTick}, midiendo cada iteración con \texttt{micros()} y la RAM libre con su mínimo histórico.
@@ -10,19 +10,19 @@ La pantalla del ESP32 está probada y medida en el aparato real (sección~\ref{s
 	\item \textbf{Lo único que cambia son los comentarios:} el esqueleto de la capa de plataforma y el del motor gráfico (\texttt{src/esp/}) anunciaban la primera prueba como pendiente, y el \texttt{gws.h} daba el MISO por sin conectar; desde la prueba de la pantalla está cableado al GPIO~19 y permite leer registros (anexo~\ref{sec:A04}). Nada de código ejecutable.
 \end{itemize}
 
-\subsection{La lectura del GWC en el ESP32}\label{sec:F08I04Lectura}
+\subsection{La lectura del GWC en el ESP32}\label{sec:F08I02Lectura}
 
 El módulo de carga es el común \texttt{carga\_h}: el cartucho viaja dentro del programa como \texttt{gwc.h} (el único fichero que lo incluye, sección~\ref{sec:F07I02Camino}) y \texttt{cargaByte()} compone la memoria continua desde los trozos \texttt{GWC\_0..N}. En el ESP32 nada de esto cambia: \texttt{pgm\_read\_byte} y \texttt{pgm\_read\_word} son lecturas normales de la flash mapeada en el bus, el troceo (pensado para el límite de 16 bits del \texttt{pgm\_read\_word} del Mega) funciona igual aunque sobre, y \texttt{validarCartucho()} y \texttt{parsearCartucho()} son del núcleo común. La validación (cabecera \texttt{GWC1}, CRC-16/CCITT-FALSE y tamaño declarado) y el montaje de las tablas deben dar los mismos números que en el Mega.
 
-\subsection{El paracaidista sobre el esqueleto del motor}\label{sec:F08I04Motor}
+\subsection{El paracaidista sobre el esqueleto del motor}\label{sec:F08I02Motor}
 
 El motor gráfico del ESP32 sigue siendo el esqueleto provisional de la iteración~\ref{sec:F07I04}: rellena la pantalla con el \texttt{ColorFondo} del cartucho (el mismo contrato que el Mega, sección~\ref{sec:F07I11}) y enciende y apaga segmentos pintando tiras de la máscara, como el Mega de la iteración~\ref{sec:F07I05}. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}) vienen después: esta prueba no los necesita, porque el Parachute va sin imagen de fondo y el fondo liso es el \texttt{ColorFondo} del Bloque~0. Los botones del aparato (los pines del \texttt{gws.h}) los lee \texttt{botonesLeer()} por si el director los pide, pero esta prueba no los usa: la Secuencia mueve al paracaidista sola, como en el Mega.
 
-\subsection{Lo que se observa y lo que se mide}\label{sec:F08I04Medidas}
+\subsection{Lo que se observa y lo que se mide}\label{sec:F08I02Medidas}
 
 Mismo guion que en el Mega (sección~\ref{sec:F07I03Medidas}): visuales (la forma y la posición de cada segmento como en el simulador, sin rastro ni parpadeo, en bucle sin deriva), tiempos (min/med/max cada 20 iteraciones) y RAM libre con su mínimo histórico. La referencia son las medidas del Mega (sección~\ref{sec:F07I03Resultados}): mínimo de 72~$\mu$s por iteración y 7\,084~bytes de RAM libre estables. En el ESP32 se espera una RAM libre de otro orden (cientos de KB de montón) y una iteración más rápida: los píxeles salen a unos 0,60~$\mu$s (sección~\ref{sec:F08I01}) y las tiras del paracaidista son pocos cientos de píxeles.
 
-\subsection{Los cambios}\label{sec:F08I04Cambios}
+\subsection{Los cambios}\label{sec:F08I02Cambios}
 
 \begin{enumerate}
 	\item Comentarios al día en \texttt{src/esp/plataforma\_esp.cpp} y \texttt{src/esp/grafico\_esp.cpp} (pantalla probada, MISO cableado, referencias de los diseños). Nada de código ejecutable.
@@ -32,7 +32,7 @@ Mismo guion que en el Mega (sección~\ref{sec:F07I03Medidas}): visuales (la form
 
 No toca el núcleo común, ni \texttt{src/pruebas}, ni los manifiestos: el programa y el entorno ya eran correctos, y esa es precisamente la noticia de esta iteración.
 
-\subsection{La prueba}\label{sec:F08I04Prueba}
+\subsection{La prueba}\label{sec:F08I02Prueba}
 
 \begin{enumerate}
 	\item \texttt{pio run -e pruebas-esp32 -t upload} por USB (o los .bat genéricos del paquete, que deducen el entorno), con el monitor serie a 115200.
@@ -42,7 +42,7 @@ No toca el núcleo común, ni \texttt{src/pruebas}, ni los manifiestos: el progr
 	\item Compilar después los entornos del Mega y comprobar que no cambia nada.
 \end{enumerate}
 
-\subsection{Criterios de aceptación}\label{sec:F08I04Criterios}
+\subsection{Criterios de aceptación}\label{sec:F08I02Criterios}
 
 \begin{itemize}
 	\item El GWC se valida y se interpreta en el ESP32 con los mismos números que en el Mega (sprites, segmentos, resolución).
@@ -51,7 +51,7 @@ No toca el núcleo común, ni \texttt{src/pruebas}, ni los manifiestos: el progr
 	\item El código compartido (núcleo, carga y programa de pruebas) no necesita ninguna adaptación para el ESP32.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F08I04Abiertos}
+\subsection{Puntos abiertos}\label{sec:F08I02Abiertos}
 
 \begin{itemize}
 	\item \textbf{Los botones:} esta prueba no los usa; la lectura por \texttt{botonesLeer()} con los pines del \texttt{gws.h} se comprobará con la pantalla de comprobación del juego (sección~\ref{sec:F07I10}).

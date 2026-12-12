@@ -74,32 +74,33 @@ No toca los manifiestos (los nombres de los entornos no cambian), ni el Designer
 
 \subsection{El resultado de la prueba}\label{sec:F08I01Resultado}
 
-La prueba se ejecuta en el aparato real con el resultado previsto. La salida por el puerto serie es:
+La prueba se ejecuta en el aparato real con el resultado previsto. La salida por el puerto serie es esta:
 
-\begin{lstlisting}
-	[frame=single, 
-	breaklines=true, 
-	basicstyle=\ttfamily\small, 
-	caption={Salida por monitor serie del ESP32}, 
-	label={lst:F08I01Resultado}]
-	{
-	Chip: ESP32-D0WDQ6, rev 100, nucleos: 2
-	Flash: 4 MB.
-	ID del controlador: 0x000E0
-	Rotacion 0: 240 x 320
-	Rotacion 1: 320 x 240
-	Rotacion 2: 240 x 320
-	Rotacion 3: 320 x 240
-	Relleno: ROJO
-	Relleno: VERDE
-	Relleno: AZUL
-	Relleno: NEGRO
-	Relleno: BLANCO
-	Velocidad (rotacion apaisada, 320x240):
-	Pantalla completa (fillScreen): 45820 us
-	Una linea de 320 pixeles (drawFastHLine): 237 us
-	Un rectangulo de 20x30 (fillRect): 391 us
-\end{lstlisting}
+% Asegúrate de tener \usepackage{caption} en tu preámbulo
+
+\noindent
+\begin{minipage}{\textwidth}
+	\captionof{lstlisting}{Salida por monitor serie del ESP32}
+	\label{lst:F08I01Resultado}
+	\begin{lstlisting}[frame=single, breaklines=true, basicstyle=\ttfamily\small]
+		Chip: ESP32-D0WDQ6, rev 100, nucleos: 2
+		Flash: 4 MB.
+		ID del controlador: 0x000E0
+		Rotacion 0: 240 x 320
+		Rotacion 1: 320 x 240
+		Rotacion 2: 240 x 320
+		Rotacion 3: 320 x 240
+		Relleno: ROJO
+		Relleno: VERDE
+		Relleno: AZUL
+		Relleno: NEGRO
+		Relleno: BLANCO
+		Velocidad (rotacion apaisada, 320x240):
+		Pantalla completa (fillScreen): 45820 us
+		Una linea de 320 pixeles (drawFastHLine): 237 us
+		Un rectangulo de 20x30 (fillRect): 391 us
+	\end{lstlisting}
+\end{minipage}
 
 La placa se presenta como un ESP32-D0WDQ6 de dos núcleos con 4~MB de flash. La lectura de los registros RDID devuelve \texttt{0x000E0}, no la firma canónica del ILI9341 (la firma \texttt{0x9341} se lee en otro registro, el \texttt{0xD3}): los módulos económicos no la exponen ahí, de modo que la identificación fiable es la visual, y es correcta: las cuatro rotaciones pintan bien (la 0 y la 2 en vertical, la 1 y la 3 apaisadas), el orden de los colores es el previsto y no hay espejos ni giros; se elige la rotación apaisada (320$\times$240).
 

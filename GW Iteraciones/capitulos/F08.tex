@@ -8,35 +8,37 @@ Este capítulo recoge el detalle completo del desarrollo de la Fase 8, generando
 
 Tras ponerlo en marcha en el Arduino Mega, sabemos que es posible su manejo en el ESP por ser mucho mas potente y disponer de mas recursos, solo hay que ajustar algún tema para ponerlo en marcha, y luego se verá si es necesario desarrollar el motor gráfico específico mejorado para este aparato, aunque ya se ha visto que no es realmente necesario.
 
-La decisión tomada con las medidas del aparato (sección~\ref{sec:F08I01}: 0,60~$\mu$s por píxel, ocho veces más rápido que el Mega) es repetir el camino del Mega tal cual, con el mismo motor gráfico, y dejar el compositor como posibilidad. La tabla~\ref{tab:F08Plan} recoge la equivalencia de iteraciones entre ambas fases.
+La decisión que se ha tomado es usar el mismo motor gráfico que en el Mega, repetir el mismo camino ajustando las diferencias mínimas necesarias, y dejar la posibilidad del nuevo motor gráfico para el final, como una posible ampliación. 
+
+Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos varias iteraciones de la fase anterior en una sola de esta fase. La tabla de equivalencia entre las iteraciones de ambas fases sería:
 
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{@{} l l p{6.2cm} @{}}
+	\begin{tabularx}{\textwidth}{@{} l p{4cm} X @{}}
 		\toprule
-		\textbf{Fase 8} & \textbf{Equivale a (Fase 7)} & \textbf{Contenido y diferencias} \\
+		\textbf{Fase 7} & \textbf{Fase 8} & \textbf{Contenido y diferencias} \\
 		\midrule
-		I01 La puesta en marcha & I01 & La pantalla ILI9341 por SPI en vez del shield paralelo; la misma prueba de rotaciones, colores y velocidad. Hecha y medida (sección~\ref{sec:F08I01}). \\
-		\addlinespace
-		I04 La lectura del GWC y el paracaidista & I02 + I03 & Una sola iteración: el programa y el entorno ya existían y no cambian (sección~\ref{sec:F08I04}). \\
-		\addlinespace
-		I05 El núcleo y los motores & I04 a I16 & El código es común: director, motores de estados, pantalla de comprobación, juego completo, imágenes en caliente y manifiestos. Se documentan las diferencias (capa de plataforma, botones del \texttt{gws.h}, RAM de montón) y se ejecuta la traza de equivalencia con el entorno \texttt{traza-esp32} nuevo (sección~\ref{sec:F08I05}). \\
-		\addlinespace
-		I06 El fondo en el ESP32 & I17 + I18 & La imagen de fondo en JavaScript y la conversión y vuelta: \texttt{procesarBloque\_5} es común; solo se porta \texttt{pintarFondo} a la capa del ESP32. El RGB565 es el formato nativo del ILI9341: no se añade RGB888 (punto abierto). \\
-		\addlinespace
-		I07 Herramientas y cierre & I19 a I23 & Bats, número de build, la SD de la ranura del módulo TFT (pines por soldar; conexiones en el README), el binario con \texttt{esptool} y los manifiestos del ESP32. \\
-		\addlinespace
-		Posibilidad: I92 e I93 & --- & El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
+		I01 & \textbf{I01}\newline La puesta en marcha & La pantalla ILI9341 por SPI en vez del shield paralelo; la misma prueba de rotaciones, colores y velocidad. \\
+		\midrule
+		I02 + I03 & \textbf{I02}\newline La lectura del GWC y el paracaidista & Una sola iteración: el programa y el entorno ya existían y no cambian. \\
+		\midrule
+		I04 a I16 & \textbf{I03}\newline  El núcleo y los motores & El código es común: director, motores de estados, pantalla de comprobación, juego completo, imágenes en caliente y manifiestos. Se documentan las diferencias (capa de plataforma, botones del \texttt{gws.h}, RAM de montón) y se ejecuta la traza de equivalencia con el entorno \texttt{traza-esp32} nuevo. \\
+		\midrule
+		I17 + I18 & \textbf{I04}\newline  El fondo en el ESP32 & La imagen de fondo. Conversión y vuelta,  \texttt{procesarBloque\_5} es común; solo se porta \texttt{pintarFondo} a la capa del ESP32. El RGB565 es el formato nativo del ILI9341. \\
+		\midrule
+		I19 a I23 & \textbf{I05}\newline  Herramientas y cierre & Bats, número de build, la SD de la ranura del módulo TFT (pines por soldar; conexiones en el README), el binario con \texttt{esptool} y los manifiestos del ESP32. \\
+		\midrule
+		--- & \textbf{I06 e I07}\newline Nuevo motor gráfico & Nuevo motor gráfico. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I02} y~\ref{sec:F08I03}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
 		\bottomrule
-	\end{tabular}
+	\end{tabularx}
 	\caption{Equivalencia de iteraciones entre el Mega (Fase 7) y el ESP32 (Fase 8).}
 	\label{tab:F08Plan}
 \end{table}
 
 \input{capitulos/F08/F08-I01. La puesta en marcha del ESP32.tex}
-\input{capitulos/F08/F08-I04. La lectura del GWC y el paracaidista en el ESP32.tex}
-\input{capitulos/F08/F08-I05. El nucleo y los motores en el ESP32.tex}
+\input{capitulos/F08/F08-I02. La lectura del GWC y el paracaidista en el ESP32.tex}
+\input{capitulos/F08/F08-I03. El nucleo y los motores en el ESP32.tex}
 
 
 \input{capitulos/F08/F08-I92. Fondo y sprites en el ESP32.tex}	

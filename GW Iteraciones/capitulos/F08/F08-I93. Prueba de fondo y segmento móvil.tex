@@ -1,5 +1,5 @@
 \section{Vigésima Primera iteración de la Fase 6: Prueba de fondo y segmento móvil}
-\label{sec:F08I03}
+\label{sec:F08I93}
 
 Esta iteración es de DISEÑO (solo documentación, sin código). Define el primer programa del ESP32: un cartucho de prueba con un fondo y una columna de segmentos, y dos procesos, un director básico y el motor gráfico, que hacen que los segmentos \textbf{se enciendan y se apaguen por posición discreta}, igual que en el simulador y como funcionará el aparato real: un segmento nunca se desplaza por píxeles, solo pasa de PRESENTADO a BORRADO y al revés, y la sensación de movimiento la produce la secuencia con la que se encienden unos y se apagan otros. Es el mismo esquema que la Fase~2 (sección~\ref{sec:AnalisisMotorMinimo}) llevado al hardware, y utiliza la técnica de la iteración F08-I02 (fondo en la flash y compositor de rectángulos sucios). Cuando funcione, queda operativo el paso básico sobre el que se construye el resto del firmware.
 

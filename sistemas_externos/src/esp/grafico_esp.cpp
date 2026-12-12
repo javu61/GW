@@ -2,7 +2,7 @@
 // fondo (F8-I04). Es el mismo motor que el del Mega, con la capa de la
 // pantalla cambiada: Adafruit_ILI9341 trae setAddrWindow y pushColors,
 // asi que el puerto del fondo es directo. El compositor de rectangulos
-// sucios (diseno en F8-I92/I93) queda como posibilidad: con las medidas
+// sucios (diseno en F10-I01/I02) queda como posibilidad: con las medidas
 // del aparato (0,60 us/pixel, F8-I01) repintar la pantalla entera cuesta
 // unos 46 ms y este motor basta.
 //
@@ -28,7 +28,7 @@ static void pantallaTira(int16_t x, int16_t y, int16_t longitud, uint16_t color)
 }
 
 // PROVISIONAL: las tiras de la mascara, como en el Mega. El compositor de
-// rectangulos sucios (F8-I92/I93) las sustituira: grafSegmento solo anotara el
+// rectangulos sucios (F10-I01/I02) las sustituira: grafSegmento solo anotara el
 // rectangulo sucio y su nuevo estado, y grafPresentar recompondra desde el
 // fondo y enviara el bloque a la pantalla.
 static void pintarSegmento(uint8_t i, uint16_t color) {
@@ -127,5 +127,5 @@ void grafSegmento(uint8_t numero, bool encendido) {
 void grafPresentar() {
   // Nada, como en el Mega: cada grafSegmento pinta ya (F8-I04). La
   // funcion existe para que el motor de estados llame igual en las dos
-  // placas; si algun dia llega el compositor (F8-I92), aqui iria.
+  // placas; si algun dia llega el compositor (F10-I01), aqui iria.
 }

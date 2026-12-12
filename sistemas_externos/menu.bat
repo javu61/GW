@@ -3,8 +3,9 @@ rem ============================================================================
 rem menu.bat - El sistema externo desde la linea de comandos, con un menu.
 rem Es el GENERAL (se queda junto al platformio.ini del repo); los GENERICOS
 rem compilar.bat, cargar.bat, compilar-cargar.bat y serie.bat viajan en los ZIP.
-rem elegirYsubir.bat tambien se queda en el repo: sube un .hex ya compilado
-rem con avrdude, sin fuentes (F6-I27).
+rem elegirYsubir.bat tambien se queda en el repo: sube un binario ya
+rem compilado sin fuentes (.hex del Mega con avrdude; .bin del ESP32 con
+rem esptool, F8-I05).
 rem No instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
 rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de PLATFORMIO_CORE_DIR.
 rem ============================================================================

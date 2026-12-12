@@ -1,10 +1,13 @@
 @echo off
 rem ============================================================================
-rem elegirYsubir.bat - El estante de binarios: elige un .hex y lo sube al Mega.
+rem elegirYsubir.bat - El estante de binarios: elige un .hex (Mega) o un
+rem .bin (ESP32) y lo sube al aparato.
 rem   elegirYsubir.bat [directorio o fichero.hex] [COMn]
 rem Es SOLO del repositorio (sistemas_externos/): no viaja en los ZIP (F6-I27).
 rem Sube un binario ya compilado SIN fuentes ni proyecto PlatformIO: solo hace
-rem falta avrdude, que trae PlatformIO en su paquete tool-avrdude. Sin
+rem falta avrdude (paquete tool-avrdude) para el .hex del Mega, o esptool
+rem (paquete tool-esptoolpy) para el .bin del ESP32: bootloader en 0x1000,
+rem particiones en 0x8000 y firmware en 0x10000 (F8-I05). Sin
 rem parametros usa el directorio binarios junto a este .bat; con un directorio,
 rem lista los .hex de ese directorio y elige uno por numero; con un fichero
 rem .hex, lo sube directamente. El puerto COM se deduce con PowerShell si no
@@ -19,6 +22,11 @@ set "AVRDUDE=%USERPROFILE%\.platformio\packages\tool-avrdude\avrdude.exe"
 set "AVRDUDE_CONF=%USERPROFILE%\.platformio\packages\tool-avrdude\etc\avrdude.conf"
 if defined PLATFORMIO_CORE_DIR set "AVRDUDE=%PLATFORMIO_CORE_DIR%\packages\tool-avrdude\avrdude.exe"
 if defined PLATFORMIO_CORE_DIR set "AVRDUDE_CONF=%PLATFORMIO_CORE_DIR%\packages\tool-avrdude\etc\avrdude.conf"
+rem --- Localizar esptool y su python (los trae PlatformIO, nada que instalar) ---
+set "PYTHON=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
+set "ESPTOOL=%USERPROFILE%\.platformio\packages\tool-esptoolpy\esptool.py"
+if defined PLATFORMIO_CORE_DIR set "PYTHON=%PLATFORMIO_CORE_DIR%\penv\Scripts\python.exe"
+if defined PLATFORMIO_CORE_DIR set "ESPTOOL=%PLATFORMIO_CORE_DIR%\packages\tool-esptoolpy\esptool.py"
 if not exist "%AVRDUDE%" goto sin_avrdude
 rem --- Modo: nada = binarios junto al bat; directorio = listarlo; fichero = subirlo ---
 set "BINDIR=%~dp0binarios"
@@ -38,12 +46,12 @@ goto listar
 set "DIRLISTA=%~f1"
 
 :listar
-if not exist "%DIRLISTA%\*.hex" goto sin_binarios
-echo .hex disponibles en %DIRLISTA%:
+if not exist "%DIRLISTA%\*.hex" if not exist "%DIRLISTA%\*.bin" goto sin_binarios
+echo Binarios disponibles en %DIRLISTA%:
 echo.
 setlocal enabledelayedexpansion
 set "N=0"
-for %%F in ("%DIRLISTA%\*.hex") do (
+for %%F in ("%DIRLISTA%\*.hex" "%DIRLISTA%\*.bin") do (
     set /a N+=1
     echo   !N!. %%~nxf
     echo        %%~tF
@@ -51,14 +59,14 @@ for %%F in ("%DIRLISTA%\*.hex") do (
 )
 if %N%==0 goto sin_binarios
 echo.
-set /p ELEGIR="Numero del .hex a subir (1-%N%): "
+set /p ELEGIR="Numero del binario a subir (1-%N%): "
 if "%ELEGIR%"=="" goto fallo_eleccion
 call set "HEX=%%HEX_%ELEGIR%%%"
 if "%HEX%"=="" goto fallo_eleccion
 
 :puerto
 set "PUERTO=%~2"
-if not "%PUERTO%"=="" goto subir
+if not "%PUERTO%"=="" goto lanzar
 echo.
 set "PUERTOS="
 for /f "delims=" %%P in ('powershell -NoProfile -Command "[System.IO.Ports.SerialPort]::GetPortNames() -join ' '"') do set "PUERTOS=%%P"
@@ -66,15 +74,47 @@ if "%PUERTOS%"=="" goto sin_puerto
 echo Puertos COM: %PUERTOS%
 set "SOLO=%PUERTOS: =%"
 if "%SOLO%"=="%PUERTOS%" set "PUERTO=%PUERTOS%"
-if not "%PUERTO%"=="" goto subir
+if not "%PUERTO%"=="" goto lanzar
 set /p PUERTO="Varios puertos. Cual (ej. COM3): "
 if "%PUERTO%"=="" goto sin_puerto
+
+:lanzar
+rem .hex = Mega (avrdude); .bin = ESP32 (esptool)
+if /i "%HEX:~-4%"==".bin" goto subir_esp
 
 :subir
 echo.
 echo Subiendo %HEX% a %PUERTO% con avrdude...
 echo.
 "%AVRDUDE%" -C "%AVRDUDE_CONF%" -p atmega2560 -c wiring -P %PUERTO% -b 115200 -D -U flash:w:"%HEX%":i
+if errorlevel 1 goto fallo
+echo.
+echo RESULTADO: OK
+echo.
+pause
+exit /b 0
+
+rem --- Subir el .bin del ESP32: esptool, tres ficheros y tres direcciones ---
+:subir_esp
+if not exist "%PYTHON%" goto sin_python
+if not exist "%ESPTOOL%" goto sin_esptool
+for %%A in ("%HEX%") do (
+    set "DIRB=%%~dpA"
+    set "BASE=%%~nA"
+)
+set "BOOT=%DIRB%%BASE%_bootloader.bin"
+set "PART=%DIRB%%BASE%_partitions.bin"
+if not exist "%BOOT%" set "BOOT=%DIRB%bootloader.bin"
+if not exist "%PART%" set "PART=%DIRB%partitions.bin"
+if not exist "%BOOT%" goto sin_esp_extra
+if not exist "%PART%" goto sin_esp_extra
+echo.
+echo Subiendo el binario del ESP32 a %PUERTO% con esptool...
+echo   0x1000  %BOOT%
+echo   0x8000  %PART%
+echo   0x10000 %HEX%
+echo.
+"%PYTHON%" "%ESPTOOL%" --chip esp32 --port %PUERTO% --baud 921600 write_flash 0x1000 "%BOOT%" 0x8000 "%PART%" 0x10000 "%HEX%"
 if errorlevel 1 goto fallo
 echo.
 echo RESULTADO: OK
@@ -93,7 +133,7 @@ pause
 exit /b 1
 
 :sin_binarios
-echo No hay .hex en %DIRLISTA%.
+echo No hay .hex ni .bin en %DIRLISTA%.
 echo Compile antes con compilar.bat (deja el binario en binarios, junto al
 echo propio .bat), o pase como parametro el directorio o el .hex a subir.
 echo RESULTADO: ERROR
@@ -124,6 +164,32 @@ pause
 exit /b 1
 
 :fallo
+echo RESULTADO: ERROR
+echo.
+pause
+exit /b 1
+
+:sin_esp_extra
+echo No encuentro bootloader.bin y partitions.bin junto a %HEX%.
+echo compilar.bat los deja en binarios con el mismo nombre que el firmware
+echo (F8-I05); si se han perdido o movido, vuelva a compilar.
+echo RESULTADO: ERROR
+echo.
+pause
+exit /b 1
+
+:sin_python
+echo No encuentro el python de PlatformIO. He buscado en:
+echo   %PYTHON%
+echo RESULTADO: ERROR
+echo.
+pause
+exit /b 1
+
+:sin_esptool
+echo No encuentro esptool.py (paquete tool-esptoolpy de PlatformIO).
+echo He buscado en:
+echo   %ESPTOOL%
 echo RESULTADO: ERROR
 echo.
 pause

@@ -162,7 +162,7 @@ Los formatos son limitados. Los tres primeros son los específicos del aparato. 
 
 El \texttt{gwc.h} se genera sin el Bloque 5 (\texttt{conFondo: false}), y el Mega lo ignora. En esta iteración cambia ese manejo.\footnote{La inclusión del fondo se implementó en las iteraciones~\ref{sec:F07I17} a la~\ref{sec:F07I19}.}
 
-\textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F08I02Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
+\textbf{Ruptura de formato.} Este contenido sustituye al que dejó la iteración~\ref{sec:F08I92Analisis} (códigos 0, 1 y 2, con ancho y alto dentro del bloque). El lector \textbf{ya no admite} los GWC con fondo en ese formato antiguo y los rechaza pidiendo regenerar el fondo; los cartuchos \emph{sin} fondo no se ven afectados y siguen cargando igual. Los GWC con fondo anteriores a esta iteración hay que regenerarlos con el Designer.
 
 \subsection{El formato lo elige el usuario}\label{sec:F07I16Selector}
 
@@ -237,7 +237,7 @@ Borrar un segmento con el color de fondo deja un hueco si ese color no es el de 
 	\item \textbf{Lectura del Designer:} \texttt{leerGWC} acepta los formatos 1, 2 y 3 (y el 10 en el simulador) y rechaza cualquier otro.
 	\item \textbf{Núcleo común:} el Bloque 5 deja de saltarse en \texttt{parsearCartucho}: una función \texttt{procesarBloque5} comprueba su tamaño según el formato, rechaza los formatos distintos de 1, 2 y 3 y deja disponible para el motor gráfico la dirección, el formato y la paleta, sin copiar la imagen a RAM.
 	\item \textbf{Motor gráfico de cada placa:} \texttt{grafIniciar} pinta el fondo desde la flash por filas, sin tocar las marcas, y los segmentos se borran con \texttt{colorFondoRGB} como hoy.
-	\item \textbf{Documentación:} actualizar la sección~\ref{sec:F08I02Analisis} y el anexo de formatos con los códigos 1, 2, 3 y 10 y el contenido nuevo del Bloque 5.
+	\item \textbf{Documentación:} actualizar la sección~\ref{sec:F08I92Analisis} y el anexo de formatos con los códigos 1, 2, 3 y 10 y el contenido nuevo del Bloque 5.
 \end{enumerate}
 
 \subsection{La prueba}\label{sec:F07I16Prueba}

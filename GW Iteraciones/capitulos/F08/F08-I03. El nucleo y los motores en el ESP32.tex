@@ -1,4 +1,4 @@
-\section{Quinta iteración de la Fase 8: El núcleo y los motores en el ESP32}\label{sec:F08I05}
+\section{Tercera iteración de la Fase 8: El núcleo y los motores en el ESP32}\label{sec:F08I03}
 
 Con el cartucho leído y el paracaidista corriendo en la pantalla (sección~\ref{sec:F08I02}), esta iteración pone en marcha \textbf{el sistema entero} en el ESP32: director, motores de estados, pantalla de comprobación, bucle del juego y juego completo, certificados por la traza de equivalencia. Cubre de una vez lo que en el Mega fueron las iteraciones de la Fase 7 de la~\ref{sec:F07I04} a la~\ref{sec:F07I16} (tabla~\ref{tab:F08Plan}), no porque se haga poco, sino porque casi nada es nuevo: el código es el común que ya compila para las dos placas desde la iteración~\ref{sec:F07I04}. Lo que queda es cablear los botones, compilar los entornos, medir y \emph{documentar las diferencias}.
 
@@ -8,7 +8,7 @@ Con el cartucho leído y el paracaidista corriendo en la pantalla (sección~\ref
 	\item \textbf{El núcleo:} la lectura del GWC y sus tablas (sección~\ref{sec:F07I02}), el director (sección~\ref{sec:F07I06}) y los motores de estados (secciones~\ref{sec:F07I07} y~\ref{sec:F07I08}) son los mismos ficheros C++ compilados para otra arquitectura, sin un solo \texttt{\#if} de placa (la convención de la iteración~\ref{sec:F07I04}): la elección de placa, programa y carga vive solo en el \texttt{platformio.ini}.
 	\item \textbf{El nombre del cartucho en el GWC} (sección~\ref{sec:F07I13}): los 13 bytes del Bloque~0 viajan dentro del cartucho; el ESP32 no sabe que existen.
 	\item \textbf{Imágenes en caliente} (sección~\ref{sec:F07I14}) y \textbf{manifiestos} (sección~\ref{sec:F07I15}): son del Designer y del Generador, comunes; el repo ya trae los manifiestos del ESP32 (\texttt{esp\_prueba\_0\_h}, \texttt{esp\_prueba\_0\_gwc} y \texttt{esp\_juego\_0\_gwc}).
-	\item \textbf{El formato del Bloque~5} (sección~\ref{sec:F07I16}): el lector \texttt{procesarBloque\_5} es núcleo común; el \emph{pintado} del fondo es lo único que va por capa de plataforma, y es la iteración siguiente (sección~\ref{sec:F08I02} para el diseño, la iteración I06 para la práctica).
+	\item \textbf{El formato del Bloque~5} (sección~\ref{sec:F07I16}): el lector \texttt{procesarBloque\_5} es núcleo común; el \emph{pintado} del fondo es lo único que va por capa de plataforma, y es la iteración siguiente (sección~\ref{sec:F08I04}).
 \end{itemize}
 
 \subsection{La capa de plataforma: los botones}\label{sec:F08I05Plataforma}
@@ -65,6 +65,6 @@ No toca el núcleo común, ni los programas (\texttt{src/pruebas}, \texttt{src/j
 
 \begin{itemize}
 	\item \textbf{La RAM de montón:} el ESP32 mide \texttt{getFreeHeap()}, que no equivale a la RAM estática del Mega; lo relevante es que sea estable (sin fugas) durante la partida, como en la prueba del paracaidista.
-	\item \textbf{La SD de la ranura del módulo TFT:} los pines por soldar (conexiones propuestas al final del README); su iteración es la I07, no esta.
+	\item \textbf{La SD de la ranura del módulo TFT:} los pines por soldar (conexiones propuestas al final del README); su sitio está en la iteración~\ref{sec:F08I05}, no aquí.
 	\item \textbf{El aparato definitivo:} si cambia la placa, solo toca la capa de plataforma y el \texttt{gws.h}; el resto es común.
 \end{itemize}

@@ -1,7 +1,8 @@
 @echo off
 rem ============================================================================
-rem compilar-cargar.bat - Compila, copia el .hex al directorio binarios
-rem   (F6-I27), sube al aparato y ofrece el monitor serie, sin abrir VSC.
+rem compilar-cargar.bat - Compila, copia el binario (.hex del Mega o .bin
+rem   del ESP32, F8-I05) al directorio binarios (F6-I27), sube al aparato y
+rem   ofrece el monitor serie, sin abrir VSC.
 rem   compilar-cargar.bat [entorno]
 rem Uno de los cuatro .bat del paquete (F6-I24): compilar.bat (solo
 rem compila), cargar.bat (solo sube el binario ya compilado),
@@ -44,10 +45,21 @@ set "BIN=%~dp0binarios"
 set "HEX=%~dp0.pio\build\%E%\firmware.hex"
 set "NOMBRE=%CARPETA%"
 if /i "%CARPETA%"=="sistemas_externos" set "NOMBRE=%CARPETA%_%E%"
-if not exist "%HEX%" goto copiar_gwc
+if not exist "%HEX%" goto copiar_bin
 if not exist "%BIN%" mkdir "%BIN%"
 copy /y "%HEX%" "%BIN%\%NOMBRE%.hex" >nul
 echo Copiado a %BIN%\%NOMBRE%.hex
+rem --- El ESP32 produce firmware.bin, no .hex: copia el binario del ESP32
+rem --- (+ bootloader y particiones) al estante, con el mismo nombre (F8-I05) ---
+:copiar_bin
+set "BINESP=%~dp0.pio\build\%E%\firmware.bin"
+if not exist "%BINESP%" goto copiar_gwc
+if not exist "%BIN%" mkdir "%BIN%"
+copy /y "%BINESP%" "%BIN%\%NOMBRE%.bin" >nul
+echo Copiado a %BIN%\%NOMBRE%.bin
+if exist "%~dp0.pio\build\%E%\bootloader.bin" copy /y "%~dp0.pio\build\%E%\bootloader.bin" "%BIN%\%NOMBRE%_bootloader.bin" >nul
+if exist "%~dp0.pio\build\%E%\partitions.bin" copy /y "%~dp0.pio\build\%E%\partitions.bin" "%BIN%\%NOMBRE%_partitions.bin" >nul
+echo Copiado bootloader y particiones de %E%
 :copiar_gwc
 if not exist "%~dp0data\gwc.gwc" goto fin_copia
 if not exist "%BIN%" mkdir "%BIN%"

@@ -48,9 +48,10 @@ echo   4. pruebas-esp32   la prueba en el ESP32
 echo   5. juego-esp32     el juego en el ESP32
 echo   6. juego-sd-mega   el juego con el cartucho en la SD
 echo   7. pruebas-sd-mega la prueba con el cartucho en la SD
+echo   8. traza-esp32     la traza de equivalencia en el ESP32
 echo.
 set "E=%DEDUCIDO%"
-set /p OP="Elige (1-7) o Enter para %DEDUCIDO%: "
+set /p OP="Elige (1-8) o Enter para %DEDUCIDO%: "
 if "%OP%"=="1" set "E=pruebas-mega"
 if "%OP%"=="2" set "E=juego-mega"
 if "%OP%"=="3" set "E=traza-mega"
@@ -58,6 +59,7 @@ if "%OP%"=="4" set "E=pruebas-esp32"
 if "%OP%"=="5" set "E=juego-esp32"
 if "%OP%"=="6" set "E=juego-sd-mega"
 if "%OP%"=="7" set "E=pruebas-sd-mega"
+if "%OP%"=="8" set "E=traza-esp32"
 set "UP="
 if not "%ACCION%"=="" set /p PUERTO="Puerto COM (Enter = el que detecte PIO): "
 if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"
@@ -71,7 +73,7 @@ goto MENU
 cls
 call :deducir
 set "E=%DEDUCIDO%"
-set /p OP="Entorno (Enter = %DEDUCIDO%) o 1-7: "
+set /p OP="Entorno (Enter = %DEDUCIDO%) o 1-8: "
 if "%OP%"=="1" set "E=pruebas-mega"
 if "%OP%"=="2" set "E=juego-mega"
 if "%OP%"=="3" set "E=traza-mega"
@@ -79,6 +81,7 @@ if "%OP%"=="4" set "E=pruebas-esp32"
 if "%OP%"=="5" set "E=juego-esp32"
 if "%OP%"=="6" set "E=juego-sd-mega"
 if "%OP%"=="7" set "E=pruebas-sd-mega"
+if "%OP%"=="8" set "E=traza-esp32"
 echo.
 echo Abriendo el monitor serie de %E% a 115200 baudios (Ctrl+C para salir)...
 echo.
@@ -110,6 +113,7 @@ if exist "src\esp\*.cpp" set "DEDUCIDO=pruebas-esp32"
 if exist "src\juego\*.cpp" set "DEDUCIDO=juego-mega"
 if exist "src\juego\*.cpp" if exist "src\esp\*.cpp" set "DEDUCIDO=juego-esp32"
 if exist "src\traza\*.cpp" set "DEDUCIDO=traza-mega"
+if exist "src\traza\*.cpp" if exist "src\esp\*.cpp" set "DEDUCIDO=traza-esp32"
 if exist "src\carga_sd\*.cpp" set "DEDUCIDO=juego-sd-mega"
 if exist "src\carga_sd\*.cpp" if not exist "src\juego\*.cpp" set "DEDUCIDO=pruebas-sd-mega"
 exit /b 0

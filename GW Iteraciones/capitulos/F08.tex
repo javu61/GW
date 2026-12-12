@@ -29,7 +29,9 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 		\midrule
 		I19 a I23 & \textbf{I05}\newline  Herramientas y cierre & Bats, número de build, la SD de la ranura del módulo TFT (pines por soldar; conexiones en el README), el binario con \texttt{esptool} y los manifiestos del ESP32. \\
 		\midrule
-		--- & \textbf{I06 e I07}\newline Nuevo motor gráfico & Nuevo motor gráfico. El fondo desde flash y el compositor de rectángulos sucios (diseños en las secciones~\ref{sec:F08I92} y~\ref{sec:F08I93}). Con las medidas actuales no es necesario: repintar la pantalla entera cuesta unos 46~ms. \\
+		--- & \textbf{I06}\newline El motor gráfico & Iteración de DECISIÓN: no se cambia el motor. Con las medidas actuales (0,60~$\mu$s/píxel, 46~ms de repintado completo) las tiras y el fondo por filas valen; el nuevo diseño del compositor queda como posible mejora (sección~\ref{sec:F08I06}), desarrollado en la Fase 10 (secciones~\ref{sec:F10I01} y~\ref{sec:F10I02}). \\
+		\midrule
+		--- & \textbf{I07}\newline Cargar el sistema sin cable & Iteración de ANÁLISIS: actualizar el firmware desde la SD (OTA con dos particiones) y repartir cartuchos por WiFi o Bluetooth (sección~\ref{sec:F08I07}). El desarrollo irá más adelante o como ampliación. \\
 		\bottomrule
 	\end{tabularx}
 	\caption{Equivalencia de iteraciones entre el Mega (Fase 7) y el ESP32 (Fase 8).}
@@ -41,10 +43,8 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 \input{capitulos/F08/F08-I03. El nucleo y los motores en el ESP32.tex}
 \input{capitulos/F08/F08-I04. El fondo en el ESP32.tex}
 \input{capitulos/F08/F08-I05. Herramientas y cierre.tex}
-
-
-\input{capitulos/F08/F08-I92. Fondo y sprites en el ESP32.tex}	
-\input{capitulos/F08/F08-I93. Prueba de fondo y segmento móvil.tex}
+\input{capitulos/F08/F08-I06. El motor grafico en el ESP32.tex}
+\input{capitulos/F08/F08-I07. Cargar el sistema sin cable.tex}
 
 
 
@@ -60,8 +60,10 @@ Como no es necesario repetir exactamente el mismo camino ya andado, agruparemos 
 %        pintarFondo a la capa del ESP32. RGB565 nativo; sin RGB888.
 %   I05 = F7-I19..I23 (herramientas y cierre): bats, build, SD de la
 %        ranura del modulo TFT (pines por soldar), esptool, manifiestos.
-%   Posibilidad: I92/I93 (compositor de rectangulos sucios), diseno hecho
-%        (sec:F08I92/I93); no necesario con las medidas actuales.
+%   I06 (DECISION): no se cambia el motor grafico; el compositor queda
+%        como posible mejora, desarrollado en la Fase 10 (sec:F10I01/I02).
+%   I07 (ANALISIS): carga del programa por SD (OTA A/B) y de cartuchos
+%        por WiFi/BT; el desarrollo ira mas adelante o como ampliacion.
 %   El cartucho en la flash mapeada (particiones, CRC, volcado) queda
 %   como punto abierto de I05, solo si la SD de la ranura no bastara.
 

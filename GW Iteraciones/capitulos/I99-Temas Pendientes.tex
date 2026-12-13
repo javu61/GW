@@ -20,7 +20,7 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 	\item Bloque ESP32 (I91/I92 ya dan el diseño)
 
 	\begin{itemize}
-		\item 1. Puesta en marcha del aparato (nueva iteración, previa a todo). El esqueleto src/esp/ compila pero nunca ha tocado hardware. Primera prueba: encender la pantalla del Waveshare ESP32-S3-LCD-2.8 (identificar el controlador y el driver del fabricante, pines SPI, retroiluminación) y escribir algo — color de fondo, texto por series. Es el «hola mundo» sin el cual no se puede avanzar. De aquí saldrá el conocimiento para las iteraciones siguientes (y la decisión de librería gráfica: la del fabricante, TFT\_eSPI o SPI a pelo).
+		\item 1. Puesta en marcha del aparato (nueva iteración, previa a todo). El esqueleto src/esp/ compila pero nunca ha tocado hardware. Primera prueba: encender la pantalla del  ESP32 (identificar el controlador y el driver del fabricante, pines SPI, retroiluminación) y escribir algo — color de fondo, texto por series. Es el «hola mundo» sin el cual no se puede avanzar. De aquí saldrá el conocimiento para las iteraciones siguientes (y la decisión de librería gráfica: la del fabricante, TFT\_eSPI o SPI a pelo).
 	
 		\item 2. I92 «Prueba de fondo y segmento móvil» — el mínimo compositor. Es la iteración de arranque que ya tienes diseñada: el mínimo (director, reloj, pantalla, motor gráfico) con un cartucho de prueba. Dentro de ella, el orden natural:
 		\begin{itemize}
@@ -32,7 +32,7 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 	
 		\item 4. Traza de equivalencia en el ESP (equivalente a la traza-mega): es la prueba que te dio tanta confianza en el Mega.
 	
-		\item 5. Vía SD en el ESP (esp\_*\_gwc): el Waveshare lleva microSD. Implicaría entorno nuevo (juego-sd-esp32 o similar) y manifiestos; el carga\_sd es compartido, así que sería sobre todo plataforma y pines.
+		\item 5. Vía SD en el ESP (esp\_*\_gwc): la pantalla lleva microSD. Implicaría entorno nuevo (juego-sd-esp32 o similar) y manifiestos; el carga\_sd es compartido, así que sería sobre todo plataforma y pines.
 	\end{itemize}
 	\item Después del ESP
 	\begin{itemize}

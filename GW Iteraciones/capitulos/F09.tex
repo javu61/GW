@@ -8,6 +8,34 @@
 	
 	La idea en el \textbf{selector de cartuchos} es tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo en la memoria del aparato, sin depender de la velocidad de lectura de la tarjeta durante la partida ya que el interface SPI es compartido entre pantalla y la SD, por lo que usar uno impide manejar el otro a la vez.
 	
-	\input{capitulos/F09/F09-I01. Selector de cartuchos desde la SD}
+	La fase se plantea en cinco iteraciones: el diseño general, el análisis de la carga a la flash, la parte que se desarrolla y prueba en el PC, el desarrollo en el ESP32 (anotado, pendiente del aparato) y el análisis de viabilidad en el Mega:
+	
+	\begin{table}[H]
+		\centering
+		\small
+		\begin{tabularx}{\textwidth}{@{} l p{4.4cm} X @{}}
+			\toprule
+			\textbf{Iteración} & \textbf{Título} & \textbf{Contenido y estado} \\
+			\midrule
+			\textbf{I01} & El selector de cartuchos desde la SD & El diseño general: lista, validación, copia a la partición, flujo, pruebas y puntos abiertos. DISEÑO cerrado. \\
+			\midrule
+			\textbf{I02} & Análisis de la carga a la flash & El mapa de particiones, el módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), la escritura en flash en ejecución y la marca de validez en la NVS. ANÁLISIS cerrado. \\
+			\midrule
+			\textbf{I03} & El selector en el PC & Las dos capas simuladas (SD como carpeta, partición como \texttt{Uint8Array}), el módulo \texttt{baseSelector.js}, la pestaña «Selector» y su suite de pruebas. DISEÑO; el desarrollo es el siguiente paso de la fase. \\
+			\midrule
+			\textbf{I04} & El selector en el ESP32 & El plan de desarrollo en el aparato: particiones y vía de carga, lista, copia, director y cierre. ANOTADO, pendiente de tener el aparato delante. \\
+			\midrule
+			\textbf{I05} & El selector en el Mega & Viabilidad de la forma básica (lista de nombres sin imágenes, cargar por la vía \texttt{sd} existente): posible, no se desarrolla de momento. ANÁLISIS cerrado. \\
+			\bottomrule
+		\end{tabularx}
+		\caption{Plan de la Fase 9: las cinco iteraciones del selector.}
+		\label{tab:F09Plan}
+	\end{table}
+	
+	\input{capitulos/F09/F09-I01. Selector de cartuchos desde la SD.tex}
+	\input{capitulos/F09/F09-I02. Analisis de la carga a la flash.tex}
+	\input{capitulos/F09/F09-I03. El selector en el PC.tex}
+	\input{capitulos/F09/F09-I04. El selector en el ESP32.tex}
+	\input{capitulos/F09/F09-I05. El selector en el Mega.tex}
 	
 \end{document}

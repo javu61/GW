@@ -1,0 +1,80 @@
+\section{Segunda iteración de la Fase 9: Análisis de la carga a la flash}\label{sec:F09I02}
+
+\textbf{Iteración de análisis:} deja decidido el \emph{cómo} del corazón del selector, copiar el GWC elegido a una partición de datos de la flash y ejecutar desde allí. No toca código; el desarrollo se reparte entre el PC (sección~\ref{sec:F09I03}) y el ESP32 (sección~\ref{sec:F09I04}).
+
+\subsection{Datos de partida}\label{sec:F09I02Datos}
+
+\begin{itemize}
+	\item El diseño general del selector está en la iteración~\ref{sec:F09I01}: lista de GWC de la SD, validación de cada fichero y copia del elegido a la partición de datos \texttt{cartucho activo}.
+	\item El contrato de carga (F7-I04) ya deja la puerta abierta: el núcleo común solo pide bytes con \texttt{cargaByte()} y cada módulo de carga decide de dónde los saca. Hoy hay dos: \texttt{carga\_h} (el GWC compilado en flash, vías \texttt{h}) y \texttt{carga\_sd} (la tarjeta, vía \texttt{sd}); la propia cabecera de \texttt{carga.h} anuncia una tercera para <<la partición de datos, pendiente>>.
+	\item El ESP32 de pruebas tiene 4\,MB de flash y el cartucho con fondo más grande previsto ronda los 150\,KB. El cartucho de pruebas actual (Parachute sin fondo) son 7\,KB.
+\end{itemize}
+
+\subsection{El mapa de la flash}\label{sec:F09I02Mapa}
+
+La flash de 4\,MB se reparte con una tabla de particiones propia (fichero \texttt{partitions\_selector.csv} del proyecto). El reparto orientativo, a fijar en el desarrollo:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{p{2.8cm}p{2.6cm}p{7.4cm}}
+		\toprule
+		\textbf{Partición} & \textbf{Tamaño} & \textbf{Papel} \\
+		\midrule
+		\texttt{nvs} & 20\,KB & La marca de validez del cartucho activo (CRC y tamaño). \\
+		\texttt{otadata} & 8\,KB & El registro de arranque, para el OTA del futuro (F8-I07). \\
+		\texttt{app0} / \texttt{app1} & 2$\times$1,3\,MB & Las dos ranuras de aplicación (OTA A/B). \\
+		\texttt{cartucho} & 1,2\,MB & El GWC activo, de tipo \texttt{data}, sin sistema de ficheros. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Reparto orientativo de la flash de 4\,MB para el selector.}
+	\label{tab:F09I02Particiones}
+\end{table}
+
+Con esto cabe holgado el programa, el OTA por SD (sección~\ref{sec:F08I07Sd}) y cartuchos de hasta un megabyte y medio de margen. Un GWC mayor que la partición se rechaza en la lista, antes de copiar nada (iteración~\ref{sec:F09I01}).
+
+\subsection{El tercer módulo de carga}\label{sec:F09I02Carga}
+
+El selector no cambia el núcleo: añade una vía de carga más. Nuevo módulo \texttt{carga\_f} (de flash):
+
+\begin{itemize}
+	\item \texttt{cargaByte()}: lee la partición \texttt{cartucho} mapeada en memoria. En el ESP32 la flash mapeada se lee como RAM, de modo que es la vía más rápida posible, mejor que la SD y que el propio \texttt{pgm\_read\_byte} del Mega.
+	\item \texttt{cargaPrecachear()}: no hace nada, como en \texttt{carga\_h} (sección~\ref{sec:F07I04}): los bytes ya están en memoria mapeada.
+	\item \texttt{cargaVia()}: devuelve \texttt{"f"}. La pantalla de comprobación lo muestra gratis (sección~\ref{sec:F07I12}).
+	\item El módulo sustituye a \texttt{gwc.h} cuando el aparato lleva selector: el GWC ya no va dentro del programa. En los entornos de prueba sin selector (vía \texttt{h}) todo sigue igual, y la misma iteración del paracaidista (sección~\ref{sec:F08I02}) sirve para certificar la vía nueva comparando la traza.
+\end{itemize}
+
+El lector del cartucho (\texttt{cartucho.cpp}) no cambia: ya solo conoce \texttt{cargaTamano()} y \texttt{cargaByte()}.
+
+\subsection{Escribir en la flash mientras se ejecuta}\label{sec:F09I02Escritura}
+
+El punto delicado del análisis: el ESP32 ejecuta el programa \emph{desde la misma flash} que va a escribir. El SDK lo resuelve: durante cada escritura suspende un instante la caché de la flash y la retoma al acabar, y las escrituras van por bloques de 4\,KB (borrado de sector previo). Para la partida no hay riesgo (mientras se juega no se escribe nada); para la copia, el efecto es que el aparato queda un momento menos reactivo en cada bloque, algo que una barra de progreso disimula con creces.
+
+\begin{itemize}
+	\item Copia de 150\,KB por bloques de 4\,KB: unos 38 borrados y escrituras, del orden de 1 a 3 segundos en total. La barra de progreso avanza por bloques.
+	\item Un corte de luz a mitad deja la partición a medias: por eso la marca de validez se borra \emph{antes} de copiar y se escribe \emph{después} de verificar (iteración~\ref{sec:F09I01}), y al arrancar sin marca se entra en el selector, nunca en un cartucho incompleto.
+	\item El desgaste de la flash es irrelevante con este uso (decenas de miles de ciclos por sector, y la copia solo ocurre al cambiar de cartucho).
+\end{itemize}
+
+\subsection{La marca de validez en la NVS}\label{sec:F09I02NVS}
+
+La NVS (memoria de claves y valores, la partición \texttt{nvs}) guarda \texttt{cartucho\_crc} y \texttt{cartucho\_tam}. El arranque consulta la marca:
+
+\begin{verbatim}
+Arrancar
+  -> NVS tiene marca?
+       no  -> entrar en el selector
+       si  -> leer CRC y tamano de la particion; coinciden?
+                si  -> mapear la particion y jugar (cargaVia = "f")
+                no  -> entrar en el selector
+\end{verbatim}
+
+La marca la escribe el selector tras verificar la copia (recalcular el CRC de la partición completa y compararlo con el del fichero original). La validación de cada fichero de la lista (cabecera, CRC, resolución, botones, tamaño) es la de la iteración~\ref{sec:F09I01}, reutilizando las mismas rutinas del lector (F05-I13).
+
+\subsection{La conclusión del análisis}\label{sec:F09I02Conclusion}
+
+\begin{itemize}
+	\item \textbf{Decisión:} partición \texttt{cartucho} de datos sin sistema de ficheros, módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), marca en la NVS y copia por bloques de 4\,KB con verificación. El núcleo común no cambia.
+	\item \textbf{El orden del desarrollo:} primero el PC con las capas simuladas (sección~\ref{sec:F09I03}); con la lógica probada, el ESP32 (sección~\ref{sec:F09I04}). El Mega se analiza aparte (sección~\ref{sec:F09I05}).
+	\item \textbf{Lo que queda fuera:} el nombre del cartucho en el Bloque~0 y la portada en el selector, puntos abiertos de la iteración~\ref{sec:F09I01}.
+\end{itemize}

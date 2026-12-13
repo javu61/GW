@@ -1,14 +1,14 @@
-\section{Primera iteración de la Fase 7: Selector de cartuchos desde la SD}
+\section{Primera iteración de la Fase 9: Selector de cartuchos desde la SD}
 \label{sec:F09I01}
 
-Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~7, que recoge ampliaciones que el proyecto original no contemplaba. El planteamiento original es un único cartucho cargado en el aparato; aquí se añade la posibilidad de \textbf{tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo} en la memoria del aparato para jugar, sin depender de la velocidad de lectura de la SD durante la partida. Se deja escrito ahora, con el hardware elegido, para tenerlo previsto cuando llegue el momento; la implementación es posterior a las Fases~5 y~6, y solo afecta al ESP32.
+Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~9, que recoge ampliaciones que el proyecto original no contemplaba. El planteamiento original es un único cartucho cargado en el aparato; aquí se añade la posibilidad de \textbf{tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo} en la memoria del aparato para jugar, sin depender de la velocidad de lectura de la SD durante la partida. Se deja escrito ahora, con el hardware elegido, para tenerlo previsto cuando llegue el momento; la implementación es posterior a las Fases~5 y~8, y solo afecta al ESP32.
 
 \subsection{Datos de partida}
 \label{sec:F09I01Datos}
 
 \begin{itemize}
 	\item \textbf{Hardware:} la pantalla de pruebas (2,8\,pulgadas, ILI9341 por SPI, 320$\times$240) incorpora una \textbf{ranura para tarjeta SD}. El ESP32 de pruebas (WROOM-32, sin PSRAM) tiene 4\,MB de flash y unos 300\,KB de RAM interna.
-	\item \textbf{Diseño del fondo (F06-I01 y F06-I02):} el motor gráfico lee el fondo y las máscaras de la flash mapeada en memoria. El fondo no cabe en la RAM (150\,KB en 320$\times$240) y no puede leerse de la SD durante la partida (ver el análisis).
+	\item \textbf{Diseño del fondo (sección~\ref{sec:F10I01} de la Fase 10):} el motor gráfico lee el fondo y las máscaras de la flash mapeada en memoria. El fondo no cabe en la RAM (150\,KB en 320$\times$240) y no puede leerse de la SD durante la partida (ver el análisis).
 	\item \textbf{Cartuchos:} ficheros GWC generados por el Designer (cabecera \texttt{GWC1\#0BAD\#}, bloques 0 a 5 y CRC-16/CCITT, F05-I06 y F05-I13). Cada GWC es autocontenido: el selector no necesita ningún otro fichero.
 	\item \textbf{Botones del aparato:} los de F5 (estilo de 2, 4 o 5 botones, más el trío A/B/R). Con A como Start y B como Stop (F05-I10), el selector se maneja con esos mismos botones.
 \end{itemize}
@@ -20,7 +20,7 @@ Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~
 
 \begin{itemize}
 	\item El compositor necesita leer filas sueltas del fondo, que no son contiguas en memoria: un sprite de 20$\times$30 son 30 lecturas pequeñas.
-	\item La SD por SPI lee por sectores de 512 bytes y cada acceso con su posicionamiento cuesta del orden de un milisegundo. Serían decenas de milisegundos por sprite, frente a los 0'3\,ms de la flash mapeada (F06-I01).
+	\item La SD por SPI lee por sectores de 512 bytes y cada acceso con su posicionamiento cuesta del orden de un milisegundo. Serían decenas de milisegundos por sprite, frente a los 0'3\,ms de la flash mapeada (sección~\ref{sec:F10I01}).
 	\item Hay además un riesgo de funcionamiento: una tarjeta lenta o una lectura que falla a mitad de la partida estropearía la imagen. Cargar el cartucho \emph{antes} de jugar elimina el problema.
 \end{itemize}
 
@@ -35,14 +35,14 @@ El cartucho no cabe entero en la RAM cuando lleva fondo (el GWC del Parachute si
 		Destino & Ventajas & Inconvenientes \\
 		\midrule
 		RAM & Acceso inmediato; no desgasta nada. & Solo vale para cartuchos pequeños (sin fondo); gasta la RAM que escasea. \\
-		Partición de datos de la flash (\textbf{elegida}) & Cabe el cartucho completo; se accede por memoria mapeada como en F06-I01 y F06-I02; sobrevive a un reinicio. & La escritura tarda unos segundos y desgasta la flash (irrelevante con este uso). \\
+		Partición de datos de la flash (\textbf{elegida}) & Cabe el cartucho completo; se accede por memoria mapeada, como el fondo (sección~\ref{sec:F10I01}); sobrevive a un reinicio. & La escritura tarda unos segundos y desgasta la flash (irrelevante con este uso). \\
 		\bottomrule
 	\end{tabular}
 	\caption{Destinos posibles de la carga del cartucho}
 	\label{tab:F09I01Destinos}
 \end{table}
 
-\textbf{Decisión:} el selector copia siempre el GWC elegido a la \textbf{partición de datos <<cartucho activo>>} de la flash. Así el camino de ejecución es el mismo para todos los cartuchos (con o sin fondo) y el motor gráfico, el lector del cartucho y los motores no cambian: siguen leyendo de la partición como en F06-I02. En esta idea, <<cargar en memoria>> significa copiar a la memoria del aparato, que es la flash; la SD queda como almacén y la partición como la memoria desde la que se ejecuta.
+\textbf{Decisión:} el selector copia siempre el GWC elegido a la \textbf{partición de datos <<cartucho activo>>} de la flash. Así el camino de ejecución es el mismo para todos los cartuchos (con o sin fondo) y el motor gráfico, el lector del cartucho y los motores no cambian: siguen leyendo del cartucho a través del contrato de \texttt{carga.h}, sin saber de dónde vienen los bytes. En esta idea, <<cargar en memoria>> significa copiar a la memoria del aparato, que es la flash; la SD queda como almacén y la partición como la memoria desde la que se ejecuta.
 
 \subsubsection{Tiempos y desgaste}
 

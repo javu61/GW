@@ -203,6 +203,16 @@ literate=
 \usepackage[nottoc,notlot,notlof]{tocbibind}
 % Cambiamos el espacio en blanco enorme que por defecto hay en las páginas inicio de capítulo
 \usepackage{titlesec}
+% Capítulos y secciones siempre en página impar; las páginas en 
+% blanco que queden en medio salen sin cabecera ni número.
+\makeatletter
+\def\cleardoublepage{\clearpage\if@twoside\ifodd\c@page\else
+	\hbox{}\thispagestyle{empty}\newpage\if@twocolumn\hbox{}\newpage\fi\fi\fi}
+\makeatother
+\let\oldsection\section
+\renewcommand{\section}{\cleardoublepage\oldsection}
+
+%Cambio
 \titleformat{\chapter}[display]
 {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
 \titlespacing*{\chapter}{0pt}{-50pt}{40pt}
@@ -350,12 +360,7 @@ This document is the journal of the iterations carried out for the development o
 
 \appendix
 \subfile{capitulos/A00}
-\subfile{capitulos/A01 Funciones}
-\subfile{capitulos/A02 Formatos}
-\subfile{capitulos/A03-Conexion Arduino Mega}
-\subfile{capitulos/A04-Conexion ESP}
 
-\clearpage
 \input{capitulos/I99-Temas Pendientes.tex}
 
 %...

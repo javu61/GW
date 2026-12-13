@@ -1,6 +1,3 @@
-\documentclass[../main.tex]{subfiles}
-
-\begin{document}
 \chapter{Tercer anexo: Montaje del Arduino Mega}\label{sec:A03}
 
 El Mega es el aparato que menos montaje requiere: la pantalla va en un shield que se enchufa directamente sobre la placa y lo único que se cablea a mano son los botones externos. Este capítulo deja documentado el montaje completo, con los pines que hoy fija el \texttt{gws.h} de \texttt{plantillas/} (provisionales, marcados ahí como ``pines de banco'', a fijar con el cableado real del panel de botones).
@@ -49,4 +46,4 @@ Cada botón va entre su pin y GND. El firmware configura los pines como \texttt{
 
 La pantalla de comprobación del aparato (I14) muestra el CRC del cartucho, el ajuste de velocidad y la lista de botones con su pin (I15), de modo que el cableado se valida en el propio aparato. El entorno es \texttt{pruebas-mega} (o \texttt{juego-mega} en la Etapa Completa): \texttt{pio run -e pruebas-mega -t upload}. El monitor serie está a 115200 baudios (\texttt{monitor\_speed} del \texttt{platformio.ini}).
 
-\end{document}
+

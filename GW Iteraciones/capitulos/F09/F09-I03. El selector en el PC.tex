@@ -1,0 +1,57 @@
+\section{Tercera iteración de la Fase 9: El selector en el PC}\label{sec:F09I03}
+
+\textbf{Iteración de diseño (LaTeX primero):} planta la parte del selector que se desarrolla y prueba en el PC, con las dos capas simuladas (la SD como carpeta y la partición como un trozo de memoria persistible). Aquí se escribe la lógica completa del selector ---explorar, validar, copiar, verificar, marcar y jugar--- de modo que el port al ESP32 (sección~\ref{sec:F09I04}) sea una aplicación directa, cambiando solo las capas de entrada y salida.
+
+\subsection{Las dos capas simuladas}\label{sec:F09I03Capas}
+
+El selector se escribe contra dos interfaces mínimas, cada una con una implementación simulada:
+
+\begin{itemize}
+	\item \textbf{La capa SD} (<<\texttt{capaSd}>>): da la lista de ficheros \texttt{.gwc} y el contenido de cada uno. En el PC la implementación es una carpeta elegida con el selector de directorios del navegador (el mismo mecanismo del Generador, con \texttt{webkitRelativePath}), que el módulo recorre filtrando por extensión, tamaño cero y ficheros ocultos, y ordena alfabéticamente.
+	\item \textbf{La capa flash} (<<\texttt{capaFlash}>>): da el mapa de bytes de la partición \texttt{cartucho} y las operaciones de borrado, escritura por bloques de 4\,KB y verificación. En el PC es un \texttt{Uint8Array} del tamaño de la partición (1,2\,MB, tabla~\ref{tab:F09I02Particiones}), que se puede guardar y cargar como fichero \texttt{particion.bin} para que la simulación sobreviva a recargar la página, igual que los demás artefactos del Designer.
+\end{itemize}
+
+Con estas dos capas, el módulo del selector es el mismo código que irá al ESP32: solo cambian las implementaciones (carpeta por tarjeta, \texttt{Uint8Array} por partición mapeada). Es el mismo truco que la base común del firmware (sección~\ref{sec:F07I04}) y el mismo que las pruebas en el PC del lector del cartucho.
+
+\subsection{El módulo del selector}\label{sec:F09I03Modulo}
+
+Fichero nuevo \texttt{designer/baseSelector.js}, junto a los demás módulos de la casa:
+
+\begin{itemize}
+	\item \textbf{Estado:} la lista de cartuchos (\texttt{[\{nombre, valido, motivo, crc, tam\}]}) con el índice seleccionado, el contenido de la partición y su marca de validez (CRC y tamaño, el equivalente a la NVS).
+	\item \textbf{Explorar:} pide la carpeta a la capa SD y por cada fichero lee \emph{solo} la cabecera y el Bloque~0, valida con las mismas rutinas del lector (cabecera \texttt{GWC1\#0BAD\#}, CRC-16/CCITT, resolución, botones y tamaño, F05-I13 e iteración~\ref{sec:F09I01}) y marca cada entrada con su motivo si no vale. No lee los ficheros enteros en la lista.
+	\item \textbf{Elegir y copiar:} valida el fichero completo, comprueba si ya está en la partición (mismo CRC y tamaño: no copia), invalida la marca, copia por bloques de 4\,KB con barra de progreso (y con un modo de \emph{corte simulado} que aborta a mitad para probar el arranque sin marca), verifica recalculando el CRC de la partición y escribe la marca.
+	\item \textbf{Jugar:} monta el cartucho \emph{desde la partición}, nunca desde el fichero original. Es la pieza que hace que la simulación valga: el juego recibe los bytes por el mismo camino que usará el ESP32 (mapear la partición y leer con \texttt{cargaByte()}, sección~\ref{sec:F09I02Carga}).
+\end{itemize}
+
+\subsection{La interfaz en el Designer}\label{sec:F09I03Interfaz}
+
+Pestaña nueva «Selector» en el Director, con lo mínimo para manejar la simulación:
+
+\begin{itemize}
+	\item Botón de abrir la carpeta de cartuchos y la lista paginada de los encontrados, con los no válidos en gris y el motivo entre paréntesis (<<CRC>>, <<resolución>>, <<botones>>, <<tamaño>>).
+	\item El estado actual de la partición: vacía, o el nombre del cartucho activo con su CRC y tamaño (la marca).
+	\item Los botones de elegir y jugar, y los de guardar y cargar \texttt{particion.bin}.
+	\item La barra de progreso de la copia, con el número de bloque y el total.
+\end{itemize}
+
+\subsection{Pruebas}\label{sec:F09I03Pruebas}
+
+Caja nueva de pruebas en grupo propio \texttt{selector} (suite S8), con \texttt{capaSd} simulada por el arnés (ficheros en memoria, como ya hace el Generador) y \texttt{capaFlash} como \texttt{Uint8Array} directo:
+
+\begin{itemize}
+	\item \textbf{Lista:} carpeta vacía; un solo cartucho; muchos cartuchos (paginación); nombres largos y con caracteres raros; ficheros que no son GWC, ocultos y de tamaño cero; ordenación alfabética.
+	\item \textbf{Cartuchos no válidos:} truncado, CRC incorrecto, resolución distinta, más botones que el aparato, mayor que la partición, cabecera de otra versión. Cada uno con su motivo en la lista y sin poder elegirse.
+	\item \textbf{Copia:} copia correcta y verificación; mismo cartucho dos veces (la segunda no copia); interrupción a mitad (corte simulado) seguida de arranque sin marca; recuperar la partición con \texttt{particion.bin}.
+	\item \textbf{Jugar:} el cartucho montado desde la partición es idéntico al montado desde el fichero (misma traza de carga, mismo juego).
+\end{itemize}
+
+\subsection{Criterios de aceptación}\label{sec:F09I03Criterios}
+
+\begin{itemize}
+	\item La lista muestra los GWC de la carpeta, marca los no válidos con su motivo y no deja elegirlos.
+	\item Elegir uno válido lo copia a la partición por bloques, lo verifica, escribe la marca y permite jugar desde la partición.
+	\item Elegir el cartucho ya activo no copia nada.
+	\item Un corte a mitad deja la partición sin marca y, al volver a explorar, se puede recopiar desde cero sin residuos.
+	\item La suite S8 queda en verde, y las suites S2 (director) y S5 (gwi\_gwc) no cambian de color.
+\end{itemize}

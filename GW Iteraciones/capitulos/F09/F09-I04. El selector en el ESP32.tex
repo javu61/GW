@@ -1,0 +1,41 @@
+\section{Cuarta iteración de la Fase 9: El selector en el ESP32}\label{sec:F09I04}
+
+\textbf{Iteración de desarrollo, ANOTADA:} recoge el plan de la parte del selector que corre en el aparato, para ejecutarla cuando la lógica esté probada en el PC (sección~\ref{sec:F09I03}) y haya ESP32 delante. No se escribe código en esta iteración; los criterios de aceptación son los de la iteración~\ref{sec:F09I01}.
+
+\subsection{Lo que cambia respecto al PC}\label{sec:F09I04Cambio}
+
+La lógica del selector es la misma (explorar, validar, copiar, verificar, marcar); solo cambian las dos capas y el sitio donde vive la lógica:
+
+\begin{itemize}
+	\item \textbf{Capa SD real:} la tarjeta de la ranura del módulo (por soldar, CS propuesto GPIO~13, anexo~\ref{sec:A03}) o la SD en su propio bus, según como quede el hardware; SdFat en modo SPI, como en el Mega (sección~\ref{sec:F07I22}).
+	\item \textbf{Capa flash real:} la partición \texttt{cartucho} de la tabla~\ref{tab:F09I02Particiones}, con borrado y escritura por bloques de 4\,KB mediante las funciones del SDK.
+	\item \textbf{La marca:} la NVS en lugar del \texttt{Uint8Array} con marca (sección~\ref{sec:F09I02NVS}).
+	\item \textbf{El módulo de carga:} \texttt{carga\_f}, la vía \texttt{"f"} (sección~\ref{sec:F09I02Carga}); el núcleo común no cambia.
+\end{itemize}
+
+\subsection{La pantalla y los botones}\label{sec:F09I04Pantalla}
+
+\begin{itemize}
+	\item \textbf{La lista:} fondo liso y los nombres como texto con una fuente de mapa de bits pequeña (8$\times$8, guardada en la flash), el elemento seleccionado resaltado. No usa el motor gráfico de segmentos: se pinta por rectángulos con la capa de pantalla (sección~\ref{sec:F09I01}).
+	\item \textbf{Los botones del aparato:} arriba/abajo para navegar la lista, A para elegir, B para volver. En partida, los botones son los del cartucho, como siempre.
+	\item \textbf{La copia:} pantalla de progreso con el bloque y el total (unos 38 bloques para un cartucho con fondo; 1 a 3 segundos, sección~\ref{sec:F09I02Escritura}).
+	\item \textbf{El director:} gana un estado previo, el del selector, antes de <<jugando>>; al terminar la partida con B se vuelve a la lista (iteración~\ref{sec:F09I01}).
+\end{itemize}
+
+\subsection{El plan de pasos}\label{sec:F09I04Plan}
+
+\begin{enumerate}
+	\item \textbf{Particiones y vía de carga:} \texttt{partitions\_selector.csv} y entorno nuevo \texttt{juego-selector-esp32}; \texttt{carga\_f} leyendo la partición mapeada y el paracaidista corriendo desde ella (misma traza que la vía \texttt{h}, sección~\ref{sec:F08I02}).
+	\item \textbf{La lista:} explorar la SD, validar cabeceras y pintar la lista navegable con la fuente de mapa de bits.
+	\item \textbf{La copia:} bloque a bloque con progreso, verificación por CRC y marca en la NVS; prueba del corte a mitad (quitar la alimentación durante la copia) y del cartucho ya activo.
+	\item \textbf{El director:} el estado del selector, el arranque con marca (jugar directo) y sin ella (selector), y la vuelta con B.
+	\item \textbf{El cierre:} medidas de tiempos (lista, copia por tamaño, RAM libre antes y después de cada carga, sin fugas) y las pruebas de la iteración~\ref{sec:F09I01} en el aparato.
+\end{enumerate}
+
+\subsection{Lo que queda anotado para entonces}\label{sec:F09I04Anotado}
+
+\begin{itemize}
+	\item La decisión definitiva del bus de la SD (compartido con la pantalla o propio) llega al soldar; el diseño por defecto es bus propio (sección~\ref{sec:F09I01}).
+	\item El nombre del cartucho en el Bloque~0 y la portada como miniatura: puntos abiertos de la iteración~\ref{sec:F09I01}, que solo tocan al Designer.
+	\item El OTA por SD (sección~\ref{sec:F08I07Sd}) comparte la tabla de particiones y el flujo de arranque con botones: conviene decidir juntos las combinaciones de botones de ambos modos.
+\end{itemize}

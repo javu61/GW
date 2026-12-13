@@ -10,7 +10,7 @@ La tabla de particiones por defecto del ESP32 trae dos ranuras de aplicación (\
 
 \begin{itemize}
 	\item \textbf{El flujo:} la SD lleva \texttt{juego.gwc} y, si hay actualización, \texttt{firmware.bin} (el que el estante ya produce, sección~\ref{sec:F08I05CierreBats}). El usuario decide: una combinación de botones al arrancar entra en modo actualización, se escribe la ranura inactiva, se valida, se reinicia y el fichero se renombra para no repetir. Sin pulsación, arranque normal.
-	\item \textbf{El prerrequisito, en orden:} soldar la SD de la ranura del módulo TFT (CS propuesto GPIO~13, anexo~\ref{sec:A04}); cerrar la vía SD del \emph{cartucho} en el ESP32 (los entornos \texttt{*\_esp32} con SD de los manifiestos son hoy declarativos); y este después.
+	\item \textbf{El prerrequisito, en orden:} soldar la SD de la ranura del módulo TFT (CS propuesto GPIO~13, anexo~\ref{sec:A03}); cerrar la vía SD del \emph{cartucho} en el ESP32 (los entornos \texttt{*\_esp32} con SD de los manifiestos son hoy declarativos); y este después.
 	\item \textbf{El riesgo, controlado:} la escritura A/B garantiza que un corte de luz a mitad deje el aparato con el firmware anterior.
 \end{itemize}
 

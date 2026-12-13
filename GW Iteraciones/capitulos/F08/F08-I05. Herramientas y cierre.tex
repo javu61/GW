@@ -33,7 +33,7 @@ El contador manual de la iteración~\ref{sec:F07I21} sigue la misma regla: se su
 
 \subsection{La SD de la ranura del módulo TFT}\label{sec:F08I05CierreSd}
 
-El módulo ILI9341 trae una ranura microSD con cuatro pines por soldar (CS, MOSI, MISO y SCK); comparte el bus SPI de la pantalla y el CS propuesto es el GPIO~13, a fijar al soldar (conexiones definidas en el anexo~\ref{sec:A04}). Sin soldadura no hay prueba, y sin prueba no hay código: la vía SD del ESP32 (el equivalente de la sección~\ref{sec:F07I22}) queda abierta para cuando el hardware esté; los entornos \texttt{*\_esp32} con SD de los manifiestos siguen siendo declarativos hasta entonces.
+El módulo ILI9341 trae una ranura microSD con cuatro pines por soldar (CS, MOSI, MISO y SCK); comparte el bus SPI de la pantalla y el CS propuesto es el GPIO~13, a fijar al soldar (conexiones definidas en el anexo~\ref{sec:A03}). Sin soldadura no hay prueba, y sin prueba no hay código: la vía SD del ESP32 (el equivalente de la sección~\ref{sec:F07I22}) queda abierta para cuando el hardware esté; los entornos \texttt{*\_esp32} con SD de los manifiestos siguen siendo declarativos hasta entonces.
 
 \subsection{Los manifiestos del ESP32}\label{sec:F08I05CierreManifiestos}
 

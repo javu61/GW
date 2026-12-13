@@ -1,5 +1,5 @@
 \section{El formato GWC: el cartucho binario}
-\label{sec:A02GWC}
+\label{sec:A01GWC}
 
 El GWC (Game \& Watch Cartucho) es el cartucho binario que ejecutan el
 simulador y el firmware del ESP32 (Fase 6). Esta referencia recoge la
@@ -8,7 +8,7 @@ iteraciones de origen están en la sección \ref{sec:F05I2} (creación) y en
 las que la fueron ajustando (\ref{sec:F05I13}, \ref{sec:F05I14CRC}).
 
 \subsection{Datos numéricos y el valor nulo}
-\label{sec:A02GWCNulo}
+\label{sec:A01GWCNulo}
 
 Los enteros viajan en \textbf{little-endian} (menos significativo
 primero), el orden natural del procesador del ESP32: el firmware lee
@@ -40,7 +40,7 @@ La representación del valor \textbf{nulo} depende de la anchura del campo, pero
 \end{table}
 
 \subsection{Estructura del fichero}
-\label{sec:A02GWCEstructura}
+\label{sec:A01GWCEstructura}
 
 El fichero se estructura en un registro de cabecera que lo identifica, seguido de varios bloques de datos de longitud variable, algunos opcionales. Todos los bloques usan la misma estructura:
 
@@ -69,11 +69,11 @@ El fichero se estructura en un registro de cabecera que lo identifica, seguido d
 		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
 	\end{tabular}
 	\caption{Definición de Bloques.}
-	\label{tab:A02DefBloques}
+	\label{tab:A01DefBloques}
 \end{table}
 
 \subsection{La cabecera}
-\label{sec:A02GWCCabecera}
+\label{sec:A01GWCCabecera}
 
 El fichero comienza por una cabecera de tamaño fijo que lo identifica unívocamente:
 
@@ -95,14 +95,14 @@ El fichero comienza por una cabecera de tamaño fijo que lo identifica unívocam
 		\multicolumn{4}{c}{\textbf{Tamaño: 14 Bytes}} \\ \hline
 	\end{tabular}
 	\caption{Campos de la cabecera del GWC.}
-	\label{tab:A02CabeceraGWC}
+	\label{tab:A01CabeceraGWC}
 \end{table}
 \addtocounter{footnote}{-1} % Retrocede el contador para la nota
 \footnotetext{Se incluye en la generación del GWI el campo «CódigoGWC» que incluye este mismo valor como referencia de que ambos se han generado desde el mismo código.}
 
 
 \subsection{Bloque 0: Datos Generales}
-\label{sec:A02GWCBl0}
+\label{sec:A01GWCBl0}
 
 Este bloque define los datos generales del cartucho y el juego, siendo una estructura de tamaño fijo:
 
@@ -166,7 +166,7 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 		\multicolumn{5}{c}{\textbf{Tamaño: \sout{35} \sout{36} 54 Bytes}} \\ \hline
 	\end{tabular}
 	\caption{Bloque 0: Datos Generales.}
-	\label{tab:A02Bloque0}
+	\label{tab:A01Bloque0}
 \end{table}
 
 % Ajuste del contador para que coincidan los números de las dos notas
@@ -185,7 +185,7 @@ Si no hay secuencias o imagen de fondo, los punteros a dichos bloques tendrán e
 
 
 \subsection{Bloque 1: Configuración general del juego}
-\label{sec:A02GWCBl1}
+\label{sec:A01GWCBl1}
 
 \textbf{NOTA:} Inicialmente eran 8 valores, se ampliaron a 9 al detectar un error (ver \ref{sec:F05I13}) y vuelven a ser 8 al pasar las reglas del juego al Bloque 0 (ver \ref{sec:F05I14Reglas}).
 
@@ -241,14 +241,14 @@ sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tab
 			
 	\end{tabular}
 	\caption{Datos en la tabla de configuración general del juego (índices 00--07: los 8 valores del bloque).}
-	\label{tab:A02ConfGeneral}
+	\label{tab:A01ConfGeneral}
 \end{table}
 
 Las reglas del juego ya no viajan en este bloque: su bit \textbf{combinar} pasa por el campo \textbf{Reglas} del Bloque 0 (ver \ref{sec:F05I14Reglas}), que es su única ubicación; el generador lo toma del \texttt{combinar} del GWI (o del GWB si el GWI no lo lleva). No existe un noveno valor.
 
 
 \subsection{Bloque de Sprites}
-\label{sec:A02GWCSprites}
+\label{sec:A01GWCSprites}
 
 Los sprites del GWI llegan ya deduplicados y en blanco y negro
 puro; el generador optimiza la ocupación convirtiendo los PNG en máscaras de 1 bit escaladas a
@@ -309,7 +309,7 @@ mismo dibujo apuntan al mismo índice de la tabla, y la ocupación es
 la de los sprites \emph{distintos}, no la de las apariciones.
 
 \subsection{Bloque de segmentos}
-\label{sec:A02GWCBlSegmentos}
+\label{sec:A01GWCBlSegmentos}
 
 Lo que define el mecanismo del juego, por tanto es el corazón del formato. Se ha optado por \textbf{limitar su número a 255}, para que los enlaces en la tabla ocupen solo 1 byte. Esto es suficiente para los juegos que se han analizado, aunque en algún juego de doble pantalla como el Donkey Kong puede estar muy al límite, por tanto \textbf{el generador dará un error bloqueante si hay más de 255 segmentos}; si fuera necesario ampliarlo esto se puede ajustar en una nueva versión del fichero, que aumente los contadores de segmentos a 2 bytes.
 
@@ -332,7 +332,7 @@ La estructura general de este bloque es:
 		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
 	\end{tabular}
 	\caption{Bloque de segmentos.}
-	\label{tab:A02BlSegmentos}
+	\label{tab:A01BlSegmentos}
 \end{table}
 
 Cada segmento es un \textbf{registro de tamaño fijo} de 32 bytes: la posición del segmento
@@ -413,7 +413,7 @@ resultado final en el espacio de la pantalla. El ESP32 recibe
 números listos para volcar.
 
 \subsection{Bloque de Secuencias}
-\label{sec:A02GWCBlSecuencias}
+\label{sec:A01GWCBlSecuencias}
 
 Puede haber varias \textbf{secuencias} en el juego, cada una con 5 segmentos posibles, tal como se definió en el GWI. Para añadir esto usaremos un bloque con registros de longitud fija de 6 bytes, con estos datos:
 
@@ -434,7 +434,7 @@ Puede haber varias \textbf{secuencias} en el juego, cada una con 5 segmentos pos
 		\multicolumn{4}{c}{\textbf{Tamaño: Variable}} \\ \hline
 	\end{tabular}
 	\caption{Bloque de Secuencias.}
-	\label{tab:A02BlSecuencias}
+	\label{tab:A01BlSecuencias}
 \end{table}
 
 Los registros llevan sus \textit{ticks} de espera y
@@ -459,13 +459,13 @@ hueco está libre), lanzados en orden, uno por tick.
 		\multicolumn{4}{c}{\textbf{Tamaño: 6 bytes}} \\ \hline
 	\end{tabular}
 	\caption{El registro de secuencias.}
-	\label{tab:A02RegSecuencias}
+	\label{tab:A01RegSecuencias}
 \end{table}
 
 Los enlaces usan el convenio definido: \textbf{nulo} = ausente.
 
 \subsection{Bloque de la imagen de Fondo}
-\label{sec:A02GWCFondo}
+\label{sec:A01GWCFondo}
 
 La imagen de fondo no existe en todas las máquinas reales, por ejemplo en Ball no existe, y aunque tampoco es imprescindible ya que es más un adorno, si queremos replicar un juego al máximo será conveniente incluirla. Para añadir la imagen de fondo usaremos un bloque con estos datos:
 

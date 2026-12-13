@@ -7,7 +7,7 @@ La pantalla del ESP32 está probada y medida en el aparato real (sección~\ref{s
 \begin{itemize}
 	\item \textbf{El programa:} \texttt{src/pruebas/main.cpp} no sabe en qué placa corre (iteración~\ref{sec:F07I03}). Valida el GWC, monta las tablas, inicia la pantalla por la capa de plataforma y mueve al paracaidista con \texttt{meTick}, midiendo cada iteración con \texttt{micros()} y la RAM libre con su mínimo histórico.
 	\item \textbf{El entorno:} \texttt{pruebas-esp32} compila \texttt{nucleo/} + \texttt{esp/} + \texttt{carga\_h/} + \texttt{pruebas/} desde la iteración~\ref{sec:F07I04}. Con la pantalla confirmada (sección~\ref{sec:F08I01}), ya es el entorno correcto: no necesita ningún ajuste.
-	\item \textbf{Lo único que cambia son los comentarios:} el esqueleto de la capa de plataforma y el del motor gráfico (\texttt{src/esp/}) anunciaban la primera prueba como pendiente, y el \texttt{gws.h} daba el MISO por sin conectar; desde la prueba de la pantalla está cableado al GPIO~19 y permite leer registros (anexo~\ref{sec:A04}). Nada de código ejecutable.
+	\item \textbf{Lo único que cambia son los comentarios:} el esqueleto de la capa de plataforma y el del motor gráfico (\texttt{src/esp/}) anunciaban la primera prueba como pendiente, y el \texttt{gws.h} daba el MISO por sin conectar; desde la prueba de la pantalla está cableado al GPIO~19 y permite leer registros (anexo~\ref{sec:A03}). Nada de código ejecutable.
 \end{itemize}
 
 \subsection{La lectura del GWC en el ESP32}\label{sec:F08I02Lectura}

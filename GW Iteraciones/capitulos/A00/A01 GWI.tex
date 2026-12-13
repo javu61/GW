@@ -1,5 +1,5 @@
 \section{El formato GWI: el cartucho con autoría}
-\label{sec:A02GWI}
+\label{sec:A01GWI}
 
 
 El GWI (Game \& Watch Intermedio) es el cartucho con los datos del juego y los comandos efectuados, mas los datos de intercambio: guarda las listas que produce el editor (sprites y segmentos),
@@ -61,7 +61,7 @@ Los campos incluidos en el json son:
 		\bottomrule
 	\end{tabularx}
 	\caption{Campos del GWI}
-	\label{tab:A02GWI}
+	\label{tab:A01GWI}
 \end{table}
 
 \footnotetext[\value{fnA02GWIuno}]{Este campo se incluyó en la Fase 5 para tener emparejados GWI y GWC.}
@@ -82,7 +82,7 @@ opcionales solo si viajan): \texttt{tipo}, \texttt{version},
 	breaklines=true, 
 	basicstyle=\ttfamily\small,
 	caption={Ejemplo de json para un cartucho GWI (compacto y abreviado)},
-	label={lst:A02GWIejemplo}
+	label={lst:A01GWIejemplo}
 	]
 	{
 	"tipo": "GWI", "version": 1, "codigoGWC": "#3F7E#",
@@ -111,7 +111,7 @@ por defecto del motor cuando no viajan: el GWI no lleva sobras (los defaults pue
 no escribirse, aunque en este momento se rellenan todos para poder verificarlos).
 
 \subsection{Los segmentos}
-\label{sec:A02Segmentos}
+\label{sec:A01Segmentos}
 
 Cada segmento lleva los campos comunes \texttt{\{id, x, y, sprite, tipo,
 	estado, cambiado\}}: identificador \texttt{seg\_NNN}, posición en
@@ -165,7 +165,7 @@ tick (la lista ES el estado). Los enlaces válidos dependen del tipo:
 		\bottomrule
 	\end{tabularx}
 	\caption{Tipos de segmento y sus enlaces válidos}
-	\label{tab:A02Tipos}
+	\label{tab:A01Tipos}
 \end{table}
 
 A ellos se añaden los campos transversales: \texttt{visible} (falso en los
@@ -182,7 +182,7 @@ sin cálculo extra. Los enlaces apuntan a identificadores legibles
 sin enlace.
 
 \subsection{Los sprites}
-\label{sec:A02Sprites}
+\label{sec:A01Sprites}
 
 Cada sprite es \texttt{\{id, ancho, alto, fichero\}}: el identificador
 legible (\texttt{img\_NNN}, o \texttt{img\_FNN} para las piezas ficticias),
@@ -193,7 +193,7 @@ del formato desde el origen (una imagen, una entrada en la lista, un PNG).
 
 
 \subsection{La autoría: el historial}
-\label{sec:A02Autoria}
+\label{sec:A01Autoria}
 
 La sección \texttt{autoria} guarda \texttt{\{cambios, ultimoOp\}}: el
 registro CRONOLÓGICO de acciones es la única fuente de verdad de la
@@ -209,7 +209,7 @@ ficticias viajan como acciones (\texttt{altaFicticio}, \texttt{bajaFicticio})
 con su caja y sus componentes absorbidas.
 
 \subsection{Serialización}
-\label{sec:A02Serializacion}
+\label{sec:A01Serializacion}
 
 El JSON se escribe legible pero COMPACTO: los arrays largos (sprites,
 segmentos, cambios) van a UNA línea por elemento, el resto de campos a una

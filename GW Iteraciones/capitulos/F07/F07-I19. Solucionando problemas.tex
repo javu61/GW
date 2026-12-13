@@ -125,7 +125,7 @@ En el ESP32 el cambio es transparente: \texttt{PROGMEM}, \texttt{pgm\_read\_byte
 	\item El \texttt{gws.h} sigue mandando en pantalla y botones; el GWC, en Secuencia y pausa del juego.
 \end{itemize}
 
-\section{Segundo problema: El config.h que viaja en el ZIP}\label{sec:F07I19Zip}
+\subsection{Segundo problema: El config.h que viaja en el ZIP}\label{sec:F07I19Zip}
 
 La prueba del fondo en el aparato (iteración~\ref{sec:F07I18Prueba}) destapó un fallo que no era del fondo: el Generador seguía empaquetando el \texttt{config.h} del formato viejo, y al descomprimir el ZIP sobre la plantilla, ese fichero sustituía al de la plantilla con dos consecuencias según el programa: la prueba del paracaidista ya no compilaba (error de redefiniciones de variables) y el juego se quedaba sin RAM (pantalla con basura aleatoria y bloqueo). En esta iteración se pone el \texttt{config.h} generado al día con la plantilla de las iteraciones~\ref{sec:F07I05} y~\ref{sec:F07I06}.
 
@@ -193,5 +193,3 @@ El \texttt{config.h} del Designer (función \texttt{\_textoConfig} de \texttt{ba
 	\item Cualquier tamaño de cartucho genera un \texttt{.h} válido (el esquema de trozos no tiene techo).
 	\item El GWC binario (\texttt{.gwc}) y el resto del sistema no cambian.
 \end{itemize}
-
-↑

@@ -15,7 +15,7 @@ A diferencia del Mega (anexo~\ref{sec:A03}), la pantalla del ESP32 no tiene shie
 	\label{fig:ESP01}
 \end{figure}
 
-\section*{La pantalla}
+\subsection*{La pantalla}
 
 La ILI9341 va por el SPI de hardware del ESP32 (VSPI): SCL y SDA a los GPIO 18 y 23; MISO queda sin conectar porque no se lee nada de la pantalla. El bus va a 40 MHz (\texttt{plataforma\_esp.cpp}, F08-I02). VCC y BLK (retroiluminación) van a 3,3 V --- la ILI9341 no es tolerante a 5 V --- y GND es común con la placa.
 
@@ -39,7 +39,7 @@ BLK (LED) & 3V3 & retroiluminación, siempre encendida \\
 \caption{Cableado de la ILI9341 al ESP32 (\texttt{gws.h}).}
 \end{table}
 
-\section*{Los botones}
+\subsection*{Los botones}
 
 Igual que en el Mega: cada botón entre su pin y GND, \texttt{INPUT\_PULLUP} (\texttt{plataforma\_esp.cpp}) y sin resistencias externas.
 
@@ -59,7 +59,7 @@ Igual que en el Mega: cada botón entre su pin y GND, \texttt{INPUT\_PULLUP} (\t
 \caption{Cableado de los botones del ESP32 (\texttt{gws.h}).}
 \end{table}
 
-\section*{Por qué esos pines}
+\subsection*{Por qué esos pines}
 
 La elección evita los pines delicados del ESP32; es la misma regla que se aplicará en el selector de cartuchos (F09-I01):
 
@@ -97,11 +97,11 @@ Las conexiones son:
 \end{table}
 
 
-\section*{Carga y monitor serie}
+\subsection*{Carga y monitor serie}
 
 Los entornos son \texttt{pruebas-esp32} (primera prueba de pantalla) y \texttt{juego-esp32} (juego con el núcleo común). El comando: \texttt{pio run -e pruebas-esp32 -t upload}. El monitor serie está a 115200 baudios y la carga a 921600 (\texttt{platformio.ini}). 
 
-\section*{Conexión de la SD}
+\subsection*{Conexión de la SD}
 
 El modulo TFT de 2,8" lleva ranura SD en la parte trasera, con una conexión de 4 pines propios: CS, MOSI, MISO y SCK, aunque falta soldarles los pines.
 

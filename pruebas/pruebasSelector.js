@@ -27,6 +27,12 @@
 //       (barra del aparato y panel SD escondidos, el trío lanza 0/1/2, Select no abre el
 //       selector, sin setup el Simulador se deshabilita); con el editor CERRADO vuelve el
 //       modo completo (flash + SD) y Encender abre el selector.
+//   Q8  Cargar particion.bin (F9-I06): la flash se REEMPLAZA entera y la marca se RECONSTRUYE
+//       del contenido (la NVS simulada viaja con la flash): Encender con un cartucho válido
+//       juega DIRECTO; con contenido no válido, sin marca y al selector.
+//   Q9  Las tres máquinas del simulador completo (F9-I06): los botones 2/4/5 de la barra
+//       cambian la máquina SIN editor (reinician: cartucho y flash fuera, la SD se conserva,
+//       el selector delante) y la activa queda marcada.
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -422,6 +428,108 @@
     return out;
   }
 
+  // ---------------- Q8: cargar particion.bin (la marca viaja con la flash) ----------------
+
+  async function _pruebaQ8() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    baseSelector.limpiarFlash();
+    const btn = document.getElementById('btnEditor');
+    if (btn.textContent === 'Cerrar editor') { btn.click(); await U.esperar(200); }
+    await _cargarSetup();
+
+    // Punto de partida: un cartucho en la flash (marca válida) y su volcado.
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno())]);
+    await baseSelector.elegir(0, { jugar: false });
+    await U.esperar(300);
+    ok('Q8: hay marca tras elegir', baseSelector.marcaActual().valida === true, '');
+    const volcado = baseSelector.bytesParticion().slice();
+
+    // CARGAR particion.bin: reemplaza la flash entera y RECONSTRUYE la
+    // marca del contenido (F9-I06).
+    baseSelector.limpiarFlash();
+    ok('Q8: flash limpia antes de cargar (sin marca)',
+      baseSelector.marcaActual().valida === false, '');
+    const r = await baseSelector.cargarParticion(
+      new File([volcado], 'particion.bin', { type: 'application/octet-stream' }));
+    await U.esperar(200);
+    const m = baseSelector.marcaActual();
+    ok('Q8: cargarParticion reconstruye la marca del contenido',
+      r.ok === true && m.valida === true && m.tam === volcado.length, JSON.stringify({ r, m }));
+    const info = document.getElementById('infoFlash').textContent;
+    ok('Q8: el indicador muestra el cartucho cargado',
+      info.indexOf('Flash: ') === 0 && info.indexOf('vacía') < 0, info);
+
+    // Con la marca reconstruida, Encender juega DIRECTO (no abre el selector).
+    await baseSelector.encender();
+    await U.esperar(300);
+    ok('Q8: Encender tras cargar juega directo',
+      juegoDirector.enMarcha && juegoDirector.enMarcha() && !baseSelector.estaActivo(), '');
+    await _pararPartida();
+
+    // Y un contenido que no es un GWC válido: sin marca y al selector.
+    const rm = await baseSelector.cargarParticion(
+      new File([new Uint8Array(64).fill(0xAB)], 'particion.bin', { type: 'application/octet-stream' }));
+    ok('Q8: contenido no válido deja marca vacía',
+      rm.ok === true && baseSelector.marcaActual().valida === false, JSON.stringify(rm));
+    await baseSelector.encender();
+    await U.esperar(200);
+    ok('Q8: Encender con la flash inválida abre el selector', baseSelector.estaActivo(), '');
+    baseSelector.cerrar();
+    return out;
+  }
+
+  // ---------------- Q9: las tres máquinas del simulador completo ----------------
+
+  async function _pruebaQ9() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    baseSelector.limpiarFlash();
+    const btn = document.getElementById('btnEditor');
+    if (btn.textContent === 'Cerrar editor') { btn.click(); await U.esperar(200); }
+    document.getElementById('pesSimulador').click();
+    await U.esperar(300);
+
+    // La máquina activa (por defecto o la que traiga) se re-fija a 5.
+    document.getElementById('btnEstilo5').click();
+    await U.esperar(300);
+    const info = () => document.getElementById('infoMaquina').textContent;
+    ok('Q9: la máquina de 5 botones está activa y marcada',
+      info().indexOf('Botones: 5') >= 0 &&
+      document.getElementById('btnEstilo5').classList.contains('estiloActivo'), info());
+
+    // La SD con un cartucho: tiene que SOBREVIVIR a los cambios de máquina.
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno())]);
+    await U.esperar(200);
+    ok('Q9: la SD montada con un cartucho',
+      baseSelector.sdMontada() && baseSelector.lista().length === 1, '');
+
+    // Cambiar a 4: la máquina cambia, la flash se limpia y el selector
+    // queda delante; la SD se conserva.
+    document.getElementById('btnEstilo4').click();
+    await U.esperar(300);
+    ok('Q9: cambiar a 4 reinicia la máquina (Botones: 4) y la marca',
+      info().indexOf('Botones: 4') >= 0 &&
+      document.getElementById('btnEstilo4').classList.contains('estiloActivo') &&
+      baseSelector.marcaActual().valida === false, info());
+    ok('Q9: tras cambiar, el selector está delante', baseSelector.estaActivo(), '');
+    ok('Q9: la SD se conserva al cambiar de máquina',
+      baseSelector.sdMontada() && baseSelector.lista().length === 1, '');
+
+    // Y a 2: igual, con la máquina nueva marcada.
+    document.getElementById('btnEstilo2').click();
+    await U.esperar(300);
+    ok('Q9: cambiar a 2 reinicia la máquina (Botones: 2) y la marca',
+      info().indexOf('Botones: 2') >= 0 &&
+      document.getElementById('btnEstilo2').classList.contains('estiloActivo') &&
+      baseSelector.marcaActual().valida === false, info());
+    ok('Q9: el selector sigue delante con la máquina de 2', baseSelector.estaActivo(), '');
+    baseSelector.cerrar();
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -431,7 +539,9 @@
     { id: 'selJugar', grupo: 'selector', nombre: 'Q4 jugar desde la particion', destructiva: true, ejecutar: () => _pruebaQ4() },
     { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() },
     { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() },
-    { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() }
+    { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() },
+    { id: 'selParticion', grupo: 'selector', nombre: 'Q8 cargar particion.bin', destructiva: true, ejecutar: () => _pruebaQ8() },
+    { id: 'selEstilos', grupo: 'selector', nombre: 'Q9 las tres máquinas del simulador', destructiva: true, ejecutar: () => _pruebaQ9() }
   ]);
 })();
 

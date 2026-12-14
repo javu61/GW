@@ -2241,6 +2241,7 @@ var baseDirector = (function () {
     baseSetup.poblar(setupGWS);
     _fijarHardware();
     _actualizarPestanas();
+    _marcarEstiloActivo();
     avisar('Sin Setup cargado: máquina por defecto (estilo 5, 320×240), la del aparato de pruebas. Encender y el selector funcionan sin nada más.');
   }
 
@@ -2317,6 +2318,61 @@ var baseDirector = (function () {
       _etiquetarSistema();
       avisar('Editor cerrado: simulador completo (flash + SD). Encender juega lo que haya en la flash; si no hay marca, el selector.');
     }
+    _marcarEstiloActivo();
+  }
+
+  /**
+   * F9-I06: marca en la barra del simulador la máquina activa (2, 4 o 5
+   * botones); en modo editor no hay marca (la barra está escondida y la
+   * máquina manda el editor).
+   * @returns {void}
+   */
+  function _marcarEstiloActivo() {
+    const activo = (setupGWS && !editorAbierto) ? String(setupGWS.estilo) : null;
+    for (const n of ['2', '4', '5']) {
+      const b = _$('btnEstilo' + n);
+      if (b) b.classList.toggle('estiloActivo', n === activo);
+    }
+  }
+
+  /**
+   * F9-I06: las TRES MÁQUINAS del simulador completo (2, 4 y 5 botones),
+   * desde la barra del simulador y SIN usar el editor. Cambiar de estilo
+   * REINICIA el simulador con esa máquina: cartucho y flash fuera (la
+   * flash a 0xFF y sin marca), la SD SE CONSERVA, y el selector queda
+   * delante de nuevo para empezar. Bloqueado con una partida en marcha
+   * y con confirmación si hay algo que perder (criterio D8).
+   * @param {string} numero - '2', '4' o '5' (los botones del estilo).
+   * @returns {void}
+   */
+  function _alternarEstilo(numero) {
+    const estilo = String(numero);
+    if (['2', '4', '5'].indexOf(estilo) < 0) return;
+    if (enJuego) {
+      avisarError('Hay una partida en marcha: termínala antes de cambiar de máquina.');
+      return;
+    }
+    const hayMarca = (typeof baseSelector !== 'undefined' &&
+      typeof baseSelector.marcaActual === 'function' && baseSelector.marcaActual().valida);
+    if ((typeof GW_DEBUG === 'undefined' || !GW_DEBUG) && (cartucho || hayMarca) &&
+      !window.confirm('Se cambiará a la máquina de ' + estilo + ' botones: se pierden el cartucho y la flash (la SD se conserva). ¿Seguir?')) return;
+    if (typeof baseSelector !== 'undefined' && baseSelector.estaActivo()) baseSelector.cerrar();
+    _limpiarCartucho();
+    baseCartucho.revocarURLs();
+    setupGWS = _setupDerivadoDe({ estilo: estilo, resolucion: { ancho: 320, alto: 240 } }, null);
+    setupGWS.nombre = 'Máquina de ' + estilo + ' botones';
+    baseSetup.poblar(setupGWS);
+    _fijarHardware();
+    // La flash también se limpia (sin su confirmación: ya se pidió arriba).
+    if (typeof baseSelector !== 'undefined' && typeof baseSelector.limpiarFlash === 'function')
+      baseSelector.limpiarFlash(false);
+    _actualizarPestanas();
+    _etiquetarSistema();
+    _marcarEstiloActivo();
+    // El selector de nuevo delante, para empezar con la máquina nueva.
+    if (typeof baseSelector !== 'undefined' && typeof baseSelector.abrir === 'function')
+      baseSelector.abrir();
+    avisar('Máquina de ' + estilo + ' botones: cartucho y flash limpios (la SD se conserva); el selector delante para empezar.');
   }
 
   /**
@@ -2621,6 +2677,9 @@ var baseDirector = (function () {
     });
     // F9-I05: el botón que muestra/esconde las pestañas del editor.
     _$('btnEditor').addEventListener('click', _alternarEditor);
+    // F9-I06: las tres máquinas del simulador completo (2/4/5 botones).
+    for (const n of ['2', '4', '5'])
+      _$('btnEstilo' + n).addEventListener('click', () => _alternarEstilo(n));
     _$('btnLimpiarCarga').addEventListener('click', _limpiarTodo);
     _$('pesCarga').addEventListener('click', () => mostrarPestanna('vistaCarga'));
     _$('pesSetup').addEventListener('click', () => mostrarPestanna('vistaSetup'));

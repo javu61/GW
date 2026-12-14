@@ -4,7 +4,7 @@ Los tres motores del simulador ya viven en C++: el gráfico (sección~\ref{sec:F
 
 \subsection{Cómo se lee esta comparación}\label{sec:F07I09Como}
 
-Primero se presenta el código en JavaScript escrito para su ejecución en el simulador en los ficehros \texttt{juegoDirector.js} y \texttt{juegoMotorEstados.js}, en la carpeta \texttt{designer/}; abajo está el código en C++ del proyecto (\texttt{plantillas/src/nucleo/}). Los listados están recortados de sus comentarios largos ---la documentación JSDoc del simulador, con sus \texttt{@param} y \texttt{@since}, se queda fuera---, pero el código ejecutable es el literal de ambos repositorios, salvo el blindaje de tipos del simulador (los \texttt{typeof} que comprueban que el director existe), que se cita simplificado. Los comentarios conservan las etiquetas de iteración (F03-I8, F04-I2\ldots) para que cada línea se pueda rastrear hasta el LaTeX que la decidió.
+Primero se presenta el código en JavaScript escrito para su ejecución en el simulador en los ficehros \texttt{juegoDirector.js} y \texttt{juegoMotorEstados.js}, en la carpeta \texttt{designer/}; abajo está el código en C++ del proyecto (\texttt{plantillas/src/nucleo/}). Los listados están recortados de sus comentarios largos ---la documentación JSDoc del simulador, con sus \texttt{@param} y \texttt{@since}, se queda fuera---, pero el código ejecutable es el literal de ambos repositorios, salvo el blindaje de tipos del simulador (los \texttt{typeof} que comprueban que el director existe), que se cita simplificado. Los comentarios conservan las etiquetas de iteración (F03-I8, F04-I2\ldots) para que cada línea se pueda rastrear desde donde se decidió.
 
 \subsection{El azar: \texttt{aleatorio} y \texttt{dirAleatorio}}\label{sec:F07I09Azar}
 
@@ -240,4 +240,4 @@ Esta iteración no trae código nuevo ni prueba en el aparato: es de documentaci
 
 \subsection{Lo que traerá la iteración siguiente}\label{sec:F07I09Siguiente}
 
-Con los tres motores traducidos y documentada la pauta de la traducción, la iteración siguiente vuelve al aparato: la \textbf{pantalla de comprobación y ajuste} (I14), la que se muestra antes de jugar para comprobar que el aparato y el cartucho se entienden ---identificación, CRC, prueba de los botones uno a uno--- y para fijar el ajuste de velocidad con el que la partida arrancará. Llega con su LaTeX propio, el fichero \texttt{comprobacion.h} (F07-I10) y el cambio correspondiente en el director.
+Con los tres motores traducidos y documentada la pauta de la traducción, la iteración siguiente vuelve al aparato: la \textbf{pantalla de comprobación y ajuste} (I14), la que se muestra antes de jugar para comprobar que el aparato y el cartucho se entienden ---identificación, CRC, prueba de los botones uno a uno--- y para fijar el ajuste de velocidad con el que la partida arrancará.

@@ -1,27 +1,27 @@
 \section{Tercera iteración de la Fase 9: El selector en el PC}\label{sec:F09I03}
 
-\textbf{Iteración de diseño (LaTeX primero):} planta la parte del selector que se desarrolla y prueba en el PC, con las dos capas simuladas (la SD como carpeta y la partición como un trozo de memoria persistible). Aquí se escribe la lógica completa del selector ---explorar, validar, copiar, verificar, marcar y jugar--- de modo que el port al ESP32 (sección~\ref{sec:F09I04}) sea una aplicación directa, cambiando solo las capas de entrada y salida.
+En esta iteración se desarrolla el análisis del simulador de las SD en el PC, de forma que se añade al emulador del juego como una propiedad mas del mismo. Se debe definir la parte del selector que se desarrolla y prueba en el PC, con las dos capas simuladas (la SD como carpeta y la partición como un trozo de memoria persistente). Aquí se escribe la lógica completa del selector ---explorar, validar, copiar, verificar, marcar y jugar--- de modo que el futuro port al C++ sea una traducción directa, de forma similar a la que se hizo con el simulador.
 
 \subsection{Las dos capas simuladas}\label{sec:F09I03Capas}
 
-El selector se escribe contra dos interfaces mínimas, cada una con una implementación simulada:
+El selector se escribe contra dos interfaces mínimas, cada una con una implementación simulada que serán las que ataque el programa:
 
 \begin{itemize}
 	\item \textbf{La capa SD} (<<\texttt{capaSd}>>): da la lista de ficheros \texttt{.gwc} y el contenido de cada uno. En el PC la implementación es una carpeta elegida con el selector de directorios del navegador (el mismo mecanismo del Generador, con \texttt{webkitRelativePath}), que el módulo recorre filtrando por extensión, tamaño cero y ficheros ocultos, y ordena alfabéticamente.
-	\item \textbf{La capa flash} (<<\texttt{capaFlash}>>): da el mapa de bytes de la partición \texttt{cartucho} y las operaciones de borrado, escritura por bloques de 4\,KB y verificación. En el PC es un \texttt{Uint8Array} del tamaño de la partición (1,2\,MB, tabla~\ref{tab:F09I02Particiones}), que se puede guardar y cargar como fichero \texttt{particion.bin} para que la simulación sobreviva a recargar la página, igual que los demás artefactos del Designer.
+	\item \textbf{La capa flash} (<<\texttt{capaFlash}>>): da el mapa de bytes de la partición \texttt{cartucho} y las operaciones de borrado, escritura por bloques de 4\,KB y verificación. En el PC es un \texttt{Uint8Array} del tamaño de la partición (1,2\,MB), que se puede guardar y cargar como fichero \texttt{particion.bin} para que la simulación sobreviva a recargar la página, igual que los demás artefactos del Designer.
 \end{itemize}
 
-Con estas dos capas, el módulo del selector es el mismo código que irá al ESP32: solo cambian las implementaciones (carpeta por tarjeta, \texttt{Uint8Array} por partición mapeada). Es el mismo truco que la base común del firmware (sección~\ref{sec:F07I04}) y el mismo que las pruebas en el PC del lector del cartucho.
+Con estas dos capas, el módulo del selector generará el mismo código que irá al C++ para el ESP32: solo cambian las implementaciones (carpeta por tarjeta, \texttt{Uint8Array} por partición mapeada). Es el mismo truco que la base común del firmware (sección~\ref{sec:F07I04}) y el mismo que las pruebas en el PC del lector del cartucho.
 
 \subsection{El módulo del selector}\label{sec:F09I03Modulo}
 
-Fichero nuevo \texttt{designer/baseSelector.js}, junto a los demás módulos de la casa:
+Fichero nuevo \texttt{designer/baseSelector.js}, ubicado junto a los demás módulos del desarrollo:
 
 \begin{itemize}
 	\item \textbf{Estado:} la lista de cartuchos (\texttt{[\{nombre, valido, motivo, crc, tam\}]}) con el índice seleccionado, el contenido de la partición y su marca de validez (CRC y tamaño, el equivalente a la NVS).
 	\item \textbf{Explorar:} pide la carpeta a la capa SD y por cada fichero lee \emph{solo} la cabecera y el Bloque~0, valida con las mismas rutinas del lector (cabecera \texttt{GWC1\#0BAD\#}, CRC-16/CCITT, resolución, botones y tamaño, F05-I13 e iteración~\ref{sec:F09I01}) y marca cada entrada con su motivo si no vale. No lee los ficheros enteros en la lista.
 	\item \textbf{Elegir y copiar:} valida el fichero completo, comprueba si ya está en la partición (mismo CRC y tamaño: no copia), invalida la marca, copia por bloques de 4\,KB con barra de progreso (y con un modo de \emph{corte simulado} que aborta a mitad para probar el arranque sin marca), verifica recalculando el CRC de la partición y escribe la marca.
-	\item \textbf{Jugar:} monta el cartucho \emph{desde la partición}, nunca desde el fichero original. Es la pieza que hace que la simulación valga: el juego recibe los bytes por el mismo camino que usará el ESP32 (mapear la partición y leer con \texttt{cargaByte()}, sección~\ref{sec:F09I02Carga}).
+	\item \textbf{Jugar:} monta el cartucho \emph{desde la partición}, nunca desde el fichero original. Es la pieza que hace que la simulación sea efectiva: el juego recibe los bytes por el mismo camino que usará el ESP32 (mapear la partición y leer con \texttt{cargaByte()}, sección~\ref{sec:F09I02Carga}).
 \end{itemize}
 
 \subsection{La interfaz en el Designer}\label{sec:F09I03Interfaz}

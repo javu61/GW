@@ -4,7 +4,7 @@
 	\chapter{Fase 9. Selector de cartuchos}
 	\label{sec:Fase_09}
 	
-	Este capítulo recoge el detalle completo del desarrollo de la Fase 9, generando como artefacto \textbf{el selector de cartuchos}, se cambia el orden que hemos usado en el proyecto, se desarrollará para el ESP32, y luego se verificará si es posible usarlo en el Arduino Mega, ya que la cantidad de memoria que queda libre tras el desarrollo del juego hacer muy difícil que quepa.
+	Este capítulo recoge el detalle completo del desarrollo de la Fase 9, generando como artefacto \textbf{el selector de cartuchos}, se cambia el orden que hemos usado en el proyecto, se desarrollará para el ESP32, y luego se verificará si es posible usarlo en el Arduino Mega, ya que la cantidad de memoria que queda libre tras el desarrollo del juego hacer muy difícil que sea posible.
 	
 	La idea en el \textbf{selector de cartuchos} es tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo en la memoria del aparato, sin depender de la velocidad de lectura de la tarjeta durante la partida ya que el interface SPI es compartido entre pantalla y la SD, por lo que usar uno impide manejar el otro a la vez.
 	
@@ -17,18 +17,18 @@
 			\toprule
 			\textbf{Iteración} & \textbf{Título} & \textbf{Contenido y estado} \\
 			\midrule
-			\textbf{I01} & El selector de cartuchos desde la SD & El diseño general: lista, validación, copia a la partición, flujo, pruebas y puntos abiertos. DISEÑO cerrado. \\
+			\textbf{I01} & El selector de cartuchos desde la SD & El diseño general: lista, validación, copia a la partición, flujo, pruebas y puntos abiertos. \\
 			\midrule
-			\textbf{I02} & Análisis de la carga a la flash & El mapa de particiones, el módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), la escritura en flash en ejecución y la marca de validez en la NVS. ANÁLISIS cerrado. \\
+			\textbf{I02} & Análisis de la carga a la flash & El mapa de particiones, el módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), la escritura en flash en ejecución y la marca de validez en la NVS. \\
 			\midrule
-			\textbf{I03} & El selector en el PC & Las dos capas simuladas (SD como carpeta, partición como \texttt{Uint8Array}), el módulo \texttt{baseSelector.js}, la pestaña «Selector» y su suite de pruebas. DISEÑO; el desarrollo es el siguiente paso de la fase. \\
+			\textbf{I03} & El selector en el PC & Las dos capas simuladas (SD como carpeta, partición como \texttt{Uint8Array}), el módulo \texttt{baseSelector.js}, la pestaña «Selector» y su suite de pruebas. \\
 			\midrule
-			\textbf{I04} & El selector en el ESP32 & El plan de desarrollo en el aparato: particiones y vía de carga, lista, copia, director y cierre. ANOTADO, pendiente de tener el aparato delante. \\
+			\textbf{I04} & El selector en el ESP32 & El plan de desarrollo en el aparato: particiones y vía de carga, lista, copia, director y cierre. \\
 			\midrule
-			\textbf{I05} & El selector en el Mega & Viabilidad de la forma básica (lista de nombres sin imágenes, cargar por la vía \texttt{sd} existente): posible, no se desarrolla de momento. ANÁLISIS cerrado. \\
+			\textbf{I05} & El selector en el Mega & Viabilidad de la forma básica (lista de nombres sin imágenes, cargar por la vía \texttt{sd} existente): posible, no se desarrolla de momento. \\
 			\bottomrule
 		\end{tabularx}
-		\caption{Plan de la Fase 9: las cinco iteraciones del selector.}
+		\caption{Plan de la Fase 9: las cinco iteraciones previstas para el selector.}
 		\label{tab:F09Plan}
 	\end{table}
 	

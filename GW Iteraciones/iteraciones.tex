@@ -4,93 +4,91 @@
 %% Título del PFG
 \newcommand{\PFGtitulo}{Engine para juegos de tipo Game \& Watch.\\ 
 	{\Large Diario de iteraciones del proyecto}}
-%% Título corto, para mostrar en el encabezado de las páginas pares. Por defecto se pone el título, pero, si es muy largo, puede acortarse aquí
+%% Título corto, para mostrar en el encabezado de las páginas pares.
 \newcommand{\PFGtitulocorto}{Iteraciones}
-%% Autor/a y directores/Fs del PFG
+%% Autor/a y directores/as del PFG
 \newcommand{\PFGautor}{Jose Antonio Vaqué Urbaneja}
 \newcommand{\PFGdirector}{Alberto Pérez}
-%% Descomentar y rellenar la siguiente línea si hay codirector/a en el PFG
 \newcommand{\PFGcodirector}{Fernando López Ostenero}
-%% Grado. A elegir entre:
-%% Ingeniería Informática
-%% Ingeniería en Tecnologías de la Información
 \newcommand{\PFGgrado}{Ingeniería Informática}
-%% Modalidad. A elegir entre:
-%% genérica
-%% específica
 \newcommand{\PFGmodalidad}{específica}
-%% Curso académico en formato 20xx/20xx+1. Por ejemplo 2022/2023
 \newcommand{\PFGcursoacademico}{2026/2027}
-%% Convocatoria. A elegir entre:
-%% junio
-%% septiembre
-%% diciembre
 \newcommand{\PFGconvocatoria}{junio}
-%% Fecha de lectura (si no se sabe el día concreto, poner mes y año}
 \newcommand{\PFGfechadefensa}{junio 2027}
 
+% CORREGIDO: Eliminado el carácter '☺' en 11pt
+\documentclass[11pt,a4paper,twoside]{book}
 
-\documentclass[12pt,twoside]{book}
-\usepackage{graphicx}
 \usepackage[utf8]{inputenc}
-\usepackage[papersize={210mm,297mm},tmargin=25mm,bmargin=25mm,lmargin=20mm,rmargin=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage[spanish]{babel}
 
-% No indentar los párrafos y separarlos 1cm
+% Márgenes optimizados para encuadernación a doble cara (lomo o anillas)
+\usepackage[
+a4paper,
+twoside,
+top=22mm,
+bottom=22mm,
+inner=20mm,
+outer=22mm,
+bindingoffset=10mm % Usa 10mm para libro pegado, o 14mm si taladras para anillas
+]{geometry}
+
+% No indentar los párrafos y separarlos 1em
 \setlength\parindent{0cm}
 \setlength\parskip{1em}
 
-% Para tener los elementos de texto en español
-\usepackage[spanish]{babel}
-% Para poder resaltar un texto en amarillo con \hl{}
+% Resaltado y colores
 \usepackage{soul}
-% Definición de colores
 \usepackage{xcolor}
 \definecolor{links}{rgb}{0.35, 0.4, 0.35}
 \definecolor{urls}{rgb}{0,0,1}
 \definecolor{cites}{rgb}{0.8,0,0}
 \definecolor{gray20}{gray}{0.20}
 
-% Hiperreferencias
-\usepackage[hyphens]{url}
-\usepackage{hyperref}
-\hypersetup{
-colorlinks = true,
-linkcolor = links,
-urlcolor = urls,
-citecolor = cites
-}
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%% PAQUETES AÑADIDOS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\usepackage{ltablex} % Combina las características de tabularx y longtable
-\usepackage{booktabs} % Para líneas de tabla más limpias y profesional
-\usepackage{booktabs,xltabular}
+\usepackage{ltablex}
+\usepackage{booktabs}
+\usepackage{xltabular}
+\usepackage{tabularx}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{makecell}
 \usepackage{float}
 \usepackage{amsmath}
 \usepackage{textcomp}
-\usepackage{makecell}
 \usepackage{dirtree}
 \usepackage{ragged2e}
 \usepackage[normalem]{ulem}
 \usepackage{needspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{appendix}
+\usepackage{subfiles}
+
+% Configuración de algoritmos / pseudocódigo
 \usepackage[spanish, onelanguage, ruled, vlined, linesnumbered]{algorithm2e}
-\IncMargin{1.5em} % Empuja todo el contenido (números incluidos) hacia la derecha
-% El primer valor es el espacio antes de la línea vertical, el segundo es la sangría del código
+\IncMargin{1.5em}
 \SetInd{1.5em}{1.5em}
-\SetNlSkip{0.8em} % <-- Separa los números de línea del código
+\SetNlSkip{0.8em}
 \SetKwProg{Fn}{Función}{:}{fin}
 
-% Cambiamos títulos de los capítulos
+% Redefinición de nombres en español (centralizado con babel)
 \addto\captionsspanish{%
-\renewcommand{\chaptername}{FASE}%
-\renewcommand{\appendixname}{ANEXO}%
+	\renewcommand{\chaptername}{FASE}%
+	\renewcommand{\appendixname}{ANEXO}%
+	\renewcommand{\spanishtablename}{Tabla}%
+	\renewcommand{\spanishlisttablename}{Índice de tablas}%
+	\renewcommand{\spanishcontentsname}{Índice}%
+	\renewcommand{\lstlistingname}{Listado}%
+	\renewcommand{\lstlistlistingname}{Índice de Listados}%
 }
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-% Formato de los listados
+%%%%%%%%%%%%%%%%% FORMATO DE LOS LISTADOS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \usepackage{listings}
 \lstloadlanguages{C,C++,Haskell,HTML,Java,PHP,Python}
 
@@ -100,98 +98,85 @@ citecolor = cites
 \definecolor{backcolour}{rgb}{0.95,0.95,0.92}
 
 \lstdefinestyle{mystyle}{
-commentstyle=\color{codegreen},
-keywordstyle=\color{blue},
-numberstyle=\tiny\color{codegray},
-stringstyle=\color{codepurple},
-backgroundcolor=\color{backcolour}, % choose the background color; you must add \usepackage{color} or \usepackage{xcolor}; should come as last argument
-basicstyle=\footnotesize\ttfamily\color{black},        % the size of the fonts that are used for the code
-belowcaptionskip=1\baselineskip,
-breakatwhitespace=false,         % sets if automatic breaks should only happen at whitespace
-breaklines=true,                 % sets automatic line breaking
-captionpos=b,                    % sets the caption-position to bottom
-deletekeywords={...},            % if you want to delete keywords from the given language
-escapeinside={\%*}{*)},          % if you want to add LaTeX within your code
-extendedchars=true,              % lets you use non-ASCII characters; for 8-bits encodings only, does not work with UTF-8
-firstnumber=1,                   % start line enumeration with line 1000
-frame=single,
-%identifierstyle=\color{blue!50!black},
-keepspaces=true,                 % keeps spaces in text, useful for keeping indentation of code (possibly needs columns=flexible)
-%language=C,                     % the language of the code
-%morekeywords={*,...},           % if you want to add more keywords to the set
-numbers=left,                    % where to put the line-numbers; possible values are (none, left, right)
-numbersep=10pt,                  % how far the line-numbers are from the code
-numberstyle=\tiny\color{gray},   % the style that is used for the line-numbers
-rulecolor=\color{black},         % if not set, the frame-color may be changed on line-breaks within not-black text (e.g. comments (green here))
-morecomment=[n]{(*}{*)},
-morecomment=[n][\color{magenta}]{\%I}{\ },
-morecomment=[n][\color{magenta}]{\%Q}{\ },
-showspaces=false,                % show spaces everywhere adding particular underscores; it overrides 'showstringspaces'
-showstringspaces=false,          % underline spaces within strings only
-showtabs=false,                  % show tabs within strings adding particular underscores
-stepnumber=1,                    % the step between two line-numbers. If it's 1, each line will be numbered
-tabsize=2,	                   % sets default tabsize to 2 spaces
-title=\lstname,
-xleftmargin=1.5cm,
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{blue},
+	numberstyle=\tiny\color{gray},
+	stringstyle=\color{codepurple},
+	backgroundcolor=\color{backcolour},
+	basicstyle=\footnotesize\ttfamily\color{black},
+	belowcaptionskip=1\baselineskip,
+	breakatwhitespace=false,
+	breaklines=true,
+	captionpos=b,
+	escapeinside={\%*}{*)},
+	extendedchars=true,
+	inputencoding=utf8,
+	literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+	{Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+	{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1,
+	firstnumber=1,
+	frame=single,
+	keepspaces=true,
+	numbers=left,
+	numbersep=10pt,
+	rulecolor=\color{black},
+	morecomment=[n]{(*}{*)},
+	morecomment=[n][\color{magenta}]{\%I}{\ },
+	morecomment=[n][\color{magenta}]{\%Q}{\ },
+	showspaces=false,
+	showstringspaces=false,
+	showtabs=false,
+	stepnumber=1,
+	tabsize=2,
+	title=\lstname,
+	xleftmargin=1.5cm,
 }
 \lstset{style=mystyle}
 
-% JavaScript no viene de serie en listings (lstlang*.sty): definicion propia
-% para los listados de la Fase 6 (I13). Sensitive: las palabras clave
-% distinguen mayusculas y minusculas.
+% Definición de JavaScript para listings
 \lstdefinelanguage{JavaScript}{
-  keywords={break, case, catch, continue, debugger, default, delete, do, else,
-    false, finally, for, function, if, in, instanceof, new, null, return,
-    switch, this, throw, true, try, typeof, var, void, while, with},
-  sensitive=true,
-  morecomment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]',
-  morestring=[b]"
+	keywords={break, case, catch, continue, debugger, default, delete, do, else,
+		false, finally, for, function, if, in, instanceof, new, null, return,
+		switch, this, throw, true, try, typeof, var, void, while, with},
+	sensitive=true,
+	morecomment=[l]{//},
+	morecomment=[s]{/*}{*/},
+	morestring=[b]',
+	morestring=[b]"
 }
 
-% Definición de colores
+% Definición de JSON para listings
 \definecolor{jsonpurple}{rgb}{0.5,0,0.5}
 \definecolor{jsoncyan}{rgb}{0,0.6,0.6}
 \definecolor{jsonorange}{rgb}{0.8,0.4,0}
 \definecolor{jsongray}{rgb}{0.4,0.4,0.4}
 
-% Definición CORRECTA del lenguaje JSON para listings
 \lstdefinelanguage{json}{
-stringstyle=\color{jsonpurple},
-morestring=[b]",
-morestring=[d]',
-literate=
-*{0}{{{\color{jsonorange}0}}}{1}
-{1}{{{\color{jsonorange}1}}}{1}
-{2}{{{\color{jsonorange}2}}}{1}
-{3}{{{\color{jsonorange}3}}}{1}
-{4}{{{\color{jsonorange}4}}}{1}
-{5}{{{\color{jsonorange}5}}}{1}
-{6}{{{\color{jsonorange}6}}}{1}
-{7}{{{\color{jsonorange}7}}}{1}
-{8}{{{\color{jsonorange}8}}}{1}
-{9}{{{\color{jsonorange}9}}}{1}
-{:}{{{\color{jsoncyan}:}}}{1}
-{,}{{{\color{jsoncyan},}}}{1}
-{\{}{{{\color{jsongray}{\{}}}}{1}
-{\}}{{{\color{jsongray}{\}}}}}{1}
-{[}{{{\color{jsongray}{[}}}}{1}
-{]}{{{\color{jsongray}{]}}}}{1},
+	stringstyle=\color{jsonpurple},
+	morestring=[b]",
+	morestring=[d]',
+	literate=
+	*{0}{{{\color{jsonorange}0}}}{1}
+	{1}{{{\color{jsonorange}1}}}{1}
+	{2}{{{\color{jsonorange}2}}}{1}
+	{3}{{{\color{jsonorange}3}}}{1}
+	{4}{{{\color{jsonorange}4}}}{1}
+	{5}{{{\color{jsonorange}5}}}{1}
+	{6}{{{\color{jsonorange}6}}}{1}
+	{7}{{{\color{jsonorange}7}}}{1}
+	{8}{{{\color{jsonorange}8}}}{1}
+	{9}{{{\color{jsonorange}9}}}{1}
+	{:}{{{\color{jsoncyan}:}}}{1}
+	{,}{{{\color{jsoncyan},}}}{1}
+	{\{}{{{\color{jsongray}{\{}}}}{1}
+	{\}}{{{\color{jsongray}{\}}}}}{1}
+	{[}{{{\color{jsongray}{[}}}}{1}
+	{]}{{{\color{jsongray}{]}}}}{1},
 }
 
-% Añadir ficheros externos
-\usepackage{subfiles}
-% Soporte para anexos
-\usepackage{appendix}
-% Paquetes para figuras
-\usepackage{caption}
-\usepackage{subcaption}
-% Para las tablas
-\usepackage{tabularx}
-\usepackage{multicol}
-\usepackage{multirow}
-%Encabezados bonitos y acordes al reglamento
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%% ENCABEZADOS Y ESTRUCTURA DE PÁGINA %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \usepackage{fancyhdr}
 \fancyhf{}
 \lhead[\thepage]{\leftmark}
@@ -199,170 +184,152 @@ literate=
 \setlength{\headheight}{16pt}
 \pagestyle{empty}
 
-% Paquete para poner la bibliografia en la table of contents
 \usepackage[nottoc,notlot,notlof]{tocbibind}
-% Cambiamos el espacio en blanco enorme que por defecto hay en las páginas inicio de capítulo
 \usepackage{titlesec}
-% Capítulos y secciones siempre en página impar; las páginas en 
-% blanco que queden en medio salen sin cabecera ni número.
-\makeatletter
-\def\cleardoublepage{\clearpage\if@twoside\ifodd\c@page\else
-	\hbox{}\thispagestyle{empty}\newpage\if@twocolumn\hbox{}\newpage\fi\fi\fi}
-\makeatother
-\let\oldsection\section
-\renewcommand{\section}{\cleardoublepage\oldsection}
 
-%Cambio
+% Limpia automáticamente encabezados y números en páginas en blanco generadas por openright
+\usepackage{emptypage}
+
+% Cada iteración (\section) empieza en página nueva (par o impar) para no desperdiciar papel.
+% Las Fases (\chapter) siguen empezando siempre en página impar (derecha).
+\let\oldsection\section
+\renewcommand{\section}{\clearpage\oldsection}
+
+% Formato de título de capítulo
 \titleformat{\chapter}[display]
 {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
 \titlespacing*{\chapter}{0pt}{-50pt}{40pt}
 
-% Para crear subsubsubsection
+% Subsubsubsection (\paragraph)
 \setcounter{secnumdepth}{4}
 \titleformat{\paragraph}
 {\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
-\titlespacing*{\paragraph}
-{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+\titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
 
-% Ruta en la que pondremos las imágenes para el documento
+% Hiperreferencias (recomendado cargar al final del preámbulo)
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\hypersetup{
+	colorlinks = true,
+	linkcolor = links,
+	urlcolor = urls,
+	citecolor = cites
+}
+
+% Ruta de imágenes
 \graphicspath{ {imagenes/} }
-% Redifinimos el nombre que asigna babel spanish a las tablas (cuadro) a tabla
-\renewcommand{\spanishtablename}{Tabla}
-\renewcommand{\spanishlisttablename}{Índice de tablas}
-\renewcommand{\spanishcontentsname}{Índice}
-% Redefinimos el nombre de apéndice a anexo
-\renewcommand{\appendixname}{Anexos}
+
+% Redefinición de nombre de anexo para el paquete appendix
 \renewcommand{\appendixtocname}{Anexos}
 \renewcommand{\appendixpagename}{Anexos}
 
-% Definimos el comando de página en blanco
+% Comandos auxiliares
 \newcommand\paginablanco{%
-\null
-\thispagestyle{empty}%
-\newpage}
+	\null
+	\thispagestyle{empty}%
+	\newpage}
 
-% Definimos el comando de página en blanco sin avanzar numeracion
 \newcommand\paginablancosin{%
-\paginablanco{}
-\addtocounter{page}{-1}}
+	\paginablanco{}
+	\addtocounter{page}{-1}}
 
-% Mayor anchura en las tablas
 \renewcommand{\arraystretch}{1.5}
-% Mayor ancuhura en las fracciones
 \newcommand\ddfrac[2]{\frac{\displaystyle #1}{\displaystyle #2}}
-% Comando escribir PFG
 \newcommand{\pfg}{Proyecto Fin de Grado }
 
-
-% Comenzamos el documento
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%% INICIO DEL DOCUMENTO %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{document}
-\pagenumbering{gobble} % para no incluir números en la portada y primera página
-
-% Hacemos la portada
-\begin{titlepage}
+	\pagenumbering{gobble}
 	
-	\begin{figure}[!htb]
-		\centering
-		\includegraphics{rosadelosvientos.png}
-	\end{figure}
-	
-	\begin{center}
-		{\scshape\Large Universidad Nacional de Educación a Distancia \par}
-		{\scshape\Large Escuela Técnica Superior de Ingeniería Informática \par}
-		\vfill
-		\large{Proyecto de fin de Grado en \PFGgrado}\\
-		\vfill
-		{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
-		\vfill
-	\end{center}
-	
-	\vspace*{3cm}
-	{\huge \textcolor{black}{\PFGautor} \par}
-	{\huge \textcolor{black}{Dirigido por: \PFGdirector} \par}
-	\ifdefined\PFGcodirector
-	\huge \textcolor{black}{Codirigido por: \PFGcodirector} \par
-	\fi
-	{\huge \textcolor{black}{Curso \PFGcursoacademico, convocatoria \PFGconvocatoria} \par}
-	
-	\chapter*{}
-	
-	\thispagestyle{empty}
-	
-	\begin{figure}[!htb]
-		\centering
-		\includegraphics{rosadelosvientos.png}
-	\end{figure}
-	
-	\begin{center}
+	% Portada
+	\begin{titlepage}
+		\begin{figure}[!htb]
+			\centering
+			\includegraphics{rosadelosvientos.png}
+		\end{figure}
 		
-		{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
+		\begin{center}
+			{\scshape\Large Universidad Nacional de Educación a Distancia \par}
+			{\scshape\Large Escuela Técnica Superior de Ingeniería Informática \par}
+			\vfill
+			\large{Proyecto de fin de Grado en \PFGgrado}\\
+			\vfill
+			{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
+			\vfill
+		\end{center}
+		
+		\vspace*{3cm}
+		{\huge \textcolor{black}{\PFGautor} \par}
+		{\huge \textcolor{black}{Dirigido por: \PFGdirector} \par}
+		\ifdefined\PFGcodirector
+		{\huge \textcolor{black}{Codirigido por: \PFGcodirector} \par}
+		\fi
+		{\huge \textcolor{black}{Curso \PFGcursoacademico, convocatoria \PFGconvocatoria} \par}
+		
+		\chapter*{}
+		\thispagestyle{empty}
+		
+		\begin{figure}[!htb]
+			\centering
+			\includegraphics{rosadelosvientos.png}
+		\end{figure}
+		
+		\begin{center}
+			{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
+			\vfill
+			{\bfseries\Large \textcolor{black}{Proyecto de fin de Grado en \PFGgrado} \par}
+			{\bfseries\Large \textcolor{black}{de modalidad \PFGmodalidad} \par}
+		\end{center}
+		
+		\vspace*{5cm}
+		{\Large Realizado por: \PFGautor \par}
+		{\Large Dirigido por: \PFGdirector \par}
+		\ifdefined\PFGcodirector
+		{\Large Codirigido por: \PFGcodirector \par}
+		\fi
 		\vfill
-		{\bfseries\Large \textcolor{black}{Proyecto de fin de Grado en \PFGgrado} \par}
-		{\bfseries\Large \textcolor{black}{de modalidad \PFGmodalidad} \par}
-	\end{center}
+		{\Large Fecha de lectura y defensa: \PFGfechadefensa \par}
+	\end{titlepage}
 	
-	\vspace*{5cm}
-	{\Large Realizado por: \PFGautor \par}
-	{\Large Dirigido por: \PFGdirector \par}
-	\ifdefined\PFGcodirector
-	{\Large Codirigido por: \PFGcodirector \par}
-	\fi%
+	\pagenumbering{Roman}
 	
-	%%{\Large Codirigido por: \PFGcodirector \par}
-	\vfill
-	{\Large Fecha de lectura y defensa: \PFGfechadefensa \par}
+	\chapter*{Resumen}
+	Este documento es el diario de las iteraciones efectuadas para el desarrollo del proyecto, consistente en implementar un motor que permita crear juegos de tipo \textbf{Game \& Watch}. En el documento principal está el resumen de cada Fase; este es un documento anexo con el detalle que he ido anotando en cada una de las iteraciones de cada fase.
 	
-\end{titlepage}
-
-\pagenumbering{Roman} % para comenzar la numeracion de paginas en numeros romanos
-
-\chapter*{Resumen} % El * indica que no queremos que añada la palabra "Capitulo"
-
-Este documento es el diario de las iteraciones efectuadas para el desarrollo del proyecto, consistente en implementar un motor que permita crear juegos de tipo \textbf{Game \& Watch}. Em el documento principal está el resumen de cada Fase, este es un documento anexo con el detalle que he ido anotando en cada una de las iteraciones de cada fase.
-
-\chapter*{Abstract} % El * indica que no queremos que añada la palabra "Capitulo"
-
-This document is the journal of the iterations carried out for the development of the project, which consists of implementing an engine to create Game \& Watch-type games. The main document contains the summary of each Phase; this is an attached document with the details that I have been noting down during each of the iterations of each phase..
-
-\tableofcontents %% Índice general
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%% AÑADIDO %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Redifinimos el nombre que asigna babel spanish a las tablas (cuadro) a tabla
-\renewcommand{\lstlistingname}{Listado}
-\renewcommand{\lstlistlistingname}{Índice de Listados}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-\lstlistoflistings % <-- Añade aquí el Índice de Códigos Fuentes
-\addcontentsline{toc}{section}{Índice de listados} % Queremos que aparezca en el índice
-
-
-\newpage
-
-\paginablanco{}
-
-%% Comenzamos con la numeración arábiga y el estilo de cabeceras de páginas definido, porque aquí empieza el contenido
+	\chapter*{Abstract}
+	This document is the journal of the iterations carried out for the development of the project, which consists of implementing an engine to create Game \& Watch-type games. The main document contains the summary of each Phase; this is an attached document with the details that I have been noting down during each of the iterations of each phase.
+	
+	\tableofcontents
+	
+	\lstlistoflistings
+	\addcontentsline{toc}{section}{Índice de listados}
+	
+	\listoffigures
+	\addcontentsline{toc}{section}{Índice de figuras}
+	
+% Salto limpio a página impar para el inicio del Capítulo 1
+\cleardoublepage
 \pagenumbering{arabic}
 \pagestyle{fancy}
-%% Importación de capítulos
-\subfile{capitulos/F00}
-\subfile{capitulos/F01}
-\subfile{capitulos/F02}
-\subfile{capitulos/F03}
-\subfile{capitulos/F04}
-\subfile{capitulos/F05}
-\subfile{capitulos/F06}
-\subfile{capitulos/F07}
-\subfile{capitulos/F08}
-\subfile{capitulos/F09}
-\subfile{capitulos/F10}
 
+% Importación de capítulos
+	\subfile{capitulos/F00}
+	\subfile{capitulos/F01}
+	\subfile{capitulos/F02}
+	\subfile{capitulos/F03}
+	\subfile{capitulos/F04}
+	\subfile{capitulos/F05}
+	\subfile{capitulos/F06}
+	\subfile{capitulos/F07}
+	\subfile{capitulos/F08}
+	\subfile{capitulos/F09}
+	\subfile{capitulos/F10}
 \appendix
-\subfile{capitulos/A00}
+	\subfile{capitulos/A00}
+
 
 \input{capitulos/I99-Temas Pendientes.tex}
-
-%...
 
 \end{document}

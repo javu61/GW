@@ -4,13 +4,21 @@
 \chapter{Fase 1. Desarrollo del Generador Gráfico}
 \label{sec:Fase_01}
 
-	Este capítulo recoge el detalle completo del desarrollo de la Fase 1, generando como artefacto el \textbf{editor gráfico de cartuchos}.
+	Este capítulo recoge el detalle completo del desarrollo de la Fase 1, cuyo objetivo principal es construir la herramienta con la que se diseña visualmente un juego, generando como artefacto el \textbf{editor gráfico de cartuchos}.
+
+	La filosofía central de este módulo parte de una premisa clara: \emph{un cartucho se dibuja, no se programa}. Aunque a simple vista pueda parecer un componente sencillo, resulta una pieza fundamental del proyecto. Si el usuario tuviera que definir y editar manualmente ficheros de texto con múltiples datos interrelacionados entre sí, el sistema sería complejo y difícil de mantener. Por ello, esta herramienta busca ofrecer un entorno visual e intuitivo que elimine las manipulaciones manuales y facilite al máximo la correcta definición del juego.
 	
-	Esta fase construye la herramienta con la que se crea un juego: el \textbf{diseñador gráfico}. Un juego Game \& Watch se define con una imagen de todos sus segmentos, y el trabajo del diseñador es descomponerla en segmentos individuales, dejar que el usuario les dé sus propiedades y sus relaciones (quién es jugador, qué se mueve, qué sigue a qué) y guardar el resultado como cartucho intermedio (GWI). La idea central es que \emph{un cartucho se dibuja, no se programa}: si el usuario tuviera que editar a mano ficheros de datos relacionados entre sí, el sistema sería inmanejable.
-	
-	A lo largo de las iteraciones se fija el algoritmo que extrae los segmentos de la imagen, se resuelve cómo se marcan y seleccionan en pantalla, se añade el deshacer y se cierra el conjunto con la definición de los formatos de cartucho.
-	
-	\input{capitulos/F01/F01-Fase 1. Editor gráfico.tex}
+	El flujo de trabajo del editor parte de una única imagen en blanco y negro que contiene todos los segmentos del juego tipo \emph{Game \& Watch}, prescindiendo del fondo fijo. A partir de ella, el sistema realiza las siguientes tareas:
+	\begin{itemize}
+		\item \(\textbf{Extracción y agrupación:}\) Descompone la imagen base en segmentos individuales y permite unir varios de ellos para conformar un único gráfico o entidad.
+		\item \(\textbf{Configuración lógica:}\) Permite al usuario asignar propiedades y establecer relaciones entre los distintos elementos (definir quién es el jugador, qué objetos se mueven o cuál es la secuencia que siguen).
+		\item \(\textbf{Exportación:}\) Guarda el resultado final como un cartucho intermedio (GWI), generando el fichero JSON de datos que representa la parte gráfica del cartucho y que posteriormente usará el motor del juego.
+	\end{itemize}
+		
+	Por tanto \textbf{el objetivo de esta fase es desarrollar un editor gráfico}, que nos permita crear los cartuchos con los datos del juego, de forma sencilla y visual, sin editar ficheros de texto con datos relacionados entre si, que son difíciles de mantener.
+		
+	Aunque el objetivo parece simple, es una fase fundamental del proyecto, ya que es importante cuando un usuario quiera definir un juego, que lo maneje de la forma más sencilla y eficiente posible, sin crear ficheros de texto, sin conocer el formato \emph{json}, eliminando manipulaciones manuales y ayudando en lo posible a la correcta definición de los segmentos.
+					
 	\input{capitulos/F01/F01-I01-Setup.tex}
 	\input{capitulos/F01/F01-I02-ExtraerSegmentos.tex}
 	\input{capitulos/F01/F01-I03-GraficosAnalisis.tex}

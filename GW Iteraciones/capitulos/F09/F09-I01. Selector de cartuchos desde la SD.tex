@@ -79,31 +79,40 @@ Al listar se lee solo el comienzo de cada fichero (la cabecera y el Bloque~0), n
 Los cartuchos no válidos aparecen en la lista en gris con el motivo (<<CRC>>, <<resolución>>, \ldots) o se ocultan, según se decida en la implementación, pero nunca se pueden elegir.
 
 \subsubsection{Flujo del selector}
-\begin{lstlisting}[
-	float=htbp,
-	frame=single, 
-	caption={Flujo previsto del selector}, 
-	label={lst:F10I01Flujo},
-	basicstyle=\ttfamily\small,
-	columns=fullflexible
-	]
-	Arranque
-	-> montar la SD
-	sin tarjeta: aviso; si la particion tiene un cartucho valido, se ofrece jugarlo
-	-> explorar /cartuchos y validar las cabeceras
-	-> mostrar la lista (paginada)
-	-> el usuario navega y elige con los botones
-	-> validar el fichero completo (cabecera, CRC, resolucion, botones, tamano)
-	-> ¿mismo CRC y tamano que el de la particion?  si: ir a jugar
-	-> invalidar la marca de la particion
-	-> borrar y copiar por bloques de 4 KB, con barra de progreso
-	-> leer la particion y recalcular el CRC (verificacion)
-	-> marcar la particion como valida (CRC y tamano) 
-	-> mapear la particion y arrancar el director con ese cartucho
-	Fin de partida (boton Stop)
-	-> volver al selector
-\end{lstlisting}
 
+El proceso que se va a definir para abordar el flujo del selector de cartuchos será el siguiente:
+
+\begin{algorithm}[H]
+	\caption{Flujo previsto del selector}
+	\label{alg:F10I01Flujo}
+	\SetAlgoLined
+	
+	\textbf{Arranque}\;
+	Montar la tarjeta SD\;
+	\If{no hay tarjeta SD}{
+		Mostrar aviso\;
+		\If{la partición tiene un cartucho válido}{
+			Ofrecer jugarlo\;
+		}
+	}
+	Explorar \texttt{/cartuchos} y validar las cabeceras\;
+	Mostrar la lista paginada\;
+	El usuario navega y elige con los botones\;
+	Validar el fichero completo (cabecera, CRC, resolución, botones, tamaño)\;
+	
+	\If{mismo CRC y tamaño que el de la partición}{
+		Ir a jugar\;
+	}
+	Invalidar la marca de la partición\;
+	Borrar y copiar por bloques de 4 KB, con barra de progreso\;
+	Leer la partición y recalcular el CRC (verificación)\;
+	Marcar la partición como válida (CRC y tamaño)\;
+	Mapear la partición y arrancar el director con ese cartucho\;
+	
+	\BlankLine
+	\textbf{Fin de partida (botón Stop)}\;
+	Volver al selector\;
+\end{algorithm}
 
 \begin{itemize}
 	\item \textbf{Marca de validez:} guardada en la memoria no volátil del ESP32 (NVS), con el CRC y el tamaño del cartucho de la partición. Se borra \emph{antes} de empezar a copiar y se escribe \emph{después} de verificar. Si se va la corriente a mitad de la copia, al arrancar la marca no existe y se entra directamente en el selector en lugar de intentar ejecutar un cartucho a medias.

@@ -8,33 +8,9 @@
 	
 	La idea en el \textbf{selector de cartuchos} es tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo en la memoria del aparato, sin depender de la velocidad de lectura de la tarjeta durante la partida ya que el interface SPI es compartido entre pantalla y la SD, por lo que usar uno impide manejar el otro a la vez.
 	
-	La fase se plantea en siete iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, el análisis y el desarrollo de la parte que corre en el PC, el desarrollo en el ESP32 (anotado, pendiente del aparato) y el análisis de viabilidad en el Mega:
+	La fase se plantea en siete iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, el análisis y el desarrollo de la parte que corre en el PC, el desarrollo en el ESP32 y el análisis de viabilidad en el Mega:
 	
-	\begin{table}[H]
-		\centering
-		\small
-		\begin{tabularx}{\textwidth}{@{} l p{4.4cm} X @{}}
-			\toprule
-			\textbf{Iteración} & \textbf{Título} & \textbf{Contenido y estado} \\
-			\midrule
-			\textbf{I01} & El selector de cartuchos desde la SD & El diseño general: lista, validación, copia a la partición, flujo, pruebas y puntos abiertos. \\
-			\midrule
-			\textbf{I02} & Análisis de la carga a la flash & El mapa de particiones, el módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), la escritura en flash en ejecución y la marca de validez en la NVS. \\
-			\midrule
-			\textbf{I03} & Los botones del sistema: Start, Stop y Select & El cambio general de nombres del trío de sistema (de A/B/R a Start/Stop/Select): son convenciones nuestras, no botones de la máquina original. \\
-			\midrule
-			\textbf{I04} & Análisis del selector en el PC & Las dos capas simuladas (SD como carpeta, partición como \texttt{Uint8Array}), la lógica del selector y la interfaz: lista en la pantalla del simulador, panel de la SD junto a ella y Select como activación. \\
-			\midrule
-			\textbf{I05} & El selector en el PC (desarrollo) & El desarrollo del análisis anterior: unidades de trabajo, suite S8 y criterios de aceptación. \\
-			\midrule
-			\textbf{I06} & El selector en el ESP32 & El plan de desarrollo en el aparato: particiones y vía de carga, lista, copia, director y cierre. \\
-			\midrule
-			\textbf{I07} & El selector en el Mega & Viabilidad de la forma básica (lista de nombres sin imágenes, cargar por la vía \texttt{sd} existente): posible, no se desarrolla de momento. \\
-			\bottomrule
-		\end{tabularx}
-		\caption{Plan de la Fase 9: las siete iteraciones del selector.}
-		\label{tab:F09Plan}
-	\end{table}
+	
 	
 	\input{capitulos/F09/F09-I01. Selector de cartuchos desde la SD.tex}
 	\input{capitulos/F09/F09-I02. Analisis de la carga a la flash.tex}

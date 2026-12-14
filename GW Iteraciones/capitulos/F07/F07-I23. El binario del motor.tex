@@ -90,6 +90,7 @@ Es el estante con selector. Sin compilar nada:
 	\item Escribe la flash con los parámetros habituales de PlatformIO para el \texttt{megaatmega2560}, sin borrado previo del chip (\texttt{-D}), y comprueba lo escrito.
 	\item \texttt{avrdude} se localiza donde lo deja PlatformIO (\texttt{tool-avrdude}, con su \texttt{avrdude.conf}), o en \texttt{PLATFORMIO\_CORE\_DIR} si está definida; si no está, mensaje claro y nada más.
 	\item Como los demás, termina con \texttt{RESULTADO: OK} o \texttt{RESULTADO: ERROR} y código de salida 0 o 1, y \texttt{pause} para que la ventana no se cierre sola.
+	\item La orden de subida es la siguiente, donde los parámetros se confirman con \texttt{pio run -t upload -v}
 \end{itemize}
 
 \noindent
@@ -98,7 +99,7 @@ Es el estante con selector. Sin compilar nada:
 		frame=single,
 		breaklines=true,
 		basicstyle=\ttfamily\small,
-		caption={La orden de subida de elegirYsubir.bat; los parámetros se confirman con \texttt{pio run -t upload -v}},
+		caption={La orden de subida de elegirYsubir.bat},
 		label={lst:F07I23Avrdude}
 		]
 		"%AVRDUDE%" -C "%AVRDUDE_CONF%" -p atmega2560 -c wiring -P %PUERTO% -b 115200 -D -U flash:w:"%HEX%":i

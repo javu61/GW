@@ -35,9 +35,8 @@ Directorio  sistemas_externos           : Proyecto PlatformIO del sistema extern
                               GWM (*.json) en su raíz; compila donde está
 Directorio  sistemas_externos_fuentes   : Donde se descomprimen los ZIP del Generador
                               para compilarlos tal cual (pio run -t upload)
-Directorio  sistemas_externos_binarios  : Estante manual de binarios (F7-I23): los .bat
-                              copian el compilado a binarios/ junto al .bat y
-                              elegirYsubir.bat acepta esta carpeta como estante
+Directorio  sistemas_externos_binarios  : Reservado para el compilado que se suba
+                              directo al aparato (pendiente de iteración futura)
 
 # PRUEBAS:
 -  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza
@@ -53,7 +52,6 @@ Directorio  sistemas_externos_binarios  : Estante manual de binarios (F7-I23): l
     pruebasGenerales.js  GWC (CRC, lector) y ColorFondo            (botón + comando)
     pruebasGWI_GWC.js    Equivalencia GWI-GWC, datos y partidas    (botón + comando)
     pruebasTeclas.js     Teclas del cartucho y por defecto         (botón + comando)
-    pruebasSelector.js   El selector de cartuchos Q1-Q5            (botón + comando)
     cartuchos            Cartuchos propios de las pruebas (setup2/4, GWI, GWB)
     servidor.js          Servidor http del proyecto (ver Servidor.bat)
     compararTraza.py     Compara la traza del Mega con la del simulador
@@ -70,7 +68,6 @@ Directorio  sistemas_externos_binarios  : Estante manual de binarios (F7-I23): l
     Lanzar.bat generales
     Lanzar.bat gwi_gwc
     Lanzar.bat teclas
-    Lanzar.bat selector
     Lanzar.bat todas
   Cada una termina con «RESULTADO: OK» o «RESULTADO: ERROR (detalle)» y código de salida
   0 o 1. Las pruebas de juego (gwi_gwc) tardan; «todas» tarda unos minutos.
@@ -180,24 +177,34 @@ Con expresiones regulares (Alt+R):
 
     %%MEMORIA\|[^|]*\|\|    pendientes de cualquier tipo
 
-# CONEXIONES DE LA SD DEL MODULO TFT (Fase 8, I07)
-
-- El modulo TFT de 2,8" lleva ranura microSD en la parte trasera, con 4 pines
-  propios: CS, MOSI, MISO y SCK. Falta soldarles los pines.
-- Comparte el bus SPI con la pantalla, cada uno con su CS (dos esclavos en el
-  mismo bus):
-
-      SCK   -> GPIO 18  (el mismo de la pantalla)
-      MOSI  -> GPIO 23  (el mismo de la pantalla)
-      MISO  -> GPIO 19  (el mismo de la pantalla)
-      CS    -> GPIO 13  (propuesta: pin libre sin strapping; a fijar al soldar)
-
-- La pantalla tiene su CS en GPIO 5 y la SD el suyo: mientras un CS este
-  activo, el otro esclavo libera el bus. Montaje y confirmacion definitiva
-  en el anexo A04 al soldarlo.
 
 
 
 
 
 
+
+
+Compiling .pio\build\pruebas-esp32\src\carga_h\carga_h.cpp.o
+Compiling .pio\build\pruebas-esp32\src\esp\grafico_esp.cpp.o
+Compiling .pio\build\pruebas-esp32\src\nucleo\cartucho.cpp.o
+Compiling .pio\build\pruebas-esp32\src\nucleo\comprobacion.cpp.o
+src/carga_h/carga_h.cpp:19:10: fatal error: avr/pgmspace.h: No such file or directory
+   19 | #include <avr/pgmspace.h>
+      |          ^~~~~~~~~~~~~~~~
+compilation terminated.
+*** [.pio\build\pruebas-esp32\src\carga_h\carga_h.cpp.o] Error 1
+src/esp/grafico_esp.cpp: In function 'void pintarFondo()':
+src/esp/grafico_esp.cpp:104:9: error: 'class Adafruit_ILI9341' has no member named 'pushColors'; did you mean 'pushColor'?
+  104 |     tft.pushColors(filaFondo, ancho, true);
+      |         ^~~~~~~~~~
+      |         pushColor
+*** [.pio\build\pruebas-esp32\src\esp\grafico_esp.cpp.o] Error 1
+============================================= [FAILED] Took 35.42 seconds =============================================
+
+Environment    Status    Duration
+-------------  --------  ------------
+pruebas-esp32  FAILED    00:00:35.417
+======================================== 1 failed, 0 succeeded in 00:00:35.417 ========================================
+
+Presione una tecla para continuar . . .

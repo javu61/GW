@@ -1,0 +1,12 @@
+# F9-I02: tabla de particiones del ESP32 con el selector de cartuchos.
+# Flash de 4 MB. Las particiones que se mapean en memoria (app0, app1 y
+# cartucho) empiezan en offsets alineados a 64 KB (multiplos de 0x10000);
+# nvs y otadata no se mapean y llevan sus offsets convencionales.
+# La particion cartucho son 1245184 bytes (0x130000), el mismo tamano
+# que simula el PC en F9-I05.
+# Nombre,    Tipo, SubTipo, Offset,    Tamano,   Bandera
+nvs,         data, nvs,     0x9000,    0x5000,
+otadata,     data, ota,     0xe000,    0x2000,
+app0,        app,  ota_0,   0x10000,   0x140000,
+app1,        app,  ota_1,   0x150000,  0x140000,
+cartucho,    data, 0x40,    0x290000,  0x130000,

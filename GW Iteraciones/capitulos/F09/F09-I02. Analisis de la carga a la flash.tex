@@ -12,26 +12,28 @@
 
 \subsection{El mapa de la flash}\label{sec:F09I02Mapa}
 
-La flash de 4\,MB se reparte con una tabla de particiones propia (fichero \texttt{partitions\_selector.csv} del proyecto). El reparto orientativo, a fijar en el desarrollo:
+La flash de 4\,MB se reparte con una tabla de particiones propia, el fichero \texttt{partitions\_selector.csv} del proyecto (ya creado con estos valores exactos). Una condición que el reparto respeta: \textbf{toda partición que se mapea en memoria debe empezar en un offset alineado a 64\,KB} (múltiplo de 0x10000), porque la MMU proyecta la flash por bloques de ese tamaño. Las tres que se leen así, \texttt{app0}, \texttt{app1} y \texttt{cartucho}, la cumplen; \texttt{nvs} y \texttt{otadata} no se mapean y siguen en sus offsets convencionales. El reparto:
 
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{p{2.8cm}p{2.6cm}p{7.4cm}}
+	\begin{tabular}{p{2.2cm}p{2.0cm}p{2.6cm}p{5.2cm}}
 		\toprule
-		\textbf{Partición} & \textbf{Tamaño} & \textbf{Papel} \\
+		\textbf{Partición} & \textbf{Offset} & \textbf{Tamaño} & \textbf{Papel} \\
 		\midrule
-		\texttt{nvs} & 20\,KB & La marca de validez del cartucho activo (CRC y tamaño). \\
-		\texttt{otadata} & 8\,KB & El registro de arranque, para el OTA del futuro (F8-I07). \\
-		\texttt{app0} / \texttt{app1} & 2$\times$1,3\,MB & Las dos ranuras de aplicación (OTA A/B). \\
-		\texttt{cartucho} & 1,2\,MB & El GWC activo, de tipo \texttt{data}, sin sistema de ficheros. \\
+		\texttt{nvs} & 0x9000 & 20\,KB (0x5000) & La marca de validez del cartucho activo (CRC y tamaño). \\
+		\texttt{otadata} & 0xE000 & 8\,KB (0x2000) & El registro de arranque, para el OTA del futuro (F8-I07). \\
+		\texttt{app0} & 0x10000 & 1,3\,MB (0x140000) & Ranura de aplicación A (OTA A/B). \\
+		\texttt{app1} & 0x150000 & 1,3\,MB (0x140000) & Ranura de aplicación B (OTA A/B). \\
+		\texttt{cartucho} & 0x290000 & 1,2\,MB (0x130000) & El GWC activo, de tipo \texttt{data}, sin sistema de ficheros. \\
+		\textit{(libre)} & 0x3C0000 & 0,25\,MB (0x40000) & Sin asignar, reserva hasta el final de los 4\,MB. \\
 		\bottomrule
 	\end{tabular}
-	\caption{Reparto orientativo de la flash de 4\,MB para el selector.}
+	\caption{Reparto de la flash de 4\,MB para el selector, con los offsets ya fijados en \texttt{partitions\_selector.csv}.}
 	\label{tab:F09I02Particiones}
 \end{table}
 
-Con esto cabe holgado el programa, el OTA por SD (sección~\ref{sec:F08I07Sd}) y cartuchos de hasta un megabyte y medio de margen. Un GWC mayor que la partición se rechaza en la lista, antes de copiar nada (iteración~\ref{sec:F09I01}).
+La suma de las particiones da 3,9\,MB; los 0,25\,MB restantes quedan sin asignar al final, de modo que la tabla cuadra con los 4\,MB de la flash. Con esto cabe holgado el programa en cada ranura de 1,3\,MB, el OTA por SD (sección~\ref{sec:F08I07Sd}) y cartuchos de hasta 1,2\,MB, que es el tamaño exacto de la partición \texttt{cartucho} (1\,245\,184\,bytes), la misma cifra que simuló el PC en F9-I05. Un GWC mayor que la partición se rechaza en la lista, antes de copiar nada (iteración~\ref{sec:F09I01}).
 
 \subsection{El tercer módulo de carga}\label{sec:F09I02Carga}
 

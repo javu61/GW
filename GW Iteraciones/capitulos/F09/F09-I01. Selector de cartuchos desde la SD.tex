@@ -49,7 +49,7 @@ El cartucho no cabe entero en la RAM cuando lleva fondo (el GWC del Parachute si
 \begin{itemize}
 	\item La lectura de la SD por SPI ronda de 0'5 a 2\,MB/s (según la tarjeta y el reloj) y la escritura de la flash, con su borrado previo por sectores de 4\,KB, unos cientos de KB/s. Un GWC de 150\,KB se copia en 1 o 2 segundos; uno de 1\,MB, en unos 5 a 10. Se muestra una barra de progreso.
 	\item La flash admite decenas de miles de borrados por sector. Con un cambio de cartucho de vez en cuando el desgaste es irrelevante. Aun así, \textbf{si el cartucho elegido ya está en la partición (mismo CRC y tamaño) no se copia} y se arranca directamente: ahorra tiempo y desgaste.
-	\item El tamaño de la partición es el límite de los cartuchos admitidos; un GWC mayor se rechaza con un mensaje claro antes de empezar la copia. Con 4\,MB de flash, un reparto indicativo es 1'5\,MB para el programa y 2\,MB para el cartucho, dejando el resto para los datos del sistema.
+	\item El tamaño de la partición es el límite de los cartuchos admitidos; un GWC mayor se rechaza con un mensaje claro antes de empezar la copia. Con 4\,MB de flash, el reparto se fija en la iteración~\ref{sec:F09I02} (tabla~\ref{tab:F09I02Particiones}): dos ranuras de programa de 1,3\,MB (para el OTA por SD, sección~\ref{sec:F08I07Sd}) y 1,2\,MB para la partición del cartucho.
 \end{itemize}
 
 \subsection{Diseño}
@@ -110,15 +110,37 @@ El proceso que se va a definir para abordar el flujo del selector de cartuchos s
 	Mapear la partición y arrancar el director con ese cartucho\;
 	
 	\BlankLine
-	\textbf{Fin de partida (botón Stop)}\;
-	Volver al selector\;
+	\textbf{Fin de partida}\;
+	\textbf{Stop} acaba la partida y muestra la pantalla de fin\;
+	\textbf{Select} acaba la partida y vuelve al selector\;
 \end{algorithm}
+
+Los botones actúan de forma distinta según el estado del director. La tabla~\ref{tab:F09I01Botones} fija el modelo con los dos estados, <<jugando>> y <<en el selector>>, para que ninguna iteración posterior lo interprete por su cuenta:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{p{1.8cm}p{5.0cm}p{5.0cm}}
+		\toprule
+		\textbf{Botón} & \textbf{Jugando} & \textbf{En el selector} \\
+		\midrule
+		\textbf{Start} & Pausa; otra pulsación reanuda. & Elige el cartucho marcado y juega. \\
+		\textbf{Stop} & Acaba la partida y muestra la pantalla de fin (desde ella, Start o Stop relanzan). & Baja por la lista; al final, cicla al principio. \\
+		\textbf{Select} & Acaba la partida y abre el selector. & Cierra el selector y vuelve a la partida, sin cambiar de cartucho. \\
+		\textbf{Cursores} & Los del juego, según el cartucho. & Mueven la selección (atajo, si el estilo los tiene). \\
+		\bottomrule
+	\end{tabular}
+	\caption{Qué hace cada botón según el estado del director (jugando o en el selector).}
+	\label{tab:F09I01Botones}
+\end{table}
+
+\textbf{Criterio del reparto:} \textbf{Select} es la puerta del selector (la abre desde cualquier sitio y, dentro, la cierra); \textbf{Stop} significa <<terminar>> en partida y <<avanzar por la lista>> en el selector, papeles que no chocan porque nunca se dan a la vez. El mismo modelo vale para el simulador (F9-I04 y F9-I05) y para el aparato.
 
 \begin{itemize}
 	\item \textbf{Marca de validez:} guardada en la memoria no volátil del ESP32 (NVS), con el CRC y el tamaño del cartucho de la partición. Se borra \emph{antes} de empezar a copiar y se escribe \emph{después} de verificar. Si se va la corriente a mitad de la copia, al arrancar la marca no existe y se entra directamente en el selector en lugar de intentar ejecutar un cartucho a medias.
 	\item \textbf{Memoria usada por la copia:} un solo búfer de 4\,KB (el tamaño de un sector de flash), así que la RAM es fija e independiente del tamaño del cartucho.
 	\item \textbf{Remapeo:} tras copiar hay que volver a mapear la partición y rehacer el lector del cartucho; el motor gráfico y los motores se reinician con el nuevo cartucho, como ya hace la carga de un cartucho en el simulador.
-	\item \textbf{Director:} gana un estado previo, el del selector, antes de <<jugando>>. Al terminar la partida con Stop (B), vuelve a él. Sus controles son los botones físicos del aparato (A para elegir, los de dirección para moverse), sin teclado ni touch.
+	\item \textbf{Director:} gana un estado previo, el del selector, antes de <<jugando>>. Al terminar la partida con Select, vuelve a él. Sus controles son los botones físicos del aparato (tabla~\ref{tab:F09I01Botones}: Start para elegir, Stop para bajar por la lista, los de dirección para moverse), sin teclado ni touch.
 \end{itemize}
 
 \subsubsection{La pantalla del selector}
@@ -164,7 +186,7 @@ El proceso que se va a definir para abordar el flujo del selector de cartuchos s
 
 \begin{itemize}
 	\item El selector lista los GWC de la SD y marca con su motivo los que no se pueden cargar.
-	\item Elegir un cartucho válido lo copia a la flash, lo verifica y arranca la partida; después de jugar y pulsar Stop, se vuelve a la lista.
+	\item Elegir un cartucho válido lo copia a la flash, lo verifica y arranca la partida; después de jugar y pulsar Select, se vuelve a la lista (Stop deja la pantalla de fin).
 	\item Durante la partida no se lee nada de la SD.
 	\item Un corte de corriente durante la copia nunca deja ejecutar un cartucho incompleto.
 	\item Si el cartucho elegido ya está cargado no se copia.
@@ -183,20 +205,3 @@ El proceso que se va a definir para abordar el flujo del selector de cartuchos s
 	\item \textbf{Extracción de la SD en caliente:} mientras se juega no se usa la SD, de modo que solo importa en el selector.
 	\item \textbf{Fuente de la lista:} bitmap propio (8$\times$8) o la de la biblioteca de la pantalla; la propia evita depender de ella.
 \end{itemize}
-
-
-
-
-A. Tamaños de la partición inconsistentes. Tres cifras distintas, hay que unificar:
-I01 reparte 1,5 MB de programa y 2 MB de cartucho.
-I02 usa 2×1,3 MB de app y 1,2 MB de cartucho.
-La frase final de I02 habla de «hasta un megabyte y medio».
-
-Con la tabla de I02 sumas unos 3,86 MB sobre 4 MB, así que sobra poco. Recuerda también que una partición que se mapea en memoria debe empezar en una dirección alineada a 64 KB. Fija esos offsets en el CSV.
-
-Flujo de Stop contradictorio.
-Al final del flujo de I01, Stop acaba la partida y vuelve al selector.
-Según I04, dentro del selector Stop baja por la lista y Select vuelve al juego.
-
-Aclara el modelo en una tabla de dos estados, «jugando» y «en el selector», con qué hace cada botón. Así I05 no hereda la ambigüedad.
-

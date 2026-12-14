@@ -16,7 +16,11 @@
 // esquema de trozos existe SIEMPRE, aunque el cartucho ocupe uno solo.
 
 #include <Arduino.h>
+#if defined(__AVR__)                 // en el ESP32 la cabecera es <pgmspace.h>
 #include <avr/pgmspace.h>
+#else
+#include <pgmspace.h>
+#endif
 #include <gwc.h>
 #include <carga.h>
 

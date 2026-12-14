@@ -1,7 +1,8 @@
 // El motor grafico del ESP32 (F8-I02/I03): tiras de la mascara sobre el
 // fondo (F8-I04). Es el mismo motor que el del Mega, con la capa de la
-// pantalla cambiada: Adafruit_ILI9341 trae setAddrWindow y pushColors,
-// asi que el puerto del fondo es directo. El compositor de rectangulos
+// pantalla cambiada: Adafruit_ILI9341 trae setAddrWindow y writePixels
+// (pushColors es de TFT_eSPI), asi que el puerto del fondo es directo.
+// El compositor de rectangulos
 // sucios (diseno en F10-I01/I02) queda como posibilidad: con las medidas
 // del aparato (0,60 us/pixel, F8-I01) repintar la pantalla entera cuesta
 // unos 46 ms y este motor basta.
@@ -59,7 +60,7 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
 // El fondo del Bloque 5 (F8-I04; en el Mega, F7-I18): la imagen ya viaja
 // en el formato de la pantalla (F7-I16), asi que pintar es leer y volcar.
 // Un buffer de una fila (640 bytes de RAM) y un vuelco por fila con
-// setAddrWindow y pushColors, en lugar de 76 800 drawPixel. Los formatos
+// setAddrWindow y writePixels, en lugar de 76 800 drawPixel. Los formatos
 // (F7-I16): 1 = RGB565 crudo (2 bytes por pixel, byte ALTO primero),
 // 2 = paleta de 8 bits (un indice por pixel) y 3 = paleta de 4 bits (dos
 // pixeles por byte, el nibble ALTO primero, sin relleno entre filas).
@@ -101,7 +102,11 @@ static void pintarFondo() {
       filaFondo[x] = color;
     }
     tft.setAddrWindow(0, y, ancho - 1, y);
-    tft.pushColors(filaFondo, ancho, true);
+    // Adafruit_ILI9341 (Adafruit_SPITFT) no trae pushColors (es de
+    // TFT_eSPI): el vuelco en bloque es writePixels(uint16_t*, len), que
+    // envia la fila entera ocupandose del orden de bytes del SPI. Los
+    // valores de filaFondo ya son colores RGB565 nativos (uint16_t).
+    tft.writePixels(filaFondo, ancho);
   }
 }
 

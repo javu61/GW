@@ -15,7 +15,11 @@
 // viven en el codigo (F3-I3, F4-I9).
 
 #include <Arduino.h>
+#if defined(__AVR__)                 // en el ESP32 la cabecera es <pgmspace.h>
 #include <avr/pgmspace.h>
+#else
+#include <pgmspace.h>
+#endif
 #include <tablas.h>
 #include <director.h>
 

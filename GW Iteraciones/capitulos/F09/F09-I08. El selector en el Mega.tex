@@ -1,8 +1,8 @@
-\section{Séptima iteración de la Fase 9: El selector en el Mega}\label{sec:F09I07}
+\section{Octava iteración de la Fase 9: El selector en el Mega}\label{sec:F09I08}
 
-\textbf{Iteración de análisis de viabilidad:} responde a la pregunta de si el Arduino Mega puede tener algo parecido a un selector, aunque sea muy básico ---sacar solo la lista, sin imágenes---. La respuesta corta es \textbf{sí, en su forma mínima}, con condiciones; no se desarrolla de momento, queda detrás del ESP32 (sección~\ref{sec:F09I06}).
+\textbf{Iteración de análisis de viabilidad:} responde a la pregunta de si el Arduino Mega puede tener algo parecido a un selector, aunque sea muy básico ---sacar solo la lista, sin imágenes---. La respuesta corta es \textbf{sí, en su forma mínima}, con condiciones; no se desarrolla de momento, queda detrás del ESP32 (sección~\ref{sec:F09I07}).
 
-\subsection{Lo que el Mega no puede}\label{sec:F09I07NoPuede}
+\subsection{Lo que el Mega no puede}\label{sec:F09I08NoPuede}
 
 \begin{itemize}
 	\item \textbf{No hay partición de datos:} el Mega no puede escribir su propia memoria de programa mientras ejecuta, así que la pieza central del selector del ESP32 (copiar el GWC a la flash y ejecutar desde allí, sección~\ref{sec:F09I02Carga}) aquí no existe.
@@ -10,7 +10,7 @@
 	\item \textbf{Sin gráficos en la lista:} una portada o una miniatura por cartucho no cabe ni en flash ni en RAM; la lista será de nombres, sin imágenes. La portada, por lo demás, hoy no viaja en el GWC (punto abierto de la iteración~\ref{sec:F09I01}).
 \end{itemize}
 
-\subsection{Lo que el Mega ya tiene}\label{sec:F09I07Tiene}
+\subsection{Lo que el Mega ya tiene}\label{sec:F09I08Tiene}
 
 La parte difícil ya está hecha y probada en el aparato (sección~\ref{sec:F07I22}):
 
@@ -20,7 +20,7 @@ La parte difícil ya está hecha y probada en el aparato (sección~\ref{sec:F07I
 	\item La pantalla y el botón: la pantalla es paralela (shield MCUFRIEND) y la SD va por el SPI del shield, buses independientes; se puede pintar y leer la tarjeta en operaciones alternas sin conflicto, como ya hace la vía \texttt{sd}.
 \end{itemize}
 
-\subsection{La forma básica posible}\label{sec:F09I07Basica}
+\subsection{La forma básica posible}\label{sec:F09I08Basica}
 
 Un selector de Mega sería:
 
@@ -42,10 +42,10 @@ Fin de partida -> volver a la lista
 	\item \textbf{Los límites aceptados:} lista corta (unas 8 a 16 entradas por RAM, nombres 8.3 o cortados), sin imágenes, y la partida sigue leyendo de la SD por su caché (la misma condición que ya acepta la vía \texttt{sd}; el selector no la empeora).
 \end{itemize}
 
-\subsection{La conclusión}\label{sec:F09I07Conclusion}
+\subsection{La conclusión}\label{sec:F09I08Conclusion}
 
 \begin{itemize}
 	\item \textbf{Es posible} en su forma básica: lista de nombres, elegir y cargar por la vía \texttt{sd} existente. No es el selector de la Fase 9 (sin partición ni OTA ni copia), pero da lo esencial: varios cartuchos en una tarjeta y elegir sin recompilar ni tocar el PC.
-	\item \textbf{No se desarrolla de momento.} Va detrás del selector del PC (sección~\ref{sec:F09I04}) y del ESP32 (sección~\ref{sec:F09I06}), y de la prueba real del aparato; si se retoma, la mayor parte de la lógica (validación, lista) vendrá del trabajo ya hecho aquí, y quedará anotado en una iteración de esta fase con su prueba.
+	\item \textbf{No se desarrolla de momento.} Va detrás del selector del PC (sección~\ref{sec:F09I04}) y del ESP32 (sección~\ref{sec:F09I07}), y de la prueba real del aparato; si se retoma, la mayor parte de la lógica (validación, lista) vendrá del trabajo ya hecho aquí, y quedará anotado en una iteración de esta fase con su prueba.
 	\item \textbf{El orden de la cola, si llega:} primero la fuente de texto (pieza nueva), luego la lista y el cambio del parámetro en \texttt{carga\_sd}. Estimación honesta: pocas sesiones, con el aparato delante.
 \end{itemize}

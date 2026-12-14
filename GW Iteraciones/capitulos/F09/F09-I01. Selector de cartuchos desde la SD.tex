@@ -10,7 +10,7 @@ Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~
 	\item \textbf{Hardware:} la pantalla de pruebas (2,8\,pulgadas, ILI9341 por SPI, 320$\times$240) incorpora una \textbf{ranura para tarjeta SD}. El ESP32 de pruebas (WROOM-32, sin PSRAM) tiene 4\,MB de flash y unos 300\,KB de RAM interna.
 	\item \textbf{Diseño del fondo:} el motor gráfico lee el fondo y las máscaras de la flash mapeada en memoria. El fondo no cabe en la RAM (150\,KB en 320$\times$240) y no puede leerse de la SD durante la partida al compartir el acceso al SPI.
 	\item \textbf{Cartuchos:} ficheros GWC generados por el Designer (cabecera \texttt{GWC1} con su CRC-16, bloques 0 a 5, F05-I06 y F05-I13). Cada GWC es autocontenido: el selector no necesita ningún otro fichero.
-	\item \textbf{Botones del aparato:} los de F5 (estilo de 2, 4 o 5 botones, más el trío A/B/R). Con A como Start y B como Stop (F05-I10), el selector se maneja con esos mismos botones.\footnote{Ver el cambio de los botones en la sección \label{sec:F09I03}}
+	\item \textbf{Botones del aparato:} los de F5 (estilo de 2, 4 o 5 botones, más el trío de sistema). Con A como Start y B como Stop (F05-I10; el trío se llama hoy Start, Stop y Select, sección~\ref{sec:F09I03}), el selector se maneja con esos mismos botones.\footnote{Ver el cambio de los botones en la sección~\ref{sec:F09I03}.}
 \end{itemize}
 
 \subsection{Análisis}

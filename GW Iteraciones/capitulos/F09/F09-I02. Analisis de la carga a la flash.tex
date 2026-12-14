@@ -1,6 +1,6 @@
 \section{Segunda iteración de la Fase 9: Análisis de la carga a la flash en el ESP32}\label{sec:F09I02}
 
-\textbf{Iteración de análisis:} deja decidido el \emph{cómo} del corazón del selector, copiar el GWC elegido a una partición de datos de la flash y ejecutar desde allí. No toca código; el desarrollo se reparte entre el PC (sección~\ref{sec:F09I03}) y el ESP32 (sección~\ref{sec:F09I04}).
+\textbf{Iteración de análisis:} deja decidido el \emph{cómo} del corazón del selector, copiar el GWC elegido a una partición de datos de la flash y ejecutar desde allí. No toca código; el desarrollo se reparte entre el PC y el ESP32.
 
 \subsection{Datos de partida}\label{sec:F09I02Datos}
 
@@ -75,6 +75,6 @@ La marca la escribe el selector tras verificar la copia (recalcular el CRC de la
 
 \begin{itemize}
 	\item \textbf{Decisión:} partición \texttt{cartucho} de datos sin sistema de ficheros, módulo de carga \texttt{carga\_f} (vía \texttt{"f"}), marca en la NVS y copia por bloques de 4\,KB con verificación. El núcleo común no cambia.
-	\item \textbf{El orden del desarrollo:} primero el PC con las capas simuladas (sección~\ref{sec:F09I03}); con la lógica probada, el ESP32 (sección~\ref{sec:F09I04}). El Mega se analiza aparte (sección~\ref{sec:F09I05}).
+	\item \textbf{El orden del desarrollo:} primero el PC con las capas simuladas, una vez la lógica probada pasarlo al ESP32. Luego analizamos la posibilidad en el Mega.
 
 \end{itemize}

@@ -1,7 +1,7 @@
 \section{Primera iteración de la Fase 9: Selector de cartuchos desde la SD}
 \label{sec:F09I01}
 
-Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~9. El planteamiento durante  desarrollo fue un único cartucho cargado en la SD del aparato con un nombre fijo; aquí se añade la posibilidad de \textbf{tener varios cartuchos GWC en una tarjeta SD, ver la lista y una imagen, elegir uno y cargarlo en la memoria del aparato para jugar}, sin depender de la velocidad de lectura de la SD durante la partida, ya que la pantalla y el lector de SD por el interfase SPI es común, no se peuden usar ambos simultáneamente.
+Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~9. El planteamiento durante  desarrollo fue un único cartucho cargado en la SD del aparato con un nombre fijo; aquí se añade la posibilidad de \textbf{tener varios cartuchos GWC en una tarjeta SD, ver la lista y una imagen, elegir uno y cargarlo en la memoria del aparato para jugar}, sin depender de la velocidad de lectura de la SD durante la partida, ya que la pantalla y el lector de SD por el interfase SPI es común, no se pueden usar ambos simultáneamente.
 
 \subsection{Datos de partida}
 \label{sec:F09I01Datos}
@@ -84,7 +84,7 @@ El proceso que se va a definir para abordar el flujo del selector de cartuchos s
 
 \begin{algorithm}[H]
 	\caption{Flujo previsto del selector}
-	\label{alg:F10I01Flujo}
+	\label{alg:F09I01Flujo}
 	\SetAlgoLined
 	
 	\textbf{Arranque}\;

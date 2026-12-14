@@ -37,12 +37,25 @@ Con el selector y la partición simulada, la pestaña Simulador ya no necesita u
 	\item \textbf{Prueba nueva Q6} en la suite S8: limpiar deja la partición a \texttt{0xFF} y sin marca, Encender abre el selector, la pestaña Simulador nunca se deshabilita y, sin Setup, se monta la máquina por defecto.
 \end{itemize}
 
+\subsection{Ajustes al desarrollar}\label{sec:F09I05Ajustes}
+
+Probando el selector en el simulador quedaron asentados tres ajustes sobre el análisis (iteración~\ref{sec:F09I04}):
+
+\begin{itemize}
+	\item \textbf{La lista solo con nombres:} validar cada cartucho de la tarjeta al explorar (leerlo entero y calcular su CRC) es caro, y casi todo ese trabajo se tira: solo importa el que se elige. La lista se pinta con el nombre del juego leído del Bloque~0 (los primeros bytes del fichero) y, si la cabecera no se puede leer, con el nombre del fichero. Sin validez ni motivo en la lista.
+	\item \textbf{La validación completa al elegir:} al elegir, la pantalla muestra primero \textbf{VALIDANDO} (cabecera, Bloque~0, resolución, botones y CRC del cuerpo por trozos) y después \textbf{COPIANDO} con su barra. Si la validación falla, aviso con el motivo y la partición no se toca. \textbf{Se elimina el atajo} de <<ya está cargado>>: elegir SIEMPRE valida y copia de nuevo, que es exactamente lo que hará el aparato.
+	\item \textbf{Borrado por sectores:} la copia borra solo los sectores de 4\,KB que va a ocupar el cartucho, no la partición entera de 1,2\,MB: en el ESP32 cada borrado de sector es caro y un cartucho de 7\,KB no debe pagar el borrado de toda la partición. Los bytes por detrás del cartucho quedan como estén (inertes: la marca solo cubre el cartucho). Limpiar la flash y cargar \texttt{particion.bin} sí borran la partición entera, que es su propósito.
+	\item \textbf{El nombre atado a la versión:} la detección del nombre por el tamaño del Bloque~0 (49 bytes con nombre, 36 sin él) se sustituye por el contrato de la versión: un \texttt{GWC1} lleva SIEMPRE el nombre de 13 bytes; cualquier cambio futuro del formato subirá el dígito de versión de la cabecera (anexo~\ref{sec:A01GWC}).
+\end{itemize}
+
+Con ellos cambian las pruebas Q1 y Q2 de la suite S8: la lista ya no trae validez ni motivo (los defectos se detectan al elegir) y elegir el cartucho ya activo vuelve a copiar.
+
 \subsection{Criterios de aceptación}\label{sec:F09I05Criterios}
 
 \begin{itemize}
-	\item La lista se dibuja en la pantalla del simulador y muestra los GWC de la carpeta montada, marcando los no válidos con su motivo, que no se pueden elegir.
-	\item Elegir uno válido lo copia a la partición por bloques, lo verifica, escribe la marca y permite jugar desde la partición.
-	\item Elegir el cartucho ya activo no copia nada.
+	\item La lista se dibuja en la pantalla del simulador y muestra los GWC de la carpeta montada con su nombre (del Bloque~0), sin validez ni motivo.
+	\item Elegir uno válido lo valida (VALIDANDO), lo copia a la partición por bloques (COPIANDO), lo verifica, escribe la marca y permite jugar desde la partición.
+	\item Elegir un cartucho defectuoso avisa con el motivo y no toca la partición; no hay atajo para el ya cargado: siempre se valida y se copia.
 	\item Un corte a mitad deja la partición sin marca y, al volver a explorar, se puede recopiar desde cero sin residuos.
 	\item El trío responde por sus nombres nuevos (Start/Stop/Select) y los GWS antiguos siguen cargando.
 	\item Al abrir la página se entra en el Simulador, sin Setup y sin nada cargado: hay máquina (la por defecto), Encender abre el selector y Limpiar la flash deja la partición vacía y sin marca.

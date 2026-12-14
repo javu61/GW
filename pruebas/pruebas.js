@@ -265,7 +265,8 @@ var Pruebas = (function () {
   }
 
   /** Las suites de consola con su código Sx, en el orden de Lanzar.bat y
-   * pruebasTodas.ps1 (el .ps1 de cada suite coincide). «todas» es la S7. */
+   * pruebasTodas.ps1 (el .ps1 de cada suite coincide). «todas» es la S7;
+   * la S8, el selector, va antes por ser la última en incorporarse. */
   const SUITES_CONSOLA = [
     ['S1', 'motor'], 
     ['S2', 'director'], 
@@ -273,6 +274,7 @@ var Pruebas = (function () {
     ['S4', 'generales'], 
     ['S5', 'gwi_gwc'], 
     ['S6', 'teclas'], 
+    ['S8', 'selector'], 
     ['S7', 'todas']
   ];
 

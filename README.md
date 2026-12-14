@@ -53,6 +53,7 @@ Directorio  sistemas_externos_binarios  : Estante manual de binarios (F7-I23): l
     pruebasGenerales.js  GWC (CRC, lector) y ColorFondo            (botón + comando)
     pruebasGWI_GWC.js    Equivalencia GWI-GWC, datos y partidas    (botón + comando)
     pruebasTeclas.js     Teclas del cartucho y por defecto         (botón + comando)
+    pruebasSelector.js   El selector de cartuchos Q1-Q5            (botón + comando)
     cartuchos            Cartuchos propios de las pruebas (setup2/4, GWI, GWB)
     servidor.js          Servidor http del proyecto (ver Servidor.bat)
     compararTraza.py     Compara la traza del Mega con la del simulador
@@ -69,6 +70,7 @@ Directorio  sistemas_externos_binarios  : Estante manual de binarios (F7-I23): l
     Lanzar.bat generales
     Lanzar.bat gwi_gwc
     Lanzar.bat teclas
+    Lanzar.bat selector
     Lanzar.bat todas
   Cada una termina con «RESULTADO: OK» o «RESULTADO: ERROR (detalle)» y código de salida
   0 o 1. Las pruebas de juego (gwi_gwc) tardan; «todas» tarda unos minutos.

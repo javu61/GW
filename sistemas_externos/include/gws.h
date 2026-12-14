@@ -43,8 +43,8 @@
 #define BOTON_0_NOMBRE     "izquierda"
 #define BOTON_4_NOMBRE     "derecha"
 #define BOTON_6_NOMBRE     "Start"
-#define BOTON_7_NOMBRE     "T2"
-#define BOTON_8_NOMBRE     "T3"
+#define BOTON_7_NOMBRE     "Stop"    // F9-I03: nombres nuevos del trio (antes T2/T3)
+#define BOTON_8_NOMBRE     "Select"  // F9-I03
 
 // ---------- Lo propio del ESP32 (PROVISIONAL) ----------
 // Pantalla ILI9341 SPI 2.8" (A04): SCL->GPIO18, SDA->GPIO23, MISO->GPIO19.

@@ -22,6 +22,11 @@
       class="oculto">
     <input type="file" id="carpetaCartucho" webkitdirectory class="oculto">
     <input type="file" id="carpetaGenerador" webkitdirectory class="oculto">
+    <!-- La SD del selector (F9-I04): la carpeta que hace de tarjeta, los
+         ficheros que se meten con «Cargar fichero» y el particion.bin -->
+    <input type="file" id="carpetaSD" webkitdirectory class="oculto">
+    <input type="file" id="ficheroSD" accept=".gwc" multiple class="oculto">
+    <input type="file" id="ficheroParticion" accept=".bin" class="oculto">
     <span id="estado">Sin setup cargado.</span>
   </div>
 
@@ -76,6 +81,20 @@
   <!-- Vista SIMULADOR: la carcasa con la pantalla y los botones físicos -->
   <div id="vistaSimulador" class="oculto">
 
+    <!-- Barra del aparato (F9-I04): el botón Encender (el flujo de
+         arranque: ¿marca válida? jugar con el cartucho de la flash
+         simulada; si no, abrir el selector) y el INDICADOR de la memoria
+         flash (el cartucho cargado y el tamaño usado). -->
+    <div id="barraSimulador">
+      <button id="btnEncender" title="Enciende el aparato: si la partición de la flash tiene un cartucho válido, juega con él; si no, abre el selector">Encender</button>
+      <span id="infoFlash">Flash: vacía</span>
+    </div>
+
+    <!-- El aparato y SU SD, lado a lado (F9-I04): la lista del selector se
+         dibuja EN el canvas del aparato (fiel a lo que hará el ESP32) y
+         la tarjeta simulada vive en el panel de al lado. -->
+    <div id="zonaAparato">
+
     <!-- Carcasa: solo visible tras cargar un setup correcto.
          Hay UN DISEÑO INDEPENDIENTE por cada estilo de máquina; el motor
          muestra el que toca y cuelga la pantalla en su hueco. -->
@@ -119,6 +138,32 @@
       </div>
 
     </div>
+
+    <!-- El panel de la SD (F9-I04): la «tarjeta física» en el PC. Monta la
+         carpeta que hace de tarjeta, lista los .gwc con su validez y
+         motivo, y trae Cargar fichero (meter un .gwc en la SD), Eliminar
+         (con confirmación), el estado de la partición y
+         guardar/cargar particion.bin. -->
+    <div id="panelSD">
+      <h3>La tarjeta SD</h3>
+      <div class="barraBotones">
+        <button id="btnSDMontar" title="Monta una carpeta del PC como tarjeta SD (sustituye a la montada)">Montar carpeta</button>
+        <button id="btnSDCargar" title="Mete ficheros .gwc en la tarjeta montada">Cargar fichero</button>
+        <button id="btnSDEliminar" disabled title="Elimina de la SD el fichero marcado en la lista (con confirmación)">Eliminar</button>
+      </div>
+      <ul id="listaSD"></ul>
+      <h3>La partición (flash)</h3>
+      <p id="estadoParticion">Flash: vacía</p>
+      <div class="barraBotones">
+        <button id="btnParticionGuardar" title="Guarda la partición «cartucho» como fichero particion.bin">Guardar particion.bin</button>
+        <button id="btnParticionCargar" title="Carga una partición guardada (la marca solo sobrevive si el contenido la cumple)">Cargar particion.bin</button>
+      </div>
+      <label id="sdCorteCaja" title="Para las pruebas (F9-I01): aborta la copia a mitad; la marca queda invalidada y al arrancar se entra en el selector">
+        <input type="checkbox" id="sdCorte"> Corte simulado de la copia
+      </label>
+    </div>
+
+    </div> <!-- /zonaAparato -->
 
   </div>
 
@@ -213,6 +258,7 @@
   <script src="designer/baseDescomponer.js"></script>
   <script src="designer/basePack.js"></script> <!-- Manejo de ficheros comprimidos -->
   <script src="designer/baseCartucho.js"></script> <!-- Manejo de Cartuchos -->
+  <script src="designer/baseSelector.js"></script> <!-- El selector de cartuchos (Fase 9, F9-I05): capas SD/flash, lista en pantalla y panel de la SD. -->
   <script src="designer/baseSetup.js"></script> <!-- La ficha de la pestaña Setup (F5-I12, no depende de nadie). -->
   <script src="designer/baseFicha.js"></script> <!-- La ficha de la pestaña Cartucho (no depende de nadie). -->
   <script src="designer/baseGenerador.js"></script>
@@ -228,7 +274,8 @@
   <script src="pruebas/pruebasDirector.js"></script>
   <script src="pruebas/pruebasEditor.js"></script>
   <script src="pruebas/pruebasTeclas.js"></script>
-  <script>Pruebas.inicializar();</script> <!-- Crea los botones una vez registradas todas -->
+  <script src="pruebas/pruebasSelector.js"></script> <!-- Suite S8: el selector (F9-I05). -->
+  <script>Pruebas.inicializar(); baseSelector.inicializar();</script> <!-- Crea los botones una vez registradas todas; cablea el panel de la SD -->
 </body>
 
 </html>

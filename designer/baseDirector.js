@@ -149,6 +149,7 @@ var baseDirector = (function () {
   let setupGWS = null;                       // JSON del hardware leído
   let cartucho = null;                    // JSON del cartucho leído
   let pestanaVista = 'vistaSimulador';    // vista activa (la fija mostrarPestanna; F9-I05: arranca en el Simulador, que es independiente)
+  let editorAbierto = false;              // F9-I06: el simulador tiene DOS ESTADOS: con el editor abierto se comporta como antes (la máquina manda, sin flash ni SD); con él cerrado es la máquina completa (flash + SD + selector)
   let imgM = null;                        // portada (img_m): cargada pero aún sin uso visual
   let colorFondo = '#FFFFFF';             // ColorFondo del cartucho (fondo si no hay img_f; F5-I14)
   let imgF = null;                        // fondo (img_f): guardado en memoria para el motor gráfico
@@ -819,7 +820,8 @@ var baseDirector = (function () {
   function _pulsarBoton(numero) {
     // F9-I04: con el selector delante, TODOS los botones son suyos
     // (Stop baja ciclando, Start elige, Select cierra, cursores navegan).
-    if (typeof baseSelector !== 'undefined' &&
+    // F9-I06: solo en modo independiente; en modo editor no hay selector.
+    if (!editorAbierto && typeof baseSelector !== 'undefined' &&
       typeof baseSelector.estaActivo === 'function' && baseSelector.estaActivo()) {
       baseSelector.pulsar(numero);
       return;
@@ -2234,7 +2236,7 @@ var baseDirector = (function () {
    * @returns {void}
    */
   function _asegurarMaquina() {
-    if (setupGWS) return;
+    if (setupGWS || editorAbierto) return;   // F9-I06: en modo editor la máquina es la del editor (o ninguna hasta cargar)
     setupGWS = _maquinaPorDefecto();
     baseSetup.poblar(setupGWS);
     _fijarHardware();
@@ -2273,23 +2275,48 @@ var baseDirector = (function () {
   }
 
   /**
-   * F9-I05: el botón «Abrir editor» muestra o esconde las pestañas del
-   * editor de cartuchos (Carga, Setup, Cartucho, Editor, Sprites y
-   * Generador). Al esconderlas, si delante quedaba una de ellas, vuelve
-   * al Simulador (que es la pestaña independiente).
+   * F9-I05/I06: el botón «Abrir editor» muestra o esconde las pestañas
+   * del editor de cartuchos (Carga, Setup, Cartucho, Editor, Sprites y
+   * Generador) y CAMBIA EL ESTADO DEL SIMULADOR. UN simulador con DOS
+   * ESTADOS: con el editor CERRADO es la máquina completa (la flash con
+   * su marca, la SD, Encender, el selector y la máquina por defecto si
+   * no hay Setup). Con el editor ABIERTO se comporta como antes
+   * (F5-I10/I19): la máquina es la del editor, el trío LANZA (0/1/2), y
+   * la flash y la SD quedan fuera (la barra del aparato y el panel de
+   * la SD se esconden; el selector no se puede activar). Al abrir, el
+   * simulador se limpia y se carga como siempre desde la pestaña Carga;
+   * la FLASH SE CONSERVA (la marca y la partición no se tocan).
    * @returns {void}
    */
   function _alternarEditor() {
+    if (enJuego) {
+      avisarError('Hay una partida en marcha: termínala antes de abrir o cerrar el editor.');
+      return;
+    }
     const nav = _$('pestanasEditor');
-    const visible = nav.classList.contains('oculto');
-    nav.classList.toggle('oculto', !visible);
-    _$('btnEditor').textContent = visible ? 'Cerrar editor' : 'Abrir editor';
-    // Si delante quedaba una pestaña del editor (ahora escondida), fuera
-    // delante: se vuelve al Simulador. (La pestaña Pruebas NO es del
-    // editor: si estaba delante, se queda.)
-    const delEditor = ['vistaCarga', 'vistaSetup', 'vistaCartucho',
-      'vistaEditor', 'vistaSprites', 'vistaGenerador'];
-    if (!visible && delEditor.indexOf(pestanaVista) >= 0) mostrarPestanna('vistaSimulador');
+    const porAbrir = nav.classList.contains('oculto');
+    nav.classList.toggle('oculto', !porAbrir);
+    _$('btnEditor').textContent = porAbrir ? 'Cerrar editor' : 'Abrir editor';
+    editorAbierto = porAbrir;
+    document.body.classList.toggle('editorAbierto', editorAbierto);
+    if (editorAbierto) {
+      // Modo editor: simulador limpio (se carga como siempre) y las
+      // pestañas de edición delante, en la Carga.
+      if (typeof baseSelector !== 'undefined' && baseSelector.estaActivo()) baseSelector.cerrar();
+      selectorPendiente = false;
+      _limpiarTodo();                    // máquina fuera, delante la Carga (pide confirmación si hay algo cargado)
+      _etiquetarSistema();               // re-etiqueta el trío al modo editor
+      avisar('Editor abierto: el simulador se comporta como antes (carga aquí y juega). La flash se conserva; cierra el editor para volver al modo completo (flash + SD).');
+    } else {
+      // Modo completo: si delante quedaba una pestaña del editor (ahora
+      // escondida), se vuelve al Simulador. (La pestaña Pruebas NO es
+      // del editor: si estaba delante, se queda.)
+      const delEditor = ['vistaCarga', 'vistaSetup', 'vistaCartucho',
+        'vistaEditor', 'vistaSprites', 'vistaGenerador'];
+      if (delEditor.indexOf(pestanaVista) >= 0) mostrarPestanna('vistaSimulador');
+      _etiquetarSistema();
+      avisar('Editor cerrado: simulador completo (flash + SD). Encender juega lo que haya en la flash; si no hay marca, el selector.');
+    }
   }
 
   /**
@@ -2314,10 +2341,11 @@ var baseDirector = (function () {
     _$('pesGenerador').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I03: genera con autoría, como el Editor
     _$('btnGeneradorGenerar').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I04
     _$('btnGeneradorH').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I16
-    // F9-I05: el Simulador SIEMPRE está disponible (independiente: sin
-    // Setup entra con la máquina por defecto; Encender y el selector
-    // trabajan sobre la flash simulada).
-    _$('pesSimulador').disabled = false;
+    // F9-I05/F9-I06: en modo independiente el Simulador SIEMPRE está
+    // disponible (sin Setup entra con la máquina por defecto; Encender
+    // y el selector trabajan sobre la flash simulada). En modo editor
+    // manda la regla de siempre: con un setup aplicado.
+    _$('pesSimulador').disabled = editorAbierto ? !setupGWS : false;
     _$('pesPruebas').disabled = enJuego;    // Pruebas: con partida no se toca (GW_DEBUG la descubre pruebas/pruebas.js)
     for (const id of BOTONES_CARGA) _$(id).disabled = enJuego;
     for (const id of BOTONES_SETUP) _$(id).disabled = enJuego;
@@ -2407,25 +2435,38 @@ var baseDirector = (function () {
       } else if (numero === BOTON_STOP) {
         et.textContent = 'Stop';
       } else {
-        et.textContent = 'Select';     // en partida se queda: abre el selector (F9-I04)
+        // F9-I06: en modo independiente se queda en partida (abre el
+        // selector, F9-I04); en modo editor se OCULTA en partida, como
+        // el trío de antes.
+        if (editorAbierto && enJuego) {
+          el.classList.add('oculto');
+        } else {
+          el.classList.remove('oculto');
+          et.textContent = 'Select';
+        }
       }
     }
   }
 
   /**
-   * Pulsación de un botón del trío en modo sistema (F5-I10; F9-I04).
-   * Fuera de partida: Start y Stop lanzan el juego con su TIPO (0, 1)
-   * y Select ABRE el selector (F9-I04). En partida: Start llama a
-   * SetPausa (y re-etiqueta), Stop llama a SetStop y Select detiene la
-   * partida y deja el selector pendiente (lo abre finDePartida, como
-   * pasará en el aparato).
+   * Pulsación de un botón del trío en modo sistema (F5-I10; F9-I04;
+   * F9-I06 los dos estados). Fuera de partida: Start y Stop lanzan el
+   * juego con su TIPO (0, 1). Select abre el selector SOLO en modo
+   * independiente; en modo editor lanza el tipo 2, como antes. En
+   * partida: Start llama a SetPausa (y re-etiqueta), Stop llama a
+   * SetStop y, solo en modo independiente, Select detiene la partida y
+   * deja el selector pendiente (lo abre finDePartida, como pasará en
+   * el aparato).
    * @param {string} numero - BOTON_START, BOTON_STOP o BOTON_SELECT.
    * @returns {void}
    */
   function _pulsarSistema(numero) {
     if (typeof juegoDirector === 'undefined') return;
     if (!enJuego) {
-      if (numero === BOTON_SELECT && typeof baseSelector !== 'undefined' &&
+      // F9-I06: el selector solo existe en modo independiente; en modo
+      // editor el trío se comporta como antes (lanza 0/1/2).
+      if (!editorAbierto && numero === BOTON_SELECT &&
+        typeof baseSelector !== 'undefined' &&
         typeof baseSelector.abrir === 'function') {
         baseSelector.abrir();          // F9-I04: Select abre el selector
         return;
@@ -2442,9 +2483,10 @@ var baseDirector = (function () {
     } else if (numero === BOTON_STOP) {
       juegoDirector.setStop();    // el siguiente tick llama a la función de fin
       avisar('Stop — la partida se detiene al final del tick.');
-    } else if (numero === BOTON_SELECT) {
-      // F9-I04: Select detiene la partida y abre el selector. El stop
-      // es al final del tick: finDePartida abre el selector al salir.
+    } else if (numero === BOTON_SELECT && !editorAbierto) {
+      // F9-I04: Select detiene la partida y abre el selector (solo en
+      // modo independiente, F9-I06). El stop es al final del tick:
+      // finDePartida abre el selector al salir.
       juegoDirector.setStop();
       selectorPendiente = true;
       avisar('Select — la partida se detiene y se abre el selector.');

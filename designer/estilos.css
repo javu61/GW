@@ -250,8 +250,13 @@ h1 { font-size: 1.2rem; margin: 0 0 14px 0; }
  * Simulador: la máquina y el cartucho; Editor: además el diseño.
  * En Segmentos y Sprites no se muestra. */
 /* ---------------- El selector de cartuchos (Fase 9, F9-I04/I05) ---------------- */
-/* La barra del aparato: Encender + el indicador de la memoria flash */
+/* La barra del aparato: Encender + Limpiar la flash + el indicador de la memoria */
 #barraSimulador { display: flex; gap: 14px; align-items: center; justify-content: center; margin-bottom: 12px; }
+/* F9-I06: en modo EDITOR (body.editorAbierto) el simulador se comporta
+ * como antes: la flash y la SD quedan fuera, así que la barra del
+ * aparato y el panel de la SD se esconden. */
+body.editorAbierto #barraSimulador,
+body.editorAbierto #panelSD { display: none; }
 #infoFlash { font-size: 0.9rem; font-weight: 600; color: #9fd89f; }
 /* El aparato y su SD, lado a lado */
 #zonaAparato { display: flex; gap: 18px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }

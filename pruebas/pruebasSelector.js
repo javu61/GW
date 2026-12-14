@@ -23,6 +23,10 @@
 //   Q6  Limpiar la flash y el simulador independiente: el botón deja la partición a 0xFF y
 //       SIN marca (Encender abre el selector, nunca juega un fantasma); la pestaña Simulador
 //       nunca se deshabilita y, sin Setup, monta la máquina por defecto (estilo 5, 320×240).
+//   Q7  Los dos estados del simulador (F9-I06): con el editor ABIERTO se comporta como antes
+//       (barra del aparato y panel SD escondidos, el trío lanza 0/1/2, Select no abre el
+//       selector, sin setup el Simulador se deshabilita); con el editor CERRADO vuelve el
+//       modo completo (flash + SD) y Encender abre el selector.
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -356,6 +360,68 @@
     return out;
   }
 
+  // ---------------- Q7: el simulador con dos estados (editor abierto/cerrado) ----------------
+
+  async function _pruebaQ7() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    if (typeof baseSelector.limpiarFlash === 'function') baseSelector.limpiarFlash();
+    // Cerrar el editor por si una prueba anterior lo dejó abierto.
+    const btn = document.getElementById('btnEditor');
+    if (btn.textContent === 'Cerrar editor') { btn.click(); await U.esperar(200); }
+
+    // ABRIR EL EDITOR: modo editor (como antes): barra del aparato y
+    // panel de la SD escondidos, simulador limpio, delante la Carga.
+    btn.click();
+    await U.esperar(300);
+    ok('Q7: abrir el editor pone el modo editor',
+      document.body.classList.contains('editorAbierto'), '');
+    ok('Q7: la barra del aparato se esconde en modo editor',
+      document.getElementById('barraSimulador').offsetParent === null, '');
+    ok('Q7: el panel de la SD se esconde en modo editor',
+      document.getElementById('panelSD').offsetParent === null, '');
+    ok('Q7: sin setup, el Simulador se deshabilita en modo editor',
+      document.getElementById('pesSimulador').disabled === true, '');
+
+    // El trío lanza como antes (F5-I10): Select NO abre el selector.
+    baseDirector.pulsarBoton('8');
+    await U.esperar(200);
+    ok('Q7: Select en modo editor NO abre el selector', !baseSelector.estaActivo(), '');
+
+    // Cargar por el editor (GWS + GWC) y jugar: en partida, Select no para.
+    await _cargarSetup();
+    await U.cargarEn('ficheroCartucho',
+      [U.fichero('paracaidas.gwc', await _bueno())], 1500);
+    ok('Q7: con setup, el Simulador se habilita en modo editor',
+      document.getElementById('pesSimulador').disabled === false, '');
+    baseDirector.pulsarBoton('6');                       // Start: lanzar
+    await U.esperar(300);
+    ok('Q7: Start lanza en modo editor', juegoDirector.enMarcha && juegoDirector.enMarcha(), '');
+    baseDirector.pulsarBoton('8');                       // Select en partida: nada
+    await U.esperar(300);
+    ok('Q7: Select en partida no para ni abre el selector en modo editor',
+      juegoDirector.enMarcha() && !baseSelector.estaActivo(), '');
+    baseDirector.pulsarBoton('7');                       // Stop: para
+    await U.esperar(1200);
+    ok('Q7: Stop para la partida en modo editor', !juegoDirector.enMarcha(), '');
+
+    // CERRAR EL EDITOR: modo completo: barra del aparato y SD de vuelta;
+    // Encender sin marca abre el selector.
+    btn.click();
+    await U.esperar(300);
+    ok('Q7: cerrar el editor vuelve al modo completo',
+      !document.body.classList.contains('editorAbierto'), '');
+    ok('Q7: la barra del aparato vuelve a verse',
+      document.getElementById('barraSimulador').offsetParent !== null, '');
+    await baseSelector.encender();
+    await U.esperar(200);
+    ok('Q7: Encender en modo completo abre el selector (sin marca)',
+      baseSelector.estaActivo(), '');
+    baseSelector.cerrar();
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -364,7 +430,8 @@
     { id: 'selCorte', grupo: 'selector', nombre: 'Q3 el corte simulado', destructiva: true, ejecutar: () => _pruebaQ3() },
     { id: 'selJugar', grupo: 'selector', nombre: 'Q4 jugar desde la particion', destructiva: true, ejecutar: () => _pruebaQ4() },
     { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() },
-    { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() }
+    { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() },
+    { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() }
   ]);
 })();
 

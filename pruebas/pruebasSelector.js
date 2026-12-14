@@ -8,13 +8,14 @@
 //   leen por URL: index.html debe abrirse por un servidor local.
 //
 // PRUEBAS (grupo «selector», F9-I05)
-//   Q1  La lista: filtrado (no .gwc, ocultos, tamaño cero), ordenación alfabética y los
-//       MOTIVOS de los no válidos: truncado (tamaño), CRC incorrecto, versión, resolución
-//       distinta, más botones que el aparato, mayor que la partición. Los no válidos no se
-//       pueden elegir.
+//   Q1  La lista: filtrado (no .gwc, ocultos, tamaño cero), ordenación alfabética y SOLO
+//       NOMBRES desde el Bloque 0 (sin validez ni motivo, F9-I05). Los defectos se detectan
+//       AL ELEGIR (validación completa): truncado (tamaño), CRC incorrecto, versión,
+//       resolución distinta, más botones que el aparato, mayor que la partición; un rechazo
+//       no toca la partición.
 //   Q2  La copia y la marca: elegir copia a la partición POR BLOQUES, verifica y escribe la
 //       marca (CRC + tamaño); los bytes de la partición son los del fichero; elegir el mismo
-//       dos veces NO copia (mismo CRC y tamaño); elegir otro copia.
+//       VUELVE A COPIAR (sin el atajo de «ya está», F9-I05); elegir otro copia.
 //   Q3  El corte simulado y la recuperación: la copia abortada a mitad DEJA LA PARTICIÓN SIN
 //       MARCA (al arrancar se entra en el selector, nunca en un cartucho a medias); recopiar
 //       después deja la partición idéntica al fichero, sin residuos.
@@ -55,9 +56,14 @@
       [U.fichero('setup2.json', await U.traerBytes('pruebas/cartuchos/setup2.json'))], 600);
   }
 
-  /** El cartucho bueno de las pruebas (estilo 2, 320×240, como la máquina). */
+  /** El cartucho bueno de las pruebas (estilo 2, 320×240, como la máquina).
+   * Se GENERA en la prueba y no el fichero de pruebas/cartuchos (que es del
+   * formato viejo, Bloque 0 sin nombre): el contrato GWC1 lleva siempre el
+   * nombre en el Bloque 0 (F9-I05). */
   async function _bueno() {
-    return U.traerBytes('pruebas/cartuchos/cartucho.GWC');
+    const { json: j0, sprites, pantalla: pant } = U.cartuchoLaboratorio();
+    const j = Object.assign({}, j0, { estilo: '2', nombre: 'paracaidas' });
+    return baseCartucho.generarGWC(j, sprites, pant).bytes;
   }
 
   /** Un segundo cartucho bueno, de laboratorio (estilo 2, 320×240). */
@@ -88,7 +94,7 @@
     }
   }
 
-  // ---------------- Q1: la lista y sus motivos ----------------
+  // ---------------- Q1: la lista (solo nombres desde el Bloque 0) ----------------
 
   async function _pruebaQ1() {
     const out = [];
@@ -125,21 +131,22 @@
       U.igual(nombres, ['a_crc.gwc', 'b.gwc', 'c_truncado.gwc', 'd_version.gwc',
         'e_botones.gwc', 'f_resolucion.gwc', 'g_grande.gwc']), JSON.stringify(nombres));
 
-    const motivo = (n) => { const e = lista.find(x => x.nombre === n); return e ? e.motivo : null; };
-    ok('Q1: el CRC incorrecto marca su motivo', motivo('a_crc.gwc') === 'CRC', motivo('a_crc.gwc'));
-    ok('Q1: el truncado marca tamaño', motivo('c_truncado.gwc') === 'tamaño', motivo('c_truncado.gwc'));
-    ok('Q1: la versión extraña marca versión', motivo('d_version.gwc') === 'versión', motivo('d_version.gwc'));
-    ok('Q1: más botones que el aparato marca botones', motivo('e_botones.gwc') === 'botones', motivo('e_botones.gwc'));
-    ok('Q1: resolución distinta marca resolución', motivo('f_resolucion.gwc') === 'resolución', motivo('f_resolucion.gwc'));
-    ok('Q1: mayor que la partición marca tamaño', motivo('g_grande.gwc') === 'tamaño', motivo('g_grande.gwc'));
-    ok('Q1: el bueno es válido y trae su CRC',
-      lista[1].valido === true && lista[1].crc === U.crc16(bueno.subarray(14)), JSON.stringify(lista[1]));
+    // La lista ya NO trae validez ni motivo (F9-I05): solo {nombre, titulo, tam}.
+    ok('Q1: las entradas solo traen nombre, titulo y tam',
+      lista.every(e => e.valido === undefined && e.motivo === undefined && e.crc === undefined &&
+        typeof e.titulo === 'string' && e.titulo.length > 0 && e.tam > 0), JSON.stringify(lista[0]));
+    ok('Q1: el titulo sale del Bloque 0 (nombre del juego)',
+      lista[1].titulo === 'paracaidas', lista[1].titulo);
 
-    // Los no válidos no se pueden elegir
-    const rechazo = await baseSelector.elegir(0, { jugar: false });
-    ok('Q1: un cartucho no válido no se elige', rechazo.ok === false && rechazo.motivo === 'CRC',
-      JSON.stringify(rechazo));
-    ok('Q1: elegir un no válido no toca la partición', baseSelector.marcaActual().valida === false);
+    // Los defectos se detectan AL ELEGIR: la validación completa corre ahí
+    const casos = [[0, 'CRC'], [2, 'tamaño'], [3, 'versión'], [4, 'botones'],
+      [5, 'resolución'], [6, 'tamaño']];
+    for (const par of casos) {
+      const r = await baseSelector.elegir(par[0], { jugar: false });
+      ok('Q1: elegir ' + nombres[par[0]] + ' avisa ' + par[1],
+        r.ok === false && r.motivo === par[1], JSON.stringify(r));
+    }
+    ok('Q1: los rechazos no tocan la partición', baseSelector.marcaActual().valida === false);
     return out;
   }
 
@@ -165,8 +172,8 @@
       U.igual(Array.from(baseSelector.bytesParticion()), Array.from(bueno)), '');
 
     const r2 = await baseSelector.elegir(0, { jugar: false });
-    ok('Q2: elegir el que ya está NO copia', r2.ok === true && r2.copiado === false &&
-      r2.motivo === 'ya estaba', JSON.stringify(r2));
+    ok('Q2: elegir el mismo de nuevo vuelve a copiar (sin el atajo de ya cargado, F9-I05)',
+      r2.ok === true && r2.copiado === true && r2.motivo === null, JSON.stringify(r2));
 
     const r3 = await baseSelector.elegir(1, { jugar: false });
     const marca3 = baseSelector.marcaActual();

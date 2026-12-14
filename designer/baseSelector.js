@@ -153,6 +153,20 @@ var baseSelector = (function () {
     flash.fill(0xFF);
   }
 
+  /**
+   * Borra SOLO los sectores de 4 KB que va a ocupar un cartucho de `tam`
+   * bytes (F9-I05): cada borrado de sector es caro en el ESP32, no se
+   * toca la partición entera si el cartucho es pequeño. Los bytes por
+   * detrás del cartucho quedan como estén (inertes: la marca solo cubre
+   * el cartucho).
+   * @param {number} tam - Tamaño del cartucho a copiar.
+   * @returns {void}
+   */
+  function _borrarSectores(tam) {
+    const sectores = Math.ceil(tam / TAM_BLOQUE);
+    flash.fill(0xFF, 0, sectores * TAM_BLOQUE);
+  }
+
   // ---------------- Validación (las rutinas del lector, F05-I13) ----------------
 
   /**
@@ -173,9 +187,11 @@ var baseSelector = (function () {
     if (!/^#[0-9A-Fa-f]{4}#$/.test(codigoDeclarado)) throw new Error('cabecera');
     // Bloque 0 (Datos Generales): tipo 0 en la dirección TAM_CABECERA.
     if (inicio[TAM_CABECERA] !== 0) throw new Error('Bloque 0');
-    const tamBloque = inicio[TAM_CABECERA + 1] | (inicio[TAM_CABECERA + 2] << 8) |
-      (inicio[TAM_CABECERA + 3] << 16) | (inicio[TAM_CABECERA + 4] << 24);
-    const conNombre = tamBloque >= 37;             // el Bloque 0 con nombre (F6-I16) son 37 bytes
+    // Contrato de la versión GWC1: el Bloque 0 lleva SIEMPRE el nombre de
+    // 13 bytes. No se mira el tamaño del bloque: la puerta es la versión
+    // de la cabecera (validada arriba); cualquier cambio futuro del
+    // formato subirá el dígito de versión.
+    const conNombre = true;
     const base = conNombre ? 13 : 0;
     const p = TAM_CABECERA + 5;
     if (inicio.length < p + base + 12) throw new Error('Bloque 0');
@@ -247,7 +263,7 @@ var baseSelector = (function () {
 
   // ---------------- El estado del selector ----------------
 
-  let lista = [];               // [{nombre, valido, motivo, crc, tam, titulo}]
+  let lista = [];               // [{nombre, titulo, tam}] (solo nombres: F9-I05)
   let indice = 0;               // el elemento seleccionado de la lista
   let activo = false;           // el selector está delante (en el canvas)
   let copiando = false;         // una copia en marcha (bloquea todo lo demás)
@@ -384,8 +400,7 @@ var baseSelector = (function () {
         const fila = i - primera;
         const y = ALTO_LINEA + 4 + fila * ALTO_LINEA;
         const e = lista[i];
-        const texto = _recortar(e.titulo, Math.floor((ancho - 20) / (6 * esc))) +
-          (e.valido ? '' : ' (' + _recortar(e.motivo, 10) + ')');
+        const texto = _recortar(e.titulo, Math.floor((ancho - 20) / (6 * esc)));
         if (i === indice) {           // el seleccionado, en invertido
           ctx.fillStyle = '#000000';
           ctx.fillRect(0, y - 2, ancho, ALTO_LINEA);
@@ -444,14 +459,16 @@ var baseSelector = (function () {
   // ---------------- Explorar y elegir ----------------
 
   /**
-   * EXPLORAR (F9-I04): valida cada cartucho de la tarjeta (solo lo que
-   * hace falta para la lista) y deja la lista ordenada alfabéticamente.
-   * @returns {Promise<Object[]>} La lista con {nombre, valido, motivo, crc, tam, titulo}.
+   * EXPLORAR (F9-I05): deja la lista ordenada alfabéticamente con SOLO el
+   * nombre de cada cartucho, leído del Bloque 0 con los primeros bytes
+   * del fichero. Validar cada fichero entero (CRC del cuerpo) es caro:
+   * la validación completa se hace AL ELEGIR.
+   * @returns {Promise<Object[]>} La lista con {nombre, titulo, tam}.
    */
   async function explorar() {
     const orden = sd.ficheros.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
     const nueva = [];
-    for (const entrada of orden) nueva.push(Object.assign({ nombre: entrada.nombre }, await _validarEntrada(entrada)));
+    for (const entrada of orden) nueva.push(await _tituloDeEntrada(entrada));
     lista = nueva;
     if (indice >= lista.length) indice = 0;
     _refrescarUI();
@@ -459,25 +476,34 @@ var baseSelector = (function () {
   }
 
   /**
-   * ¿Está el cartucho elegido YA en la partición? (mismo CRC y tamaño:
-   * no se copia, F9-I01).
-   * @param {Object} valido - El resultado de validar la entrada.
-   * @returns {boolean} true si coincide con la marca.
+   * Nombre de un cartucho para la lista: lee SOLO el principio del
+   * fichero (cabecera + Bloque 0) y saca el nombre del juego. Si no se
+   * puede leer, el nombre del fichero (la validación completa avisará
+   * al elegir).
+   * @param {Object} entrada - {nombre, file, tam} de la capa SD.
+   * @returns {Promise<Object>} {nombre, titulo, tam}.
    */
-  function _yaEnParticion(valido) {
-    return marca.valida && marca.crc === valido.crc && marca.tam === valido.tam;
+  async function _tituloDeEntrada(entrada) {
+    let titulo = _tituloDe(entrada.nombre);
+    try {
+      const trozo = await entrada.file.slice(0, 256).arrayBuffer();
+      const bloque0 = _leerCabeceraYBloque0(new Uint8Array(trozo), entrada.tam);
+      if (bloque0.nombreJuego) titulo = bloque0.nombreJuego;
+    } catch (e) { /* cabecera ilegible: nombre del fichero */ }
+    return { nombre: entrada.nombre, titulo: titulo, tam: entrada.tam };
   }
 
   /**
    * Copia el fichero a la partición POR BLOQUES DE 4 KB con progreso
-   * (y el corte simulado de las pruebas). Deja la partición a 0xFF más
-   * allá del cartucho.
+   * (y el corte simulado de las pruebas). Borra SOLO los sectores que
+   * va a ocupar el cartucho (F9-I05); los bytes por detrás quedan como
+   * estén (inertes: la marca solo cubre el cartucho).
    * @param {Object} entrada - La entrada de la capa SD.
    * @param {number} tam - Tamaño del fichero.
    * @returns {Promise<boolean>} false si el corte simulado abortó la copia.
    */
   async function _copiarPorBloques(entrada, tam) {
-    _borrarParticion();
+    _borrarSectores(tam);
     let escrito = 0;
     while (escrito < tam) {
       const n = Math.min(TAM_BLOQUE, tam - escrito);
@@ -497,10 +523,11 @@ var baseSelector = (function () {
   }
 
   /**
-   * ELEGIR (F9-I04): valida el fichero COMPLETO, comprueba si ya está en
-   * la partición (no copia), invalida la marca, copia por bloques con
-   * progreso, verifica recalculando el CRC de la partición, escribe la
-   * marca y JUEGA DESDE LA PARTICIÓN.
+   * ELEGIR (F9-I05): valida el fichero COMPLETO AL ELEGIR (con pantalla
+   * de VALIDANDO: la lista solo trae nombres), invalida la marca, borra
+   * solo los sectores del cartucho, copia por bloques con progreso,
+   * verifica recalculando el CRC de la partición, escribe la marca y
+   * JUEGA DESDE LA PARTICIÓN.
    * @param {number} i - Índice en la lista.
    * @param {Object} [opciones] - {jugar:boolean} (por defecto true).
    * @returns {Promise<{ok:boolean, motivo:?string, copiado:boolean}>}
@@ -510,30 +537,26 @@ var baseSelector = (function () {
     if (copiando) return { ok: false, motivo: 'ya hay una copia en marcha', copiado: false };
     if (i < 0 || i >= lista.length) return { ok: false, motivo: 'índice fuera de la lista', copiado: false };
     const e = lista[i];
-    if (!e.valido) return { ok: false, motivo: e.motivo || 'no válido', copiado: false };
     const entrada = sd.ficheros.find(f => f.nombre === e.nombre);
     if (!entrada) return { ok: false, motivo: 'el fichero ya no está en la tarjeta', copiado: false };
     copiando = true;
     try {
-      // 1. Validación completa con las rutinas del lector (por si la
-      //    lista se quedó corta: leerGWC recorre los cinco bloques).
-      const bytes = new Uint8Array(await entrada.file.arrayBuffer());
-      try {
-        baseCartucho.leerGWC(bytes);
-      } catch (err) {
-        e.valido = false;
-        e.motivo = 'corrupto';
-        _refrescarUI();
-        return { ok: false, motivo: err.message, copiado: false };
+      // 1. Validación completa AL ELEGIR (F9-I05): pantalla de VALIDANDO
+      //    mientras corre el CRC del cuerpo.
+      if (activo) {
+        _pintarProgreso('VALIDANDO ' + _recortar(e.titulo, 20), 0, 0);
+        await _respirar();
       }
-      // 2. ¿Ya está? (mismo CRC y tamaño: nada que copiar)
-      if (_yaEnParticion(e)) {
-        if (_debug()) console.info('[selector] ' + e.nombre + ' ya está en la partición: no se copia');
+      const valido = await _validarEntrada(entrada);
+      if (!valido.valido) {
         copiando = false;
-        if (jugar) await _jugar();
-        return { ok: true, motivo: 'ya estaba', copiado: false };
+        if (activo) _pintar();       // la lista vuelve a la pantalla
+        if (typeof baseDirector !== 'undefined') {
+          baseDirector.avisarError('Cartucho no válido: ' + valido.motivo);
+        }
+        return { ok: false, motivo: valido.motivo, copiado: false };
       }
-      // 3. Marca fuera (lo primero), 4. copia por bloques, 5. verificar.
+      // 2. Marca fuera (lo primero), 3. copia por bloques, 4. verificar.
       _invalidarMarca();
       const completo = await _copiarPorBloques(entrada, e.tam);
       if (!completo) {
@@ -541,15 +564,15 @@ var baseSelector = (function () {
         if (activo) _pintar();       // la lista vuelve a la pantalla
         return { ok: false, motivo: 'corte simulado', copiado: false };
       }
-      const crcParticion = _crc16(flash.subarray(TAM_CABECERA, e.tam)) >>> 0;
-      if (crcParticion !== e.crc) {
+      const crcParticion = _crc16(flash.subarray(TAM_CABECERA, valido.tam)) >>> 0;
+      if (crcParticion !== valido.crc) {
         _invalidarMarca();           // la verificación no pasa: sin marca
         copiando = false;
         if (activo) _pintar();
         return { ok: false, motivo: 'la verificación no coincide', copiado: false };
       }
-      // 6. Marca escrita (el equivalente de la NVS).
-      marca = { valida: true, crc: e.crc, tam: e.tam, nombre: e.nombre };
+      // 5. Marca escrita (el equivalente de la NVS).
+      marca = { valida: true, crc: valido.crc, tam: valido.tam, nombre: entrada.nombre };
       _guardarMarca();
       copiando = false;
       _refrescarUI();
@@ -844,13 +867,13 @@ var baseSelector = (function () {
   /** Repinta el panel de la SD, el estado de la partición y el indicador flash. */
   function _refrescarUI() {
     if (!ui) return;
-    // Lista con validez y motivo (F9-I04)
+    // Lista solo con nombres (F9-I05): la validez se comprueba al elegir
     const ul = ui.lista;
     ul.replaceChildren();
     lista.forEach((e, i) => {
       const li = document.createElement('li');
-      li.textContent = e.nombre + (e.valido ? '' : ' (' + e.motivo + ')');
-      li.className = (e.valido ? '' : 'mal') + (i === seleccionPanel ? ' sel' : '');
+      li.textContent = e.nombre;
+      li.className = i === seleccionPanel ? ' sel' : '';
       li.addEventListener('click', () => { seleccionPanel = i; indice = i; _refrescarUI(); if (activo) _pintar(); });
       ul.appendChild(li);
     });

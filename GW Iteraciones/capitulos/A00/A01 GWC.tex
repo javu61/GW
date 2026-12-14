@@ -177,6 +177,13 @@ estructura de C y sepa dónde está todo sin recorrer nada (se indica expresamen
 \stepcounter{footnote}
 \footnotetext{Antes era el valor 08 del Bloque 1, ver \ref{sec:F05I14Reglas}.}
 
+\textbf{Contrato de la versión \texttt{GWC1}:} el Bloque~0 lleva \emph{siempre} el
+nombre del juego en sus 13 primeros bytes. En los orígenes del formato el nombre
+era opcional y el tamaño del Bloque~0 decidía si viajaba o no, pero no queda
+ningún \texttt{GWC1} sin nombre circulando, así que el tamaño deja de usarse como
+señal: la versión de la cabecera es la puerta. Cualquier cambio futuro del formato
+subirá el dígito de versión (sección~\ref{sec:F09I05Ajustes}).
+
 
 Los punteros al inicio de los bloques se establecen solo para que sea
 más rápida la lectura del cartucho e ir directos al inicio de cada uno de los bloques.

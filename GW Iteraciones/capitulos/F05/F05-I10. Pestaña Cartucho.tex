@@ -1,31 +1,15 @@
 \section{Décima iteración de la Fase 5: La pestaña Cartucho}\label{sec:F05I10}
 
-El cartucho de base GWB se maneja pero no tenía un 
-sitio propio en la interfaz:
-sus datos se veían (el panel de información, los mensajes de
-la consola), pero crear uno exigía generar manualmente 
-un fichero json con los datos necesarios. 
+El cartucho de base GWB se maneja pero no tenía un sitio propio en la interfaz: sus datos se veían (el panel de información, los mensajes de la consola), pero crear uno exigía generar manualmente un fichero json con los datos necesarios. 
 
-Esta iteración le da su propio lugar en el editor: una pestaña
-«Cartucho» que hace tres cosas: ver y editar los datos del cartucho
-cargado, fabricar uno de cero y ser la \textbf{fuente única} de los datos 
-propios del cartucho (nombre, estilo, resolución, imágenes y botones) 
-tanto al guardar el GWB como al generar el GWI y el GWC. Como mejora adicional, 
-permite generar el cartucho sin necesidad de manipular un json, lo que no solo añade 
-comodidad, sino que permite a usuarios sin conocimientos generar el cartucho base.
+Esta iteración le da su propio lugar en el editor: una pestaña «Cartucho» que hace tres cosas: ver y editar los datos del cartucho cargado, fabricar uno de cero y ser la \textbf{fuente única} de los datos propios del cartucho (nombre, estilo, resolución, imágenes y botones) tanto al guardar el GWB como al generar el GWI y el GWC. Como mejora adicional, permite generar el cartucho sin necesidad de manipular un json, lo que no solo añade comodidad, sino que permite a usuarios sin conocimientos generar el cartucho base.
 
-El principio que la gobierna es que la pestaña NO es un segundo 
-editor: construye y ajusta los datos del cartucho, y todo lo demás 
-(extracción, verificación, guardado, botonera) sigue siendo el 
-editor gráfico que ya existe.
+El principio que la gobierna es que la pestaña NO es un segundo editor: construye y ajusta los datos del cartucho, y todo lo demás (extracción, verificación, guardado, botonera) sigue siendo el editor gráfico que ya existe.
 
 \subsection{La nueva pestaña y cuándo está activa}
 \label{sec:F05I10Pestanna}
 
-La nueva pestaña se añade a las tres ya existentes (Simulador, Editor, 
-Sprites), como última pestaña y denominada \textbf{Cartucho}. Su 
-activación replica el mecanismo que ya usa la función 
-\texttt{actualizarPestanas}, con los cambios pertinentes:
+La nueva pestaña se añade a las tres ya existentes (Simulador, Editor, Sprites), como última pestaña y denominada \textbf{Cartucho}. Su activación replica el mecanismo que ya usa la función \texttt{actualizarPestanas}, con los cambios pertinentes:
 
 \begin{itemize}
 	\item \textbf{Con el setup cargado:} habilitada, aunque no haya cartucho, para poder crear un cartucho base nuevo (véase la sección~\ref{sec:F05I10Crear}). Sin setup no hay máquina a la que referir los botones y la pestaña no se activa.
@@ -63,15 +47,13 @@ La pestaña muestra la ficha del cartucho, con los datos que se incluyen en el c
 		\item \textbf{img\_f}: Opcional. La imagen del fondo; si no se define será fondo blanco.
 		\item \textbf{img\_m}: Opcional. La miniatura que se usará en el selector de cartuchos.
 	\end{itemize}
-	\item Los botones: tabla con los botones posibles según el estilo (los de juego y el trío de sistema A/B/R, números 6, 7 y 8), con una casilla \textbf{Usado} y el \texttt{id} lógico de cada uno (IZQ, DER, Start\ldots).
+	\item Los botones: tabla con los botones posibles según el estilo (los de juego y el trío de sistema A/B/R, números 6, 7 y 8), con una casilla \textbf{Usado} y el \texttt{id} lógico de cada uno (IZQ, DER, Start\ldots).\footnote{Los botones se han cambiado con el selector de cartuchos, ver sección \label{sec:F09I03}}
 \end{itemize}
 
 \subsection{La ficha como fuente única de datos}
 \label{sec:F05I10Fuente}
 
-Hasta esta iteración los datos propios del cartucho (nombre, estilo, imágenes y botones) viajaban 
-del GWB cargado al GWI por una copia en memoria. Ahora la ficha es el único lugar donde residen: 
-todo lo que se carga la rellena, y todo lo que se guarda sale de ella.
+Hasta esta iteración los datos propios del cartucho (nombre, estilo, imágenes y botones) viajaban del GWB cargado al GWI por una copia en memoria. Ahora la ficha es el único lugar donde residen: todo lo que se carga la rellena, y todo lo que se guarda sale de ella.
 
 \subsubsection{Qué rellena cada carga}
 \label{sec:F05I10Carga}
@@ -99,9 +81,7 @@ Los nombres de las imágenes al guardar son siempre \texttt{img\_s.png}, \texttt
 \subsection{La edición del cartucho cargado}
 \label{sec:F05I10Edicion}
 
-Con un GWB o un GWI cargado, la ficha es manipulable: renombrar el cartucho,
-cambiar el estilo y la resolución, marcar y renombrar los botones y sustituir las imágenes 
-por otro fichero local PNG, con estos límites:
+Con un GWB o un GWI cargado, la ficha es manipulable: renombrar el cartucho, cambiar el estilo y la resolución, marcar y renombrar los botones y sustituir las imágenes por otro fichero local PNG, con estos límites:
 
 \begin{itemize}
 	\item \textbf{Sustituir o borrar img\_f o img\_m:} directamente. Un cambio de img\_f actualiza al instante el fondo del aparato; img\_m se guarda con el cartucho.
@@ -146,35 +126,13 @@ La verificación es una función única, usada por el guardado del GWB, el del G
 \subsection{El guardado del GWB}
 \label{sec:F05I10Guardado}
 
-Guardar un cartucho en una carpeta de disco no es cosa que un
-navegador sepa hacer sin más: no puede crear un directorio y escribir
-ficheros dentro de forma general. La solución es usar el mismo sistema 
-que utilizamos al guardar el GWI: un botón \textbf{Verificar y guardar GWB}
-en la ficha que genera \texttt{cartucho\_GWB.zip} con el JSON y las imágenes 
-que el cartucho declara, con el mismo empaquetado que ya existe para los 
-cartuchos GWI. Se escribe con un serializador propio, 
-\texttt{formatearGWB}, que incluye solo lo que un GWB declara (sin sprites, segmentos ni autoría). Mientras guarda, el botón queda deshabilitado.
+Guardar un cartucho en una carpeta de disco no es cosa que un navegador sepa hacer sin más: no puede crear un directorio y escribir ficheros dentro de forma general. La solución es usar el mismo sistema que utilizamos al guardar el GWI: un botón \textbf{Verificar y guardar GWB} en la ficha que genera \texttt{cartucho\_GWB.zip} con el JSON y las imágenes que el cartucho declara, con el mismo empaquetado que ya existe para los cartuchos GWI. Se escribe con un serializador propio, \texttt{formatearGWB}, que incluye solo lo que un GWB declara (sin sprites, segmentos ni autoría). Mientras guarda, el botón queda deshabilitado.
 
-La carga de ficheros ZIP ya está resuelta por la iteración anterior: el
-núcleo de carga detecta la forma por el CONTENIDO
-(\ref{sec:F05I9}), de modo que un GWB dentro de un fichero comprimido
-sigue el camino de apertura del paquete y recursión con el tipo esperado y 
-carga como si fuera la carpeta. 
+La carga de ficheros ZIP ya está resuelta por la iteración anterior: el núcleo de carga detecta la forma por el CONTENIDO (\ref{sec:F05I9}), de modo que un GWB dentro de un fichero comprimido sigue el camino de apertura del paquete y recursión con el tipo esperado y carga como si fuera la carpeta. 
 
-El único hueco era de entrada: en el botón «Cargar GWB» se usaba un selector 
-de directorio (\texttt{webkitdirectory}), que no admite soltar un ZIP. 
-\underline{En esta iteración} se añade pues la doble vía de entrada del 
-GWB, carpeta o ZIP, desdoblando en dos botones, uno carga un directorio 
-y otro carga un fichero; cuando la iteración que unifica la entrada del 
-cartucho en un solo panel llegue (mejora futura de la \ref{sec:F05I9}), 
-estos dos botones desaparecerán junto al resto de botones para cargar 
-Cartuchos, permitiendo cargar indiferentemente ficheros sin comprimir, 
-directorios o los ZIP comprimidos.
+El único hueco era de entrada: en el botón «Cargar GWB» se usaba un selector de directorio (\texttt{webkitdirectory}), que no admite soltar un ZIP. \underline{En esta iteración} se añade pues la doble vía de entrada del GWB, carpeta o ZIP, desdoblando en dos botones, uno carga un directorio y otro carga un fichero; cuando la iteración que unifica la entrada del cartucho en un solo panel llegue (mejora futura de la \ref{sec:F05I9}), estos dos botones desaparecerán junto al resto de botones para cargar Cartuchos, permitiendo cargar indiferentemente ficheros sin comprimir, directorios o los ZIP comprimidos.
 
-En cuanto a necesidad, el guardado del GWB no es imprescindible: el
-GWB en memoria es la copia de trabajo y su salida natural es el GWI,
-que ya es autónomo. Se incluye por completitud con el resto de
-cartuchos y porque, al generar, los tres formatos salen juntos.
+En cuanto a necesidad, el guardado del GWB no es imprescindible: el GWB en memoria es la copia de trabajo y su salida natural es el GWI, que ya es autónomo. Se incluye por completitud con el resto de cartuchos y porque, al generar, los tres formatos salen juntos.
 
 \subsection{Cambios en otras partes del código}
 \label{sec:F05I10Codigo}
@@ -190,10 +148,7 @@ cartuchos y porque, al generar, los tres formatos salen juntos.
 \subsection{Qué cambia para el usuario}
 \label{sec:F05I10Usuario}
 
-Una pestaña nueva y varias capacidades que antes no existían: retocar
-los datos de un cartucho (GWB o GWI) sin volver a su origen, crear
-un cartucho sin escribir un json, y generar de una vez los tres ficheros 
-GWB, GWI y GWC. El GWC no cambia: se carga, se juega y nada más.
+Una pestaña nueva y varias capacidades que antes no existían: retocar los datos de un cartucho (GWB o GWI) sin volver a su origen, crear un cartucho sin escribir un json, y generar de una vez los tres ficheros GWB, GWI y GWC. El GWC no cambia: se carga, se juega y nada más.
 
 \subsection{Mejoras futuras}
 \label{sec:F05I10Mejoras}

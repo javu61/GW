@@ -1,16 +1,16 @@
 \section{Tercera iteración de la Fase 9: Los botones del sistema: Start, Stop y Select}\label{sec:F09I03}
 
-\textbf{Iteración de decisión y cambio general:} los tres botones de sistema dejan de llamarse A, B y R y pasan a llamarse \textbf{Start}, \textbf{Stop} y \textbf{Select}. El cambio es de nombres, no de números ni de formato; explica el porqué y deja el alcance cerrado para el desarrollo (el selector, secciones~\ref{sec:F09I04} y~\ref{sec:F09I05}, usa \emph{Select} desde el primer día).
+\textbf{Iteración de decisión y cambio general:} los tres botones de sistema dejan de llamarse A, B y R y pasan a llamarse \textbf{Start}, \textbf{Stop} y \textbf{Select}. El cambio es de nombres, no de números ni de formato; aquí se explica el porqué y deja el alcance cerrado para el desarrollo, ya que el selector de cartuchos necesita un botón que lo active.
 
 \subsection{La decisión}\label{sec:F09I03Decision}
 
-Los nombres A, B y R llegaron de la iteración~\ref{sec:F05I10} (la pestaña Cartucho y el trío de sistema) y son solo eso, \emph{nombres}: convenciones nuestras, no botones físicos de la máquina original. La Game \& Watch real tiene sus botones de juego y ya está; A/B/R los inventamos para el sistema. Con la llegada del selector la confusión se hace evidente: <<pulsar R para abrir el selector>> suena a misterio, mientras que <<pulsar Select>> se explica solo.
+Los nombres A, B y R llegaron de la iteración~\ref{sec:F05I10} (la pestaña Cartucho y el trío de sistema) son parte de la máquina original, pero para nosotros son solo \emph{nombres} que asociamos a los botones, por tanto son convenciones, no botones físicos de la máquina que estamos replicando. La Game \& Watch real tiene sus botones de juego y reloj A/B/R, en el desarrollo los implementamos para el sistema, pero los mejoramos para usar A como Start/Pause, B para reiniciar y R quedó sin uso. Con la llegada del selector la conclusión se hace evidente: <<pulsar R para abrir el selector>> es equivalente a definir <<pulsar Select>>, que se explica solo.0
 
-La regla que se adopta: \textbf{fiel en cuanto al juego, flexible en lo que no lo es}. Los botones que el cartucho usa (los cursores y los de juego) conservan su semántica original; los de sistema son nuestros, se pueden llamar como convenga y se pueden ampliar. No nos separamos de la máquina física: simplemente dejamos de pretender que esos tres botones la tienen.
+La regla que se adopta: el sistema debe ser \textbf{fiel en cuanto al juego, pero flexible en lo que no lo es}. Los botones que el cartucho usa (los cursores y del juego) conservan su semántica original; los de sistema se pueden llamar como convenga y se pueden ampliar. No nos separamos de la máquina física: simplemente dejamos de pretender que esos tres botones la respeten al 100\%.
 
 \subsection{Los nombres nuevos}\label{sec:F09I03Nombres}
 
-Los números de botón no cambian (siguen siendo 6, 7 y 8 en el GWS y en el hardware); cambia el nombre con el que el sistema los llama:
+Los números de botón no cambian (siguen siendo 6, 7 y 8 en el GWS y en el hardware); cambia el nombre con el que los llamamos en el sistema:
 
 \begin{table}[H]
 	\centering
@@ -19,9 +19,9 @@ Los números de botón no cambian (siguen siendo 6, 7 y 8 en el GWS y en el hard
 		\toprule
 		\textbf{Botón} & \textbf{Nombre nuevo} & \textbf{Función} \\
 		\midrule
-		6 & \textbf{Start} & Arranca la partida (y en partida, pausa y reanuda, como hoy hace el A). \\
-		7 & \textbf{Stop} & Detiene la partida al final del tick (como hoy hace el B). \\
-		8 & \textbf{Select} & Hoy sin función; será el botón del selector de cartuchos (secciones~\ref{sec:F09I04} y~\ref{sec:F09I06}). \\
+		6 & \textbf{Start} & Arranca la partida, durante la misma sirve para pausar y reanudar. \\
+		7 & \textbf{Stop} & Detiene la partida al final del tick como hace el final del juego. \\
+		8 & \textbf{Select} & El R no tiene sentido sin un RTC en la máquina, por lo que estaba sin función, y lo usaremos como el botón que llama al selector de cartuchos. \\
 		\bottomrule
 	\end{tabular}
 	\caption{El trío de sistema, con sus nombres nuevos.}
@@ -30,7 +30,7 @@ Los números de botón no cambian (siguen siendo 6, 7 y 8 en el GWS y en el hard
 
 El firmware ya iba por este camino: \texttt{gws.h} llama <<Start>> al botón 6 desde las pruebas del Mega (los otros dos quedaron provisionales como T2/T3). Este cambio alinea el Designer y los documentos con lo que el aparato ya dice, y cierra la terna: Start, Stop y Select.
 
-Los \emph{tipos de partida} (el 0, 1 y 2 que hoy acompañan al arranque, el hueco del futuro Game A/Game B) son cosa del \textbf{juego}, no del botón: se quedan como están. Si algún día el sistema pregunta al arrancar ---<<¿juego A, B o R?>>, por pantalla, como hacen las máquinas reales---, será Start quien haga la pregunta; queda anotado como posibilidad, no se desarrolla ahora.
+Los \emph{tipos de partida} (el 0, 1 y 2 que hoy acompañan al arranque, el hueco del futuro Game A/Game B/Reloj) pasan a ser elementos del propio \textbf{juego}, no del botón, de momento esto se queda como está, y se anota como posible mejora que el sistema pregunte al arrancar ---<<¿juego A, B o R?>>, por pantalla, simulando a lo que hacen las máquinas reales---, será Start quien haga la pregunta.
 
 \subsection{Compatibilidad}\label{sec:F09I03Compat}
 
@@ -46,7 +46,7 @@ El nombre de cada botón viaja en el GWS como \texttt{textoPantalla}, y los cart
 Es un cambio de nombres en toda la casa, mecánico y sin lógica nueva:
 
 \begin{itemize}
-	\item \textbf{Designer:} \texttt{NOMBRE\_SISTEMA} en \texttt{baseSetup.js} (la tabla 6/7/8 y los avisos) y las constantes y textos del trío en \texttt{baseDirector.js} (\texttt{BOTON\_A/BOTON\_B/BOTON\_R} pasan a \texttt{BOTON\_START/BOTON\_STOP/BOTON\_SELECT}), incluidos los mensajes de pausa y stop que hoy citan <<Reanudar (A)>>.
+	\item \textbf{Designer:} \texttt{NOMBRE\_SISTEMA} en \texttt{baseSetup.js} (la tabla 6/7/8 y los avisos) y las constantes y textos del trío en \texttt{baseDirector.js} (\texttt{BOTON\_A/BOTON\_B/BOTON\_R} pasarán a ser  \texttt{BOTON\_START/BOTON\_STOP/BOTON\_SELECT}), incluidos los mensajes de pausa y stop que hoy citan <<Reanudar (A)>>.
 	\item \textbf{Firmware:} \texttt{gws.h} (los \texttt{BOTON\_*\_NOMBRE}: 7 pasa de T2 a <<Stop>> y 8 de T3 a <<Select>>) y los comentarios de la pantalla de comprobación.
 	\item \textbf{Documentos:} la iteración~\ref{sec:F05I10} y los anexos de formatos donde se citan A/B/R, que ganan una nota con el nombre nuevo (no se reescriben: los capítulos cerrados cuentan lo que pasó con sus nombres de entonces).
 	\item \textbf{Lo que NO cambia:} los números 6/7/8, los puertos y teclas declarados en el setup, el formato GWS/GWC y el motor de botones del juego.

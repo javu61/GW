@@ -26,13 +26,13 @@ Fichero nuevo \texttt{designer/baseSelector.js}, ubicado junto a los demás mód
 
 \subsection{La interfaz: la pantalla del simulador y su SD}\label{sec:F09I04Interfaz}
 
-El selector no es una pestaña nueva: vive en la pestaña del simulador, y cada cosa en su sitio:
+El selector no es una pestaña nueva: se ubicará en la pestaña del simulador,  separando cada cosa en su sitio:
 
 \begin{itemize}
 	\item \textbf{La lista, en la pantalla del aparato:} el selector se dibuja en el canvas del simulador igual que lo hará el ESP32 (nombres con una fuente de mapa de bits, el elemento seleccionado resaltado, la barra de progreso de la copia). Es la parte fiel a la máquina.
-	\item \textbf{La SD, en un panel junto a la pantalla:} es la <<tarjeta física>> del PC. Monta la carpeta que hace de tarjeta y muestra los ficheros con su validez (los no válidos en gris, con el motivo entre paréntesis: <<CRC>>, <<resolución>>, <<botones>>, <<tamaño>>). Sus botones: \textbf{Cargar fichero} (meter un \texttt{.gwc} en la SD), \textbf{Eliminar} (quitarlo, con confirmación) y el estado de la partición: vacía, o el cartucho activo con su CRC y tamaño (la marca), más guardar y cargar \texttt{particion.bin}.
-	\item \textbf{El mecanismo de activación (decidido en la sección~\ref{sec:F09I03}):} \textbf{Select} abre el selector; si hay partida en marcha, esta se detiene, igual que pasará en el aparato. Dentro del selector, \textbf{Start} elige y juega, \textbf{Stop} baja ciclando la lista (así funciona también en el estilo de 2 botones) y \textbf{Select} vuelve al juego sin cambiar de cartucho; los cursores navegan arriba/abajo cuando el estilo los tiene.
-	\item \textbf{El flujo de arranque:} el botón \textbf{Encender} del panel ejecuta el arranque del aparato ---¿hay marca válida en la partición? jugar directo; si no, selector---, que es exactamente la lógica que correrá el ESP32 al encender (sección~\ref{sec:F09I02NVS}). Es lo que permite probar la marca sin hardware.
+	\item \textbf{El simulador de la SD, en un nuevo panel junto a la pantalla:} es la <<tarjeta física>> en el PC. Monta la carpeta que hace de tarjeta y muestra los ficheros con su validez (los no válidos en gris, con el motivo entre paréntesis: <<CRC>>, <<resolución>>, <<botones>>, <<tamaño>>). Dos botones propios: \textbf{Cargar fichero} (meter un \texttt{.gwc} en la SD), \textbf{Eliminar} (quitarlo, con confirmación) y el estado de la partición: vacía, o el cartucho activo con su CRC y tamaño (la marca), más guardar y cargar \texttt{particion.bin}.
+	\item \textbf{El mecanismo de activación:} \textbf{Select} abre el selector; si hay partida en marcha, esta se detiene, igual que pasará en el aparato. Dentro del selector, \textbf{Start} elige y juega, \textbf{Stop} baja ciclando la lista (así funciona de manera independiente del estilo de botones del aparato) y \textbf{Select} vuelve al juego sin cambiar de cartucho; los cursores navegan arriba/abajo cuando el estilo los tiene.
+	\item \textbf{El flujo de arranque:} nuevo botón en la pantalla del simulador, \textbf{Encender}, simula el arranque del aparato ---¿hay marca válida en la partición? jugar con el que está en la flash simulada; si no, activar el selector---, que es exactamente la lógica que correrá el ESP32 al encender (sección~\ref{sec:F09I02NVS}). Es lo que permite probar el sistema sin hardware.
 \end{itemize}
 
 \subsection{La conclusión del análisis}\label{sec:F09I04Conclusion}

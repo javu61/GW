@@ -1,0 +1,38 @@
+\section{Quinta iteración de la Fase 9: El selector en el PC (desarrollo)}\label{sec:F09I05}
+
+\textbf{Iteración de desarrollo, ANOTADA:} ejecuta en código el análisis de la sección~\ref{sec:F09I04}, junto con el cambio de nombres de los botones (sección~\ref{sec:F09I03}). La lógica no se reinventa: se implementa tal cual queda allí. Esta iteración recogerá los resultados (unidades hechas, pruebas en verde y las decisiones que salgan al programar).
+
+\subsection{Las unidades de trabajo}\label{sec:F09I05Unidades}
+
+\begin{enumerate}
+	\item \textbf{El cambio de botones (sección~\ref{sec:F09I03}):} \texttt{NOMBRE\_SISTEMA} y las constantes del trío en el Designer con sus nombres nuevos, mensajes al día y compatibilidad con los GWS antiguos (\texttt{A}/\texttt{B}/\texttt{R} como alias).
+	\item \textbf{Las capas simuladas:} \texttt{capaSd} (carpeta con \texttt{webkitRelativePath}, filtrada y ordenada) y \texttt{capaFlash} (\texttt{Uint8Array} de 1,2\,MB con borrado, escritura por bloques de 4\,KB y persistencia en \texttt{particion.bin}).
+	\item \textbf{El módulo del selector:} fichero nuevo \texttt{designer/baseSelector.js} con el estado (lista con \texttt{nombre/valido/motivo/crc/tam}, índice seleccionado, partición y marca), explorar y validar con las rutinas del lector (F05-I13), elegir y copiar con progreso y corte simulado, verificar, marcar y jugar \emph{desde la partición}.
+	\item \textbf{El panel de la SD:} junto a la pantalla del simulador: montar la carpeta, la lista con validez y motivo, Cargar fichero, Eliminar (con confirmación), el estado de la partición y guardar/cargar \texttt{particion.bin}.
+	\item \textbf{El selector en pantalla:} la lista dibujada en el canvas del aparato con una fuente de mapa de bits, la barra de progreso de la copia, la navegación (Start elige, Stop baja ciclando, cursores como atajo) y \textbf{Select} como apertura y cierre del selector (la partida en marcha se detiene, como en el aparato).
+	\item \textbf{El flujo de arranque:} el botón Encender ejecuta la lógica de la marca (jugar directo si hay marca válida; selector si no).
+	\item \textbf{La suite de pruebas:} caja nueva en grupo propio \texttt{selector} (suite S8).
+\end{enumerate}
+
+\subsection{Pruebas}\label{sec:F09I05Pruebas}
+
+La suite S8 ataca el módulo con \texttt{capaSd} simulada por el arnés (ficheros en memoria, como ya hace el Generador) y \texttt{capaFlash} como \texttt{Uint8Array} directo:
+
+\begin{itemize}
+	\item \textbf{Lista:} carpeta vacía; un solo cartucho; muchos cartuchos (paginación); nombres largos y con caracteres raros; ficheros que no son GWC, ocultos y de tamaño cero; ordenación alfabética.
+	\item \textbf{Cartuchos no válidos:} truncado, CRC incorrecto, resolución distinta, más botones que el aparato, mayor que la partición, cabecera de otra versión. Cada uno con su motivo en la lista y sin poder elegirse.
+	\item \textbf{Copia:} copia correcta y verificación; mismo cartucho dos veces (la segunda no copia); interrupción a mitad (corte simulado) seguida de arranque sin marca; recuperar la partición con \texttt{particion.bin}.
+	\item \textbf{Jugar:} el cartucho montado desde la partición es idéntico al montado desde el fichero (misma traza de carga, mismo juego).
+	\item \textbf{Botones:} Select abre y cierra el selector con partida en marcha (y esta se detiene); Start elige; Stop cicla; los nombres nuevos no rompen las suites S2 (director) ni S6 (teclas).
+\end{itemize}
+
+\subsection{Criterios de aceptación}\label{sec:F09I05Criterios}
+
+\begin{itemize}
+	\item La lista se dibuja en la pantalla del simulador y muestra los GWC de la carpeta montada, marcando los no válidos con su motivo, que no se pueden elegir.
+	\item Elegir uno válido lo copia a la partición por bloques, lo verifica, escribe la marca y permite jugar desde la partición.
+	\item Elegir el cartucho ya activo no copia nada.
+	\item Un corte a mitad deja la partición sin marca y, al volver a explorar, se puede recopiar desde cero sin residuos.
+	\item El trío responde por sus nombres nuevos (Start/Stop/Select) y los GWS antiguos siguen cargando.
+	\item La suite S8 queda en verde, y las suites S2 (director), S5 (gwi\_gwc) y S6 (teclas) no cambian de color.
+\end{itemize}

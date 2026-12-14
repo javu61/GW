@@ -1,7 +1,7 @@
 \section{Primera iteración de la Fase 9: Selector de cartuchos desde la SD}
 \label{sec:F09I01}
 
-Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~9. El planteamiento durante  desarrollo fue un único cartucho cargado en la SD del aparato con un nombre fijo; aquí se añade la posibilidad de \textbf{tener varios cartuchos GWC en una tarjeta SD, ver la lista y una imagen, elegir uno y cargarlo en la memoria del aparato para jugar}, sin depender de la velocidad de lectura de la SD durante la partida, ya que la pantalla y el lector de SD por el interfase SPI es común, no se pueden usar ambos simultáneamente.
+Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~9. El planteamiento durante  desarrollo fue un único cartucho cargado en la SD del aparato con un nombre fijo; aquí se añade la posibilidad de \textbf{tener varios cartuchos GWC en una tarjeta SD, ver la lista y una imagen, elegir uno y cargarlo en la memoria del aparato para jugar}, sin depender de la velocidad de lectura de la SD durante la partida, ya que la pantalla y el lector de SD por el interface SPI es común, no se pueden usar ambos simultáneamente.
 
 \subsection{Datos de partida}
 \label{sec:F09I01Datos}
@@ -10,7 +10,7 @@ Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~
 	\item \textbf{Hardware:} la pantalla de pruebas (2,8\,pulgadas, ILI9341 por SPI, 320$\times$240) incorpora una \textbf{ranura para tarjeta SD}. El ESP32 de pruebas (WROOM-32, sin PSRAM) tiene 4\,MB de flash y unos 300\,KB de RAM interna.
 	\item \textbf{Diseño del fondo:} el motor gráfico lee el fondo y las máscaras de la flash mapeada en memoria. El fondo no cabe en la RAM (150\,KB en 320$\times$240) y no puede leerse de la SD durante la partida al compartir el acceso al SPI.
 	\item \textbf{Cartuchos:} ficheros GWC generados por el Designer (cabecera \texttt{GWC1} con su CRC-16, bloques 0 a 5, F05-I06 y F05-I13). Cada GWC es autocontenido: el selector no necesita ningún otro fichero.
-	\item \textbf{Botones del aparato:} los de F5 (estilo de 2, 4 o 5 botones, más el trío A/B/R). Con A como Start y B como Stop (F05-I10), el selector se maneja con esos mismos botones.
+	\item \textbf{Botones del aparato:} los de F5 (estilo de 2, 4 o 5 botones, más el trío A/B/R). Con A como Start y B como Stop (F05-I10), el selector se maneja con esos mismos botones.\footnote{Ver el cambio de los botones en la sección \label{sec:F09I03}}
 \end{itemize}
 
 \subsection{Análisis}
@@ -184,4 +184,19 @@ El proceso que se va a definir para abordar el flujo del selector de cartuchos s
 	\item \textbf{Fuente de la lista:} bitmap propio (8$\times$8) o la de la biblioteca de la pantalla; la propia evita depender de ella.
 \end{itemize}
 
+
+
+
+A. Tamaños de la partición inconsistentes. Tres cifras distintas, hay que unificar:
+I01 reparte 1,5 MB de programa y 2 MB de cartucho.
+I02 usa 2×1,3 MB de app y 1,2 MB de cartucho.
+La frase final de I02 habla de «hasta un megabyte y medio».
+
+Con la tabla de I02 sumas unos 3,86 MB sobre 4 MB, así que sobra poco. Recuerda también que una partición que se mapea en memoria debe empezar en una dirección alineada a 64 KB. Fija esos offsets en el CSV.
+
+Flujo de Stop contradictorio.
+Al final del flujo de I01, Stop acaba la partida y vuelve al selector.
+Según I04, dentro del selector Stop baja por la lista y Select vuelve al juego.
+
+Aclara el modelo en una tabla de dos estados, «jugando» y «en el selector», con qué hace cada botón. Así I05 no hereda la ambigüedad.
 

@@ -42,6 +42,11 @@ h1 { font-size: 1.2rem; margin: 0 0 14px 0; }
  * La pestaña activa se marca con .pestActiva. Fondo propio para distinguir
  * las pestañas de los botones de las barras. */
 #pestanas { display: flex; gap: 6px; margin: 0 0 16px 0; }
+/* F9-I05: el grupo de pestañas del editor (oculto tras «Abrir editor»):
+ * display:contents deja a sus botones participar en el flex de #pestanas
+ * como si estuvieran sueltos; .oculto (display:none !important) los
+ * esconde enteros cuando el editor está cerrado. */
+#pestanasEditor { display: contents; }
 #pestanas button {
   font-size: 1rem;
   padding: 8px 18px;

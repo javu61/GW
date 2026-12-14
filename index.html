@@ -10,7 +10,7 @@
     content="Generador de juegos de tipo Game&Watch, genera un 'cartucho' que puede simular directamente, y un programa para su uso en un ESP32." />
 </head>
 
-<body data-vista="vistaCarga">
+<body data-vista="vistaSimulador"> <!-- F9-I05: se arranca EN el Simulador (independiente) -->
   <h1>Simulador Game &amp; Watch</h1>
 
   <!-- Línea de estado (F5-I12): aquí quedan los inputs ocultos (los DOS de
@@ -30,18 +30,23 @@
     <span id="estado">Sin setup cargado.</span>
   </div>
 
-  <!-- Pestañas (F5-I12), en el orden del trabajo: Carga, Setup,
-       Cartucho, Editor, Sprites, Simulador. Al inicio solo Carga (F5-I19:
-       la puerta única); cada una se activa cuando hay los datos que
-       necesita (actualizarPestanas). -->
+  <!-- Pestañas (F5-I12). F9-I05: el SIMULADOR es la primera y arranca
+       delante (funciona sin Setup: Encender + el selector de cartuchos);
+       las pestañas del editor de cartuchos (Carga, Setup, Cartucho,
+       Editor, Sprites, Generador) están OCULTAS tras el botón «Abrir
+       editor», que las muestra y las vuelve a esconder. Cada una se
+       activa cuando hay los datos que necesita (actualizarPestanas). -->
   <nav id="pestanas">
-    <button id="pesCarga" class="pestActiva">Carga</button>
-    <button id="pesSetup">Setup</button>
-    <button id="pesCartucho" disabled>Cartucho</button>
-    <button id="pesEditor" disabled>Editor</button>
-    <button id="pesSprites" disabled>Segmentos y Sprites</button>
-    <button id="pesSimulador" disabled>Simulador</button>
-    <button id="pesGenerador" disabled>Generador</button>
+    <button id="pesSimulador" class="pestActiva">Simulador</button>
+    <button id="btnEditor" title="Muestra u oculta las pestañas del editor de cartuchos">Abrir editor</button>
+    <span id="pestanasEditor" class="oculto">
+      <button id="pesCarga">Carga</button>
+      <button id="pesSetup">Setup</button>
+      <button id="pesCartucho" disabled>Cartucho</button>
+      <button id="pesEditor" disabled>Editor</button>
+      <button id="pesSprites" disabled>Segmentos y Sprites</button>
+      <button id="pesGenerador" disabled>Generador</button>
+    </span>
     <button id="pesPruebas" class="oculto" disabled>Pruebas</button>
   </nav>
 
@@ -87,6 +92,7 @@
          flash (el cartucho cargado y el tamaño usado). -->
     <div id="barraSimulador">
       <button id="btnEncender" title="Enciende el aparato: si la partición de la flash tiene un cartucho válido, juega con él; si no, abre el selector">Encender</button>
+      <button id="btnFlashLimpiar" title="Borra la partición de la flash (todo a 0xFF) y quita la marca, para ver cómo se comporta el aparato sin nada en la memoria; la SD no se toca">Limpiar la flash</button>
       <span id="infoFlash">Flash: vacía</span>
     </div>
 

@@ -35,7 +35,7 @@ El selector no es una pestaña nueva: se ubicará en la pestaña del simulador, 
 
 	\item \textbf{El indicador de la memoria Flash:} muestra que hay algo en su interior, mostrando el nombre del cartucho cargado y el tamaño de la memoria usada. 
 	
-	\item \textbf{El mecanismo de activación:} \textbf{Select} abre el selector; si hay partida en marcha, esta se detiene, igual que pasará en el aparato. Dentro del selector, \textbf{Start} elige y juega, \textbf{Stop} baja ciclando la lista (así funciona de manera independiente del estilo de botones del aparato) y \textbf{Select} vuelve al juego sin cambiar de cartucho; los cursores navegan arriba/abajo cuando el estilo los tiene.
+	\item \textbf{El mecanismo de activación:} \textbf{Select} abre el selector; si hay partida en marcha, esta se detiene, igual que pasará en el aparato. Dentro del selector, \textbf{Start} elige y juega, \textbf{Stop} baja ciclando la lista (así funciona de manera independiente del estilo de botones del aparato) y \textbf{Select} vuelve al juego sin cambiar de cartucho; los cursores navegan arriba/abajo cuando el estilo los tiene. El modelo completo de los dos estados, <<jugando>> y <<en el selector>>, está tabulado en la iteración~\ref{sec:F09I01} (tabla~\ref{tab:F09I01Botones}).
 
 	\item \textbf{El flujo de arranque:} nuevo botón en la pantalla del simulador, \textbf{Encender}, simula el arranque del aparato ---¿hay marca válida en la partición? jugar con el que está en la flash simulada; si no, activar el selector---, que es exactamente la lógica que correrá el ESP32 al encender (sección~\ref{sec:F09I02NVS}). Es lo que permite probar el sistema sin hardware.
 \end{itemize}

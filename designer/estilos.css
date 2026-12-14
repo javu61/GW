@@ -252,6 +252,11 @@ h1 { font-size: 1.2rem; margin: 0 0 14px 0; }
 /* ---------------- El selector de cartuchos (Fase 9, F9-I04/I05) ---------------- */
 /* La barra del aparato: Encender + Limpiar la flash + el indicador de la memoria */
 #barraSimulador { display: flex; gap: 14px; align-items: center; justify-content: center; margin-bottom: 12px; }
+/* F9-I06: las tres máquinas del simulador completo (2/4/5 botones); la
+ * activa resaltada, como las pestañas. */
+#grupoEstilos { display: flex; gap: 6px; align-items: center; }
+#grupoEstilos button { font-size: 0.9rem; padding: 4px 10px; }
+#grupoEstilos button.estiloActivo { background: #596577; color: #ffffff; font-weight: 700; }
 /* F9-I06: en modo EDITOR (body.editorAbierto) el simulador se comporta
  * como antes: la flash y la SD quedan fuera, así que la barra del
  * aparato y el panel de la SD se esconden. */

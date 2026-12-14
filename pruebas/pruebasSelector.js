@@ -30,6 +30,9 @@
 //   Q8  Cargar particion.bin (F9-I06): la flash se REEMPLAZA entera y la marca se RECONSTRUYE
 //       del contenido (la NVS simulada viaja con la flash): Encender con un cartucho válido
 //       juega DIRECTO; con contenido no válido, sin marca y al selector.
+//   Q9  Las tres máquinas del simulador completo (F9-I06): los botones 2/4/5 de la barra
+//       cambian la máquina SIN editor (reinician: cartucho y flash fuera, la SD se conserva,
+//       el selector delante) y la activa queda marcada.
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -477,6 +480,56 @@
     return out;
   }
 
+  // ---------------- Q9: las tres máquinas del simulador completo ----------------
+
+  async function _pruebaQ9() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    baseSelector.limpiarFlash();
+    const btn = document.getElementById('btnEditor');
+    if (btn.textContent === 'Cerrar editor') { btn.click(); await U.esperar(200); }
+    document.getElementById('pesSimulador').click();
+    await U.esperar(300);
+
+    // La máquina activa (por defecto o la que traiga) se re-fija a 5.
+    document.getElementById('btnEstilo5').click();
+    await U.esperar(300);
+    const info = () => document.getElementById('infoMaquina').textContent;
+    ok('Q9: la máquina de 5 botones está activa y marcada',
+      info().indexOf('Botones: 5') >= 0 &&
+      document.getElementById('btnEstilo5').classList.contains('estiloActivo'), info());
+
+    // La SD con un cartucho: tiene que SOBREVIVIR a los cambios de máquina.
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno())]);
+    await U.esperar(200);
+    ok('Q9: la SD montada con un cartucho',
+      baseSelector.sdMontada() && baseSelector.lista().length === 1, '');
+
+    // Cambiar a 4: la máquina cambia, la flash se limpia y el selector
+    // queda delante; la SD se conserva.
+    document.getElementById('btnEstilo4').click();
+    await U.esperar(300);
+    ok('Q9: cambiar a 4 reinicia la máquina (Botones: 4) y la marca',
+      info().indexOf('Botones: 4') >= 0 &&
+      document.getElementById('btnEstilo4').classList.contains('estiloActivo') &&
+      baseSelector.marcaActual().valida === false, info());
+    ok('Q9: tras cambiar, el selector está delante', baseSelector.estaActivo(), '');
+    ok('Q9: la SD se conserva al cambiar de máquina',
+      baseSelector.sdMontada() && baseSelector.lista().length === 1, '');
+
+    // Y a 2: igual, con la máquina nueva marcada.
+    document.getElementById('btnEstilo2').click();
+    await U.esperar(300);
+    ok('Q9: cambiar a 2 reinicia la máquina (Botones: 2) y la marca',
+      info().indexOf('Botones: 2') >= 0 &&
+      document.getElementById('btnEstilo2').classList.contains('estiloActivo') &&
+      baseSelector.marcaActual().valida === false, info());
+    ok('Q9: el selector sigue delante con la máquina de 2', baseSelector.estaActivo(), '');
+    baseSelector.cerrar();
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -487,7 +540,8 @@
     { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() },
     { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() },
     { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() },
-    { id: 'selParticion', grupo: 'selector', nombre: 'Q8 cargar particion.bin', destructiva: true, ejecutar: () => _pruebaQ8() }
+    { id: 'selParticion', grupo: 'selector', nombre: 'Q8 cargar particion.bin', destructiva: true, ejecutar: () => _pruebaQ8() },
+    { id: 'selEstilos', grupo: 'selector', nombre: 'Q9 las tres máquinas del simulador', destructiva: true, ejecutar: () => _pruebaQ9() }
   ]);
 })();
 

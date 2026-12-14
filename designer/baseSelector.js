@@ -595,11 +595,14 @@ var baseSelector = (function () {
    * selector, nunca jugar un cartucho fantasma. Con confirmación, como
    * Eliminar (con GW_DEBUG no se pide, criterio D8). No toca la partida
    * en curso (el juego ya tiene sus bytes en RAM).
+   * @param {boolean} [pedirConfirmacion=true] - false lo llama el cambio
+   *   de máquina del simulador (F9-I06), que ya pide SU confirmación.
    * @returns {boolean} true si se limpió.
    */
-  function limpiarFlash() {
+  function limpiarFlash(pedirConfirmacion) {
     if (copiando) return false;
-    if (!_debug() && !window.confirm('¿Borrar la partición de la flash? Se pierde el cartucho activo (la SD no se toca).')) return false;
+    if (pedirConfirmacion !== false && !_debug() &&
+      !window.confirm('¿Borrar la partición de la flash? Se pierde el cartucho activo (la SD no se toca).')) return false;
     _borrarParticion();
     _invalidarMarca();            // marca vacía, guardada y UI refrescada
     if (activo) _pintar();        // el selector delante repinta su línea de estado

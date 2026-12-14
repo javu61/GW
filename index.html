@@ -94,6 +94,15 @@
       <button id="btnEncender" title="Enciende el aparato: si la partición de la flash tiene un cartucho válido, juega con él; si no, abre el selector">Encender</button>
       <button id="btnFlashLimpiar" title="Borra la partición de la flash (todo a 0xFF) y quita la marca, para ver cómo se comporta el aparato sin nada en la memoria; la SD no se toca">Limpiar la flash</button>
       <span id="infoFlash">Flash: vacía</span>
+      <!-- Las tres máquinas del simulador completo (F9-I06): cambiar de
+           estilo SIN usar el editor. Reinicia el simulador con la
+           máquina del estilo (2, 4 o 5 botones), limpiando todo salvo
+           la SD, y deja el selector delante para empezar. -->
+      <span id="grupoEstilos" title="La máquina del simulador: 2, 4 o 5 botones. Cambiar reinicia el simulador con esa máquina (cartucho y flash fuera, la SD se conserva) y deja el selector delante.">
+        <button id="btnEstilo2" title="Máquina de 2 botones">2 botones</button>
+        <button id="btnEstilo4" title="Máquina de 4 botones">4 botones</button>
+        <button id="btnEstilo5" title="Máquina de 5 botones">5 botones</button>
+      </span>
     </div>
 
     <!-- El aparato y SU SD, lado a lado (F9-I04): la lista del selector se

@@ -11,7 +11,7 @@
 //   contadores internos de la partida tras el contador de ticks
 //   ("Tick N · Vidas: V · Muertes: M", del juegoMotorEstados).
 // F5-I10: PAUSA y STOP del emulador y TIPO de arranque (0, 1, 2
-//   según el botón A, B o R). El reloj NUNCA se corta: el tick se
+//   según el botón Start, Stop o Select (A/B/R en los GWS antiguos)). El reloj NUNCA se corta: el tick se
 //   programa siempre y, con Pausa activa, solo se salta el trabajo;
 //   así el navegador atiende el teclado entre tick y tick y el Stop
 //   funciona también estando en pausa.
@@ -40,7 +40,7 @@ var juegoDirector = (function () {
   var Pausa = false;
   var Finalizar = false;
 
-  // F5-I10: TIPO de arranque (0, 1 o 2 según el botón A, B o R).
+  // F5-I10: TIPO de arranque (0, 1 o 2 según el botón Start, Stop o Select (A/B/R en los GWS antiguos)).
   // De momento los tres tipos hacen lo mismo; queda guardado para
   // la futura diferencia Game A / Game B.
   var tipoPartida = 0;
@@ -240,7 +240,7 @@ var juegoDirector = (function () {
 
   /**
    * Arranca la partida (F5-I10: con el TIPO según el botón pulsado).
-   * @param {number} [tipo=0] - 0, 1 o 2 (botón A, B o R). De momento
+   * @param {number} [tipo=0] - 0, 1 o 2 (botón Start, Stop o Select (A/B/R en los GWS antiguos)). De momento
    *        los tres hacen lo mismo.
    * @returns {void}
    */
@@ -336,7 +336,7 @@ var juegoDirector = (function () {
 
   /**
    * El TIPO con el que se arrancó la partida en curso (F5-I10):
-   * 0, 1 o 2 según el botón A, B o R.
+   * 0, 1 o 2 según el botón Start, Stop o Select (A/B/R en los GWS antiguos).
    * @returns {number} Tipo de la partida.
    */
   function _tipoDePartida() {

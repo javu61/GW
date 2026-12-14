@@ -64,7 +64,11 @@ const baseSetup = (function () {
   const GWS_VERSION = '1';
 
   const TRIO_SISTEMA = [6, 7, 8];
-  const NOMBRE_SISTEMA = { 6: 'A', 7: 'B', 8: 'R' };
+  // F9-I03: nombres NUEVOS del trío de sistema. Son CONVENCIONES nuestras
+  // (no botones físicos de la máquina original, F9-I03): Start/Stop/Select.
+  // Los NÚMEROS 6/7/8 no cambian; los GWS viejos siguen aceptando sus
+  // "alias"/"textoPantalla" (A/B/R) tal cual los declaren.
+  const NOMBRE_SISTEMA = { 6: 'Start', 7: 'Stop', 8: 'Select' };
   // F5-I17 (M5): los cuatro nombres de cursor admitidos como tecla
   // (misma lista cerrada que valida baseDirector.validarSetup).
   const CURSORES_GWS = ['cursor-izquierda', 'cursor-derecha', 'cursor-arriba', 'cursor-abajo'];

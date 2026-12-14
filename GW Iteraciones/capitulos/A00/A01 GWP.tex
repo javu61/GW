@@ -1,0 +1,72 @@
+\section{El formato GWP: la portada del cartucho}
+\label{sec:A01GWP}
+
+El GWP (Game \& Watch Portada) es el fichero compañero del GWC: lleva la
+imagen de portada que el selector de cartuchos muestra en la lista y en la
+pantalla de carga (Fase 9, sección~\ref{sec:F09I09}). Vive en la SD junto al
+GWC, con el mismo nombre base (\texttt{Nombre.GWC} / \texttt{Nombre.GWP}), y
+\textbf{nunca viaja a la partición de flash}: se lee al pintar, como los
+ficheros de la SD que son.
+
+\subsection{La cabecera y el emparejamiento}
+\label{sec:A01GWPCabecera}
+
+14 bytes, el mismo enmarcado que el GWC:
+
+\begin{center}
+\begin{tabular}{|c|l|l|}
+\hline
+\textbf{Offset} & \textbf{Tamaño} & \textbf{Contenido} \\ \hline
+0 & 3 & \texttt{GWP} (el código del formato) \\ \hline
+3 & 1 & Dígito de versión, \texttt{'1'} \\ \hline
+4 & 6 & \texttt{\#HHHH\#} --- el CRC-16/CCITT \textbf{del GWC compañero} \\ \hline
+10 & 4 & Tamaño total del fichero, u32 little-endian \\ \hline
+\end{tabular}
+\end{center}
+
+El CRC de la cabecera NO es el del cuerpo del GWP: es el CRC-16/CCITT del
+cuerpo del GWC al que acompaña (desde el byte 14 del GWC). Es la llave de
+emparejamiento: garantiza que la portada corresponde exactamente a esa
+versión del cartucho; si el GWC se regenera y cambia, la portada queda
+obsoleta y el selector la ignora.
+
+La versión es un contrato, igual que en el GWC1 (sección~\ref{sec:A01GWC}):
+la versión \texttt{1} define los tamaños y el orden de los bloques que
+siguen; cualquier cambio futuro subirá el dígito.
+
+\subsection{Los bloques}
+\label{sec:A01GWPBloques}
+
+Tras la cabecera, dos bloques con el mismo enmarcado del GWC (tipo de 1 byte
++ tamaño u32 little-endian + contenido):
+
+\begin{center}
+\begin{tabular}{|c|l|l|l|}
+\hline
+\textbf{Tipo} & \textbf{Nombre} & \textbf{Tamaño fijo} & \textbf{Uso} \\ \hline
+0 & Retrato & $160\times96$ px, 30.720 bytes & La lista del selector (sección~\ref{sec:F09I09Lista}) \\ \hline
+1 & Portada & $320\times240$ px, 153.600 bytes & La pantalla de carga (sección~\ref{sec:F09I09Carga}) \\ \hline
+\end{tabular}
+\end{center}
+
+Los dos van en \textbf{RGB565 puro}, el formato 1 del fondo
+(sección~\ref{sec:F05I14Fondo}): dos bytes por píxel, byte alto primero,
+filas de izquierda a derecha y de arriba abajo. Los tamaños son FIJOS y no
+viajan en el fichero: los define la versión del formato. El Generador escala
+la portada \texttt{img\_m} del GWB a los dos tamaños al exportar
+(sección~\ref{sec:F09I09Generador}); un cartucho sin \texttt{img\_m} no
+genera GWP y el selector pinta texto.
+
+\subsection{Cómo lo usa el selector}
+\label{sec:A01GWPUso}
+
+\begin{itemize}
+	\item \textbf{Emparejamiento por nombre} al pintar la lista (barato: una
+	lectura pequeña por fichero); el CRC se verifica solo cuando ya se
+	conoce, al elegir o contra la marca.
+	\item \textbf{Sin GWP, corrupto o con CRC que no casa:} texto en el
+	retrato y pantalla de progreso de siempre. La portada es una mejora,
+	nunca una dependencia.
+	\item \textbf{Nunca a la flash:} elegir un cartucho copia SOLO el GWC;
+	los GWP no se borran ni se copian nunca.
+\end{itemize}

@@ -7,7 +7,7 @@
 \begin{itemize}
 	\item \textbf{No hay partición de datos:} el Mega no puede escribir su propia memoria de programa mientras ejecuta, así que la pieza central del selector del ESP32 (copiar el GWC a la flash y ejecutar desde allí, sección~\ref{sec:F09I02Carga}) aquí no existe.
 	\item \textbf{La RAM manda:} 8\,KB en total. Un GWC con fondo no cabe en memoria, y de hecho por eso existe la vía \texttt{sd}: el cartucho se lee de la tarjeta durante la partida con la caché de sprites (\texttt{GWC\_CACHE\_TAM}, precacheando las máscaras con \texttt{cargaPrecachear()}, sección~\ref{sec:F07I22}).
-	\item \textbf{Sin gráficos en la lista:} una portada o una miniatura por cartucho no cabe ni en flash ni en RAM; la lista será de nombres, sin imágenes. La portada, por lo demás, hoy no viaja en el GWC (punto abierto de la iteración~\ref{sec:F09I01}).
+	\item \textbf{Sin gráficos en la lista:} una portada o una miniatura por cartucho no cabe ni en flash ni en RAM; la lista será de nombres, sin imágenes. La portada, por lo demás, hoy no viaja en el GWC (punto abierto de la iteración~\ref{sec:F09I01}); irá en un fichero compañero GWP en la SD (sección~\ref{sec:F09I09}), que el Mega simplemente ignora.
 \end{itemize}
 
 \subsection{Lo que el Mega ya tiene}\label{sec:F09I08Tiene}

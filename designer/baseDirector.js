@@ -131,14 +131,18 @@
 
 var baseDirector = (function () {
 
-  // Trío de sistema (F5-I10): A/B/R como en las máquinas reales
-  // (GAME A / GAME B / TIME). Constantes para NO repetir valores.
-  const BOTON_A = '6';
-  const BOTON_B = '7';
-  const BOTON_R = '8';
+  // Trío de sistema (F5-I10; NOMBRES NUEVOS F9-I03): Start/Stop/Select.
+  // Son convenciones nuestras (no botones físicos de la máquina original):
+  // los NÚMEROS 6/7/8 NO cambian y los GWS viejos siguen aceptando
+  // A/B/R como textoPantalla/alias. Constantes para NO repetir valores.
+  const BOTON_START = '6';
+  const BOTON_STOP = '7';
+  const BOTON_SELECT = '8';
   // TIPO de arranque que recibe juegoDirector.arrancar según el botón.
-  const TIPO_SISTEMA = { [BOTON_A]: 0, [BOTON_B]: 1, [BOTON_R]: 2 };
-  const TIPO_A = TIPO_SISTEMA[BOTON_A];
+  // (Los tipos 0/1/2 son del JUEGO: se quedan aunque Select ya no lance
+  // partida por su cuenta: abre el selector, F9-I04.)
+  const TIPO_SISTEMA = { [BOTON_START]: 0, [BOTON_STOP]: 1, [BOTON_SELECT]: 2 };
+  const TIPO_A = TIPO_SISTEMA[BOTON_START];
 
   // ---------------- Estado privado del baseDirector ----------------
 
@@ -149,7 +153,7 @@ var baseDirector = (function () {
   let colorFondo = '#FFFFFF';             // ColorFondo del cartucho (fondo si no hay img_f; F5-I14)
   let imgF = null;                        // fondo (img_f): guardado en memoria para el motor gráfico
   let imgS = null;                        // imagen de segmentos (img_s): fuente de los sprites
-  let numeroStart = BOTON_R;              // botón que arranca el juego (id "Start" del cartucho)
+  let numeroStart = BOTON_START;          // botón que arranca el juego (id "Start" del cartucho; F9-I03: por defecto el 6, que es el Start)
   let editable = false;                   // hay autoría en marcha (GWB o GWI): pestaña Segmentos y Sprites
   let enJuego = false;                    // partida en marcha: solo el Simulador
   let botonesSistema = false;             // F5-I10: trío A/B/R en modo sistema (tras GWI/GWC)
@@ -158,6 +162,7 @@ var baseDirector = (function () {
   let deduplicacion = null;               // línea de deduplicación del último «Generar GWI+GWC»
   let textoMemoria = null;                // F5-I20: «RAM: 4 de 216 KB (2 %) · …» del último «Generar GWI+GWC»
   let setupDerivado = false;              // F5-I19: el setup mostrado se derivó del cartucho, no es un GWS cargado
+  let selectorPendiente = false;          // F9-I05: Select paró la partida; al terminar, abrir el selector
 
   // F5-I19: desaparecen los botones de carga repartidos por las pestañas:
   // la pestaña Carga y su panel (btnCargarFicheros + btnCargarCarpeta)
@@ -803,14 +808,22 @@ var baseDirector = (function () {
   /**
    * ÚNICO despacho de la pulsación de un botón físico (F5-I10), venga
    * del ratón (pointerdown) o del teclado (alPulsarTecla):
-   *  - Trío A/B/R en modo sistema (tras GWI/GWC): pulsarSistema.
+   *  - Selector delante (F9-I04): todos los botones son suyos.
+   *  - Trío Start/Stop/Select en modo sistema (tras GWI/GWC): pulsarSistema.
    *  - Si no, el Start del sistema (el botón que el cartucho llama
-   *    "Start"; por defecto el 8) lanza el simulador con el tipo A.
+   *    "Start"; por defecto el 6, F9-I03) lanza el simulador con el tipo A.
    *  - Cualquier otro botón viaja al buffer del juego (F3-I2).
    * @param {string} numero - Número del botón físico.
    * @returns {void}
    */
   function _pulsarBoton(numero) {
+    // F9-I04: con el selector delante, TODOS los botones son suyos
+    // (Stop baja ciclando, Start elige, Select cierra, cursores navegan).
+    if (typeof baseSelector !== 'undefined' &&
+      typeof baseSelector.estaActivo === 'function' && baseSelector.estaActivo()) {
+      baseSelector.pulsar(numero);
+      return;
+    }
     if (botonesSistema && TIPO_SISTEMA[numero] !== undefined) {
       _pulsarSistema(numero);
       return;
@@ -924,7 +937,7 @@ var baseDirector = (function () {
    */
   function _aplicarBotonesCartucho(json) {
     _construirBotonera();
-    numeroStart = BOTON_R;             // por defecto; el cartucho puede cambiarlo
+    numeroStart = BOTON_START;         // por defecto; el cartucho puede cambiarlo (F9-I03)
     botonesSistema = false;            // régimen GWB/setup: el cartucho manda
     if (json.botones === undefined) {
       console.warn('El cartucho no declara botones; se dejan los del setup.');
@@ -1818,7 +1831,7 @@ var baseDirector = (function () {
    * GWC corrupto NO se carga a medias: error explícito y el cartucho
    * anterior sigue donde estaba.
    * @param {File} fichero - El fichero .gwc seleccionado.
-   * @returns {Promise<void>}
+   * @returns {Promise<boolean>} true si el cartucho quedó cargado (F9-I05).
    */
   async function _procesarGWC(fichero) {
     let leido = null;
@@ -1845,7 +1858,7 @@ var baseDirector = (function () {
     } catch (e) {
       avisarError('Cartucho NO cargado: ' + e.message +
         ' (se conserva el cartucho anterior).');
-      return;
+      return false;              // F9-I05: el que llama (montarGWC) sabe que no se montó
     }
     baseCartucho.revocarURLs();    // object URLs del cartucho anterior, fuera
     // F5-I16: límites asentados también en el GWC binario cargado.
@@ -1933,6 +1946,7 @@ var baseDirector = (function () {
     // El GWC es PURA EJECUCIÓN: al cargarlo, la máquina queda delante,
     // lista para pulsar Start (de venga de la pestaña que venga).
     mostrarPestanna('vistaSimulador');
+    return true;                 // F9-I05: montado y presentado
   }
 
   /**
@@ -2283,10 +2297,17 @@ var baseDirector = (function () {
   function finDePartida(motivo) {
     enJuego = false;
     _actualizarPestanas();
-    _etiquetarSistema();           // A/B/R otra vez (F5-I10)
-    const arranque = botonesSistema ? 'A, B o R' : 'Start';
+    _etiquetarSistema();           // Start/Stop/Select otra vez (F5-I10, F9-I03)
+    const arranque = botonesSistema ? 'Start, Stop o Select' : 'Start';
     avisar((motivo === 'stop' ? 'Partida detenida con Stop' : 'Partida terminada') +
       ' — pulsa ' + arranque + ' para jugar de nuevo.');
+    // F9-I04: si Select paró la partida, ahora se abre el selector
+    // (la pantalla del aparato queda con la lista).
+    if (selectorPendiente) {
+      selectorPendiente = false;
+      if (typeof baseSelector !== 'undefined' && typeof baseSelector.abrir === 'function')
+        baseSelector.abrir();
+    }
   }
 
   /**
@@ -2301,18 +2322,18 @@ var baseDirector = (function () {
    * @returns {void}
    */
   function _montarBotonesSistema() {
-    numeroStart = BOTON_A;
+    numeroStart = BOTON_START;
     botonesSistema = true;
     _etiquetarSistema();
   }
 
   /**
-   * Etiquetas (y visibilidad) del trío de sistema según el estado
-   * (F5-I10), sin tocar la pista de tecla. Fuera de partida: A, B y R
-   * (los tres lanzan el juego). En partida: A = Pausa (Reanudar si
-   * está pausada), B = Stop y R desaparece. Solo actúa en el modo
-   * sistema (tras GWI/GWC): con un GWB los botones quedan como los
-   * defina el cartucho.
+   * Etiquetas del trío de sistema según el estado (F5-I10, nombres
+   * nuevos F9-I03), sin tocar la pista de tecla. Fuera de partida:
+   * Start, Stop y Select. En partida: Start = Pausa (Reanudar si está
+   * pausada), Stop = Stop y Select sigue visible (abre el selector,
+   * F9-I04). Solo actúa en el modo sistema (tras GWI/GWC): con un GWB
+   * los botones quedan como los defina el cartucho.
    * @returns {void}
    */
   function _etiquetarSistema() {
@@ -2320,51 +2341,62 @@ var baseDirector = (function () {
     const pausada = (typeof juegoDirector !== 'undefined' &&
       typeof juegoDirector.estaPausada === 'function' &&
       juegoDirector.estaPausada());
-    for (const numero of [BOTON_A, BOTON_B, BOTON_R]) {
+    for (const numero of [BOTON_START, BOTON_STOP, BOTON_SELECT]) {
       const el = document.querySelector('.botonFisico[data-numero="' + numero + '"]');
       const et = el && el.querySelector('.etiqueta');
       if (!et) continue;
-      if (numero === BOTON_A) {
-        et.textContent = !enJuego ? 'A' : pausada ? 'Reanudar' : 'Pausa';
-      } else if (numero === BOTON_B) {
-        et.textContent = enJuego ? 'Stop' : 'B';
+      if (numero === BOTON_START) {
+        et.textContent = !enJuego ? 'Start' : pausada ? 'Reanudar' : 'Pausa';
+      } else if (numero === BOTON_STOP) {
+        et.textContent = 'Stop';
       } else {
-        el.classList.toggle('oculto', enJuego);   // en partida R desaparece
-        et.textContent = 'R';
+        et.textContent = 'Select';     // en partida se queda: abre el selector (F9-I04)
       }
     }
   }
 
   /**
-   * Pulsación de un botón del trío en modo sistema (F5-I10). Fuera de
-   * partida, los tres lanzan el juego con su TIPO (0, 1, 2). En
-   * partida: A llama a SetPausa (y re-etiqueta), B llama a SetStop
-   * y R no hace nada (está oculto; la tecla se ignora).
-   * @param {string} numero - BOTON_A, BOTON_B o BOTON_R.
+   * Pulsación de un botón del trío en modo sistema (F5-I10; F9-I04).
+   * Fuera de partida: Start y Stop lanzan el juego con su TIPO (0, 1)
+   * y Select ABRE el selector (F9-I04). En partida: Start llama a
+   * SetPausa (y re-etiqueta), Stop llama a SetStop y Select detiene la
+   * partida y deja el selector pendiente (lo abre finDePartida, como
+   * pasará en el aparato).
+   * @param {string} numero - BOTON_START, BOTON_STOP o BOTON_SELECT.
    * @returns {void}
    */
   function _pulsarSistema(numero) {
     if (typeof juegoDirector === 'undefined') return;
     if (!enJuego) {
+      if (numero === BOTON_SELECT && typeof baseSelector !== 'undefined' &&
+        typeof baseSelector.abrir === 'function') {
+        baseSelector.abrir();          // F9-I04: Select abre el selector
+        return;
+      }
       _lanzarJuego(TIPO_SISTEMA[numero]);
       return;
     }
-    if (numero === BOTON_A) {
+    if (numero === BOTON_START) {
       juegoDirector.setPausa();
       _etiquetarSistema();
       avisar(juegoDirector.estaPausada()
-        ? 'Pausa — pulsa Reanudar (A) para continuar.'
+        ? 'Pausa — pulsa Reanudar (Start) para continuar.'
         : 'Continúa la partida.');
-    } else if (numero === BOTON_B) {
+    } else if (numero === BOTON_STOP) {
       juegoDirector.setStop();    // el siguiente tick llama a la función de fin
       avisar('Stop — la partida se detiene al final del tick.');
+    } else if (numero === BOTON_SELECT) {
+      // F9-I04: Select detiene la partida y abre el selector. El stop
+      // es al final del tick: finDePartida abre el selector al salir.
+      juegoDirector.setStop();
+      selectorPendiente = true;
+      avisar('Select — la partida se detiene y se abre el selector.');
     }
-    // BOTON_R en partida: sin función.
   }
 
   /**
    * Lanza la partida con el TIPO del botón pulsado (F5-I10): 0, 1 o 2
-   * (A, B o R). Preparado para la futura diferencia Game A / Game B;
+   * (Start, Stop o Select; A/B/R en los GWS antiguos). Preparado para la futura diferencia Game A / Game B;
    * de momento los tres tipos arrancan la partida igual.
    * @param {number} tipo - 0, 1 o 2.
    * @returns {void}
@@ -2375,6 +2407,37 @@ var baseDirector = (function () {
   }
 
   // ---------------- Arranque ----------------
+
+  /**
+   * F9-I05: MONTA un GWC a partir de bytes (no de un File del input).
+   * Es el camino del selector: los bytes salen de la partición simulada
+   * de la flash (capaFlash de baseSelector), de modo que el juego recibe
+   * el cartucho por el MISMO flujo de carga que un .gwc del disco
+   * (validación, botonera, puente, pintado). Devuelve true si se montó.
+   * @param {string} nombre - Nombre del fichero (p. ej. "Ball.gwc").
+   * @param {Uint8Array} bytes - Contenido COMPLETO del GWC.
+   * @returns {Promise<boolean>} true si el cartucho quedó montado.
+   */
+  async function montarGWC(nombre, bytes) {
+    const fichero = new File([bytes], nombre, { type: 'application/octet-stream' });
+    const tipoAntes = cartucho ? cartucho.tipo : null;
+    const nombreAntes = cartucho ? cartucho.nombre : null;
+    await _procesarGWC(fichero);
+    const ok = cartucho && cartucho.tipo === 'GWC' &&
+      (cartucho.nombre !== nombreAntes || tipoAntes !== 'GWC');
+    return ok;
+  }
+
+  /**
+   * F9-I05: repinta la pantalla del aparato COMO QUEDA AL IDLE
+   * (fondo del cartucho si hay, neutro si no): la llama el selector al
+   * cerrarse para dejar la pantalla como estaba.
+   * @returns {void}
+   */
+  function pintarFondoMaquina() {
+    if (imgF) _pintarFondoCartucho(imgF);
+    else _pintarFondoNeutro();
+  }
 
   /**
    * Comprobación de salud: si falta algún elemento del index.html,
@@ -2500,6 +2563,10 @@ var baseDirector = (function () {
     codigoGWCCargado: () => (cartucho && cartucho.tipo === 'GWI' && cartucho.codigoGWC) ? cartucho.codigoGWC : null,   // F5-I17 (M2)
     jugar: jugar,
     finDePartida: finDePartida,
+    // F9-I05: el selector monta el cartucho DESDE la partición simulada
+    montarGWC: montarGWC,
+    pintarFondoMaquina: pintarFondoMaquina,   // repinta la pantalla al cerrar el selector
+    pulsarBoton: (numero) => _pulsarBoton(String(numero)),   // enganche de pruebas (S8)
     pestanna: mostrarPestanna,            // abrir el Editor desde la lista de segmentos
     pintarInfo: pintarInfo,
     informarTamanos: informarTamanos,

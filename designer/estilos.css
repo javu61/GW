@@ -244,6 +244,28 @@ h1 { font-size: 1.2rem; margin: 0 0 14px 0; }
 /* ---------- Panel de información (F5-I7) ----------
  * Simulador: la máquina y el cartucho; Editor: además el diseño.
  * En Segmentos y Sprites no se muestra. */
+/* ---------------- El selector de cartuchos (Fase 9, F9-I04/I05) ---------------- */
+/* La barra del aparato: Encender + el indicador de la memoria flash */
+#barraSimulador { display: flex; gap: 14px; align-items: center; justify-content: center; margin-bottom: 12px; }
+#infoFlash { font-size: 0.9rem; font-weight: 600; color: #9fd89f; }
+/* El aparato y su SD, lado a lado */
+#zonaAparato { display: flex; gap: 18px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+/* El panel de la SD: la tarjeta simulada, junto a la pantalla */
+#panelSD {
+  width: 340px; max-width: 96vw; text-align: left;
+  border: 1px solid #555; border-radius: 6px; padding: 10px 12px;
+}
+#panelSD h3 { margin: 0 0 8px 0; font-size: 0.95rem; }
+#panelSD h3:not(:first-child) { margin-top: 12px; }
+#listaSD { list-style: none; margin: 0 0 6px 0; padding: 0; max-height: 240px; overflow-y: auto; }
+#listaSD li { padding: 2px 6px; font-size: 0.85rem; cursor: pointer; border-radius: 4px; }
+#listaSD li:hover { background: #2e333b; }
+#listaSD li.sel { background: #2a7a4f; color: #fff; }
+#listaSD li.mal { color: #8a8a8a; }
+#listaSD li.mal.sel { background: #555; color: #ddd; }
+#estadoParticion { font-size: 0.85rem; color: #bcbcbc; margin: 0 0 8px 0; }
+#sdCorteCaja { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; color: #a8a8a8; margin-top: 8px; }
+
 #panelEstado { margin-top: 16px; max-width: 640px; font-size: 0.9rem; color: #bcbcbc; }
 #panelEstado .infoLinea { margin: 2px 0; }
 #infoDiseno { font-family: ui-monospace, Consolas, monospace; color: #9fd89f; white-space: pre-line; }

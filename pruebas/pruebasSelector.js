@@ -1,0 +1,317 @@
+// pruebas/pruebasSelector.js — Suite S8: EL SELECTOR DE CARTUCHOS (F9-I05)
+// ================================================================================================
+// PROPÓSITO
+//   Atacan el módulo designer/baseSelector.js con la capaSd simulada por el arnés (ficheros
+//   File en memoria, como ya hace el Generador) y la capaFlash como el Uint8Array de la
+//   partición. Necesitan una máquina cargada (la resolución y el estilo de la máquina mandan en
+//   la validación, F5-I13) y los cartuchos de ejemplo del proyecto (pruebas/cartuchos), que
+//   leen por URL: index.html debe abrirse por un servidor local.
+//
+// PRUEBAS (grupo «selector», F9-I05)
+//   Q1  La lista: filtrado (no .gwc, ocultos, tamaño cero), ordenación alfabética y los
+//       MOTIVOS de los no válidos: truncado (tamaño), CRC incorrecto, versión, resolución
+//       distinta, más botones que el aparato, mayor que la partición. Los no válidos no se
+//       pueden elegir.
+//   Q2  La copia y la marca: elegir copia a la partición POR BLOQUES, verifica y escribe la
+//       marca (CRC + tamaño); los bytes de la partición son los del fichero; elegir el mismo
+//       dos veces NO copia (mismo CRC y tamaño); elegir otro copia.
+//   Q3  El corte simulado y la recuperación: la copia abortada a mitad DEJA LA PARTICIÓN SIN
+//       MARCA (al arrancar se entra en el selector, nunca en un cartucho a medias); recopiar
+//       después deja la partición idéntica al fichero, sin residuos.
+//   Q4  Jugar desde la partición: el cartucho montado es el mismo que el del fichero (mismo
+//       Código GWC, mismos sprites) y la partida arranca; el flujo Encender juega con la marca.
+//   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
+//       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
+//       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
+//
+// Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
+//   pruebas\Lanzar.bat selector
+// ================================================================================================
+'use strict';
+
+(function () {
+  if (typeof Pruebas === 'undefined') return;     // en Node solo cuenta el lanzador del final
+
+  const U = Pruebas.util;
+
+  // ---------------- Arnés ----------------
+
+  /** La máquina de las pruebas: setup2 (estilo 2, 320×240). */
+  async function _cargarSetup() {
+    await U.cargarEn('ficheroCartucho',
+      [U.fichero('setup2.json', await U.traerBytes('pruebas/cartuchos/setup2.json'))], 600);
+  }
+
+  /** El cartucho bueno de las pruebas (estilo 2, 320×240, como la máquina). */
+  async function _bueno() {
+    return U.traerBytes('pruebas/cartuchos/cartucho.GWC');
+  }
+
+  /** Un segundo cartucho bueno, de laboratorio (estilo 2, 320×240). */
+  function _bueno2() {
+    const { json: j, sprites, pantalla: pant } = U.cartuchoLaboratorio();
+    const j2 = Object.assign({}, j, { estilo: '2', resolucion: { ancho: 320, alto: 240 } });
+    return baseCartucho.generarGWC(j2, sprites, pant).bytes;
+  }
+
+  /** El estado que la prueba deja atrás: sin marca, sin tarjeta, sin selector. */
+  function _limpiarSelector() {
+    if (typeof baseSelector === 'undefined') return;
+    baseSelector.fijarCorteSimulado(false);
+    if (baseSelector.estaActivo()) baseSelector.cerrar();
+  }
+
+  /** Pone la tarjeta con los ficheros dados y la explora. */
+  async function _montarSD(files) {
+    baseSelector.montarCarpeta(files);
+    return await baseSelector.explorar();
+  }
+
+  /** Detiene la partida si está en marcha (deja el director en paz). */
+  async function _pararPartida() {
+    if (typeof juegoDirector !== 'undefined' && juegoDirector.enMarcha && juegoDirector.enMarcha()) {
+      juegoDirector.setStop();
+      await U.esperar(1200);
+    }
+  }
+
+  // ---------------- Q1: la lista y sus motivos ----------------
+
+  async function _pruebaQ1() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    const bueno = await _bueno();
+    const crcMal = bueno.slice(); crcMal[crcMal.length - 1] ^= 0xFF;   // el CRC declarado ya no vale (el último byte solo toca el cuerpo)
+    const truncado = bueno.slice(0, bueno.length - 10);
+    const otraVersion = bueno.slice(); otraVersion[3] = 50;    // '2'
+    const { json: j, sprites, pantalla: pant } = U.cartuchoLaboratorio();
+    const gwcLab = baseCartucho.generarGWC(j, sprites, pant).bytes;   // estilo 4: más botones que la máquina
+    const jRes = Object.assign({}, j, { resolucion: { ancho: 400, alto: 300 } });
+    const gwcRes = baseCartucho.generarGWC(jRes, sprites,
+      { ancho: 400, alto: 300, fuente: { ancho: 400, alto: 300 } }).bytes;   // resolución distinta
+    const grande = new Uint8Array(baseSelector.tamParticion() + 1);
+
+    const lista = await _montarSD([
+      U.fichero('b.gwc', bueno),
+      U.fichero('a_crc.gwc', crcMal),
+      U.fichero('c_truncado.gwc', truncado),
+      U.fichero('d_version.gwc', otraVersion),
+      U.fichero('e_botones.gwc', gwcLab),
+      U.fichero('f_resolucion.gwc', gwcRes),
+      U.fichero('g_grande.gwc', grande),
+      U.fichero('nota.txt', new TextEncoder().encode('no es un cartucho')),
+      U.fichero('.oculto.gwc', bueno),
+      U.fichero('cero.gwc', new Uint8Array(0))
+    ]);
+
+    const nombres = lista.map(e => e.nombre);
+    ok('Q1: la lista solo trae los .gwc visibles y no vacíos (alfabética)',
+      U.igual(nombres, ['a_crc.gwc', 'b.gwc', 'c_truncado.gwc', 'd_version.gwc',
+        'e_botones.gwc', 'f_resolucion.gwc', 'g_grande.gwc']), JSON.stringify(nombres));
+
+    const motivo = (n) => { const e = lista.find(x => x.nombre === n); return e ? e.motivo : null; };
+    ok('Q1: el CRC incorrecto marca su motivo', motivo('a_crc.gwc') === 'CRC', motivo('a_crc.gwc'));
+    ok('Q1: el truncado marca tamaño', motivo('c_truncado.gwc') === 'tamaño', motivo('c_truncado.gwc'));
+    ok('Q1: la versión extraña marca versión', motivo('d_version.gwc') === 'versión', motivo('d_version.gwc'));
+    ok('Q1: más botones que el aparato marca botones', motivo('e_botones.gwc') === 'botones', motivo('e_botones.gwc'));
+    ok('Q1: resolución distinta marca resolución', motivo('f_resolucion.gwc') === 'resolución', motivo('f_resolucion.gwc'));
+    ok('Q1: mayor que la partición marca tamaño', motivo('g_grande.gwc') === 'tamaño', motivo('g_grande.gwc'));
+    ok('Q1: el bueno es válido y trae su CRC',
+      lista[1].valido === true && lista[1].crc === U.crc16(bueno.subarray(14)), JSON.stringify(lista[1]));
+
+    // Los no válidos no se pueden elegir
+    const rechazo = await baseSelector.elegir(0, { jugar: false });
+    ok('Q1: un cartucho no válido no se elige', rechazo.ok === false && rechazo.motivo === 'CRC',
+      JSON.stringify(rechazo));
+    ok('Q1: elegir un no válido no toca la partición', baseSelector.marcaActual().valida === false);
+    return out;
+  }
+
+  // ---------------- Q2: la copia, la marca y la verificación ----------------
+
+  async function _pruebaQ2() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    const bueno = await _bueno();
+    const bueno2 = _bueno2();
+    await _montarSD([U.fichero('a_paracaidas.gwc', bueno), U.fichero('b_laboratorio.gwc', bueno2)]);
+
+    const r1 = await baseSelector.elegir(0, { jugar: false });
+    const marca1 = baseSelector.marcaActual();
+    ok('Q2: elegir copia y escribe la marca', r1.ok === true && r1.copiado === true &&
+      marca1.valida === true, JSON.stringify({ r1: r1, marca: marca1 }));
+    ok('Q2: la marca lleva el CRC y el tamaño del fichero',
+      marca1.crc === U.crc16(bueno.subarray(14)) && marca1.tam === bueno.length, JSON.stringify(marca1));
+    ok('Q2: la partición queda con los bytes del fichero',
+      U.igual(Array.from(baseSelector.bytesParticion()), Array.from(bueno)), '');
+
+    const r2 = await baseSelector.elegir(0, { jugar: false });
+    ok('Q2: elegir el que ya está NO copia', r2.ok === true && r2.copiado === false &&
+      r2.motivo === 'ya estaba', JSON.stringify(r2));
+
+    const r3 = await baseSelector.elegir(1, { jugar: false });
+    const marca3 = baseSelector.marcaActual();
+    ok('Q2: elegir otro copia (cambia la marca)', r3.ok === true && r3.copiado === true &&
+      marca3.tam === bueno2.length && marca3.crc === U.crc16(bueno2.subarray(14)),
+      JSON.stringify({ r3: r3, marca: marca3 }));
+    ok('Q2: la partición queda con los bytes del nuevo',
+      U.igual(Array.from(baseSelector.bytesParticion().subarray(0, bueno2.length)),
+        Array.from(bueno2)), '');
+    return out;
+  }
+
+  // ---------------- Q3: el corte simulado y la recuperación ----------------
+
+  async function _pruebaQ3() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    const bueno = await _bueno();
+    const bueno2 = _bueno2();
+    await _montarSD([U.fichero('a_paracaidas.gwc', bueno), U.fichero('b_laboratorio.gwc', bueno2)]);
+    await baseSelector.elegir(0, { jugar: false });     // una copia buena, con su marca
+    ok('Q3 (previo): la marca está escrita', baseSelector.marcaActual().valida === true);
+
+    baseSelector.fijarCorteSimulado(true);
+    const r = await baseSelector.elegir(1, { jugar: false });
+    const marca = baseSelector.marcaActual();
+    ok('Q3: el corte aborta la copia a mitad', r.ok === false && r.motivo === 'corte simulado',
+      JSON.stringify(r));
+    ok('Q3: tras el corte NO hay marca (al arrancar se entra en el selector)',
+      marca.valida === false, JSON.stringify(marca));
+    ok('Q3: tras el corte la partición no contiene el cartucho entero',
+      !U.igual(Array.from(baseSelector.bytesParticion().subarray(0, bueno2.length)),
+        Array.from(bueno2)), '');
+
+    // Encender sin marca: se entra en el selector
+    const jugo = await baseSelector.encender();
+    ok('Q3: Encender sin marca abre el selector (no juega)', jugo === false &&
+      baseSelector.estaActivo() === true, 'jugo=' + jugo + ' activo=' + baseSelector.estaActivo());
+
+    // La recuperación: recopiar deja la partición exacta, sin residuos
+    baseSelector.fijarCorteSimulado(false);
+    const r2 = await baseSelector.elegir(1, { jugar: false });
+    ok('Q3: recopiar tras el corte funciona', r2.ok === true && r2.copiado === true, JSON.stringify(r2));
+    ok('Q3: la partición recuperada es idéntica al fichero (sin residuos)',
+      U.igual(Array.from(baseSelector.bytesParticion().subarray(0, bueno2.length)),
+        Array.from(bueno2)), '');
+    const marca2 = baseSelector.marcaActual();
+    ok('Q3: la marca recuperada es válida', marca2.valida === true &&
+      marca2.crc === U.crc16(bueno2.subarray(14)), JSON.stringify(marca2));
+    return out;
+  }
+
+  // ---------------- Q4: jugar desde la partición ----------------
+
+  async function _pruebaQ4() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    const bueno = await _bueno();
+    await _montarSD([U.fichero('paracaidas.gwc', bueno)]);
+
+    const jugo = await baseSelector.elegir(0, { jugar: true });
+    await U.esperar(300);
+    const enMarcha = juegoDirector.enMarcha && juegoDirector.enMarcha();
+    ok('Q4: elegir con jugar arranca la partida', jugo === true && enMarcha === true,
+      'jugo=' + jugo + ' enMarcha=' + enMarcha);
+    const datos = baseDirector.datosCartucho();
+    ok('Q4: el cartucho montado es un GWC', datos && datos.tipo === 'GWC', JSON.stringify(datos || {}));
+    ok('Q4: el Código GWC del montado desde la partición es el del fichero',
+      datos.codigoGWC === U.codigoCRC(bueno), datos.codigoGWC + ' vs ' + U.codigoCRC(bueno));
+    const leido = baseCartucho.leerGWC(bueno);
+    ok('Q4: los sprites del montado son los del fichero',
+      datos.sprites.length === leido.sprites.length && datos.segmentos.length === leido.segmentos.length, '');
+
+    // Encender con marca: juega directamente con lo que hay en la flash
+    await _pararPartida();
+    const jugo2 = await baseSelector.encender();
+    await U.esperar(300);
+    ok('Q4: Encender con marca válida juega desde la partición',
+      jugo2 === true && juegoDirector.enMarcha && juegoDirector.enMarcha(), 'jugo2=' + jugo2);
+    await _pararPartida();
+    return out;
+  }
+
+  // ---------------- Q5: los botones Start Stop Select ----------------
+
+  async function _pruebaQ5() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    // El GWC por su camino normal (input del diseñador): el trío queda
+    // en modo sistema con sus nombres nuevos (F9-I03).
+    await U.cargarEn('ficheroCartucho',
+      [U.fichero('paracaidas.gwc', await _bueno())], 1500);
+    const etiqueta = (numero) => {
+      const el = document.querySelector('.botonFisico[data-numero="' + numero + '"] .etiqueta');
+      return el ? el.textContent : null;
+    };
+    ok('Q5: el 6 se llama Start', etiqueta('6') === 'Start', etiqueta('6'));
+    ok('Q5: el 7 se llama Stop', etiqueta('7') === 'Stop', etiqueta('7'));
+    ok('Q5: el 8 se llama Select', etiqueta('8') === 'Select', etiqueta('8'));
+    const teclas = ['6', '7', '8'].map(n => {
+      const el = document.querySelector('.botonFisico[data-numero="' + n + '"]');
+      return el ? el.dataset.tecla : null;
+    });
+    ok('Q5: las teclas 1/2/3 siguen siendo del trío (no cambian)',
+      U.igual(teclas, ['1', '2', '3']), JSON.stringify(teclas));
+
+    // La tarjeta, detrás: Start (6) lanza, Select detiene y abre, Stop
+    // cicla, Start elige, Select cierra (F9-I04).
+    const bueno2 = _bueno2();
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno()),
+      U.fichero('laboratorio.gwc', bueno2)]);
+
+    baseDirector.pulsarBoton('6');                       // Start: lanzar
+    await U.esperar(300);
+    ok('Q5: Start lanza la partida', juegoDirector.enMarcha && juegoDirector.enMarcha(), '');
+
+    baseDirector.pulsarBoton('8');                       // Select: parar y abrir
+    await U.esperar(1200);
+    ok('Q5: Select detiene la partida y abre el selector',
+      !juegoDirector.enMarcha() && baseSelector.estaActivo(), '');
+    const i0 = baseSelector.indiceActual();
+    baseDirector.pulsarBoton('7');                       // Stop: baja ciclando
+    ok('Q5: Stop baja ciclando la lista', baseSelector.indiceActual() === (i0 + 1) % 2,
+      i0 + ' -> ' + baseSelector.indiceActual());
+
+    baseDirector.pulsarBoton('6');                       // Start: elegir y jugar
+    await U.esperar(1200);
+    ok('Q5: Start dentro del selector elige y juega',
+      !baseSelector.estaActivo() && juegoDirector.enMarcha(), '');
+
+    baseDirector.pulsarBoton('8');                       // Select: parar y abrir
+    await U.esperar(1200);
+    baseDirector.pulsarBoton('8');                       // Select: cerrar
+    ok('Q5: Select cierra el selector sin cambiar nada',
+      !baseSelector.estaActivo(), 'activo=' + baseSelector.estaActivo());
+    await _pararPartida();
+    return out;
+  }
+
+  // ---------------- Registro ----------------
+
+  Pruebas.registrar([
+    { id: 'selLista', grupo: 'selector', nombre: 'Q1 la lista y sus motivos', destructiva: true, ejecutar: () => _pruebaQ1() },
+    { id: 'selCopia', grupo: 'selector', nombre: 'Q2 la copia y la marca', destructiva: true, ejecutar: () => _pruebaQ2() },
+    { id: 'selCorte', grupo: 'selector', nombre: 'Q3 el corte simulado', destructiva: true, ejecutar: () => _pruebaQ3() },
+    { id: 'selJugar', grupo: 'selector', nombre: 'Q4 jugar desde la particion', destructiva: true, ejecutar: () => _pruebaQ4() },
+    { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() }
+  ]);
+})();
+
+if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module)
+  require('./lanzador.js').lanzar('selector');

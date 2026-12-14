@@ -1,0 +1,48 @@
+\section{Sexta iteración de la Fase 9: El simulador con dos estados}\label{sec:F09I06}
+
+\textbf{Iteración de desarrollo (decisión al desarrollar):} con el selector y el simulador independiente (sección~\ref{sec:F09I05Independiente}) quedó una ambigüedad: al abrir el editor de cartuchos, ¿qué pasa con el simulador? ¿Se desactiva, se limpia, o hacen falta dos simuladores (el completo y el del editor)? La solución adoptada es \textbf{un solo simulador con dos estados}, gobernados por el botón <<Abrir editor>>. No hay dos simuladores: hay uno, y cambia de personalidad según el editor esté abierto o cerrado.
+
+\subsection{Los dos estados}\label{sec:F09I06Estados}
+
+\begin{itemize}
+	\item \textbf{Editor cerrado (modo completo o independiente):} el simulador es la máquina completa. Funciona sin Setup (monta la máquina por defecto, F9-I05); tiene la barra del aparato con Encender, Limpiar la flash y el indicador de la memoria; tiene el panel de la SD; y tiene el selector (Select lo abre, en partida o fuera de ella, según la tabla~\ref{tab:F09I01Botones}). La pestaña Simulador nunca se deshabilita.
+	\item \textbf{Editor abierto (modo editor):} el simulador \emph{se comporta como antes} del selector (F5-I10/I19): la máquina es la del editor, que se carga por la pestaña Carga y se aplica como siempre; el trío de sistema lanza las partidas (tipos 0, 1 y 2), y Select no abre el selector. La flash y la SD quedan fuera: la barra del aparato y el panel de la SD se esconden, y la pestaña Simulador vuelve a exigir un setup aplicado, como las demás.
+\end{itemize}
+
+La tabla~\ref{tab:F09I06Estados} fija el modelo, complementaria a la de los botones (tabla~\ref{tab:F09I01Botones}): esta dice \emph{qué hay}, aquélla dice \emph{qué hacen los botones}.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{p{4.6cm}p{4.6cm}p{4.6cm}}
+		\toprule
+		& \textbf{Editor cerrado} & \textbf{Editor abierto} \\
+		\midrule
+		\textbf{La máquina} & La de la flash (marca + partición) o la máquina por defecto si no hay nada. & La del editor, cargada por Carga; al abrir, el simulador se limpia y delante queda la Carga. \\
+		\textbf{La flash y su marca} & Visibles: Encender, Limpiar la flash y el indicador. & \textbf{Se conservan} (intactas), pero ocultas. \\
+		\textbf{El panel de la SD} & Visible, con sus operaciones. & Oculto. \\
+		\textbf{El selector} & Disponible (Select). & No existe. \\
+		\textbf{El trío de sistema} & Según la tabla~\ref{tab:F09I01Botones}. & Lanza los tipos 0, 1 y 2, como antes del selector. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Los dos estados del simulador según el editor esté cerrado o abierto.}
+	\label{tab:F09I06Estados}
+\end{table}
+
+\subsection{Al abrir y al cerrar el editor}\label{sec:F09I06Cambio}
+
+\begin{itemize}
+	\item \textbf{Al abrir:} el simulador se limpia (máquina fuera, delante la pestaña Carga) y delante quedan las pestañas del editor. Si el selector estaba activo, se cierra; la flash \textbf{no se toca}: la marca y la partición siguen donde estaban, para cuando se vuelva al modo completo. Si hay una partida en marcha, el cambio se bloquea con un aviso (que no muera una partida por un clic).
+	\item \textbf{Al cerrar:} se vuelve al modo completo. Si delante quedaba una pestaña del editor, se vuelve al Simulador. Lo que se cargó mientras el editor estaba abierto no se destruye: sigue en el editor y se puede volver a aplicar; simplemente deja de estar delante.
+	\item \textbf{La etiqueta del trío:} al cambiar de estado se re-etiquetan los botones (Start/Stop/Select frente a los nombres de partida), y en modo editor Select se oculta en partida, como antes de la Fase 9.
+\end{itemize}
+
+\subsection{Pruebas y criterios de aceptación}\label{sec:F09I06Criterios}
+
+\begin{itemize}
+	\item \textbf{Prueba nueva Q7} en la suite S8 (\texttt{selEstados}, destructiva): abre el editor y comprueba que el simulador está en modo editor (barra del aparato y panel de la SD escondidos, Simulador deshabilitado sin setup, Select no abre el selector); carga un setup y un GWC, lanza una partida y comprueba que Select no la para; cierra el editor y comprueba que el modo completo vuelve (barra visible) y que Encender abre el selector si no hay marca.
+	\item Al abrir la página se entra en el Simulador en modo completo (editor cerrado), con máquina, flash y SD.
+	\item Abrir y cerrar el editor conserva siempre la flash: lo que se copió con el selector sigue marcado al volver.
+	\item Con una partida en marcha, el botón <<Abrir editor>> no cambia nada y avisa.
+	\item En modo editor las suites y el comportamiento del trío son los de antes de la Fase 9 (F5-I10/I19); en modo completo, los de la Fase 9.
+\end{itemize}

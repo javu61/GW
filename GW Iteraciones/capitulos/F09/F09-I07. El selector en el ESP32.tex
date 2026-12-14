@@ -1,8 +1,8 @@
-\section{Sexta iteración de la Fase 9: El selector en el ESP32}\label{sec:F09I06}
+\section{Séptima iteración de la Fase 9: El selector en el ESP32}\label{sec:F09I07}
 
 A partir del análisis de la iteración anterior, en esta se efectúa el desarrollo, parte del selector que corre en el aparato, para ejecutarla cuando la lógica esté probada en el PC (sección~\ref{sec:F09I04}) y haya ESP32 delante. No se escribe código en esta iteración; los criterios de aceptación son los de la iteración~\ref{sec:F09I01}.
 
-\subsection{Lo que cambia respecto al PC}\label{sec:F09I06Cambio}
+\subsection{Lo que cambia respecto al PC}\label{sec:F09I07Cambio}
 
 La lógica del selector es la misma (explorar, validar, copiar, verificar, marcar); solo cambian las dos capas y el sitio donde vive la lógica:
 
@@ -13,7 +13,7 @@ La lógica del selector es la misma (explorar, validar, copiar, verificar, marca
 	\item \textbf{El módulo de carga:} \texttt{carga\_f}, la vía \texttt{"f"} (sección~\ref{sec:F09I02Carga}); el núcleo común no cambia.
 \end{itemize}
 
-\subsection{La pantalla y los botones}\label{sec:F09I06Pantalla}
+\subsection{La pantalla y los botones}\label{sec:F09I07Pantalla}
 
 \begin{itemize}
 	\item \textbf{La lista:} fondo liso y los nombres como texto con una fuente de mapa de bits pequeña (8$\times$8, guardada en la flash), el elemento seleccionado resaltado. No usa el motor gráfico de segmentos: se pinta por rectángulos con la capa de pantalla (sección~\ref{sec:F09I01}).
@@ -22,7 +22,7 @@ La lógica del selector es la misma (explorar, validar, copiar, verificar, marca
 	\item \textbf{El director:} gana un estado previo, el del selector, antes de <<jugando>>; al terminar la partida o pulsar Select se vuelve a la lista (iteración~\ref{sec:F09I01}).
 \end{itemize}
 
-\subsection{El plan de pasos}\label{sec:F09I06Plan}
+\subsection{El plan de pasos}\label{sec:F09I07Plan}
 
 \begin{enumerate}
 	\item \textbf{Particiones y vía de carga:} \texttt{partitions\_selector.csv} y entorno nuevo \texttt{juego-selector-esp32}; \texttt{carga\_f} leyendo la partición mapeada y el paracaidista corriendo desde ella (misma traza que la vía \texttt{h}, sección~\ref{sec:F08I02}).
@@ -32,7 +32,7 @@ La lógica del selector es la misma (explorar, validar, copiar, verificar, marca
 	\item \textbf{El cierre:} medidas de tiempos (lista, copia por tamaño, RAM libre antes y después de cada carga, sin fugas) y las pruebas de la iteración~\ref{sec:F09I01} en el aparato.
 \end{enumerate}
 
-\subsection{Lo que queda anotado para entonces}\label{sec:F09I06Anotado}
+\subsection{Lo que queda anotado para entonces}\label{sec:F09I07Anotado}
 
 \begin{itemize}
 	\item La decisión definitiva del bus de la SD (compartido con la pantalla o propio) llega al soldar; el diseño por defecto es bus propio (sección~\ref{sec:F09I01}).

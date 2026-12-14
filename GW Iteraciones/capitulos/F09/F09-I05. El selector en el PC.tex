@@ -26,6 +26,17 @@ La suite S8 ataca el módulo con \texttt{capaSd} simulada por el arnés (fichero
 	\item \textbf{Botones:} Select abre y cierra el selector con partida en marcha (y esta se detiene); Start elige; Stop cicla; los nombres nuevos no rompen las suites S2 (director) ni S6 (teclas).
 \end{itemize}
 
+\subsection{El simulador independiente (decisión al desarrollar)}\label{sec:F09I05Independiente}
+
+Con el selector y la partición simulada, la pestaña Simulador ya no necesita un cartucho cargado a mano: funciona por sí sola, y el desarrollo lo deja asentado así:
+
+\begin{itemize}
+	\item \textbf{El Simulador es la primera pestaña y la del arranque:} al abrir la página se entra directamente en él. Funciona sin Setup: al entrar sin máquina cargada se monta la \textbf{máquina por defecto}, la del aparato de pruebas (estilo~5, 320$\times$240, con las teclas por defecto del estilo), reutilizando la derivación de la máquina desde un cartucho (F5-I19). También por eso la pestaña Simulador ya nunca se deshabilita.
+	\item \textbf{El editor de cartuchos se esconde:} las pestañas de edición (Carga, Setup, Cartucho, Editor, Segmentos y Sprites, Generador) están ocultas tras un botón nuevo, <<Abrir editor>>, que las muestra y las vuelve a esconder (si delante quedaba una de ellas, se vuelve al Simulador). El simulador es el frente; el editor, la herramienta.
+	\item \textbf{El botón Limpiar la flash:} en la barra del aparato, junto a Encender. Deja la partición como recién borrada (todo a \texttt{0xFF}) y sin marca, para ver cómo se comporta el aparato sin nada en la memoria: Encender debe abrir el selector, nunca jugar un cartucho fantasma. Pide confirmación (como Eliminar, criterio D8) y no toca ni la SD ni la partida en curso.
+	\item \textbf{Prueba nueva Q6} en la suite S8: limpiar deja la partición a \texttt{0xFF} y sin marca, Encender abre el selector, la pestaña Simulador nunca se deshabilita y, sin Setup, se monta la máquina por defecto.
+\end{itemize}
+
 \subsection{Criterios de aceptación}\label{sec:F09I05Criterios}
 
 \begin{itemize}
@@ -34,5 +45,6 @@ La suite S8 ataca el módulo con \texttt{capaSd} simulada por el arnés (fichero
 	\item Elegir el cartucho ya activo no copia nada.
 	\item Un corte a mitad deja la partición sin marca y, al volver a explorar, se puede recopiar desde cero sin residuos.
 	\item El trío responde por sus nombres nuevos (Start/Stop/Select) y los GWS antiguos siguen cargando.
+	\item Al abrir la página se entra en el Simulador, sin Setup y sin nada cargado: hay máquina (la por defecto), Encender abre el selector y Limpiar la flash deja la partición vacía y sin marca.
 	\item La suite S8 queda en verde, y las suites S2 (director), S5 (gwi\_gwc) y S6 (teclas) no cambian de color.
 \end{itemize}

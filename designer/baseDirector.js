@@ -148,7 +148,7 @@ var baseDirector = (function () {
 
   let setupGWS = null;                       // JSON del hardware leído
   let cartucho = null;                    // JSON del cartucho leído
-  let pestanaVista = 'vistaCarga';        // vista activa (la fija mostrarPestanna; F5-I19: arranca en Carga)
+  let pestanaVista = 'vistaSimulador';    // vista activa (la fija mostrarPestanna; F9-I05: arranca en el Simulador, que es independiente)
   let imgM = null;                        // portada (img_m): cargada pero aún sin uso visual
   let colorFondo = '#FFFFFF';             // ColorFondo del cartucho (fondo si no hay img_f; F5-I14)
   let imgF = null;                        // fondo (img_f): guardado en memoria para el motor gráfico
@@ -2212,6 +2212,36 @@ var baseDirector = (function () {
    *        'vistaSprites'.
    * @returns {void}
    */
+  /**
+   * F9-I05: la máquina que se muestra SIN Setup cargado: la del aparato
+   * de pruebas (estilo 5, 320×240, la ILI9341 de 2,8" con su cruceta y
+   * su trío), con las teclas por defecto del estilo. Reutiliza la
+   * derivación F5-I19 (aquí el «cartucho» solo aporta estilo y
+   * resolución): así el simulador es independiente y el selector tiene
+   * donde dibujarse sin cargar nada antes.
+   * @returns {Object} El GWS de la máquina por defecto.
+   */
+  function _maquinaPorDefecto() {
+    const gws = _setupDerivadoDe({ estilo: '5', resolucion: { ancho: 320, alto: 240 } }, null);
+    gws.nombre = 'Máquina por defecto (el aparato de pruebas)';
+    return gws;
+  }
+
+  /**
+   * F9-I05: SIN Setup cargado, al entrar en el Simulador se monta la
+   * máquina por defecto (y se deja también en la pestaña Setup, como la
+   * derivada del cartucho). Con un setup ya cargado no toca nada.
+   * @returns {void}
+   */
+  function _asegurarMaquina() {
+    if (setupGWS) return;
+    setupGWS = _maquinaPorDefecto();
+    baseSetup.poblar(setupGWS);
+    _fijarHardware();
+    _actualizarPestanas();
+    avisar('Sin Setup cargado: máquina por defecto (estilo 5, 320×240), la del aparato de pruebas. Encender y el selector funcionan sin nada más.');
+  }
+
   function mostrarPestanna(id) {
     pestanaVista = id;
     const botones = {
@@ -2229,6 +2259,9 @@ var baseDirector = (function () {
       _$(botones[v]).classList.toggle('pestActiva', v === id);
     }
     document.body.dataset.vista = id;
+    // F9-I05: el simulador es INDEPENDIENTE: sin Setup, entra con la
+    // máquina por defecto (Encender y el selector no necesitan nada más).
+    if (id === 'vistaSimulador') _asegurarMaquina();
     if (id === 'vistaSprites') baseDescomponer.pintarListaSegmentos(_$('listaSegmentos'));
     // F5-I10: la ficha del cartucho se repinta al ENTRAR en la pestaña
     // (así siempre refleja el estado vigente del cartucho en memoria).
@@ -2240,14 +2273,35 @@ var baseDirector = (function () {
   }
 
   /**
+   * F9-I05: el botón «Abrir editor» muestra o esconde las pestañas del
+   * editor de cartuchos (Carga, Setup, Cartucho, Editor, Sprites y
+   * Generador). Al esconderlas, si delante quedaba una de ellas, vuelve
+   * al Simulador (que es la pestaña independiente).
+   * @returns {void}
+   */
+  function _alternarEditor() {
+    const nav = _$('pestanasEditor');
+    const visible = nav.classList.contains('oculto');
+    nav.classList.toggle('oculto', !visible);
+    _$('btnEditor').textContent = visible ? 'Cerrar editor' : 'Abrir editor';
+    // Si delante quedaba una pestaña del editor (ahora escondida), fuera
+    // delante: se vuelve al Simulador. (La pestaña Pruebas NO es del
+    // editor: si estaba delante, se queda.)
+    const delEditor = ['vistaCarga', 'vistaSetup', 'vistaCartucho',
+      'vistaEditor', 'vistaSprites', 'vistaGenerador'];
+    if (!visible && delEditor.indexOf(pestanaVista) >= 0) mostrarPestanna('vistaSimulador');
+  }
+
+  /**
    * Habilita las pestañas y los botones según los datos que hay (F5-I12):
    * Carga SIEMPRE (F5-I19: es la puerta en cualquier estado, con setup o
    * sin él; salvo en partida); Setup siempre (menos en partida);
-   * Cartucho y Simulador con un setup aplicado (cargado o derivado);
+   * Cartucho con un setup aplicado (cargado, derivado o el por defecto);
    * Editor y Sprites con un cartucho editable (GWB o GWI) y sin GWC
-   * cargado (el GWC, ejecución pura, no se edita). Durante la partida,
-   * solo el Simulador. Los botones siguen la misma regla; los de
-   * autoría los habilita la autoría.
+   * cargado (el GWC, ejecución pura, no se edita); Simulador SIEMPRE
+   * (F9-I05: es independiente). Durante la partida, solo el Simulador.
+   * Los botones siguen la misma regla; los de autoría los habilita la
+   * autoría.
    * @returns {void}
    */
   function _actualizarPestanas() {
@@ -2260,7 +2314,10 @@ var baseDirector = (function () {
     _$('pesGenerador').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I03: genera con autoría, como el Editor
     _$('btnGeneradorGenerar').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I04
     _$('btnGeneradorH').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I16
-    _$('pesSimulador').disabled = !setupGWS;
+    // F9-I05: el Simulador SIEMPRE está disponible (independiente: sin
+    // Setup entra con la máquina por defecto; Encender y el selector
+    // trabajan sobre la flash simulada).
+    _$('pesSimulador').disabled = false;
     _$('pesPruebas').disabled = enJuego;    // Pruebas: con partida no se toca (GW_DEBUG la descubre pruebas/pruebas.js)
     for (const id of BOTONES_CARGA) _$(id).disabled = enJuego;
     for (const id of BOTONES_SETUP) _$(id).disabled = enJuego;
@@ -2454,6 +2511,7 @@ var baseDirector = (function () {
       'panelCarga',
       'pesCarga', 'pesSetup', 'pesSimulador', 'pesEditor',
       'pesSprites', 'pesCartucho', 'pesGenerador', 'pesPruebas',
+      'btnEditor', 'pestanasEditor',
       'vistaCarga', 'vistaSetup', 'vistaSimulador', 'vistaEditor',
       'vistaSprites', 'vistaCartucho', 'vistaGenerador', 'fichaSetup',
       'fichaCartucho', 'fichaGenerador', 'btnGeneradorGenerar',
@@ -2519,7 +2577,8 @@ var baseDirector = (function () {
       _$('btnGuardarGWB').disabled = true;           // evita guardados solapados
       try { await baseFicha.guardar(); } finally { _actualizarPestanas(); }
     });
-    document.body.dataset.vista = 'vistaCarga';   // F5-I19: se arranca EN la pestaña Carga
+    // F9-I05: el botón que muestra/esconde las pestañas del editor.
+    _$('btnEditor').addEventListener('click', _alternarEditor);
     _$('btnLimpiarCarga').addEventListener('click', _limpiarTodo);
     _$('pesCarga').addEventListener('click', () => mostrarPestanna('vistaCarga'));
     _$('pesSetup').addEventListener('click', () => mostrarPestanna('vistaSetup'));
@@ -2539,7 +2598,7 @@ var baseDirector = (function () {
     _$('btnRehacer').addEventListener('click', () => baseDescomponer.rehacer());
     baseDescomponer.inicializar();                 // el clic del mapa, cableado por baseDescomponer.js
     baseSetup.pintar(_$('fichaSetup'));                  // F5-I12: la ficha del setup, desde el arranque
-    _actualizarPestanas();                               // F5-I19: se arranca en la pestaña Carga
+    mostrarPestanna('vistaSimulador');                   // F9-I05: se arranca EN el Simulador (independiente)
     document.addEventListener('keydown', _alPulsarTecla);
     document.addEventListener('keyup', _alSoltarTecla);
     document.addEventListener('keydown', _alAtajoTeclado);

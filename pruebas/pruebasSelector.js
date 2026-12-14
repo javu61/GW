@@ -20,6 +20,9 @@
 //       después deja la partición idéntica al fichero, sin residuos.
 //   Q4  Jugar desde la partición: el cartucho montado es el mismo que el del fichero (mismo
 //       Código GWC, mismos sprites) y la partida arranca; el flujo Encender juega con la marca.
+//   Q6  Limpiar la flash y el simulador independiente: el botón deja la partición a 0xFF y
+//       SIN marca (Encender abre el selector, nunca juega un fantasma); la pestaña Simulador
+//       nunca se deshabilita y, sin Setup, monta la máquina por defecto (estilo 5, 320×240).
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -302,6 +305,57 @@
     return out;
   }
 
+  // ---------------- Q6: limpiar la flash y el simulador independiente ----------------
+
+  async function _pruebaQ6() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    // Punto de partida: un cartucho en la flash, con su marca.
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno())]);
+    await baseSelector.elegir(0);
+    await U.esperar(300);
+    await _pararPartida();
+    ok('Q6: hay marca tras elegir', baseSelector.marcaActual().valida === true, '');
+
+    // LIMPIAR LA FLASH: la partición a 0xFF y sin marca (con GW_DEBUG no
+    // se pide confirmación, criterio D8).
+    ok('Q6: limpiarFlash limpia', baseSelector.limpiarFlash() === true, '');
+    const m = baseSelector.marcaActual();
+    ok('Q6: sin marca tras limpiar', m.valida === false && m.tam === 0, JSON.stringify(m));
+    const bytes = baseSelector.bytesParticion();
+    let todoFF = true;
+    for (let i = 0; i < bytes.length; i++) if (bytes[i] !== 0xFF) { todoFF = false; break; }
+    ok('Q6: la partición queda a 0xFF', todoFF, '');
+    ok('Q6: el indicador dice Flash: vacía',
+      document.getElementById('infoFlash').textContent === 'Flash: vacía',
+      document.getElementById('infoFlash').textContent);
+
+    // Encender sin marca: abre el selector, nunca juega un cartucho fantasma.
+    await baseSelector.encender();
+    await U.esperar(200);
+    ok('Q6: Encender sin marca abre el selector', baseSelector.estaActivo(), '');
+
+    // El simulador es INDEPENDIENTE: la pestaña nunca se deshabilita y,
+    // sin Setup, entra con la máquina por defecto (estilo 5, 320×240).
+    ok('Q6: la pestaña Simulador nunca se deshabilita',
+      document.getElementById('pesSimulador').disabled === false, '');
+    document.getElementById('btnLimpiarCarga').click();      // sin setup ni cartucho
+    await U.esperar(300);
+    document.getElementById('pesSimulador').click();
+    await U.esperar(300);
+    const maq = document.getElementById('maquina');
+    ok('Q6: sin Setup el simulador monta la máquina por defecto',
+      maq && !maq.classList.contains('oculto'), '');
+    const info = document.getElementById('infoMaquina').textContent;
+    ok('Q6: la máquina por defecto es estilo 5 y 320×240',
+      info.indexOf('Botones: 5') >= 0 && info.indexOf('320×240') >= 0, info);
+    baseSelector.cerrar();
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -309,7 +363,8 @@
     { id: 'selCopia', grupo: 'selector', nombre: 'Q2 la copia y la marca', destructiva: true, ejecutar: () => _pruebaQ2() },
     { id: 'selCorte', grupo: 'selector', nombre: 'Q3 el corte simulado', destructiva: true, ejecutar: () => _pruebaQ3() },
     { id: 'selJugar', grupo: 'selector', nombre: 'Q4 jugar desde la particion', destructiva: true, ejecutar: () => _pruebaQ4() },
-    { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() }
+    { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() },
+    { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() }
   ]);
 })();
 

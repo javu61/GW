@@ -576,6 +576,26 @@ var baseSelector = (function () {
   // ---------------- El flujo de arranque (el botón Encender) ----------------
 
   /**
+   * LIMPIA LA FLASH (F9-I05, decisión al desarrollar): deja la partición
+   * como recién borrada (todo a 0xFF) y SIN marca, para ver cómo se
+   * comporta el aparato sin nada en la memoria: Encender debe abrir el
+   * selector, nunca jugar un cartucho fantasma. Con confirmación, como
+   * Eliminar (con GW_DEBUG no se pide, criterio D8). No toca la partida
+   * en curso (el juego ya tiene sus bytes en RAM).
+   * @returns {boolean} true si se limpió.
+   */
+  function limpiarFlash() {
+    if (copiando) return false;
+    if (!_debug() && !window.confirm('¿Borrar la partición de la flash? Se pierde el cartucho activo (la SD no se toca).')) return false;
+    _borrarParticion();
+    _invalidarMarca();            // marca vacía, guardada y UI refrescada
+    if (activo) _pintar();        // el selector delante repinta su línea de estado
+    if (typeof baseDirector !== 'undefined') baseDirector.avisar(
+      'Flash limpia: la partición está borrada y sin marca; Encender abrirá el selector.');
+    return true;
+  }
+
+  /**
    * ENCENDER (F9-I04): la lógica de la marca del arranque del aparato
    * (F9-I02). ¿Hay marca válida y la partición la cumple (CRC)? -> jugar
    * con el cartucho de la flash simulada. Si no -> abrir el selector.
@@ -768,7 +788,8 @@ var baseSelector = (function () {
     panel: 'panelSD', lista: 'listaSD', btnMontar: 'btnSDMontar', btnCargar: 'btnSDCargar',
     btnEliminar: 'btnSDEliminar', estadoParticion: 'estadoParticion',
     btnParticionGuardar: 'btnParticionGuardar', btnParticionCargar: 'btnParticionCargar',
-    sdCorte: 'sdCorte', btnEncender: 'btnEncender', infoFlash: 'infoFlash',
+    sdCorte: 'sdCorte', btnEncender: 'btnEncender', btnFlashLimpiar: 'btnFlashLimpiar',
+    infoFlash: 'infoFlash',
     inputCarpeta: 'carpetaSD', inputFicheros: 'ficheroSD', inputParticion: 'ficheroParticion'
   };
 
@@ -830,6 +851,7 @@ var baseSelector = (function () {
         eliminar(lista[seleccionPanel].nombre);
     });
     ui.btnParticionGuardar.addEventListener('click', guardarParticion);
+    if (ui.btnFlashLimpiar) ui.btnFlashLimpiar.addEventListener('click', () => limpiarFlash());
     ui.sdCorte.addEventListener('change', () => { corteSimulado = ui.sdCorte.checked; });
     ui.btnEncender.addEventListener('click', () => encender());
     ui.inputCarpeta.addEventListener('change', () => {
@@ -869,7 +891,7 @@ var baseSelector = (function () {
     // La capa SD
     montarCarpeta: montarCarpeta, cargarFicheros: cargarFicheros, eliminar: eliminar,
     // La capa flash y la marca
-    guardarParticion: guardarParticion, cargarParticion: cargarParticion,
+    guardarParticion: guardarParticion, cargarParticion: cargarParticion, limpiarFlash: limpiarFlash,
     fijarCorteSimulado: (valor) => { corteSimulado = !!valor; },
     // Estado (para el panel y las pruebas S8)
     lista: () => lista.map(e => Object.assign({}, e)),

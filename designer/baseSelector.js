@@ -33,7 +33,8 @@
 //     navegan arriba/abajo cuando el estilo los tiene.
 //   - El PANEL de la SD (#panelSD), junto a la pantalla: montar la carpeta, la lista con la
 //     validez y su motivo, Cargar fichero, Eliminar (con confirmación), el estado de la
-//     partición y guardar/cargar particion.bin.
+//     partición y guardar/cargar particion.bin (al cargar, la marca se RECONSTRUYE del
+//     contenido: la NVS simulada viaja con la flash, F9-I06).
 //   - El botón ENCENDER (#btnEncender) ejecuta el flujo de arranque del aparato: ¿hay marca
 //     válida? -> jugar con el cartucho de la partición; si no -> abrir el selector.
 //
@@ -182,7 +183,19 @@ var baseSelector = (function () {
     const ancho = inicio[p + base + 1] | (inicio[p + base + 2] << 8);
     const alto = inicio[p + base + 3] | (inicio[p + base + 4] << 8);
     if (!estilo || !ancho || !alto) throw new Error('Bloque 0');
-    return { estilo: estilo, ancho: ancho, alto: alto, crcDeclarado: codigoDeclarado };
+    // El nombre del juego (13 bytes al principio del Bloque 0, F7-I13):
+    // para reconstruir la marca al cargar una particion.bin (F9-I06).
+    let nombreJuego = '';
+    if (conNombre) {
+      let fin = '';
+      for (let i = 0; i < 13; i++) {
+        const c = inicio[p + i];
+        if (c < 32 || c > 126) break;          // fin del nombre (NUL, 0xFF...)
+        fin += String.fromCharCode(c);
+      }
+      nombreJuego = fin.trim();
+    }
+    return { estilo: estilo, ancho: ancho, alto: alto, crcDeclarado: codigoDeclarado, nombreJuego: nombreJuego };
   }
 
   /**
@@ -760,8 +773,13 @@ var baseSelector = (function () {
   }
 
   /**
-   * Carga una partición guardada (particion.bin). La marca se queda
-   * solo si el contenido cargado la cumple (el CRC de la partición).
+   * Carga una partición guardada (particion.bin): REEMPLAZA la flash
+   * entera (borrado previo, como en el aparato) y RECONSTRUYE la marca
+   * desde el contenido cargado (F9-I06): la NVS simulada viaja con la
+   * flash. Si la partición trae un cartucho válido (cabecera, tamaño
+   * declarado y CRC del cuerpo), queda marca válida y Encender juega
+   * directo; si no, marca vacía y Encender abre el selector. Así no
+   * depende de la marca que hubiera en este navegador.
    * @param {File} fichero - El .bin elegido.
    * @returns {Promise<{ok:boolean, motivo:?string}>}
    */
@@ -771,14 +789,33 @@ var baseSelector = (function () {
       return { ok: false, motivo: 'el fichero es mayor que la partición' };
     _borrarParticion();
     flash.set(bytes, 0);
-    // La marca solo sobrevive si su contenido sigue ahí.
-    if (marca.valida && (marca.tam <= 0 || marca.tam > bytes.length ||
-      _crc16(flash.subarray(TAM_CABECERA, marca.tam)) >>> 0 !== marca.crc)) {
-      _invalidarMarca();
-      return { ok: true, motivo: 'la marca no coincide con el contenido: invalidada' };
-    }
+    marca = _marcaDeLaParticion(bytes.length);
+    _guardarMarca();
     _refrescarUI();
-    return { ok: true, motivo: null };
+    return { ok: true,
+      motivo: marca.valida ? null : 'la partición no contiene un cartucho válido: sin marca' };
+  }
+
+  /**
+   * Reconstruye la marca desde el CONTENIDO de la partición (F9-I06):
+   * valida el GWC que haya al principio (cabecera, versión, tamaño
+   * declarado y CRC del cuerpo) y devuelve la marca que le corresponde.
+   * Es lo que haría el aparato si la NVS se perdiera y la flash no.
+   * @param {number} tamContenido - Bytes útiles escritos en la partición.
+   * @returns {Object} La marca recalculada {valida, crc, tam, nombre}.
+   */
+  function _marcaDeLaParticion(tamContenido) {
+    const vacia = { valida: false, crc: 0, tam: 0, nombre: '' };
+    if (tamContenido < TAM_CABECERA + 5) return vacia;
+    let bloque0;
+    try {
+      bloque0 = _leerCabeceraYBloque0(
+        flash.subarray(0, Math.min(tamContenido, TAM_TROZO_LECTURA)), tamContenido);
+    } catch (e) { return vacia; }
+    const crc = _crc16(flash.subarray(TAM_CABECERA, tamContenido)) >>> 0;
+    if (bloque0.crcDeclarado.toUpperCase() !== _codigoDeCRC(crc)) return vacia;
+    return { valida: true, crc: crc, tam: tamContenido,
+      nombre: bloque0.nombreJuego || 'particion.bin' };
   }
 
   // ---------------- El panel de la SD (interfaz) ----------------
@@ -886,7 +923,7 @@ var baseSelector = (function () {
     inicializar: inicializar,
     // El selector en pantalla
     abrir: abrir, cerrar: cerrar, estaActivo: estaActivo, pulsar: pulsar,
-    // La lógica (la misma que irá al C++, F9-I06)
+    // La lógica (la misma que irá al C++, F9-I07)
     explorar: explorar, elegir: elegir, encender: encender,
     // La capa SD
     montarCarpeta: montarCarpeta, cargarFicheros: cargarFicheros, eliminar: eliminar,

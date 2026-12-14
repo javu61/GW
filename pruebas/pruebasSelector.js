@@ -27,6 +27,9 @@
 //       (barra del aparato y panel SD escondidos, el trío lanza 0/1/2, Select no abre el
 //       selector, sin setup el Simulador se deshabilita); con el editor CERRADO vuelve el
 //       modo completo (flash + SD) y Encender abre el selector.
+//   Q8  Cargar particion.bin (F9-I06): la flash se REEMPLAZA entera y la marca se RECONSTRUYE
+//       del contenido (la NVS simulada viaja con la flash): Encender con un cartucho válido
+//       juega DIRECTO; con contenido no válido, sin marca y al selector.
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -422,6 +425,58 @@
     return out;
   }
 
+  // ---------------- Q8: cargar particion.bin (la marca viaja con la flash) ----------------
+
+  async function _pruebaQ8() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    baseSelector.limpiarFlash();
+    const btn = document.getElementById('btnEditor');
+    if (btn.textContent === 'Cerrar editor') { btn.click(); await U.esperar(200); }
+    await _cargarSetup();
+
+    // Punto de partida: un cartucho en la flash (marca válida) y su volcado.
+    await _montarSD([U.fichero('paracaidas.gwc', await _bueno())]);
+    await baseSelector.elegir(0, { jugar: false });
+    await U.esperar(300);
+    ok('Q8: hay marca tras elegir', baseSelector.marcaActual().valida === true, '');
+    const volcado = baseSelector.bytesParticion().slice();
+
+    // CARGAR particion.bin: reemplaza la flash entera y RECONSTRUYE la
+    // marca del contenido (F9-I06).
+    baseSelector.limpiarFlash();
+    ok('Q8: flash limpia antes de cargar (sin marca)',
+      baseSelector.marcaActual().valida === false, '');
+    const r = await baseSelector.cargarParticion(
+      new File([volcado], 'particion.bin', { type: 'application/octet-stream' }));
+    await U.esperar(200);
+    const m = baseSelector.marcaActual();
+    ok('Q8: cargarParticion reconstruye la marca del contenido',
+      r.ok === true && m.valida === true && m.tam === volcado.length, JSON.stringify({ r, m }));
+    const info = document.getElementById('infoFlash').textContent;
+    ok('Q8: el indicador muestra el cartucho cargado',
+      info.indexOf('Flash: ') === 0 && info.indexOf('vacía') < 0, info);
+
+    // Con la marca reconstruida, Encender juega DIRECTO (no abre el selector).
+    await baseSelector.encender();
+    await U.esperar(300);
+    ok('Q8: Encender tras cargar juega directo',
+      juegoDirector.enMarcha && juegoDirector.enMarcha() && !baseSelector.estaActivo(), '');
+    await _pararPartida();
+
+    // Y un contenido que no es un GWC válido: sin marca y al selector.
+    const rm = await baseSelector.cargarParticion(
+      new File([new Uint8Array(64).fill(0xAB)], 'particion.bin', { type: 'application/octet-stream' }));
+    ok('Q8: contenido no válido deja marca vacía',
+      rm.ok === true && baseSelector.marcaActual().valida === false, JSON.stringify(rm));
+    await baseSelector.encender();
+    await U.esperar(200);
+    ok('Q8: Encender con la flash inválida abre el selector', baseSelector.estaActivo(), '');
+    baseSelector.cerrar();
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -431,7 +486,8 @@
     { id: 'selJugar', grupo: 'selector', nombre: 'Q4 jugar desde la particion', destructiva: true, ejecutar: () => _pruebaQ4() },
     { id: 'selBotones', grupo: 'selector', nombre: 'Q5 los botones del selector', destructiva: true, ejecutar: () => _pruebaQ5() },
     { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() },
-    { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() }
+    { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() },
+    { id: 'selParticion', grupo: 'selector', nombre: 'Q8 cargar particion.bin', destructiva: true, ejecutar: () => _pruebaQ8() }
   ]);
 })();
 

@@ -37,10 +37,15 @@ La tabla~\ref{tab:F09I06Estados} fija el modelo, complementaria a la de los boto
 	\item \textbf{La etiqueta del trío:} al cambiar de estado se re-etiquetan los botones (Start/Stop/Select frente a los nombres de partida), y en modo editor Select se oculta en partida, como antes de la Fase 9.
 \end{itemize}
 
+\subsection{El volcado de la flash (decisión al desarrollar)}\label{sec:F09I06Volcado}
+
+Al probar el panel de la SD apareció un hueco del volcado de la flash (\texttt{particion.bin}, F9-I04): al cargar un volcado, la partición se reemplazaba entera (correcto) pero la marca se quedaba como estuviera en el navegador, así que el cartucho cargado no se veía en ningún sitio y Encender presentaba el selector en lugar de jugar. La decisión: al cargar un \texttt{particion.bin}, la flash se reemplaza entera y \textbf{la marca se reconstruye del contenido} (cabecera, tamaño declarado y CRC del cuerpo; el nombre sale del Bloque~0 si lo lleva): la NVS simulada viaja con la flash. Así, cargar un volcado con un cartucho válido deja marca válida y Encender juega directo; cargar uno vacío o roto deja marca vacía y Encender abre el selector, exactamente como el aparato con una flash sin NVS.
+
 \subsection{Pruebas y criterios de aceptación}\label{sec:F09I06Criterios}
 
 \begin{itemize}
 	\item \textbf{Prueba nueva Q7} en la suite S8 (\texttt{selEstados}, destructiva): abre el editor y comprueba que el simulador está en modo editor (barra del aparato y panel de la SD escondidos, Simulador deshabilitado sin setup, Select no abre el selector); carga un setup y un GWC, lanza una partida y comprueba que Select no la para; cierra el editor y comprueba que el modo completo vuelve (barra visible) y que Encender abre el selector si no hay marca.
+	\item \textbf{Prueba nueva Q8} en la suite S8 (\texttt{selParticion}, destructiva): volcar la flash con un cartucho, limpiar y cargar el \texttt{particion.bin}: la marca se reconstruye del contenido, el indicador muestra el cartucho y Encender juega directo; con un contenido que no es un GWC válido, sin marca y Encender abre el selector.
 	\item Al abrir la página se entra en el Simulador en modo completo (editor cerrado), con máquina, flash y SD.
 	\item Abrir y cerrar el editor conserva siempre la flash: lo que se copió con el selector sigue marcado al volver.
 	\item Con una partida en marcha, el botón <<Abrir editor>> no cambia nada y avisa.

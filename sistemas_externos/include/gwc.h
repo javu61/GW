@@ -7,7 +7,11 @@
 // 16384 bytes y la tabla GWC_TROZO_DIR reune sus direcciones; cargaByte()
 // los direcciona como una memoria continua (F6-I23).
 
+#if defined(__AVR__)                 // en el ESP32 la cabecera es <pgmspace.h>
 #include <avr/pgmspace.h>
+#else
+#include <pgmspace.h>
+#endif
 
 #define GWC_TAM 7356
 #define GWC_TROZO 16384

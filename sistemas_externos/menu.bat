@@ -3,6 +3,9 @@ rem ============================================================================
 rem menu.bat - El sistema externo desde la linea de comandos, con un menu.
 rem Es el GENERAL (se queda junto al platformio.ini del repo); los GENERICOS
 rem compilar.bat, cargar.bat, compilar-cargar.bat y serie.bat viajan en los ZIP.
+rem La opcion 4 compila con la salida TE tambien en log.txt (junto al
+rem menu.bat, se sobrescribe en cada ejecucion): util para pasar los
+rem errores de compilacion entre las dos maquinas del proyecto.
 rem elegirYsubir.bat tambien se queda en el repo: sube un binario ya
 rem compilado sin fuentes (.hex del Mega con avrdude; .bin del ESP32 con
 rem esptool, F8-I05).
@@ -25,17 +28,19 @@ echo.
 echo  1. Ver placas conectadas y puertos COM
 echo  2. Compilar un entorno
 echo  3. Compilar y subir al aparato
-echo  4. Monitor serie (115200)
-echo  5. Subir un binario ya compilado
-echo  6. Salir
+echo  4. Compilar con log (log.txt)
+echo  5. Monitor serie (115200)
+echo  6. Subir un binario ya compilado
+echo  7. Salir
 echo.
-set /p OPCION="Elige una opcion (1-6): "
+set /p OPCION="Elige una opcion (1-7): "
 if "%OPCION%"=="1" goto PUERTOS
-if "%OPCION%"=="2" (set "ACCION=" & goto ENTORNO)
-if "%OPCION%"=="3" (set "ACCION=-t upload" & goto ENTORNO)
-if "%OPCION%"=="4" goto MONITOR
-if "%OPCION%"=="5" goto BINARIO
-if "%OPCION%"=="6" (popd & exit /b 0)
+if "%OPCION%"=="2" (set "ACCION=" & set "LOG=" & goto ENTORNO)
+if "%OPCION%"=="3" (set "ACCION=-t upload" & set "LOG=" & goto ENTORNO)
+if "%OPCION%"=="4" (set "ACCION=" & set "LOG=1" & goto ENTORNO)
+if "%OPCION%"=="5" goto MONITOR
+if "%OPCION%"=="6" goto BINARIO
+if "%OPCION%"=="7" (popd & exit /b 0)
 goto MENU
 
 :ENTORNO
@@ -65,8 +70,22 @@ set "UP="
 if not "%ACCION%"=="" set /p PUERTO="Puerto COM (Enter = el que detecte PIO): "
 if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"
 echo.
+if defined LOG goto CON_LOG
 "%PIO%" run -e %E% %ACCION% %UP%
 echo.
+pause
+goto MENU
+
+:CON_LOG
+rem La salida del compilado va TAMBIEN a log.txt (junto a este menu.bat,
+rem se sobrescribe en cada ejecucion): facil de sincronizar entre las
+rem dos maquinas. NO_COLOR quita los colores ANSI del log.
+set "NO_COLOR=1"
+echo Log: %CD%\log.txt
+echo.
+powershell -NoProfile -Command "& '%PIO%' run -e %E% %ACCION% %UP% 2>&1 | Tee-Object -FilePath 'log.txt'"
+echo.
+echo Log guardado en %CD%\log.txt
 pause
 goto MENU
 

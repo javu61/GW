@@ -52,6 +52,7 @@ echo   2. pruebas-mega    MEGA la prueba del paracaidista
 echo   3. pruebas-sd-mega MEGA la prueba con el cartucho en la SD
 echo   4. juego-mega      MEGA el juego
 echo   5. juego-sd-mega   MEGA el juego con el cartucho en la SD
+echo.
 echo   6. traza-esp32     ESP  la traza de equivalencia
 echo   7. pruebas-esp32   ESP  la prueba
 echo   8. juego-esp32     ESP  el juego

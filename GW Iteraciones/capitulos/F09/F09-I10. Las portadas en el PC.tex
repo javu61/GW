@@ -1,0 +1,109 @@
+\section{Décima iteración de la Fase 9: Las portadas en el PC}\label{sec:F09I10}
+
+\textbf{Iteración de desarrollo:} las portadas del análisis anterior
+(sección~\ref{sec:F09I09}) hechas en el PC, sobre \texttt{baseSelector} y el
+Generador. El GWC y su partici\'on no cambian ni un byte: el GWP es un
+fichero de la SD que se lee al pintar, y sin \'el (o con uno que no casa) el
+selector funciona exactamente como antes.
+
+\subsection{El GWP en la tarjeta}\label{sec:F09I10Sd}
+
+La capa SD ahora guarda los \texttt{.gwp} que llegan en la carpeta (el mismo
+filtrado de siempre: ocultos y de tama\~no cero fuera) en una lista aparte de
+la de cartuchos. El \textbf{emparejamiento es por nombre base} sin
+extensi\'on y sin distinguir may\'usculas (\texttt{Parachute.GWC} con
+\texttt{parachute.GWP} emparejan): es lo barato que pidi\'o el
+an\'alisis, y se recalcula al montar, al a\~nadir ficheros y al eliminar
+(un GWP cuyo GWC se elimina queda hu\'erfano y se ignora, nunca da error).
+
+La lectura del GWP (\texttt{leerGWP}) valida el formato del
+anexo~\ref{sec:A01GWP}: c\'odigo \texttt{GWP}, versi\'on \texttt{1},
+tama\~no total EXACTO del fichero (los tama\~nos son fijos y los define la
+versi\'on) y los dos bloques en su sitio con su tama\~no fijo. El CRC de la
+cabecera ---el \textbf{del GWC compa\~nero}--- solo se verifica cuando ya se
+conoce: contra la marca (el cartucho marcado es el de la flash, y su CRC
+vive en la NVS simulada) o contra el CRC recién calculado al elegir. As\'i
+la lista no reintroduce ninguna validaci\'on cara.
+
+\subsection{La lista con retrato}\label{sec:F09I10Lista}
+
+Con la pantalla del dise\~no (320 px de ancho), la vista se reparte como en
+la secci\'on~\ref{sec:F09I09Lista}: la lista a la izquierda (0--150 px,
+nombres a escala 2, el marcado en invertido dentro de su columna) y el
+\textbf{retrato} $160\times96$ a la derecha, con el nombre del cartucho
+debajo. En otras resoluciones la lista ocupa todo el ancho, como antes.
+
+El retrato del elemento marcado se carga en cuanto se mueve el cursor y
+repinta al llegar (la lectura es asincrona y el selector no se espera): si
+el usuario ya se movi\'o a otro elemento, la imagen que lleg\'o tarde se
+descarta. Los p\'ixeles RGB565 (byte alto primero, el formato 1 del fondo)
+se convierten a un \texttt{ImageData} y entran al canvas con
+\texttt{putImageData}, con el borde negro de marco. \textbf{Sin portada
+v\'alida}, la zona derecha muestra el nombre del cartucho en grande
+(escala 3, con salto de l\'inea) y la nota \texttt{SIN PORTADA}: nunca un
+error, como pidi\'o el an\'alisis.
+
+\subsection{La pantalla de carga}\label{sec:F09I10Carga}
+
+Al elegir, la validaci\'on completa corre primero (pantalla
+\texttt{VALIDANDO} de siempre). Si el cartucho vale y su GWP compa\~nero
+empareja por nombre, se lee el GWP y se verifica su CRC \textbf{contra el
+CRC del GWC recién calculado}: si casa, la pantalla de la copia va a la
+\textbf{portada} $320\times240$ de fondo, con el texto en el t\'itulo en
+invertido y la barra de progreso encima (la barra y su porcentaje llevan
+ahora un fondo blanco para leerse sobre la imagen). Si no hay GWP, est\'a
+corrupto o el CRC no casa, la copia se pinta como siempre: la portada es
+una mejora, nunca una dependencia. Una decisi\'on fina del desarrollo: en
+\texttt{VALIDANDO} la pantalla se queda lisa porque el CRC a\'un corre;
+la portada entra con \texttt{COPIANDO}, que es cuando el CRC ya es de
+fiar.
+
+\subsection{El Generador}\label{sec:F09I10Generador}
+
+Al exportar el par (GWI+GWC), si la ficha declara \texttt{img\_m} el
+Generador monta tambi\'en el \texttt{Nombre.GWP} y lo descarga junto al
+GWC: la portada del GWB (destinada a esto desde la
+secci\'on~\ref{sec:F05I9}) se escala con el canvas a los dos tama\~nos
+fijos con \textbf{ajuste centrado} ---el factor menor de los dos posibles,
+nunca se recorta, y el sobrante se reparte alrededor sobre fondo negro,
+con vecino m\'as cercano como el resto de escalados del Designer--- y se
+escribe en RGB565 de byte alto primero. La cabecera lleva el CRC del GWC
+recién generado (el c\'odigo \texttt{\#HHHH\#} del par, que es justo lo
+que la llave de emparejamiento exige). Sin \texttt{img\_m} no hay GWP: el
+aviso final de generaci\'on lo dice (<<Generados GWS, GWB,
+GWI y GWC>>, con <<y su GWP de
+portada>> si sali\'o).
+
+\subsection{Una carrera de la lista, de paso}\label{sec:F09I10Carrera}
+
+Las pruebas la destaparon: las exploraciones pueden solaparse
+(\texttt{Encender} abre el selector sin esperar, montar la tarjeta
+explora, cambiarla tambi\'en) y una exploraci\'on vieja que terminaba
+tarde machacaba la lista con la tarjeta anterior. Arreglo peque\~no y
+general: cada \texttt{explorar} lleva un token y \textbf{solo la \'ultima}
+aplica su lista; las que llegan tarde devuelven sin tocar nada. Lo mismo
+vale para el retrato: si el usuario ya movi\'o el cursor, la imagen que
+llega tarde se descarta.
+
+\subsection{Pruebas y criterios}\label{sec:F09I10Criterios}
+
+La suite S8 gana la \textbf{Q10} (\texttt{selPortadas}): el emparejamiento
+por nombre base (con may\'usculas mezcladas), los GWP hu\'erfanos
+ignorados, el GWP corrupto que empareja pero no lee, la llave de CRC
+contra el del compa\~nero, elegir con GWP pareja que sigue copiando SOLO
+el GWC, el retrato del marcado cargado y el ca\'ida al texto sin pareja
+v\'alida. Criterios de aceptaci\'on:
+
+\begin{itemize}
+	\item Con GWP pareja, la lista muestra el retrato del marcado y la
+	copia muestra la portada; sin GWP (o corrupto, o CRC que no casa) el
+	selector es byte a byte el de antes.
+	\item La partici\'on no crece: elegir sigue copiando SOLO el GWC, y
+	los GWP no se borran ni se copian nunca.
+	\item El Generador deja en la carpeta de destino el par GWC/GWP con
+	el mismo nombre base, y el CRC del GWP casa con el GWC reci\'en
+	generado.
+	\item Ninguna validaci\'on cara nueva en la lista: emparejar es por
+	nombre, y el CRC solo se comprueba contra lo ya conocido (marca o
+	elecci\'on).
+\end{itemize}

@@ -31,6 +31,11 @@
 //     invertido y la barra de progreso de la copia. Select abre y cierra el selector (la
 //     partida en marcha se detiene); dentro, Start elige, Stop baja ciclando y los cursores
 //     navegan arriba/abajo cuando el estilo los tiene.
+//   - Las PORTADAS (F9-I10, el formato GWP del anexo A01-GWP): los ficheros .gwp de la SD
+//     se emparejan con los GWC por nombre base; la lista (0–150 px) muestra el retrato
+//     160×96 del marcado a la derecha (o su nombre en grande si no hay pareja) y, durante
+//     la copia, la portada 320×240 detrás de la barra SIEMPRE que su CRC case con el del
+//     GWC ya validado. Nunca a la flash: es una mejora, nunca una dependencia.
 //   - El PANEL de la SD (#panelSD), junto a la pantalla: montar la carpeta, la lista con la
 //     validez y su motivo, Cargar fichero, Eliminar (con confirmación), el estado de la
 //     partición y guardar/cargar particion.bin (al cargar, la marca se RECONSTRUYE del
@@ -55,6 +60,20 @@ var baseSelector = (function () {
   const CODIGO_GWC = 'GWC';             // identificador de la cabecera
   const VERSION_GWC = '1';              // versión que se entiende (el 4º byte)
   const TAM_CABECERA = 14;              // 'GWC'+'1'+'#HHHH#'+u32 tamaño
+
+  // Las portadas GWP (F9-I10, formato del anexo A01-GWP y F9-I09): fichero
+  // compañero en la SD, NUNCA a la flash. Cabecera espejo del GWC con el
+  // CRC DEL GWC compañero (la llave de emparejamiento) y dos bloques fijos
+  // RGB565 (byte alto primero, el formato 1 del fondo): retrato 160×96 y
+  // portada 320×240. Tamaños FIJOS definidos por la versión: el tamaño
+  // total del fichero es una constante del formato.
+  const CODIGO_GWP = 'GWP';
+  const VERSION_GWP = '1';
+  const RETRATO_ANCHO = 160, RETRATO_ALTO = 96;      // bloque 0: la lista
+  const PORTADA_ANCHO = 320, PORTADA_ALTO = 240;     // bloque 1: la carga
+  const TAM_RETRATO = RETRATO_ANCHO * RETRATO_ALTO * 2;   // 30720 bytes
+  const TAM_PORTADA = PORTADA_ANCHO * PORTADA_ALTO * 2;   // 153600 bytes
+  const TAM_GWP = TAM_CABECERA + 5 + TAM_RETRATO + 5 + TAM_PORTADA;  // 184344
 
   /** ¿Está la depuración activa? Llave global GW_DEBUG (index.html). */
   function _debug() {
@@ -86,11 +105,12 @@ var baseSelector = (function () {
 
   // ---------------- La capa SD (la tarjeta simulada) ----------------
 
-  const sd = { montada: false, ficheros: [] };   // ficheros: [{nombre, file(File), tam}]
+  const sd = { montada: false, ficheros: [], gwp: [] };   // ficheros: [{nombre, file(File), tam}]; gwp: los GWP de la tarjeta (F9-I10)
 
   /**
-   * Filtra lo que NO es un cartucho de la tarjeta (F9-I01): sin la
-   * extensión .gwc, ocultos (que empiezan por punto) y de tamaño cero.
+   * Filtra lo que NO es cartucho ni portada de la tarjeta (F9-I01; los
+   * GWP entran desde F9-I10): sin extensión .gwc/.gwp, ocultos (que
+   * empiezan por punto) y de tamaño cero.
    * @param {File[]} ficheros - Los que llegan (carpeta o botón Cargar fichero).
    * @returns {{aceptados: File[], rechazados: string[]}} Los que entran en la SD y los nombres descartados.
    */
@@ -104,7 +124,7 @@ var baseSelector = (function () {
         rechazados.push(nombre + ' (oculto)');
         continue;
       }
-      if (!/\.gwc$/i.test(nombre)) { rechazados.push(nombre + ' (no es .gwc)'); continue; }
+      if (!/\.(gwc|gwp)$/i.test(nombre)) { rechazados.push(nombre + ' (no es .gwc)'); continue; }
       if (f.size === 0) { rechazados.push(nombre + ' (tamaño cero)'); continue; }
       aceptados.push(f);
     }
@@ -114,6 +134,16 @@ var baseSelector = (function () {
   /** Nombre visible del cartucho: el del fichero sin la extensión (F9-I01). */
   function _tituloDe(nombre) {
     return nombre.replace(/\.gwc$/i, '');
+  }
+
+  /**
+   * La CLAVE de emparejamiento GWC/GWP (F9-I10): el nombre base sin
+   * extensión, en minúsculas (FAT32 no distingue mayúsculas).
+   * @param {string} nombre - El nombre del fichero (con extensión).
+   * @returns {string} La clave ('parachute' para Parachute.GWC y parachute.GWP).
+   */
+  function _clavePortada(nombre) {
+    return nombre.replace(/\.(gwc|gwp)$/i, '').toLowerCase();
   }
 
   // ---------------- La capa flash (la partición simulada) ----------------
@@ -268,6 +298,7 @@ var baseSelector = (function () {
   let activo = false;           // el selector está delante (en el canvas)
   let copiando = false;         // una copia en marcha (bloquea todo lo demás)
   let seleccionPanel = -1;      // la línea elegida del panel de la SD (para Eliminar)
+  let exploracion = 0;          // token de exploración (F9-I10): solo la ÚLTIMA aplica
 
   // Elementos de la interfaz (los mira inicializar; null si no están).
   let ui = null;
@@ -365,8 +396,12 @@ var baseSelector = (function () {
   /**
    * Pinta el selector en el canvas del aparato: fondo liso, título en
    * invertido, la lista paginada con el elemento seleccionado resaltado y
-   * una línea de estado con la partición. Sin framebuffer: rectángulos
-   * directos, igual que hará el ESP32 (F9-I01).
+   * una línea de estado con la partición. Con pantalla de 320 px de ancho
+   * la vista es la de F9-I10: la lista a la IZQUIERDA (0–150 px) y el
+   * RETRATO 160×96 del elemento marcado a la derecha, con su nombre
+   * debajo; sin portada (o con GWP que no casa), el nombre en grande.
+   * Sin framebuffer: rectángulos directos, igual que hará el ESP32
+   * (F9-I01).
    * @returns {void}
    */
   function _pintar() {
@@ -379,13 +414,18 @@ var baseSelector = (function () {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, ancho, alto);
     const esc = 2;
+    // La zona del retrato solo en la pantalla del diseño (320 de ancho,
+    // F9-I10); en otras resoluciones, la lista ocupa todo el ancho.
+    const conRetrato = ancho >= 320;
+    const ANCHO_LISTA = conRetrato ? 150 : ancho;
+    const xRetrato = ancho - 160;
 
     // Título en invertido
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, ancho, ALTO_LINEA);
     _texto(ctx, 'SELECTOR DE CARTUCHOS', 4, 3, esc, '#FFFFFF');
 
-    // Lista paginada
+    // Lista paginada (columna izquierda)
     const lineasUtiles = Math.floor((alto - ALTO_LINEA * 2) / ALTO_LINEA);
     if (!sd.montada) {
       _texto(ctx, 'SIN TARJETA SD', 4, ALTO_LINEA + 6, esc, '#000000');
@@ -400,14 +440,39 @@ var baseSelector = (function () {
         const fila = i - primera;
         const y = ALTO_LINEA + 4 + fila * ALTO_LINEA;
         const e = lista[i];
-        const texto = _recortar(e.titulo, Math.floor((ancho - 20) / (6 * esc)));
+        const texto = _recortar(e.titulo, Math.floor((ANCHO_LISTA - 8) / (6 * esc)));
         if (i === indice) {           // el seleccionado, en invertido
           ctx.fillStyle = '#000000';
-          ctx.fillRect(0, y - 2, ancho, ALTO_LINEA);
+          ctx.fillRect(0, y - 2, ANCHO_LISTA, ALTO_LINEA);
           _texto(ctx, texto, 4, y, esc, '#FFFFFF');
         } else {
           _texto(ctx, texto, 4, y, esc, '#000000');
         }
+      }
+    }
+
+    // El retrato del marcado (F9-I10): la imagen 160×96 ya cargada, o el
+    // nombre en grande si no hay GWP pareja (o no casa): nunca un error.
+    if (conRetrato) {
+      const e = lista[indice];
+      const suRetrato = (e && retrato.nombre === e.nombre) ? retrato.bytes : null;
+      const img = suRetrato ? _imagenDeRgb565(suRetrato, RETRATO_ANCHO, RETRATO_ALTO) : null;
+      if (img) {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(xRetrato - 2, ALTO_LINEA + 2, RETRATO_ANCHO + 4, RETRATO_ALTO + 4);
+        ctx.putImageData(img, xRetrato, ALTO_LINEA + 4);
+        _texto(ctx, _recortar(e.titulo, Math.floor((ancho - xRetrato - 4) / (6 * esc))),
+          xRetrato, ALTO_LINEA + 4 + RETRATO_ALTO + 8, esc, '#000000');
+      } else {
+        // Sin portada: el nombre del cartucho, en grande (escala 3, con
+        // salto de línea cada 8 caracteres para nombres de 12).
+        const titulo = e ? _recortar(e.titulo, 16) : '';
+        const porLinea = 8;
+        ctx.fillStyle = '#000000';
+        for (let l = 0; l * porLinea < titulo.length && l < 2; l++)
+          _texto(ctx, titulo.substr(l * porLinea, porLinea),
+            xRetrato + 6, ALTO_LINEA + 30 + l * 24, 3, '#000000');
+        _texto(ctx, 'SIN PORTADA', xRetrato + 6, ALTO_LINEA + 84, 2, '#000000');
       }
     }
 
@@ -423,30 +488,39 @@ var baseSelector = (function () {
   /**
    * Pinta la barra de progreso de la copia (F9-I02): rectángulo con su
    * borde y el relleno al porcentaje, con el texto debajo. La llama la
-   * copia entre bloque y bloque.
+   * copia entre bloque y bloque. Con la PORTADA verificada del cartucho
+   * en marcha (F9-I10), la pantalla va a la imagen 320×240 de fondo, con
+   * el texto en el título y la barra encima; sin ella, la pantalla lisa
+   * de siempre.
    * @param {string} texto - Lo que se está haciendo.
    * @param {number} hecho - Bytes copiados.
    * @param {number} total - Bytes a copiar.
+   * @param {?ImageData} portada - La portada ya decodificada (o null).
    * @returns {void}
    */
-  function _pintarProgreso(texto, hecho, total) {
+  function _pintarProgreso(texto, hecho, total, portada) {
     const canvas = document.getElementById('pantalla');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const ancho = canvas.width, alto = canvas.height;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, ancho, alto);
+    if (portada && ancho === PORTADA_ANCHO && alto === PORTADA_ALTO)
+      ctx.putImageData(portada, 0, 0);   // la portada ocupa la pantalla
     const esc = 2;
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, ancho, ALTO_LINEA);
     _texto(ctx, _recortar(texto, Math.floor(ancho / (6 * esc)) - 3), 4, 3, esc, '#FFFFFF');
     const margen = 16;
     const anchoBarra = ancho - margen * 2;
-    const yBarra = Math.floor(alto / 2) - 10;
+    const yBarra = alto - 60;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(margen - 2, yBarra - 2, anchoBarra + 4, ALTO_LINEA + 22);
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 2;
     ctx.strokeRect(margen, yBarra, anchoBarra, ALTO_LINEA);
     const pct = total > 0 ? Math.min(1, hecho / total) : 0;
+    ctx.fillStyle = '#000000';
     ctx.fillRect(margen + 2, yBarra + 2, Math.round((anchoBarra - 4) * pct), ALTO_LINEA - 4);
     _texto(ctx, Math.round(pct * 100) + '%', margen, yBarra + ALTO_LINEA + 10, esc, '#000000');
   }
@@ -456,22 +530,137 @@ var baseSelector = (function () {
     return new Promise(r => setTimeout(r, 0));
   }
 
+  // ---------------- Las portadas GWP (F9-I10) ----------------
+
+  // El retrato del elemento marcado, ya leído (la lista lo pinta sin
+  // esperas en los repintados). bytes es RGB565 crudo, o null si no hay
+  // portada pareja (o está corrupta, o su CRC no casa con la marca).
+  let retrato = { nombre: '', bytes: null };
+
+  /**
+   * Recalcula el emparejamiento GWC/GWP de la tarjeta (F9-I10): cada GWP
+   * vale solo si hay un GWC con su MISMO nombre base (sin extensión, sin
+   * distinguir mayúsculas). Los GWP huérfanos se quedan en la tarjeta
+   * pero se ignoran: nunca dan error.
+   * @returns {void}
+   */
+  function _recalcularPortadas() {
+    sd.portadas = {};
+    for (const p of sd.gwp) {
+      const clave = _clavePortada(p.nombre);
+      if (sd.ficheros.some(f => _clavePortada(f.nombre) === clave))
+        sd.portadas[clave] = p;
+    }
+  }
+
+  /**
+   * Lee y valida el GWP compañero de un cartucho (F9-I10, formato del
+   * anexo A01-GWP): cabecera GWP+'1', tamaño EXACTO del formato (los
+   * tamaños son fijos y los define la versión) y los dos bloques en su
+   * sitio. El CRC de la cabecera es el DEL GWC compañero: solo se
+   * verifica cuando ya se conoce (la marca, o el CRC recién calculado al
+   * elegir); emparejar para la lista es solo por nombre.
+   * @param {Object} gwp - La entrada GWP de la capa SD {nombre, file, tam}.
+   * @param {?number} crcEsperado - El CRC del GWC compañero (null: no se verifica).
+   * @returns {Promise<?Object>} {retrato, portada} (RGB565 crudo) o null si no vale.
+   */
+  async function _leerGWP(gwp, crcEsperado) {
+    try {
+      const bytes = new Uint8Array(await gwp.file.arrayBuffer());
+      if (bytes.length !== TAM_GWP) return null;            // el tamaño lo fija la versión
+      if (String.fromCharCode(bytes[0], bytes[1], bytes[2]) !== CODIGO_GWP) return null;
+      if (String.fromCharCode(bytes[3]) !== VERSION_GWP) return null;
+      const tamDeclarado = bytes[10] | (bytes[11] << 8) | (bytes[12] << 16) | (bytes[13] << 24);
+      if (tamDeclarado >>> 0 !== TAM_GWP) return null;
+      if (crcEsperado !== null && crcEsperado !== undefined) {
+        const codigo = String.fromCharCode(...bytes.subarray(4, 10));
+        if (codigo.toUpperCase() !== _codigoDeCRC(crcEsperado >>> 0)) return null;
+      }
+      // Los dos bloques, en su sitio y con su tamaño fijo.
+      if (bytes[14] !== 0) return null;                     // retrato
+      if (((bytes[15] | (bytes[16] << 8) | (bytes[17] << 16) | (bytes[18] << 24)) >>> 0) !== TAM_RETRATO) return null;
+      const p1 = TAM_CABECERA + 5 + TAM_RETRATO;
+      if (bytes[p1] !== 1) return null;                     // portada
+      if (((bytes[p1 + 1] | (bytes[p1 + 2] << 8) | (bytes[p1 + 3] << 16) | (bytes[p1 + 4] << 24)) >>> 0) !== TAM_PORTADA) return null;
+      return {
+        retrato: bytes.subarray(TAM_CABECERA + 5, TAM_CABECERA + 5 + TAM_RETRATO),
+        portada: bytes.subarray(p1 + 5, p1 + 5 + TAM_PORTADA)
+      };
+    } catch (e) { return null; }   // ilegible: sin portada, nunca un error
+  }
+
+  /**
+   * Convierte píxeles RGB565 (byte alto primero, el formato 1 del fondo)
+   * en un ImageData para el canvas del aparato. En entornos sin canvas
+   * (las pruebas en Node) devuelve null y el selector cae al texto.
+   * @param {Uint8Array} bytes - RGB565 crudo, 2 bytes por píxel.
+   * @param {number} ancho - Ancho de la imagen.
+   * @param {number} alto - Alto de la imagen.
+   * @returns {?ImageData} La imagen lista para putImageData.
+   */
+  function _imagenDeRgb565(bytes, ancho, alto) {
+    if (typeof ImageData === 'undefined') return null;
+    const img = new ImageData(ancho, alto);
+    const d = img.data;
+    for (let p = 0; p < ancho * alto; p++) {
+      const v = (bytes[p * 2] << 8) | bytes[p * 2 + 1];
+      d[p * 4] = Math.round(((v >> 11) & 0x1F) * 255 / 31);
+      d[p * 4 + 1] = Math.round(((v >> 5) & 0x3F) * 255 / 63);
+      d[p * 4 + 2] = Math.round((v & 0x1F) * 255 / 31);
+      d[p * 4 + 3] = 255;
+    }
+    return img;
+  }
+
+  /**
+   * Carga el retrato del elemento marcado (F9-I10): empareja por NOMBRE
+   * (barato) y verifica el CRC del GWP solo contra lo ya conocido: la
+   * marca, si el cartucho marcado es el que está en la flash. La lectura
+   * es asincrona y el repintado no se espera: cuando llega, si el
+   * elemento sigue marcado, se pinta.
+   * @returns {Promise<void>}
+   */
+  async function _cargarRetrato() {
+    const e = lista[indice];
+    if (!e) { retrato = { nombre: '', bytes: null }; return; }
+    const clave = _clavePortada(e.nombre);
+    const gwp = sd.portadas ? sd.portadas[clave] : null;
+    let img = null;
+    if (gwp) {
+      // El CRC solo se verifica si el cartucho marcado ES el de la flash
+      // (única vez que se conoce un CRC sin leer el GWC entero).
+      const crcEsperado = (marca.valida && marca.nombre === e.nombre) ? marca.crc : null;
+      const leido = await _leerGWP(gwp, crcEsperado);
+      if (leido) img = leido.retrato;
+    }
+    if (lista[indice] && lista[indice].nombre === e.nombre) {   // sigue marcado
+      retrato = { nombre: e.nombre, bytes: img };
+      if (activo && !copiando) _pintar();
+    }
+  }
+
   // ---------------- Explorar y elegir ----------------
 
   /**
    * EXPLORAR (F9-I05): deja la lista ordenada alfabéticamente con SOLO el
    * nombre de cada cartucho, leído del Bloque 0 con los primeros bytes
    * del fichero. Validar cada fichero entero (CRC del cuerpo) es caro:
-   * la validación completa se hace AL ELEGIR.
+   * la validación completa se hace AL ELEGIR. Puede haber exploraciones
+   * solapadas (abrir/montar/cambiar la SD van cada uno por su lado,
+   * F9-I10): solo aplica la ÚLTIMA — las anteriores devuelven sin tocar
+   * nada, como quien llega tarde a una foto.
    * @returns {Promise<Object[]>} La lista con {nombre, titulo, tam}.
    */
   async function explorar() {
+    const token = ++exploracion;
     const orden = sd.ficheros.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
     const nueva = [];
     for (const entrada of orden) nueva.push(await _tituloDeEntrada(entrada));
+    if (token !== exploracion) return lista;   // llegó otra exploración: esta no aplica
     lista = nueva;
     if (indice >= lista.length) indice = 0;
     _refrescarUI();
+    _cargarRetrato();          // el retrato del marcado, sin esperar (F9-I10)
     return lista;
   }
 
@@ -502,7 +691,7 @@ var baseSelector = (function () {
    * @param {number} tam - Tamaño del fichero.
    * @returns {Promise<boolean>} false si el corte simulado abortó la copia.
    */
-  async function _copiarPorBloques(entrada, tam) {
+  async function _copiarPorBloques(entrada, tam, portada) {
     _borrarSectores(tam);
     let escrito = 0;
     while (escrito < tam) {
@@ -510,7 +699,7 @@ var baseSelector = (function () {
       const trozo = await entrada.file.slice(escrito, escrito + n).arrayBuffer();
       flash.set(new Uint8Array(trozo), escrito);
       escrito += n;
-      _pintarProgreso('COPIANDO ' + _recortar(_tituloDe(entrada.nombre), 20), escrito, tam);
+      _pintarProgreso('COPIANDO ' + _recortar(_tituloDe(entrada.nombre), 20), escrito, tam, portada);
       await _respirar();
       if (corteSimulado && escrito >= Math.floor(tam / 2) && escrito < tam) {
         // Corte simulado (F9-I01): la copia muere a mitad. La marca ya
@@ -556,9 +745,19 @@ var baseSelector = (function () {
         }
         return { ok: false, motivo: valido.motivo, copiado: false };
       }
+      // F9-I10: la PORTADA del GWP compañero, ahora que el CRC del GWC
+      // ya está calculado (la verificación de la pareja que pide F9-I09).
+      // Sin GWP, corrupto o con CRC que no casa: pantalla de progreso de
+      // siempre — la portada es una mejora, nunca una dependencia.
+      let portada = null;
+      const gwpElegido = sd.portadas ? sd.portadas[_clavePortada(entrada.nombre)] : null;
+      if (gwpElegido) {
+        const leido = await _leerGWP(gwpElegido, valido.crc);
+        if (leido) portada = _imagenDeRgb565(leido.portada, PORTADA_ANCHO, PORTADA_ALTO);
+      }
       // 2. Marca fuera (lo primero), 3. copia por bloques, 4. verificar.
       _invalidarMarca();
-      const completo = await _copiarPorBloques(entrada, e.tam);
+      const completo = await _copiarPorBloques(entrada, e.tam, portada);
       if (!completo) {
         copiando = false;
         if (activo) _pintar();       // la lista vuelve a la pantalla
@@ -700,28 +899,43 @@ var baseSelector = (function () {
       return;
     }
     if (numero === '7') {                        // Stop: baja ciclando
-      if (lista.length > 0) { indice = (indice + 1) % lista.length; _pintar(); }
+      if (lista.length > 0) { _mover(1); }
       return;
     }
     if (numero === '8') { cerrar(); return; }    // Select: cerrar
     if (nav.subir && numero === nav.subir) {     // cursor arriba
-      if (lista.length > 0) { indice = (indice + lista.length - 1) % lista.length; _pintar(); }
+      if (lista.length > 0) { _mover(-1); }
       return;
     }
     if (nav.bajar && numero === nav.bajar) {     // cursor abajo
-      if (lista.length > 0) { indice = (indice + 1) % lista.length; _pintar(); }
+      if (lista.length > 0) { _mover(1); }
       return;
     }
     // Cualquier otro botón del juego: sin función en el selector.
+  }
+
+  /**
+   * Mueve el marcado y refresca la vista (F9-I10): repinta la lista y
+   * pide el retrato del nuevo elemento (la lectura es asincrona y
+   * repinta sola al llegar).
+   * @param {number} delta - +1 o -1 (ciclando).
+   * @returns {void}
+   */
+  function _mover(delta) {
+    indice = (indice + delta + lista.length) % lista.length;
+    _pintar();
+    _cargarRetrato();
   }
 
   // ---------------- La SD del panel ----------------
 
   /**
    * MONTA la carpeta que hace de tarjeta (el input webkitdirectory).
-   * SUSTITUYE lo que hubiera montado (es otra tarjeta).
+   * SUSTITUYE lo que hubiera montado (es otra tarjeta). Los GWP que
+   * vengan en la carpeta se guardan aparte (F9-I10) y se emparejan
+   * después con los GWC por nombre base.
    * @param {FileList|File[]} ficheros - Los ficheros del input.
-   * @returns {Object} {montados, rechazados} para la barra de estado.
+   * @returns {Object} {montados, rechazados, portadas} para la barra de estado.
    */
   function montarCarpeta(ficheros) {
     const listaArchivos = Array.from(ficheros || []);
@@ -729,35 +943,44 @@ var baseSelector = (function () {
     // FAT32: los nombres de la raíz /cartuchos son únicos (se ignoran repetidos).
     const vistos = new Set();
     sd.ficheros = [];
+    sd.gwp = [];
     for (const f of aceptados) {
       if (vistos.has(f.name)) { rechazados.push(f.name + ' (repetido)'); continue; }
       vistos.add(f.name);
+      if (/\.gwp$/i.test(f.name)) { sd.gwp.push({ nombre: f.name, file: f, tam: f.size }); continue; }
       sd.ficheros.push({ nombre: f.name, file: f, tam: f.size });
     }
+    _recalcularPortadas();
     sd.montada = true;
     indice = 0;
     _refrescarUI();
     if (activo) explorar().then(_pintar);
-    return { montados: sd.ficheros.length, rechazados: rechazados };
+    return { montados: sd.ficheros.length, rechazados: rechazados, portadas: Object.keys(sd.portadas).length };
   }
 
   /**
    * AÑADE ficheros a la tarjeta (el botón «Cargar fichero»: meter un
-   * .gwc en la SD). Si no había tarjeta montada, la monta.
+   * .gwc — o su .gwp compañero — en la SD). Si no había tarjeta montada,
+   * la monta.
    * @param {FileList|File[]} ficheros
-   * @returns {Object} {montados, rechazados}
+   * @returns {Object} {montados, rechazados, portadas}
    */
   function cargarFicheros(ficheros) {
     const listaArchivos = Array.from(ficheros || []);
     const { aceptados, rechazados } = _filtrarSD(listaArchivos);
     for (const f of aceptados) {
-      if (sd.ficheros.some(x => x.nombre === f.name)) { rechazados.push(f.name + ' (repetido)'); continue; }
-      sd.ficheros.push({ nombre: f.name, file: f, tam: f.size });
+      const yaEsta = /\.gwp$/i.test(f.name)
+        ? sd.gwp.some(x => x.nombre === f.name)
+        : sd.ficheros.some(x => x.nombre === f.name);
+      if (yaEsta) { rechazados.push(f.name + ' (repetido)'); continue; }
+      if (/\.gwp$/i.test(f.name)) sd.gwp.push({ nombre: f.name, file: f, tam: f.size });
+      else sd.ficheros.push({ nombre: f.name, file: f, tam: f.size });
     }
+    _recalcularPortadas();
     sd.montada = true;
     _refrescarUI();
     if (activo) explorar().then(_pintar);
-    return { montados: aceptados.length, rechazados: rechazados };
+    return { montados: aceptados.length, rechazados: rechazados, portadas: Object.keys(sd.portadas).length };
   }
 
   /**
@@ -771,6 +994,7 @@ var baseSelector = (function () {
     if (i < 0) return false;
     if (!_debug() && !window.confirm('¿Eliminar ' + nombre + ' de la SD?')) return false;
     sd.ficheros.splice(i, 1);
+    _recalcularPortadas();     // su GWP compañero queda sin pareja: ignorado
     if (seleccionPanel >= sd.ficheros.length) seleccionPanel = sd.ficheros.length - 1;
     _refrescarUI();
     if (activo) explorar().then(_pintar);
@@ -964,6 +1188,23 @@ var baseSelector = (function () {
     tamParticion: () => TAM_PARTICION,
     bytesParticion: () => flash.subarray(0, marca.valida ? marca.tam : TAM_PARTICION),
     copiando: () => copiando,
+    // Las portadas GWP (F9-I10)
+    seleccionar: (i) => {
+      if (!lista.length || i < 0 || i >= lista.length) return;
+      indice = i;
+      _pintar();
+      _cargarRetrato();
+    },
+    portadas: () => Object.keys(sd.portadas || {}).slice().sort(),
+    leerGWP: async (nombre, crcEsperado) => {
+      const gwp = (sd.portadas || {})[_clavePortada(nombre)];
+      if (!gwp) return { ok: false, motivo: 'sin GWP pareja' };
+      const leido = await _leerGWP(gwp, crcEsperado);
+      return leido ? { ok: true, motivo: null, retrato: leido.retrato, portada: leido.portada }
+        : { ok: false, motivo: 'el GWP no vale (formato o CRC)' };
+    },
+    retratoActual: () => Object.assign({}, retrato),
+    cargarRetrato: () => _cargarRetrato(),
     // Utilidades compartidas (las mismas constantes que el formato GWC)
     crc16: _crc16, codigoDeCRC: _codigoDeCRC
   };

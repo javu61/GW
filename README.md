@@ -185,26 +185,3 @@ Con expresiones regulares (Alt+R):
 
 
 
-Compiling .pio\build\pruebas-esp32\src\carga_h\carga_h.cpp.o
-Compiling .pio\build\pruebas-esp32\src\esp\grafico_esp.cpp.o
-Compiling .pio\build\pruebas-esp32\src\nucleo\cartucho.cpp.o
-Compiling .pio\build\pruebas-esp32\src\nucleo\comprobacion.cpp.o
-src/carga_h/carga_h.cpp:19:10: fatal error: avr/pgmspace.h: No such file or directory
-   19 | #include <avr/pgmspace.h>
-      |          ^~~~~~~~~~~~~~~~
-compilation terminated.
-*** [.pio\build\pruebas-esp32\src\carga_h\carga_h.cpp.o] Error 1
-src/esp/grafico_esp.cpp: In function 'void pintarFondo()':
-src/esp/grafico_esp.cpp:104:9: error: 'class Adafruit_ILI9341' has no member named 'pushColors'; did you mean 'pushColor'?
-  104 |     tft.pushColors(filaFondo, ancho, true);
-      |         ^~~~~~~~~~
-      |         pushColor
-*** [.pio\build\pruebas-esp32\src\esp\grafico_esp.cpp.o] Error 1
-============================================= [FAILED] Took 35.42 seconds =============================================
-
-Environment    Status    Duration
--------------  --------  ------------
-pruebas-esp32  FAILED    00:00:35.417
-======================================== 1 failed, 0 succeeded in 00:00:35.417 ========================================
-
-Presione una tecla para continuar . . .

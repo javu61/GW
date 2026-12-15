@@ -42,25 +42,25 @@ goto MENU
 cls
 call :deducir
 echo Entorno (Enter = deducido por las carpetas src/):
-echo   1. pruebas-mega    la prueba del paracaidista en el Mega
-echo   2. juego-mega      el juego en el Mega
-echo   3. traza-mega      la traza de equivalencia en el Mega
-echo   4. pruebas-esp32   la prueba en el ESP32
-echo   5. juego-esp32     el juego en el ESP32
-echo   6. juego-sd-mega   el juego con el cartucho en la SD
-echo   7. pruebas-sd-mega la prueba con el cartucho en la SD
-echo   8. traza-esp32     la traza de equivalencia en el ESP32
+echo   1. traza-mega      MEGA la traza de equivalencia
+echo   2. pruebas-mega    MEGA la prueba del paracaidista
+echo   3. pruebas-sd-mega MEGA la prueba con el cartucho en la SD
+echo   4. juego-mega      MEGA el juego
+echo   5. juego-sd-mega   MEGA el juego con el cartucho en la SD
+echo   6. traza-esp32     ESP  la traza de equivalencia
+echo   7. pruebas-esp32   ESP  la prueba
+echo   8. juego-esp32     ESP  el juego
 echo.
 set "E=%DEDUCIDO%"
 set /p OP="Elige (1-8) o Enter para %DEDUCIDO%: "
-if "%OP%"=="1" set "E=pruebas-mega"
-if "%OP%"=="2" set "E=juego-mega"
-if "%OP%"=="3" set "E=traza-mega"
-if "%OP%"=="4" set "E=pruebas-esp32"
-if "%OP%"=="5" set "E=juego-esp32"
-if "%OP%"=="6" set "E=juego-sd-mega"
-if "%OP%"=="7" set "E=pruebas-sd-mega"
-if "%OP%"=="8" set "E=traza-esp32"
+if "%OP%"=="1" set "E=traza-mega"
+if "%OP%"=="2" set "E=pruebas-mega"
+if "%OP%"=="3" set "E=pruebas-sd-mega"
+if "%OP%"=="4" set "E=juego-mega"
+if "%OP%"=="5" set "E=juego-sd-mega"
+if "%OP%"=="6" set "E=traza-esp32"
+if "%OP%"=="7" set "E=pruebas-esp32"
+if "%OP%"=="8" set "E=juego-esp32"
 set "UP="
 if not "%ACCION%"=="" set /p PUERTO="Puerto COM (Enter = el que detecte PIO): "
 if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"

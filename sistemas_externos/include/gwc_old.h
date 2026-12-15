@@ -8,7 +8,11 @@
 // (F6-I09): azul cielo RGB(112,197,255); el Designer lo deja en blanco.
 // Si se regenera desde el Designer, vuelve el blanco y hay que reparchear.
 
+#if defined(__AVR__)                 // en el ESP32 la cabecera es <pgmspace.h>
 #include <avr/pgmspace.h>
+#else
+#include <pgmspace.h>
+#endif
 
 #define GWC_TAM 7356
 

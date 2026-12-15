@@ -34,6 +34,10 @@
 //   Q9  Las tres máquinas del simulador completo (F9-I06): los botones 2/4/5 de la barra
 //       cambian la máquina SIN editor (reinician: cartucho y flash fuera, la SD se conserva,
 //       el selector delante) y la activa queda marcada.
+//   Q10 Las portadas GWP (F9-I10): la SD empareja los .gwp con los .gwc POR NOMBRE BASE
+//       (sin mayúsculas; los huérfanos se ignoran); leerGWP valida el formato (tamaño fijo,
+//       bloques) y el CRC contra el del GWC conocido; elegir con GWP pareja sigue copiando
+//       SOLO el GWC; el retrato del marcado se carga (y sin pareja, cae al texto).
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -537,6 +541,99 @@
     return out;
   }
 
+  // ---------------- Q10: las portadas GWP ----------------
+
+  /** Monta un GWP del formato v1 (anexo A01-GWP): cabecera espejo con el
+   * CRC que se le pida y los dos bloques fijos con su relleno. */
+  function _gwp(crcDeclarado, rellenoRetrato, rellenoPortada) {
+    const g = new Uint8Array(184344);
+    g.set([0x47, 0x57, 0x50, 0x31]);                    // 'GWP' + '1'
+    const codigo = baseSelector.codigoDeCRC(crcDeclarado);
+    for (let k = 0; k < 6; k++) g[4 + k] = codigo.charCodeAt(k);
+    new DataView(g.buffer).setUint32(10, g.length, true);
+    g[14] = 0;                                          // bloque 0: retrato
+    new DataView(g.buffer).setUint32(15, 30720, true);
+    g.fill(rellenoRetrato, 19, 19 + 30720);
+    const p1 = 19 + 30720;                              // bloque 1: portada
+    g[p1] = 1;
+    new DataView(g.buffer).setUint32(p1 + 1, 153600, true);
+    g.fill(rellenoPortada, p1 + 5, p1 + 5 + 153600);
+    return g;
+  }
+
+  async function _pruebaQ10() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    _limpiarSelector();
+    await _cargarSetup();
+
+    const bueno = await _bueno();
+    const crcBueno = baseSelector.crc16(bueno.subarray(14)) >>> 0;
+    const bueno2 = _bueno2();
+    const crc2 = baseSelector.crc16(bueno2.subarray(14)) >>> 0;
+    const gwpBueno = _gwp(crcBueno, 0xA5, 0x3C);        // la pareja de paracaidas
+    const gwpCorrupto = _gwp(crc2, 0xA5, 0x3C);
+    gwpCorrupto[0] = 0x58;                              // 'X': formato roto
+    const gwpHuerfano = _gwp(crc2, 0xA5, 0x3C);         // sin GWC con su nombre
+
+    const lista = await _montarSD([
+      U.fichero('paracaidas.GWC', bueno),
+      U.fichero('segundo.gwc', bueno2),
+      U.fichero('Paracaidas.GWP', gwpBueno),            // mayúsculas y minúsculas mezcladas
+      U.fichero('segundo.GWP', gwpCorrupto),            // pareja de segundo, pero corrupto
+      U.fichero('huerfano.GWP', gwpHuerfano)            // sin GWC: ignorado
+    ]);
+
+    // El emparejamiento es POR NOMBRE BASE (sin mayúsculas): el GWP
+    // corrupto de segundo EMPAREJA por nombre y falla al LEER; los GWP
+    // huérfanos ni eso (nunca dan error).
+    ok('Q10: los GWP con GWC de su nombre emparejan (el corrupto falla al leer)',
+      U.igual(baseSelector.portadas(), ['paracaidas', 'segundo']), JSON.stringify(baseSelector.portadas()));
+    ok('Q10: los GWP no entran en la lista de cartuchos',
+      U.igual(lista.map(e => e.nombre), ['paracaidas.GWC', 'segundo.gwc']),
+      JSON.stringify(lista.map(e => e.nombre)));
+
+    // La lectura: formato + tamaños fijos + CRC del GWC compañero
+    const r = await baseSelector.leerGWP('paracaidas.GWC', crcBueno);
+    ok('Q10: leerGWP con el CRC del compañero vale',
+      r.ok === true && r.retrato.length === 30720 && r.portada.length === 153600, JSON.stringify(r.ok));
+    ok('Q10: los bloques llegan con su contenido',
+      r.ok && r.retrato[0] === 0xA5 && r.retrato[1] === 0xA5 && r.portada[0] === 0x3C, '');
+    const rMal = await baseSelector.leerGWP('paracaidas.GWC', (crcBueno ^ 0xFFFF) & 0xFFFF);
+    ok('Q10: el GWP con otro CRC no vale (la llave es el CRC del GWC)',
+      rMal.ok === false && rMal.motivo === 'el GWP no vale (formato o CRC)', rMal.motivo);
+    const rCorrupto = await baseSelector.leerGWP('segundo.gwc', crc2);
+    ok('Q10: el GWP corrupto no vale', rCorrupto.ok === false, rCorrupto.motivo);
+    const rHuerfano = await baseSelector.leerGWP('huerfano.gwc', crc2);
+    ok('Q10: un GWP sin GWC no empareja', rHuerfano.ok === false, rHuerfano.motivo);
+
+    // Elegir NO cambia por las portadas: la copia sigue llevando SOLO el GWC.
+    const e1 = await baseSelector.elegir(0, { jugar: false });
+    ok('Q10: elegir con GWP pareja copia y marca como siempre',
+      e1.ok === true && e1.copiado === true && baseSelector.marcaActual().valida === true, JSON.stringify(e1));
+    ok('Q10: la partición sigue siendo SOLO el GWC',
+      baseSelector.bytesParticion().length === bueno.length, String(baseSelector.bytesParticion().length));
+    // El retrato del marcado (el CRC se verifica contra la marca, ya conocida)
+    baseSelector.seleccionar(0);
+    await baseSelector.cargarRetrato();
+    const retrato = baseSelector.retratoActual();
+    ok('Q10: el retrato del marcado se carga del GWP',
+      retrato.nombre === 'paracaidas.GWC' && retrato.bytes && retrato.bytes.length === 30720,
+      JSON.stringify({ nombre: retrato.nombre, bytes: retrato.bytes && retrato.bytes.length }));
+
+    // Sin pareja válida: el segundo cae al texto (bytes null, sin error)
+    const e2 = await baseSelector.elegir(1, { jugar: false });
+    ok('Q10: elegir sin GWP válido sigue funcionando',
+      e2.ok === true && e2.copiado === true, JSON.stringify(e2));
+    baseSelector.seleccionar(1);
+    await baseSelector.cargarRetrato();
+    const retrato2 = baseSelector.retratoActual();
+    ok('Q10: sin GWP válido el retrato cae al texto (null, sin error)',
+      retrato2.nombre === 'segundo.gwc' && retrato2.bytes === null,
+      JSON.stringify({ nombre: retrato2.nombre, bytes: retrato2.bytes }));
+    return out;
+  }
+
   // ---------------- Registro ----------------
 
   Pruebas.registrar([
@@ -548,7 +645,8 @@
     { id: 'selLimpiar', grupo: 'selector', nombre: 'Q6 limpiar la flash y el simulador independiente', destructiva: true, ejecutar: () => _pruebaQ6() },
     { id: 'selEstados', grupo: 'selector', nombre: 'Q7 los dos estados del simulador', destructiva: true, ejecutar: () => _pruebaQ7() },
     { id: 'selParticion', grupo: 'selector', nombre: 'Q8 cargar particion.bin', destructiva: true, ejecutar: () => _pruebaQ8() },
-    { id: 'selEstilos', grupo: 'selector', nombre: 'Q9 las tres máquinas del simulador', destructiva: true, ejecutar: () => _pruebaQ9() }
+    { id: 'selEstilos', grupo: 'selector', nombre: 'Q9 las tres máquinas del simulador', destructiva: true, ejecutar: () => _pruebaQ9() },
+    { id: 'selPortadas', grupo: 'selector', nombre: 'Q10 las portadas GWP', destructiva: true, ejecutar: () => _pruebaQ10() }
   ]);
 })();
 

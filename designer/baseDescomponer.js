@@ -4837,6 +4837,108 @@ const baseDescomponer = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
+  // ---------------- El GWP, la portada del cartucho (F9-I10) ----------------
+
+  /** Tamaños fijos del formato GWP versión 1 (anexo A01-GWP): dos bloques
+   *  RGB565 de 2 bytes por píxel, byte alto primero (el formato 1 del
+   *  fondo). El tamaño total del fichero es constante. */
+  const GWP_RETRATO = 160 * 96 * 2;      // 30720 bytes, bloque 0 (la lista)
+  const GWP_PORTADA = 320 * 240 * 2;     // 153600 bytes, bloque 1 (la carga)
+  const GWP_TOTAL = 14 + 5 + GWP_RETRATO + 5 + GWP_PORTADA;   // 184344
+
+  /**
+   * Escala una imagen a un tamaño fijo con AJUSTE CENTRADO (F9-I10):
+   * el factor es el menor de los dos posibles (nunca se recorta) y el
+   * sobrante se reparte alrededor; el fondo queda negro. Vecino más
+   * cercano, como el resto de escalados del Designer.
+   * @param {HTMLImageElement|CanvasImageSource} img - La imagen origen.
+   * @param {number} ancho - Ancho destino.
+   * @param {number} alto - Alto destino.
+   * @returns {Uint8ClampedArray} Los píxeles RGBA del destino.
+   */
+  function _escalarCentrado(img, ancho, alto) {
+    const c = document.createElement('canvas');
+    c.width = ancho; c.height = alto;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, ancho, alto);
+    const esc = Math.min(ancho / img.width, alto / img.height);
+    const dw = Math.round(img.width * esc), dh = Math.round(img.height * esc);
+    ctx.drawImage(img, Math.round((ancho - dw) / 2), Math.round((alto - dh) / 2), dw, dh);
+    return ctx.getImageData(0, 0, ancho, alto).data;
+  }
+
+  /**
+   * RGBA (el canvas) a RGB565 con byte ALTO primero, el formato 1 del
+   * fondo (5 bits R, 6 bits G, 5 bits B). El canal alfa se ignora: la
+   * portada es opaca.
+   * @param {Uint8ClampedArray} datos - Píxeles RGBA.
+   * @param {number} nPíxeles - Cantidad de píxeles.
+   * @returns {Uint8Array} RGB565, 2 bytes por píxel.
+   */
+  function _rgb565DeRgba(datos, nPíxeles) {
+    const b = new Uint8Array(nPíxeles * 2);
+    for (let p = 0; p < nPíxeles; p++) {
+      const v = ((datos[p * 4] >> 3) << 11) | ((datos[p * 4 + 1] >> 2) << 5) | (datos[p * 4 + 2] >> 3);
+      b[p * 2] = v >> 8;                     // byte alto primero (F05-I14, formato 1)
+      b[p * 2 + 1] = v & 0xFF;
+    }
+    return b;
+  }
+
+  /**
+   * MONTA el GWP (F9-I10, formato del anexo A01-GWP): cabecera espejo de
+   * 14 bytes — «GWP»+'1' + el CRC DEL GWC compañero + tamaño total u32
+   * little-endian — y los dos bloques fijos, retrato 160×96 y portada
+   * 320×240, con la portada img_m del GWB escalada con ajuste centrado.
+   * Es un tema fijo y de generación lenta: RGB565 puro, sin paletas ni
+   * compresión.
+   * @param {?HTMLImageElement} imgM - La portada del GWB (null: no hay GWP).
+   * @param {string} codigoGWC - El CRC del GWC recién generado («#HHHH#»).
+   * @returns {?Uint8Array} El fichero GWP completo, o null sin img_m/código.
+   */
+  function _generarGWP(imgM, codigoGWC) {
+    if (!imgM || !codigoGWC) return null;
+    const codigo = String(codigoGWC);
+    if (!/^#[0-9A-Fa-f]{4}#$/.test(codigo)) return null;   // el CRC del GWC, tal cual
+    const gwp = new Uint8Array(GWP_TOTAL);
+    // Cabecera espejo del GWC
+    gwp[0] = 0x47; gwp[1] = 0x57; gwp[2] = 0x50;      // 'GWP'
+    gwp[3] = 0x31;                                    // versión '1'
+    for (let k = 0; k < 6; k++) gwp[4 + k] = codigo.charCodeAt(k);
+    new DataView(gwp.buffer).setUint32(10, GWP_TOTAL, true);
+    // Bloque 0: el retrato 160×96 (la lista del selector)
+    gwp[14] = 0;
+    new DataView(gwp.buffer).setUint32(15, GWP_RETRATO, true);
+    gwp.set(_rgb565DeRgba(_escalarCentrado(imgM, 160, 96), 160 * 96), 19);
+    // Bloque 1: la portada 320×240 (la pantalla de carga)
+    const p1 = 14 + 5 + GWP_RETRATO;
+    gwp[p1] = 1;
+    new DataView(gwp.buffer).setUint32(p1 + 1, GWP_PORTADA, true);
+    gwp.set(_rgb565DeRgba(_escalarCentrado(imgM, 320, 240), 320 * 240), p1 + 5);
+    return gwp;
+  }
+
+  /**
+   * Descarga el fichero .GWP de la portada (junto al GWC, mismo nombre
+   * base; el selector de la SD los empareja por él).
+   * @param {Uint8Array} bytes - El fichero GWP completo.
+   * @param {string} nombre - El nombre del cartucho.
+   * @returns {void}
+   */
+  function _descargarGWP(bytes, nombre) {
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = _nombreFichero(nombre, '.GWP');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
   /**
    * Descarga el GWS del setup vigente (F5-I17, M9/M11): con el GWC
    * sale también su setup (real o derivado del cartucho), para que la
@@ -5083,6 +5185,12 @@ const baseDescomponer = (() => {
     // verificada arriba, para que vayan de la mano.
     if (tamGWI) {
       _descargarGWC(gwc.bytes, json.nombre);   // el GWC se descarga SOLO cuando el GWI se ha guardado (sin GWC huérfano)
+      // F9-I10: la PORTADA GWP sale junto al GWC si el GWB declara img_m
+      // (su destino desde F05-I09); el CRC de la cabecera es el del GWC
+      // recién generado. Sin img_m no hay GWP: legítimo, el selector
+      // cae al texto.
+      const gwp = _generarGWP(imagenesFicha.img_m, gwc.codigo);
+      if (gwp) _descargarGWP(gwp, json.nombre);
       // F5-I17 (M9): el GWC YA NO SE VA SOLO: con él sale el GWS del
       // setup vigente (real o derivado del cartucho), así la carpeta de
       // destino queda con TODO lo necesario (F5-I19: el GWC binario
@@ -5090,7 +5198,8 @@ const baseDescomponer = (() => {
       const setup = (typeof baseDirector !== 'undefined') ? baseDirector.datosSetup() : null;
       if (setup) _descargarGWS(setup);
       const gwbOk = await baseFicha.guardar();
-      if (gwbOk) baseDirector.avisar('Generados GWS, GWB, GWI y GWC (' + json.nombre + ').' + avisoPar + avisoMemoria);
+      if (gwbOk) baseDirector.avisar('Generados GWS, GWB, GWI y GWC' +
+        (gwp ? ' (y su GWP de portada)' : '') + ' (' + json.nombre + ').' + avisoPar + avisoMemoria);
     }
     // F5-I7: los dos tamaños del par, a la vista en el Editor
     // F5-I7+: la línea de deduplicación, DEBAJO de la de tamaños del

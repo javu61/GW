@@ -1,4 +1,5 @@
 // pruebas/equivalenciaGWC.js — F5-I13 (+ cartucho completo y semillas, F5-I14)
+// SE USA EN: se ejecuta por línea de órdenes (Node + Puppeteer); no forma parte del editor.
 // ================================================================================================
 // PROPÓSITO
 //   Comprueba que un GWC generado desde un GWI es EQUIVALENTE a él: mismos datos de configuración

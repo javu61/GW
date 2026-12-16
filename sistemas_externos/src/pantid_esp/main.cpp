@@ -1,4 +1,5 @@
 // La prueba de la pantalla del ESP32 (F8-I01): el primer programa del
+// SE USA EN: solo el entorno pantid-esp32.
 // proyecto en tocar el aparato ESP32. Repite las comprobaciones de la
 // prueba del Mega (F7-I01): identifica la placa por el serie, recorre las
 // cuatro rotaciones con una imagen asimetrica (letra F, marco, un cuadro

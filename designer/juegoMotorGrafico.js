@@ -1,4 +1,5 @@
 // juegoMotorGrafico — el que presenta la pantalla (la pieza real).
+// SE USA EN: juegoDirector (al arrancar y en cada tick).
 // ====================================================================================================
 // Motor gráfico REAL (Fase 2): composición pura con REPINTADO
 // COMPLETO por estado. Dos instrucciones, como definió el

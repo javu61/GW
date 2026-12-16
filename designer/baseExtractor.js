@@ -1,6 +1,7 @@
 'use strict';
 
 // baseExtractor.js
+// SE USA EN: solo baseDescomponer (la descomposición de un GWB).
 // ====================================================================================================
 // 
 //  PROPÓSITO

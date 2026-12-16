@@ -3,6 +3,7 @@
 // se hace una vez, al arrancar, y es informativa. La pantalla de arranque
 // es del cartucho: por partida, con las comprobaciones, el ajuste y el
 // Start. Solo declara; la implementacion vive en nucleo/comprobacion.cpp.
+// SE USA EN: los main de juego, pruebas, traza y selector.
 
 #ifndef COMPROBACION_H
 #define COMPROBACION_H

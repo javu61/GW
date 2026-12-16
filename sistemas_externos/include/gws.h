@@ -3,6 +3,8 @@
 // mano con el formato que emitira el boton Generar (PENDIENTE en el JS:
 // la ficha del GWS recojera los pines por aparato y el Generador emitira
 // este fichero con el juego).
+// SE USA EN: las capas de plataforma (plataforma_mega.cpp y
+// plataforma_esp.cpp): pines de pantalla y botones.
 //
 // Lo incluyen UNICAMENTE los ficheros de plataforma (simetria con gwc.h,
 // que solo incluye el modulo de carga, F6-I08): el cableado es de la

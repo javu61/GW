@@ -1,4 +1,5 @@
 // El banco de pruebas del selector real en el Mega (F9-I09), entorno
+// SE USA EN: solo el entorno prueba_selector_mega.
 // prueba_selector_mega: la lista de la SD SIN validar (solo el nombre del
 // principio de cada fichero, la regla del capitulo: el CRC se verifica AL
 // CARGAR), la eleccion con los botones, la carga por carga_sd y el juego

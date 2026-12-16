@@ -1,4 +1,6 @@
 // La capa de plataforma del Mega (F6-I08): el shield TFT paralelo de
+// SE USA EN: todos los entornos del Mega (pruebas, juego, los de la via
+// SD y la traza).
 // MCUFRIEND y los botones del aparato. El objeto tft no sale de aqui; el
 // comun pide y responde esta capa. La medida de RAM libre tambien es de
 // cada placa (F6-I09). El cableado (pantalla y botones) viene del gws.h,

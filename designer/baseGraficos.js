@@ -1,4 +1,5 @@
 // baseGraficos.js
+// SE USA EN: baseDescomponer (el mapa de autoría y la pantalla del editor).
 // ====================================================================================================
 // PROPÓSITO
 //   El dibujo del MAPA DE TRABAJO del diseñador: el fondo (img_f) y

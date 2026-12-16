@@ -1,4 +1,5 @@
 // El juego (F6-I15): la estructura del bucle, un nivel por responsabilidad.
+// SE USA EN: los entornos juego-mega, juego-esp32 y juego-sd-mega.
 // setup() inicia la pantalla y prueba los botones del aparato (una vez);
 // loop() repite selector() y juego(): el selector provisional carga el
 // cartucho de gwc.h (el real, F7-I01, sustituira solo esta funcion) y

@@ -1,4 +1,5 @@
 // juegoMotorEstados — el que decide qué segmentos están encendidos y dónde.
+// SE USA EN: cada tick de juegoDirector.
 // ====================================================================================================
 // Motor de juego (Fase 3): el estado del juego VIVE EN LA LISTA DE
 // SEGMENTOS del puente comunListas (la que la carga del GWI deja

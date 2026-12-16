@@ -1,4 +1,6 @@
 // El director (F6-I10): el reloj de la partida, la entrada y el azar, la
+// SE USA EN: todos los entornos que llevan nucleo (pruebas, juego y traza
+// en ambas placas, y los de la via SD).
 // traduccion de juegoDirector.js. Comun a las dos placas: llama a los
 // motores (tablas.h) y a la entrada (botonesLeer, plataforma.h) y no sabe
 // nada de hardware. La regla de la casa (F6-I10): lo que declara el GWC

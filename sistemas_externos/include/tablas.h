@@ -2,6 +2,8 @@
 // las funciones del nucleo que las montan y el estado de la partida.
 // Definidas una sola vez en comun/nucleo/src/cartucho.cpp; el motor grafico
 // de cada placa las lee para pintar (F6-I08). Solo declara.
+// SE USA EN: nucleo (cartucho, director, estados, comprobacion), los
+// motores graficos de cada placa y los main.
 
 #ifndef TABLAS_H
 #define TABLAS_H

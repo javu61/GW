@@ -1,6 +1,8 @@
 'use strict';
 
 // baseCartucho.js
+// SE USA EN: baseDescomponer (generar y validar el GWC), baseSelector (validar
+// al elegir), baseFicha (memoria), baseGenerador y las pruebas.
 // ====================================================================================================
 // PROPÓSITO
 //   Lectura y grabación de los tres formatos de cartucho del proyecto

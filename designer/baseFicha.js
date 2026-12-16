@@ -1,6 +1,8 @@
 'use strict';
 
 // baseFicha.js
+// SE USA EN: la pestaña Cartucho; la usan baseDirector y baseDescomponer
+// (sincronizar en vivo los datos con el puente).
 // ====================================================================================================
 // PROPÓSITO
 //   La pestaña «Cartucho» (F5-I10): la ficha del cartucho, FUENTE

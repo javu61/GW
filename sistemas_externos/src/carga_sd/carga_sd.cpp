@@ -1,4 +1,5 @@
 // carga_sd.cpp (F6-I25): la carga del cartucho binario desde la SD del
+// SE USA EN: juego-sd-mega, pruebas-sd-mega y prueba_selector_mega.
 // shield (juego.gwc en la raiz). Implementa el MISMO contrato de carga.h
 // que carga_h: el nucleo no cambia (F6-I08). El shield MCUFRIEND trae la
 // SD cableada a los pines del SPI del UNO (CS=10, MOSI=11, MISO=12,

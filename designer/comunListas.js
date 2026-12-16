@@ -1,4 +1,5 @@
 // comunListas — el puente de datos entre las dos etapas del sistema.
+// SE USA EN: lo escriben los Base* (autoría) y lo leen los Juego* (motor).
 // ====================================================================================================
 // El sistema tiene DOS etapas deliberadamente inconexas (decisión
 // de diseño): la AUTORÍA (ficheros Base*, Fase 1: extraer,

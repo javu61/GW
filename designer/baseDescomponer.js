@@ -1,6 +1,7 @@
 'use strict';
 
 // baseDescomponer.js
+// SE USA EN: la pestaña de autoría; lo arranca baseDirector al cargar un GWB o un GWI.
 // ====================================================================================================
 // PROPÓSITO
 //   La autoría de los segmentos de un cartucho: el mapa de objetos

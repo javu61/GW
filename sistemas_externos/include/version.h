@@ -5,6 +5,8 @@
 // era cada build vive en sistemas_externos/Builds.md. La via del cartucho
 // (h / sd) NO se escribe: la declara el propio modulo de carga (cargaVia,
 // carga.h), asi nunca puede quedar desactualizada.
+// SE USA EN: nucleo/comprobacion.cpp (pantalla de arranque) y los main
+// (saludo por el serie).
 
 #ifndef VERSION_H
 #define VERSION_H

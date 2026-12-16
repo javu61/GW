@@ -2,6 +2,8 @@
 // (F3-I4/F4-I2/F5-I10). El reloj de la partida (el tick sin bloquear el
 // loop, F6-I10), la cola de pulsaciones (F3-I2) y el azar (F3-I4).
 // Solo declara; la implementacion vive en nucleo/director.cpp.
+// SE USA EN: nucleo (estados) y los main de juego, pruebas, traza y
+// selector.
 //
 // El GWC manda (F6-I10): la pausa, la aceleracion y las rutas vienen del
 // Bloque 1 del cartucho (configCartucho, en tablas.h); las constantes del

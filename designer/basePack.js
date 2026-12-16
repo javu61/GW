@@ -1,6 +1,7 @@
 'use strict';
 
 // basePack.js
+// SE USA EN: baseDirector (cargar paquetes) y baseDescomponer (descargar el GWI).
 // ====================================================================================================
 // PROPÓSITO
 //   Manejo unificado de los PAQUETES de ficheros del proyecto (cartuchos

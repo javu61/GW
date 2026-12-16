@@ -140,6 +140,7 @@ static void pintarRetrato(uint8_t i) {
                (int16_t)pantallaAlto(), COL_FONDO);
   unsigned long t0 = millis();
   bool vale = cargaSdRetratoAbrir(ficheros[i], juegos[i]);
+  ramVigilar();                    // abrir el GWP es la llamada profunda
   uint16_t y = 0;
   if (vale) {
     bool entera = true;
@@ -156,6 +157,7 @@ static void pintarRetrato(uint8_t i) {
     }
     cargaSdRetratoCerrar();
   }
+  ramVigilar();
   unsigned long tardo = millis() - t0;
   if (y == 96) {
     pantallaTexto((int16_t)(RETRATO_X + 4),
@@ -261,8 +263,17 @@ static bool elegirCartucho() {
           explorar();
           break;
         }
+        Serial.print(F("Selector: abierto, RAM libre "));
+        Serial.println(ramLibre());
+        Serial.flush();
         bool ok = validarCartucho();     // AQUI el CRC: al cargar, no en la lista
+        Serial.print(F("Selector: validado, RAM libre "));
+        Serial.println(ramLibre());
+        Serial.flush();
         if (ok) ok = parsearCartucho();
+        Serial.print(F("Selector: parseado, RAM libre "));
+        Serial.println(ramLibre());
+        Serial.flush();
         ramVigilar();                    // las tablas ya montadas
         if (!ok) {
           aviso("Cartucho no valido", ficheros[marcado]);

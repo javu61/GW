@@ -21,7 +21,7 @@ portada se lee de la SD al pintar. Ya estaba previsto desde la Fase~5: la
 imagen \texttt{img\_m} se declara en el GWB <<para un futuro selector de
 cartuchos>> (sección~\ref{sec:F05I9}) y el GWC decidió no llevarla (punto
 abierto de la iteración~\ref{sec:F09I01}, anotado también en la del
-Mega, sección~\ref{sec:F09I08NoPuede}); esta iteración cierra ese punto.
+Mega, sección~\ref{sec:F09I07NoPuede}); esta iteración cierra ese punto.
 
 \subsection{El formato GWP}\label{sec:F09I09Formato}
 
@@ -100,13 +100,14 @@ selector cae al texto. El GWP no se toca al recargar ni al limpiar la flash.
 	\item \textbf{PC (simulador):} el desarrollo de esta vista y de la
 	pantalla de carga, en la siguiente iteración, sobre \texttt{baseSelector}
 	(pintado con \texttt{ImageData} sobre el canvas del aparato).
-	\item \textbf{ESP32 (sección~\ref{sec:F09I07}):} lectura de los bloques
+	\item \textbf{ESP32 (sección~\ref{sec:F09I08}):} lectura de los bloques
 	del GWP por SD y volcado por filas con \texttt{setAddrWindow} +
 	\texttt{pushColors}, sin retener la imagen en RAM; las medidas de tiempos
 	del cierre ganan un término (pintar retrato/portada).
-	\item \textbf{Mega (sección~\ref{sec:F09I08}):} sin portadas --- lista
-	de texto y punto, como ya está anotado; los GWP de la tarjeta se
-	ignoran.
+	\item \textbf{Mega (sección~\ref{sec:F09I07}):} lista de texto; los GWP
+	de la tarjeta se ignoran, con la prueba del retrato anotada en la
+	iteración: pintarlo en streaming por SD (160$\times$96, RGB565) con
+	\texttt{pushColors} y decidir por el resultado.
 \end{itemize}
 
 \subsection{Criterios de aceptación del análisis}\label{sec:F09I09Criterios}

@@ -1,6 +1,6 @@
 \section{Primera iteración de la Fase 10: Un solo programa por plataforma y la distribución}\label{sec:F10I01}
 
-\textbf{Iteración de análisis:} deja decidido cómo llega el sistema a un usuario final y cómo se separa lo que usa el desarrollador de lo que usa el usuario. No toca código; fija los requisitos de los desarrollos pendientes del ESP32 (sección~\ref{sec:F09I07}) y del Mega (sección~\ref{sec:F09I08}) y la tarea de empaquetado.
+\textbf{Iteración de análisis:} deja decidido cómo llega el sistema a un usuario final y cómo se separa lo que usa el desarrollador de lo que usa el usuario. No toca código; fija los requisitos de los desarrollos pendientes del ESP32 (sección~\ref{sec:F09I08}) y del Mega (sección~\ref{sec:F09I07}) y la tarea de empaquetado.
 
 \subsection{El problema}\label{sec:F10I01Problema}
 
@@ -156,8 +156,8 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \subsection{Impacto en el resto del sistema}\label{sec:F10I01Impacto}
 
 \begin{itemize}
-	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I07}.
-	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I08}.
+	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I08}.
+	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I07}.
 	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Generador condicionada al parámetro y el cambio de nombre del fichero principal.
 	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.
 	\item \textbf{No cambia:} el formato GWC, los motores, el director ni el selector en el PC.

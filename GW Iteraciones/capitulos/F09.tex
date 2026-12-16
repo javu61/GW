@@ -4,11 +4,11 @@
 	\chapter{Fase 9. Selector de cartuchos}
 	\label{sec:Fase_09}
 	
-	Este capítulo recoge el detalle completo del desarrollo de la Fase 9, generando como artefacto \textbf{el selector de cartuchos}, se cambia el orden que hemos usado en el proyecto, se desarrollará para el ESP32, y luego se verificará si es posible usarlo en el Arduino Mega, ya que la cantidad de memoria que queda libre tras el desarrollo del juego hacer muy difícil que sea posible.
+	Este capítulo recoge el detalle completo del desarrollo de la Fase 9, generando como artefacto \textbf{el selector de cartuchos}. Se cambia otra vez el orden del proyecto: primero se hace el selector básico en el Arduino Mega (la vía \texttt{sd} ya está probada en el aparato y no necesita hardware nuevo, aunque la memoria libre tras el juego lo haga difícil) y después el desarrollo en el ESP32, que espera a soldar el conector de la SD.
 	
 	La idea en el \textbf{selector de cartuchos} es tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo en la memoria del aparato, sin depender de la velocidad de lectura de la tarjeta durante la partida ya que el interface SPI es compartido entre pantalla y la SD, por lo que usar uno impide manejar el otro a la vez.
 	
-	La fase se plantea en diez iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, el análisis y el desarrollo de la parte que corre en el PC, los dos estados del simulador que dejó el desarrollo, el desarrollo en el ESP32, el análisis de viabilidad en el Mega, las portadas del selector (el formato GWP y sus vistas, iteración de análisis) y el desarrollo de las portadas en el PC.
+	La fase se plantea en diez iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, el análisis y el desarrollo de la parte que corre en el PC, los dos estados del simulador que dejó el desarrollo, el análisis de viabilidad en el Mega, el desarrollo en el ESP32, las portadas del selector (el formato GWP y sus vistas, iteración de análisis) y el desarrollo de las portadas en el PC.
 	
 	
 	\input{capitulos/F09/F09-I01. Selector de cartuchos desde la SD.tex}
@@ -17,8 +17,8 @@
 	\input{capitulos/F09/F09-I04. Analisis del selector en el PC.tex}
 	\input{capitulos/F09/F09-I05. El selector en el PC.tex}
 	\input{capitulos/F09/F09-I06. El simulador con dos estados.tex}
-	\input{capitulos/F09/F09-I07. El selector en el ESP32.tex}
-	\input{capitulos/F09/F09-I08. El selector en el Mega.tex}
+	\input{capitulos/F09/F09-I07. El selector en el Mega.tex}
+	\input{capitulos/F09/F09-I08. El selector en el ESP32.tex}
 	\input{capitulos/F09/F09-I09. Las portadas del selector.tex}
 	\input{capitulos/F09/F09-I10. Las portadas en el PC.tex}
 	

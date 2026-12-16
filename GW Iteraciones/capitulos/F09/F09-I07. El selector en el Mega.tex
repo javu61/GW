@@ -1,13 +1,13 @@
 \section{Séptima iteración de la Fase 9: El selector en el Mega}\label{sec:F09I07}
 
-\textbf{Iteración de análisis de viabilidad, promovida a desarrollo:} responde a la pregunta de si el Arduino Mega puede tener algo parecido a un selector, aunque sea muy básico ---sacar la lista y cargar el elegido---. La respuesta corta es \textbf{sí, en su forma mínima}, con condiciones. Y se desarrolla AQUÍ, antes que el ESP32 (sección~\ref{sec:F09I08}): la vía \texttt{sd} ya está probada en el aparato (sección~\ref{sec:F07I22}), no hace falta soldar ni comprar nada, y el ESP32 espera al conector de la SD (por soldar). Las medidas del \texttt{juego-sd-mega} actual (RAM al 87.5\%, flash al 15.7\%) dejan sitio: las librerías de la SD ya están pagadas y el listado, con un array estático de nombres y sin \texttt{String}, cuesta unos cientos de bytes.
+Esta iteración es un \textbf{análisis de viabilidad:} mira si el Arduino Mega puede tener algo parecido a un selector, aunque sea muy básico ---sacar la lista y cargar el elegido---. La respuesta corta es \textbf{sí, en su forma mínima}, con condiciones. Y se desarrolla lo posible en esta iteración, si es posible llegando a presentar la imagen, igual que en el resto del desarrollo se hace antes que en el ESP32: la vía \texttt{sd} ya está probada en el aparato (sección~\ref{sec:F07I22}), se carga un juego que exista en la SD, solo debe llamarse juego.cgc y estar en la raíz. Las medidas del \texttt{juego-sd-mega} actual (RAM al 87.5\%, flash al 15.7\%) dejan sitio: las librerías de la SD ya está en memoria y el listado, con un array estático de nombres y sin \texttt{String}, cuesta unos cientos de bytes.
 
 \subsection{Lo que el Mega no puede}\label{sec:F09I07NoPuede}
 
 \begin{itemize}
 	\item \textbf{No hay partición de datos:} el Mega no puede escribir su propia memoria de programa mientras ejecuta, así que la pieza central del selector del ESP32 (copiar el GWC a la flash y ejecutar desde allí, sección~\ref{sec:F09I02Carga}) aquí no existe. \textbf{Jugar es leer de la tarjeta}, con la vía \texttt{sd} de siempre.
-	\item \textbf{La RAM manda:} 8\,KB en total. Un GWC con fondo no cabe en memoria, y de hecho por eso existe la vía \texttt{sd}: el cartucho se lee de la tarjeta durante la partida con la caché de sprites (\texttt{GWC_CACHE_TAM}, precacheando las máscaras con \texttt{cargaPrecachear()}, sección~\ref{sec:F07I22}).
-	\item \textbf{Las imágenes, a prueba:} una portada 320$\times$240 no cabe ni en flash ni en RAM, y la lista será de nombres. Pero el retrato del GWP es pequeño (160$\times$96, RGB565, 30\,720 bytes, sección~\ref{sec:F09I09}) y NO hace falta retenerlo en RAM: se puede pintar en streaming, leyendo la tarjeta por sectores y volcando filas con \texttt{pushColors} del shield, como se plantea para el ESP32. Los GWP de la tarjeta hoy se ignoran; esta iteración los deja como PRUEBA: si el retrato pinta bien y rápido, se presenta junto al nombre; si no, se queda en lista de texto y punto, y la decisión se anota con su medida.
+	\item \textbf{La RAM manda:} 8\,KB en total. Un GWC con fondo no cabe en memoria, y de hecho por eso existe la vía \texttt{sd}: el cartucho se lee de la tarjeta durante la partida con la caché de sprites (\texttt{GWC\_CACHE\_TAM}, precacheando las máscaras con \texttt{cargaPrecachear()}, sección~\ref{sec:F07I22}).
+	\item \textbf{Las imágenes, a prueba:} una portada de 320$\times$240 no cabe ni en flash ni en RAM, y la lista será de nombres. Pero el retrato del GWP es pequeño (160$\times$96, RGB565, 30\,720 bytes, sección~\ref{sec:F09I09}) y NO hace falta retenerlo en RAM: se puede pintar en streaming, leyendo la tarjeta por sectores y volcando filas con \texttt{pushColors} del shield, como se plantea para el ESP32. Los GWP de la tarjeta hoy se ignoran; esta iteración los deja como PRUEBA: si el retrato pinta bien y rápido, se presenta junto al nombre; si no, se queda en lista de texto y punto, y la decisión se anota con su medida.
 \end{itemize}
 
 \subsection{Lo que el Mega ya tiene}\label{sec:F09I07Tiene}
@@ -41,7 +41,7 @@ Fin de partida -> volver a la lista
 \end{verbatim}
 
 \begin{itemize}
-	\item \textbf{Lo que hay que escribir:} la lista (recorrer el directorio, leer cabecera y Bloque~0 de cada fichero para el nombre, pintar con la fuente en PROGMEM) y un pequeño cambio en \texttt{carga_sd}: que el nombre del fichero a cargar llegue como parámetro en vez de ser el fijo de la vía.
+	\item \textbf{Lo que hay que escribir:} la lista (recorrer el directorio, leer cabecera y Bloque~0 de cada fichero para el nombre, pintar con la fuente en PROGMEM) y un pequeño cambio en \texttt{carga\_sd}: que el nombre del fichero a cargar llegue como parámetro en vez de ser el fijo de la vía.
 	\item \textbf{Lo que NO hay que escribir:} copia a flash, verificación de partición, marca de validez ni barra de progreso: en el Mega <<cargar>> es simplemente leer de la tarjeta, que ya funciona. El corte de corriente durante el <<cargar>> es un corte de partida, no una partición a medias.
 	\item \textbf{Los límites aceptados:} lista corta (unas 8 a 16 entradas por RAM, nombres 8.3 o cortados) y la partida sigue leyendo de la SD por su caché (la misma condición que ya acepta la vía \texttt{sd}; el selector no la empeora).
 \end{itemize}
@@ -49,7 +49,7 @@ Fin de partida -> volver a la lista
 \subsection{El plan de pasos}\label{sec:F09I07Plan}
 
 \begin{enumerate}
-	\item \textbf{El parámetro en \texttt{carga_sd}:} el nombre fijo pasa a llegar por parámetro, sin cambiar el comportamiento (el programa de pruebas sigue cargando el de siempre).
+	\item \textbf{El parámetro en \texttt{carga\_sd}:} el nombre fijo pasa a llegar por parámetro, sin cambiar el comportamiento (el programa de pruebas sigue cargando el de siempre).
 	\item \textbf{La lista:} recorrer la raíz, leer el principio de cada fichero (solo nombre, SIN CRC al pintar) y llenar el array estático de nombres.
 	\item \textbf{La UI:} pintar con \texttt{pantallaTexto} y navegar con \texttt{dirPulsar}; al elegir, la validación completa ya existente y jugar.
 	\item \textbf{La prueba del retrato:} pintar el retrato del GWP del fichero marcado en streaming por SD con \texttt{pushColors} y medir; con el resultado se decide si la lista lleva imágenes y se anota la decisión.
@@ -60,5 +60,5 @@ Fin de partida -> volver a la lista
 \begin{itemize}
 	\item \textbf{Es posible} en su forma básica: lista de nombres, elegir y cargar por la vía \texttt{sd} existente. No es el selector de la Fase 9 (sin partición ni OTA ni copia), pero da lo esencial: varios cartuchos en una tarjeta y elegir sin recompilar ni tocar el PC.
 	\item \textbf{Va ANTES del ESP32} (sección~\ref{sec:F09I08}): se desarrolla en esta iteración, después del selector del PC (sección~\ref{sec:F09I04}) y de la prueba real del aparato; el ESP32 espera a que el conector de la SD esté soldado.
-	\item \textbf{El orden de la cola:} primero el parámetro en \texttt{carga_sd} (pieza mínima), luego la lista de nombres (sin validar), luego la UI con \texttt{dirPulsar} y al final la prueba del retrato del GWP, que se decide por su resultado. Estimación honesta: pocas sesiones, con el aparato delante.
+	\item \textbf{El orden de la cola:} primero el parámetro en \texttt{carga\_sd} (pieza mínima), luego la lista de nombres (sin validar), luego la UI con \texttt{dirPulsar} y al final la prueba del retrato del GWP, que se decide por su resultado. Estimación honesta: pocas sesiones, con el aparato delante.
 \end{itemize}

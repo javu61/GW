@@ -43,11 +43,12 @@ bool cargaSdAbrir(const char* fichero);
 // retenerlo en RAM: busca el .gwp del mismo nombre base (segundo intento
 // con el nombre del juego, por si la tarjeta corto el fichero a 8.3),
 // valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y
-// situa la lectura en el primer pixel. cargaSdRetratoFila entrega una
-// fila de 160 pixeles RGB565 (byte alto ya deshecho) por llamada y 0 al
-// acabarse; cargaSdRetratoCerrar suelta el fichero.
+// situa la lectura en el primer pixel. cargaSdRetratoFila lee hasta max
+// pixeles DIRECTO sobre el destino (sin buffer propio; tandas de 40 px en
+// el banco del Mega) y devuelve los leidos; 0 al acabarse;
+// cargaSdRetratoCerrar suelta el fichero.
 bool cargaSdRetratoAbrir(const char* fichero, const char* juego);
-uint16_t cargaSdRetratoFila(uint16_t* destino);
+uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max);
 void     cargaSdRetratoCerrar();
 
 #endif

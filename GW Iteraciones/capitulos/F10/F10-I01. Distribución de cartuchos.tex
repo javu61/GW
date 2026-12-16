@@ -1,0 +1,193 @@
+\section{Primera iteración de la Fase 10: Un solo programa por plataforma y la distribución}\label{sec:F09I11}
+
+\textbf{Iteración de análisis:} deja decidido cómo llega el sistema a un usuario final y cómo se separa lo que usa el desarrollador de lo que usa el usuario. No toca código; fija los requisitos de los desarrollos pendientes del ESP32 (sección~\ref{sec:F09I07}) y del Mega (sección~\ref{sec:F09I08}) y la tarea de empaquetado.
+
+\subsection{El problema}\label{sec:F09I11Problema}
+
+Hasta ahora el proyecto ha tratado cada juego como un programa distinto:
+
+\begin{itemize}
+	\item Por cada plataforma hay dos versiones del programa: la que lleva el cartucho dentro (vía \texttt{h}) y la que lo lee de la tarjeta (vía \texttt{sd}), y cada cartucho nuevo obliga a generar y compilar de nuevo.
+	\item El Generador produce un paquete con los fuentes y los \textit{scripts} necesarios para compilar y subir, pensado para que lo use otra persona.
+\end{itemize}
+
+Esto último no tiene sentido para un usuario final: no tiene por qué saber qué es un compilador, un manifiesto o un entorno de PlatformIO, por sencillo que se le ponga, ni necesita tener instalado nada en su máquina para hacerlo. El usuario solo debe poder \textbf{definir su juego con el editor gráfico, generar el cartucho adecuado para disponer del fichero, subirlo y verlo funcionar en el aparato}. Todo lo demás es cosa de la fábrica.
+
+\subsection{La decisión}\label{sec:F09I11Decision}
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{p{2.6cm}p{5.0cm}p{5.0cm}}
+		\toprule
+		& \textbf{Fábrica (desarrollador)} & \textbf{Distribución (usuario)} \\
+		\midrule
+		Qué usa & El edidot gráfico completo, con la pestaña del Generador, manifiestos, fuentes, \texttt{compilar.bat}, PlatformIO. & El editor gráfico de cartuchos y un cargador. \\
+		Qué recibe & Nada: lo produce. & Un ZIP con los binarios, el cargador y los cartuchos de ejemplo. \\
+		Qué sabe hacer & Generar, compilar, probar y empaquetar. & Crear su juego, y subir el programa o su juego al aparato. \\
+		\bottomrule
+	\end{tabular}
+	\caption{Los dos mundos y lo que toca cada uno.}
+	\label{tab:F09I11Mundos}
+\end{table}
+
+Las decisiones que salen de aquí:
+
+\begin{enumerate}
+	\item \textbf{Un solo programa por plataforma.} Desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F09I11Esp}).
+	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F09I11Mega}).
+	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F09I11Gen}).
+	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F09I11Zip}).
+\end{enumerate}
+
+Los entornos de prueba de desarrollo (\texttt{pruebas-esp32}, \texttt{traza-esp32} y los equivalentes del Mega) no desaparecen: siguen en la fábrica y con la vía \texttt{h}, porque comparan trazas y no se distribuyen.
+
+\subsection{El ESP32: un programa para los dos modos}\label{sec:F09I11Esp}
+
+El mismo binario sirve con y sin tarjeta SD. Al arrancar decide:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabularx}{\textwidth}{p{7cm} X}
+		\toprule
+		\textbf{Situación al arrancar} & \textbf{Qué hace} \\
+		\midrule
+		SD presente con cartuchos válidos & Abre el selector (iteración~\ref{sec:F09I01}). \\
+		SD presente sin cartuchos válidos & Trata la tarjeta como si no estuviera: sigue con la flash. \\
+		Sin SD y con cartucho válido en la partición & Juega ese cartucho directamente. \\
+		Sin SD y sin cartucho válido & Mensaje en pantalla: <<sin tarjeta y sin juego cargado>>. \\
+		\bottomrule
+	\end{tabularx}
+	\caption{El arranque del ESP32 con un solo programa.}
+	\label{tab:F09I11Arranque}
+\end{table}
+
+
+Con tarjeta y cartucho en la partición, el botón Select (sección~\ref{sec:F09I03}) sigue abriendo el selector, de modo que el usuario cambia de juego sin quitar la tarjeta.
+
+\subsubsection{Validar el contenido de la partición, no la marca}
+
+El diseño de la iteración~\ref{sec:F09I02} decide qué jugar con la marca de la NVS (sección~\ref{sec:F09I02NVS}). Si el juego llega por flash la marca no se escribe, por lo que el arranque \textbf{debe validar el contenido de la partición}: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. La marca queda como un atajo para no recalcular el CRC cada vez. Es exactamente lo que hace en el simulador la reconstrucción de la marca al cargar un \texttt{particion.bin} (sección~\ref{sec:F09I06}). Con ello un cartucho llegado desde la SD o por flash se tratan del mismo modo.
+
+\subsubsection{Subir el juego sin tocar el programa}
+
+La partición \texttt{cartucho} (offset 0x290000, 0x130000 bytes, ver \texttt{partitions\_selector.csv}) es independiente del programa. El cargador la escribe directamente:
+
+\begin{verbatim}
+	esptool write_flash 0x290000 juego.gwc
+\end{verbatim}
+
+\texttt{esptool} borra por sí mismo los sectores que necesita, así que escribir un cartucho de 7\,KB es casi instantáneo. Hace falta haber instalado antes, \textbf{una sola vez}, el programa con su bootloader y la tabla de particiones del selector, sin los cuales la partición no existe. Debe subirse el \texttt{.gwc} tal cual y no el volcado \texttt{particion.bin} del simulador, que ocupa 1,2\,MB y tardaría mucho más.
+
+\subsection{El Mega: el juego como región reservada}\label{sec:F09I11Mega}
+
+Aunque el Mega no es el objetivo de este trabajo, y tiene sus limitaciones al no disponer de particiones en la Flash, también puede tener un programa base único y un juego intercambiable, siempre que el juego esté en una \textbf{dirección fija} y no repartido por el programa.
+
+\subsubsection{Por qué no buscar una cadena}
+
+La primera idea fue localizar el juego en el binario por una marca (por ejemplo añadir al inicio del juego la cadena \texttt{\#\#\_\_JUEGO\_\_\#\#}). Se descarta como método porque exigiría interpretar el fichero Intel HEX, y el juego podría cambiar de sitio si cambia el tamaño. Fijar la dirección al enlazar lo hace innecesario: se sabe dónde está porque lo hemos puesto allí.
+
+\subsubsection{La región}
+
+\begin{itemize}
+	\item Para conseguir tener un lugar fijo y estable, el cartucho compilado se declara en una sección propia (\texttt{\_\_attribute\_\_((section(".gwjuego")))}) y se coloca su ubicación allí con \texttt{-Wl,--section-start=.gwjuego=}\textit{dirección} en la zona alta de la flash, por debajo del bootloader. Un valor orientativo es una región de 32\,KB a partir de 0x36000 (el bootloader del Mega 2560 ocupa 8\,KB desde 0x3E000), \textbf{a confirmar con el mapa del enlace}.
+	\item La región empieza en una dirección múltiplo de la página de flash del ATmega2560 (256 bytes) y su capacidad es un número entero de páginas.
+	\item Al principio lleva una cabecera de 16 bytes: la marca \texttt{\#\#\_\_JUEGO\_\_\#\#} (13 bytes), la capacidad (dos bytes) y un byte reservado. A continuación va el GWC.
+	\item Con la marca el firmware sabe en el arranque si hay un juego cargado: si tras la marca no está \texttt{GWC1} muestra <<sin juego cargado>>. La cabecera \texttt{GWC1} se sigue verificando siempre, como parte del formato.
+\end{itemize}
+
+Para que esto funcione el lector del cartucho debe tomar el tamaño de la \textbf{cabecera del GWC} y no del tamaño del vector, que sería la capacidad. Además, con más de 64\,KB las lecturas deben ser con direcciones lejanas (\texttt{pgm\_get\_far\_address} y \texttt{pgm\_read\_byte\_far}); hay que comprobar que \texttt{carga\_h} ya lo hace.
+
+\subsubsection{El programa se compila una vez}
+
+\begin{itemize}
+	\item El programa base se compila \textbf{una sola vez}, con la región reservada y vacía.
+	\item Cada juego es un fichero \texttt{.hex} pequeño que solo contiene la región (cabecera y GWC, rellenada con \texttt{0xFF} hasta completar la última página). Generarlo es una función sencilla (escribir registros Intel HEX con su suma de comprobación), de modo que puede ofrecerla el propio editor gráfico en el navegador, con un botón <<Exportar para Mega>>. No hace falta ninguna herramienta externa.
+	\item Se sube sin tocar el programa:
+\end{itemize}
+
+\begin{verbatim}
+	avrdude -c wiring -p atmega2560 -b 115200 -D -U flash:w:juego.hex:i
+\end{verbatim}
+
+La opción \texttt{-D} evita el borrado del chip; el bootloader del Mega borra y reescribe únicamente las páginas que recibe. Es la misma opción que usa el entorno de Arduino en cualquier subida. Debe comprobarse en el aparato que una subida parcial deja intacto el resto del programa.
+
+\subsubsection{Con tarjeta SD en el Mega}
+
+Con la vía \texttt{sd} el Mega ya lee el cartucho de la tarjeta. Si el programa base cabe con la biblioteca de la SD y su búfer, el mismo binario puede decidir en el arranque, igual que el ESP32 (primero la tarjeta, si no la región). Si no cabe, el Mega tendrá dos programas base, uno con tarjeta y otro con región; lo decide la medida del tamaño con \texttt{pio run -t size}, no la intuición. Sigue siendo mucho menos que un programa por juego.
+
+\subsection{El editor para el usuario y la fábrica para el desarrollador}\label{sec:F09I11Gen}
+
+\begin{itemize}
+	\item \textbf{El usuario} abre el editor, define su juego y guarda el GWC (para el ESP32) o lo exporta como \texttt{.hex} (para el Mega sin tarjeta). No necesita nada más.
+	\item \textbf{La pestaña Generador} (manifiestos, C++, \texttt{.h}, paquete de desarrollo) pasa a ser solo de uso interno. No se muestra salvo que la página se abra con el parámetro \texttt{?gen} en la dirección: \texttt{GeneradorGW.html?gen}. Es un modo para evitar tropiezos y no una protección: nadie va a ocultar nada que ya está en el navegador.
+	\item \textbf{El nombre:} \texttt{index.html} pasa a llamarse \texttt{GeneradorGW.html}, porque el programa es el generador gráfico de cartuchos. Hay que actualizar lo que lo cita: el lanzador y el servidor de las pruebas, el \texttt{README} y la documentación. Las pruebas del Generador se abren con \texttt{?gen}. Para no confundir los nombres, la pestaña interna convendría llamarla <<Fábrica>>.
+\end{itemize}
+
+El paquete de desarrollo actual (fuentes y \textit{scripts}) se conserva como función de fábrica, útil para pasarlo a un colaborador, pero deja de ser un producto para el usuario.
+
+\subsection{El paquete de distribución}\label{sec:F09I11Zip}
+
+La fábrica llena una carpeta de binarios en cada compilación, con el nombre del entorno (el \texttt{menu.bat} ya lo hace). Un paso nuevo de \textbf{publicación} la recoge, genera la lista y crea el ZIP versionado, con el número de \texttt{GW\_BUILD}:
+
+\begin{verbatim}
+	GW-aparato-vNN/
+	subir.bat          el cargador, con menu
+	LEEME.txt          tres lineas, sin jerga
+	lista.txt          lo que hay, generado al empaquetar
+	herramientas/      avrdude.exe + avrdude.conf, esptool.exe
+	firmware/esp32/    programa, bootloader y particiones
+	firmware/mega/     programa base y juegos .hex
+	cartuchos/         los .gwc de ejemplo
+\end{verbatim}
+
+\subsubsection{El cargador}
+
+\begin{itemize}
+	\item Menú numerado con las acciones disponibles: instalar el sistema en el ESP32 (una vez), subir un juego al ESP32, subir el programa base o un juego al Mega.
+	\item Pide el puerto COM o lo muestra con \textit{PowerShell}. El cargador ejecuta el comando correcto en cada caso y termina con un mensaje claro de correcto o de error, y con el consejo habitual (cambiar de cable, pulsar BOOT en el ESP32).
+	\item \texttt{lista.txt} es un texto sencillo, una línea por elemento (descripción, plataforma, fichero y dirección). El \texttt{.bat} lo lee con \texttt{for /f}, de modo que no necesita un intérprete de JSON. Las direcciones como 0x290000 salen de aquí, generadas desde \texttt{partitions\_selector.csv}, y no están escritas a mano en el \texttt{.bat}.
+	\item El paquete lleva la versión del esquema de particiones. Si el aparato tiene un programa con otra tabla, el cargador avisa antes de escribir un juego en un offset incorrecto.
+\end{itemize}
+
+Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que el usuario no instala Python ni PlatformIO. Sí necesita el driver USB de su placa (CH340 o CP210x), que se indica en el \texttt{LEEME}.
+
+\subsection{Impacto en el resto del sistema}\label{sec:F09I11Impacto}
+
+\begin{itemize}
+	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I07}.
+	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I08}.
+	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Generador condicionada al parámetro y el cambio de nombre del fichero principal.
+	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.
+	\item \textbf{No cambia:} el formato GWC, los motores, el director ni el selector en el PC.
+\end{itemize}
+
+\subsection{Pruebas previstas}\label{sec:F09I11Pruebas}
+
+\begin{itemize}
+	\item \textbf{Generación del \texttt{.hex}:} un generador de registros Intel HEX se prueba haciendo el camino de vuelta (leer el \texttt{.hex} generado y comparar los bytes con el GWC, con relleno de página y registros de dirección extendida).
+	\item \textbf{Pestaña Generador:} sin \texttt{?gen} no existe, con \texttt{?gen} sí, y el resto del editor no cambia.
+	\item \textbf{En el ESP32:} las cuatro filas de la tabla de arranque; un cartucho subido por cable se juega sin marca previa; uno corrupto en la partición no se ejecuta.
+	\item \textbf{En el Mega:} subir el programa base, después solo la región con otro juego y comprobar que el programa sigue funcionando y que el juego cambió. Sin juego cargado, mensaje claro.
+	\item \textbf{El ZIP:} la única prueba válida es en un Windows limpio, sin herramientas, siguiendo solo el \texttt{LEEME}.
+\end{itemize}
+
+\subsection{Criterios de aceptación}\label{sec:F09I11Criterios}
+
+\begin{itemize}
+	\item Un solo programa por plataforma sirve para subir cualquier juego y no se recompila para cambiar de cartucho.
+	\item El ESP32 decide solo entre selector y flash según la tarjeta.
+	\item Un usuario sin herramientas de desarrollo puede subir el sistema y un juego usando solo el ZIP.
+	\item Sin el parámetro, el Generador no aparece.
+\end{itemize}
+
+\subsection{Puntos abiertos}\label{sec:F09I11Abiertos}
+
+\begin{itemize}
+	\item \textbf{Capacidad de la región del Mega:} valor definitivo según lo que quede libre tras el enlace.
+	\item \textbf{Un solo programa en el Mega con SD y región:} depende de la memoria medida.
+	\item \textbf{Configuraciones oficiales de aparato:} los estilos de 2, 4 y 5 botones y las pantallas posibles multiplican los programas; conviene fijar pocas configuraciones distribuidas y dejar el resto a la fábrica.
+	\item \textbf{Comprobación de integridad en el cargador:} un CRC por fichero en \texttt{lista.txt}, opcional.
+	\item \textbf{Drivers USB:} incluir el instalador o solo indicar dónde bajarlo.
+\end{itemize}

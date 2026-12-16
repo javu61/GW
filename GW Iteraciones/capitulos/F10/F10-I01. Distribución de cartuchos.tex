@@ -1,8 +1,8 @@
-\section{Primera iteración de la Fase 10: Un solo programa por plataforma y la distribución}\label{sec:F09I11}
+\section{Primera iteración de la Fase 10: Un solo programa por plataforma y la distribución}\label{sec:F10I01}
 
 \textbf{Iteración de análisis:} deja decidido cómo llega el sistema a un usuario final y cómo se separa lo que usa el desarrollador de lo que usa el usuario. No toca código; fija los requisitos de los desarrollos pendientes del ESP32 (sección~\ref{sec:F09I07}) y del Mega (sección~\ref{sec:F09I08}) y la tarea de empaquetado.
 
-\subsection{El problema}\label{sec:F09I11Problema}
+\subsection{El problema}\label{sec:F10I01Problema}
 
 Hasta ahora el proyecto ha tratado cada juego como un programa distinto:
 
@@ -13,7 +13,7 @@ Hasta ahora el proyecto ha tratado cada juego como un programa distinto:
 
 Esto último no tiene sentido para un usuario final: no tiene por qué saber qué es un compilador, un manifiesto o un entorno de PlatformIO, por sencillo que se le ponga, ni necesita tener instalado nada en su máquina para hacerlo. El usuario solo debe poder \textbf{definir su juego con el editor gráfico, generar el cartucho adecuado para disponer del fichero, subirlo y verlo funcionar en el aparato}. Todo lo demás es cosa de la fábrica.
 
-\subsection{La decisión}\label{sec:F09I11Decision}
+\subsection{La decisión}\label{sec:F10I01Decision}
 
 \begin{table}[H]
 	\centering
@@ -22,7 +22,7 @@ Esto último no tiene sentido para un usuario final: no tiene por qué saber qu�
 		\toprule
 		& \textbf{Fábrica (desarrollador)} & \textbf{Distribución (usuario)} \\
 		\midrule
-		Qué usa & El edidot gráfico completo, con la pestaña del Generador, manifiestos, fuentes, \texttt{compilar.bat}, PlatformIO. & El editor gráfico de cartuchos y un cargador. \\
+		Qué usa & El editor gráfico completo, con la pestaña del Generador, manifiestos, fuentes, \texttt{compilar.bat}, PlatformIO. & El editor gráfico de cartuchos y un cargador. \\
 		Qué recibe & Nada: lo produce. & Un ZIP con los binarios, el cargador y los cartuchos de ejemplo. \\
 		Qué sabe hacer & Generar, compilar, probar y empaquetar. & Crear su juego, y subir el programa o su juego al aparato. \\
 		\bottomrule
@@ -34,15 +34,15 @@ Esto último no tiene sentido para un usuario final: no tiene por qué saber qu�
 Las decisiones que salen de aquí:
 
 \begin{enumerate}
-	\item \textbf{Un solo programa por plataforma.} Desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F09I11Esp}).
-	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F09I11Mega}).
-	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F09I11Gen}).
-	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F09I11Zip}).
+	\item \textbf{Un solo programa por plataforma.} Desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F10I01Esp}).
+	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F10I01Mega}).
+	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
+	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F10I01Zip}).
 \end{enumerate}
 
 Los entornos de prueba de desarrollo (\texttt{pruebas-esp32}, \texttt{traza-esp32} y los equivalentes del Mega) no desaparecen: siguen en la fábrica y con la vía \texttt{h}, porque comparan trazas y no se distribuyen.
 
-\subsection{El ESP32: un programa para los dos modos}\label{sec:F09I11Esp}
+\subsection{El ESP32: un programa para los dos modos}\label{sec:F10I01Esp}
 
 El mismo binario sirve con y sin tarjeta SD. Al arrancar decide:
 
@@ -80,7 +80,7 @@ La partición \texttt{cartucho} (offset 0x290000, 0x130000 bytes, ver \texttt{pa
 
 \texttt{esptool} borra por sí mismo los sectores que necesita, así que escribir un cartucho de 7\,KB es casi instantáneo. Hace falta haber instalado antes, \textbf{una sola vez}, el programa con su bootloader y la tabla de particiones del selector, sin los cuales la partición no existe. Debe subirse el \texttt{.gwc} tal cual y no el volcado \texttt{particion.bin} del simulador, que ocupa 1,2\,MB y tardaría mucho más.
 
-\subsection{El Mega: el juego como región reservada}\label{sec:F09I11Mega}
+\subsection{El Mega: el juego como región reservada}\label{sec:F10I01Mega}
 
 Aunque el Mega no es el objetivo de este trabajo, y tiene sus limitaciones al no disponer de particiones en la Flash, también puede tener un programa base único y un juego intercambiable, siempre que el juego esté en una \textbf{dirección fija} y no repartido por el programa.
 
@@ -117,7 +117,7 @@ La opción \texttt{-D} evita el borrado del chip; el bootloader del Mega borra y
 
 Con la vía \texttt{sd} el Mega ya lee el cartucho de la tarjeta. Si el programa base cabe con la biblioteca de la SD y su búfer, el mismo binario puede decidir en el arranque, igual que el ESP32 (primero la tarjeta, si no la región). Si no cabe, el Mega tendrá dos programas base, uno con tarjeta y otro con región; lo decide la medida del tamaño con \texttt{pio run -t size}, no la intuición. Sigue siendo mucho menos que un programa por juego.
 
-\subsection{El editor para el usuario y la fábrica para el desarrollador}\label{sec:F09I11Gen}
+\subsection{El editor para el usuario y la fábrica para el desarrollador}\label{sec:F10I01Gen}
 
 \begin{itemize}
 	\item \textbf{El usuario} abre el editor, define su juego y guarda el GWC (para el ESP32) o lo exporta como \texttt{.hex} (para el Mega sin tarjeta). No necesita nada más.
@@ -127,7 +127,7 @@ Con la vía \texttt{sd} el Mega ya lee el cartucho de la tarjeta. Si el programa
 
 El paquete de desarrollo actual (fuentes y \textit{scripts}) se conserva como función de fábrica, útil para pasarlo a un colaborador, pero deja de ser un producto para el usuario.
 
-\subsection{El paquete de distribución}\label{sec:F09I11Zip}
+\subsection{El paquete de distribución}\label{sec:F10I01Zip}
 
 La fábrica llena una carpeta de binarios en cada compilación, con el nombre del entorno (el \texttt{menu.bat} ya lo hace). Un paso nuevo de \textbf{publicación} la recoge, genera la lista y crea el ZIP versionado, con el número de \texttt{GW\_BUILD}:
 
@@ -153,7 +153,7 @@ La fábrica llena una carpeta de binarios en cada compilación, con el nombre de
 
 Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que el usuario no instala Python ni PlatformIO. Sí necesita el driver USB de su placa (CH340 o CP210x), que se indica en el \texttt{LEEME}.
 
-\subsection{Impacto en el resto del sistema}\label{sec:F09I11Impacto}
+\subsection{Impacto en el resto del sistema}\label{sec:F10I01Impacto}
 
 \begin{itemize}
 	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I07}.
@@ -163,7 +163,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 	\item \textbf{No cambia:} el formato GWC, los motores, el director ni el selector en el PC.
 \end{itemize}
 
-\subsection{Pruebas previstas}\label{sec:F09I11Pruebas}
+\subsection{Pruebas previstas}\label{sec:F10I01Pruebas}
 
 \begin{itemize}
 	\item \textbf{Generación del \texttt{.hex}:} un generador de registros Intel HEX se prueba haciendo el camino de vuelta (leer el \texttt{.hex} generado y comparar los bytes con el GWC, con relleno de página y registros de dirección extendida).
@@ -173,7 +173,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 	\item \textbf{El ZIP:} la única prueba válida es en un Windows limpio, sin herramientas, siguiendo solo el \texttt{LEEME}.
 \end{itemize}
 
-\subsection{Criterios de aceptación}\label{sec:F09I11Criterios}
+\subsection{Criterios de aceptación}\label{sec:F10I01Criterios}
 
 \begin{itemize}
 	\item Un solo programa por plataforma sirve para subir cualquier juego y no se recompila para cambiar de cartucho.
@@ -182,7 +182,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 	\item Sin el parámetro, el Generador no aparece.
 \end{itemize}
 
-\subsection{Puntos abiertos}\label{sec:F09I11Abiertos}
+\subsection{Puntos abiertos}\label{sec:F10I01Abiertos}
 
 \begin{itemize}
 	\item \textbf{Capacidad de la región del Mega:} valor definitivo según lo que quede libre tras el enlace.

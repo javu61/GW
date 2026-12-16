@@ -118,7 +118,7 @@ echo.
 if errorlevel 1 goto fallo
 echo.
 echo RESULTADO: OK
-: exit
+:exit
 echo.
 pause
 exit /b 0

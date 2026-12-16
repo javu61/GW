@@ -20,7 +20,7 @@ Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~
 
 \begin{itemize}
 	\item El compositor necesita leer filas sueltas del fondo, que no son contiguas en memoria: un sprite de 20$\times$30 son 30 lecturas pequeñas.
-	\item La SD por SPI lee por sectores de 512 bytes y cada acceso con su posicionamiento cuesta del orden de un milisegundo. Serían decenas de milisegundos por sprite, frente a los 0'3\,ms de la flash mapeada (sección~\ref{sec:F10I01}).
+	\item La SD por SPI lee por sectores de 512 bytes y cada acceso con su posicionamiento cuesta del orden de un milisegundo. Serían decenas de milisegundos por sprite, frente a los 0'3\,ms de la flash mapeada (sección~\ref{sec:F11I01}).
 	\item Hay además un riesgo de funcionamiento: una tarjeta lenta o una lectura que falla a mitad de la partida estropearía la imagen. Cargar el cartucho \emph{antes} de jugar elimina el problema.
 \end{itemize}
 
@@ -35,7 +35,7 @@ El cartucho no cabe entero en la RAM cuando lleva fondo (el GWC del Parachute si
 		Destino & Ventajas & Inconvenientes \\
 		\midrule
 		RAM & Acceso inmediato; no desgasta nada. & Solo vale para cartuchos pequeños (sin fondo); gasta la RAM que escasea. \\
-		Partición de datos de la flash (\textbf{elegida}) & Cabe el cartucho completo; se accede por memoria mapeada, como el fondo (sección~\ref{sec:F10I01}); sobrevive a un reinicio. & La escritura tarda unos segundos y desgasta la flash (irrelevante con este uso). \\
+		Partición de datos de la flash (\textbf{elegida}) & Cabe el cartucho completo; se accede por memoria mapeada, como el fondo (sección~\ref{sec:F11I01}); sobrevive a un reinicio. & La escritura tarda unos segundos y desgasta la flash (irrelevante con este uso). \\
 		\bottomrule
 	\end{tabular}
 	\caption{Destinos posibles de la carga del cartucho}

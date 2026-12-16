@@ -13,7 +13,7 @@ cargaPrecachear() (F6-I25): el nucleo no cambia (F6-I08).
   validar: por cada .gwc lee solo el principio (cabecera y Bloque 0) para
   el nombre; el CRC se verifica AL CARGAR, con el nucleo.
 - El retrato del GWP companero (F9-I09) para el selector: en streaming,
-  cargaSdRetratoAbrir + una fila de 160 pixeles RGB565 por llamada, sin
+  cargaSdDibujoAbrir + una fila de 160 pixeles RGB565 por llamada, sin
   retener la imagen en RAM.
 - Entornos: prueba_selector_mega (el banco del selector, F9-I07) y
   juego-sd-mega (F6-I26). La carga desde flash (carga_h, juego-mega)

@@ -139,7 +139,7 @@ static void pintarRetrato(uint8_t i) {
   pantallaRect(RETRATO_X, 0, (int16_t)(pantallaAncho() - RETRATO_X),
                (int16_t)pantallaAlto(), COL_FONDO);
   unsigned long t0 = millis();
-  bool vale = cargaSdRetratoAbrir(ficheros[i], juegos[i]);
+  bool vale = cargaSdDibujoAbrir(ficheros[i], juegos[i]);
   ramVigilar();                    // abrir el GWP es la llamada profunda
   uint16_t y = 0;
   if (vale) {

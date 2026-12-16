@@ -47,7 +47,7 @@ bool cargaSdAbrir(const char* fichero);
 // pixeles DIRECTO sobre el destino (sin buffer propio; tandas de 40 px en
 // el banco del Mega) y devuelve los leidos; 0 al acabarse;
 // cargaSdRetratoCerrar suelta el fichero.
-bool cargaSdRetratoAbrir(const char* fichero, const char* juego);
+bool cargaSdDibujoAbrir(const char* fichero, const char* juego);
 uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max);
 void     cargaSdRetratoCerrar();
 

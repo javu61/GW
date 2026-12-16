@@ -72,7 +72,7 @@ void pantallaRect(int16_t x, int16_t y, int16_t ancho, int16_t alto,
 void pantallaPixeles(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                      const uint16_t *colores) {
   tft.setAddrWindow(x, y, x + ancho - 1, y + alto - 1);
-  tft.pushColors((uint16_t *)colores, ancho * alto);
+  tft.pushColors((uint16_t *)colores, ancho * alto, true);
 }
 
 // Los botones declarados en el gws.h (F6-I14): un bit por numero fisico.

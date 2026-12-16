@@ -2,7 +2,7 @@
 
 \textbf{Iteración de análisis y decisión:} el selector muestra la portada de
 cada cartucho sin meter imágenes en el GWC ni en la partición de flash. Se
-define el formato \textbf{GWP}, la vista de la lista con retrato y la pantalla
+define el formato \textbf{GWP}, la vista de la lista con miniaturas y la pantalla
 de carga con la portada a pantalla completa. El GWC no cambia ni un byte; el
 desarrollo en el PC irá en la siguiente iteración.
 
@@ -38,7 +38,7 @@ anexo~\ref{sec:A01GWP}. Resumen:
 	del propio GWP: es la llave de emparejamiento. El Generador lo conoce
 	justo en el momento de escribir el GWC, así que lo estampa en el GWP.
 	\item \textbf{Dos bloques fijos}, con el mismo enmarcado que el GWC
-	(tipo + u32 + contenido): el \textbf{retrato} de $160\times96$ píxeles
+	(tipo + u32 + contenido): el \textbf{miniatura} de $160\times96$ píxeles
 	(30.720 bytes, para la lista) y la \textbf{portada} de $320\times240$
 	(153.600 bytes, para la pantalla de carga). Tamaños FIJOS: no viajan
 	ancho ni alto, los define la versión.
@@ -50,7 +50,7 @@ anexo~\ref{sec:A01GWP}. Resumen:
 	cual con \texttt{setAddrWindow} y \texttt{pushColors}.
 \end{itemize}
 
-\subsection{La lista con retrato}\label{sec:F09I04Lista}
+\subsection{La lista con miniaturas}\label{sec:F09I04Lista}
 
 La pantalla del selector ($320\times240$) se reparte en dos zonas:
 
@@ -59,9 +59,9 @@ La pantalla del selector ($320\times240$) se reparte en dos zonas:
 	2, uno por línea, el marcado en invertido; navegación de siempre (Stop
 	baja ciclando, Start elige, Select cierra). Doce caracteres caben de
 	sobra en la columna.
-	\item \textbf{El retrato, a la derecha} (160--320 px): la imagen
+	\item \textbf{La miniatura, a la derecha} (160--320 px): la imagen
 	$160\times96$ del elemento marcado, con su nombre debajo. Al moverse por
-	la lista, el retrato cambia al vuelo.
+	la lista, la miniatura cambia al vuelo.
 \end{itemize}
 
 El emparejamiento es \textbf{por nombre} (barato: una lectura pequeña por
@@ -69,12 +69,12 @@ elemento de la página), porque calcular el CRC de cada GWC para pintar la
 lista sería reintroducir justo lo que la iteración~\ref{sec:F09I07Ajustes}
 quitó. El CRC que lleva el GWP se verifica solo cuando ya se conoce ---al
 elegir, que acaba de validar el GWC, o contra la marca---. Si no hay GWP, está
-corrupto o el CRC no casa, el retrato muestra el nombre en grande: nunca un
+corrupto o el CRC no casa, la miniatura muestra el nombre en grande: nunca un
 error bloqueante.
 
 Los tiempos lo permiten sin precargar nada: en el PC, instantáneo; en el
 ESP32, leer 30\,KB de la SD (15--60\,ms según tarjeta) y empujarlos por SPI
-($\sim$10--15\,ms) rondan los 100\,ms por retrato. Incluso la portada
+($\sim$10--15\,ms) rondan los 100\,ms por miniatura. Incluso la portada
 completa de 320$\times$240 (150\,KB) se pinta en unos 200\,ms.
 
 \subsection{La pantalla de carga}\label{sec:F09I04Carga}
@@ -103,9 +103,9 @@ selector cae al texto. El GWP no se toca al recargar ni al limpiar la flash.
 	\item \textbf{ESP32 (sección~\ref{sec:F09I10}):} lectura de los bloques
 	del GWP por SD y volcado por filas con \texttt{setAddrWindow} +
 	\texttt{pushColors}, sin retener la imagen en RAM; las medidas de tiempos
-	del cierre ganan un término (pintar retrato/portada).
+	del cierre ganan un término (pintar miniatura/portada).
 	\item \textbf{Mega (sección~\ref{sec:F09I09}):} lista de texto; los GWP
-	de la tarjeta se ignoran, con la prueba del retrato anotada en la
+	de la tarjeta se ignoran, con la prueba de la miniatura anotada en la
 	iteración: pintarlo en streaming por SD (160$\times$96, RGB565) con
 	\texttt{pushColors} y decidir por el resultado.
 \end{itemize}

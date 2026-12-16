@@ -8,13 +8,13 @@ cargaPrecachear() (F6-I25): el nucleo no cambia (F6-I08).
 - Un buffer de un sector (512 bytes) para las lecturas de la carga y del
   fondo; la cache de sprites (Bloque 2) en RAM para el juego: en partida
   la SD no se usa.
-- juego.gwc en la raiz por defecto; con el selector (F9-I07) el nombre
+- juego.gwc en la raiz por defecto; con el selector (F9-I09) el nombre
   llega por parametro (cargaSdAbrir) y cargaSdListar saca la lista SIN
   validar: por cada .gwc lee solo el principio (cabecera y Bloque 0) para
   el nombre; el CRC se verifica AL CARGAR, con el nucleo.
-- El retrato del GWP companero (F9-I09) para el selector: en streaming,
-  cargaSdRetratoAbrir + una fila de 160 pixeles RGB565 por llamada, sin
+- La miniatura del GWP companero (F9-I04) para el selector: en streaming,
+  cargaSdMiniaturaAbrir + una fila de 160 pixeles RGB565 por llamada, sin
   retener la imagen en RAM.
-- Entornos: prueba_selector_mega (el banco del selector, F9-I07) y
+- Entornos: prueba_selector_mega (el banco del selector, F9-I09) y
   juego-sd-mega (F6-I26). La carga desde flash (carga_h, juego-mega)
   sigue siendo el respaldo.

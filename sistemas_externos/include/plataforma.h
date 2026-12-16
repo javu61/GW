@@ -28,13 +28,13 @@ void     pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color);
 void     pantallaRect(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                       uint16_t color);
                                   // un rectangulo liso: el resalte de la lista
-                                  // del selector y los fondos (F9-I07)
+                                  // del selector y los fondos (F9-I09)
 void     pantallaPixeles(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                          const uint16_t *colores);
                                   // RGB565 crudo a la pantalla, en bloque: el
-                                  // retrato del GWP pintado en streaming
+                                  // miniatura del GWP pintado en streaming
                                   // (setAddrWindow + pushColors/writePixels,
-                                  // F9-I07)
+                                  // F9-I09)
 uint32_t ramLibre();          // la medida de RAM libre, de cada placa (F6-I09)
 uint16_t botonesLeer();       // los botones del aparato (F6-I10): un bit por
                               // numero fisico del GWS (bit n = boton n);

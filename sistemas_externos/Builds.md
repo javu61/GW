@@ -15,3 +15,4 @@ fichero es el historial de lo que era cada build; no viaja en los ZIP.
 | 5     | 2026 12 16 | Fase 9: fix del retrato - TAM_GWP esperaba 30739 (solo retrato) y el GWP del PC lleva retrato + portada (184344 exactos); por eso todos decian SIN PORTADA teniendo pareja |
 | 6     | 2026 12 16 | Fase 9: diagnostico del retrato por el serie - el emparejamiento del GWP cuenta lo que ve (.gwp en la raiz, pareja buscada, tamano y cabecera en hex) |
 | 7     | 2026 12 16 | Fase 9: fix del desbordamiento de TAM_GWP - en el AVR el int es de 16 bits y 320x240x2 se trunca (esperaba 4294955032); aritmetica (uint32_t) en los tamanos del GWP |
+| 8     | 2026 12 16 | Fase 9: el retrato del GWP pasa a llamarse miniatura (codigo del banco, PC y LaTeX renombrados: cargaSdMiniatura*, pintarMiniatura, GWP_MINIATURA, TAM_MINIATURA); el serie dice "miniatura de X pintada en N ms" |

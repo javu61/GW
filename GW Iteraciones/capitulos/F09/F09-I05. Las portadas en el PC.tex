@@ -25,15 +25,15 @@ conoce: contra la marca (el cartucho marcado es el de la flash, y su CRC
 vive en la NVS simulada) o contra el CRC recién calculado al elegir. As\'i
 la lista no reintroduce ninguna validaci\'on cara.
 
-\subsection{La lista con retrato}\label{sec:F09I05Lista}
+\subsection{La lista con miniaturas}\label{sec:F09I05Lista}
 
 Con la pantalla del dise\~no (320 px de ancho), la vista se reparte como en
 la secci\'on~\ref{sec:F09I04Lista}: la lista a la izquierda (0--150 px,
 nombres a escala 2, el marcado en invertido dentro de su columna) y el
-\textbf{retrato} $160\times96$ a la derecha, con el nombre del cartucho
+\textbf{miniatura} $160\times96$ a la derecha, con el nombre del cartucho
 debajo. En otras resoluciones la lista ocupa todo el ancho, como antes.
 
-El retrato del elemento marcado se carga en cuanto se mueve el cursor y
+La miniatura del elemento marcado se carga en cuanto se mueve el cursor y
 repinta al llegar (la lectura es asincrona y el selector no se espera): si
 el usuario ya se movi\'o a otro elemento, la imagen que lleg\'o tarde se
 descarta. Los p\'ixeles RGB565 (byte alto primero, el formato 1 del fondo)
@@ -82,7 +82,7 @@ explora, cambiarla tambi\'en) y una exploraci\'on vieja que terminaba
 tarde machacaba la lista con la tarjeta anterior. Arreglo peque\~no y
 general: cada \texttt{explorar} lleva un token y \textbf{solo la \'ultima}
 aplica su lista; las que llegan tarde devuelven sin tocar nada. Lo mismo
-vale para el retrato: si el usuario ya movi\'o el cursor, la imagen que
+vale para la miniatura: si el usuario ya movi\'o el cursor, la imagen que
 llega tarde se descarta.
 
 \subsection{El GWC y su GWP desde el Cartucho}\label{sec:F09I05Cartucho}
@@ -111,11 +111,11 @@ La suite S8 gana la \textbf{Q10} (\texttt{selPortadas}): el emparejamiento
 por nombre base (con may\'usculas mezcladas), los GWP hu\'erfanos
 ignorados, el GWP corrupto que empareja pero no lee, la llave de CRC
 contra el del compa\~nero, elegir con GWP pareja que sigue copiando SOLO
-el GWC, el retrato del marcado cargado y el ca\'ida al texto sin pareja
+el GWC, la miniatura del marcado cargada y el ca\'ida al texto sin pareja
 v\'alida. Criterios de aceptaci\'on:
 
 \begin{itemize}
-	\item Con GWP pareja, la lista muestra el retrato del marcado y la
+	\item Con GWP pareja, la lista muestra la miniatura del marcado y la
 	copia muestra la portada; sin GWP (o corrupto, o CRC que no casa) el
 	selector es byte a byte el de antes.
 	\item La partici\'on no crece: elegir sigue copiando SOLO el GWC, y

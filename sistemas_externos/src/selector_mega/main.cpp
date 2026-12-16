@@ -1,4 +1,4 @@
-// El banco de pruebas del selector real en el Mega (F9-I07), entorno
+// El banco de pruebas del selector real en el Mega (F9-I09), entorno
 // prueba_selector_mega: la lista de la SD SIN validar (solo el nombre del
 // principio de cada fichero, la regla del capitulo: el CRC se verifica AL
 // CARGAR), la eleccion con los botones, la carga por carga_sd y el juego
@@ -8,9 +8,9 @@
 // el selector se lleva a juego-sd-mega y este entorno desaparece.
 //
 // La pantalla (320x240 apaisada): lista de nombres a la izquierda (columna
-// de 150 px) y el RETRATO del GWP companero a la derecha (160x96, RGB565,
+// de 150 px) y la MINIATURA del GWP companero a la derecha (160x96, RGB565,
 // en streaming desde la tarjeta, SIN retenerlo en RAM); si no hay pareja
-// o no vale, el nombre del fichero en su sitio. La pintura del retrato se
+// o no vale, el nombre del fichero en su sitio. La pintura de la miniatura se
 // mide por el serie: con la medida se decide (paso 4 del plan) si la
 // lista lleva imagenes o se queda en texto.
 //
@@ -28,14 +28,14 @@
 #include <tablas.h>
 #include <director.h>
 
-// La lista del selector (F9-I07): corta por RAM, como acepta el diseño.
+// La lista del selector (F9-I09): corta por RAM, como acepta el diseño.
 #define LISTA_MAX 8
 #define LISTA_X        4
 #define LISTA_ANCHO  150
 #define LISTA_Y       36
 #define LISTA_PASO    20
-#define RETRATO_X    160
-#define RETRATO_Y    72            // (240 - 96) / 2: centrado
+#define MINIATURA_X    160
+#define MINIATURA_Y    72            // (240 - 96) / 2: centrado
 
 static char ficheros[LISTA_MAX][14];
 static char juegos[LISTA_MAX][13];
@@ -62,12 +62,12 @@ static void ramVigilar() {
   }
 }
 
-// La tanda del retrato: 40 pixeles (80 bytes); cada linea de 160 se vuelca
+// La tanda de la miniatura: 40 pixeles (80 bytes); cada linea de 160 se vuelca
 // en 4 trozos. La RAM del Mega llega justa con la SD (el juego estaba al
 // 87.5% antes del selector): nada de buffers grandes, ni estaticos ni en
 // el stack.
-#define RETRATO_TANDA 40
-static uint16_t tandaRetrato[RETRATO_TANDA];
+#define MINIATURA_TANDA 40
+static uint16_t tandaMiniatura[MINIATURA_TANDA];
 
 // El fin de partida (F6-I15), igual que en juego/main.cpp: A (6) repite y
 // R (8) vuelve a la lista.
@@ -132,47 +132,47 @@ static const char* baseDe(uint8_t i) {
   return base;
 }
 
-// El retrato del cartucho marcado (F9-I09): el GWP companero pintado en
+// La miniatura del cartucho marcado (F9-I04): el GWP companero pintado en
 // streaming, fila a fila, sin retener la imagen. Mide el vuelco por el
 // serie: es la medida con la que se decide el paso 4 del plan.
-static void pintarRetrato(uint8_t i) {
-  pantallaRect(RETRATO_X, 0, (int16_t)(pantallaAncho() - RETRATO_X),
+static void pintarMiniatura(uint8_t i) {
+  pantallaRect(MINIATURA_X, 0, (int16_t)(pantallaAncho() - MINIATURA_X),
                (int16_t)pantallaAlto(), COL_FONDO);
   unsigned long t0 = millis();
-  bool vale = cargaSdRetratoAbrir(ficheros[i], juegos[i]);
+  bool vale = cargaSdMiniaturaAbrir(ficheros[i], juegos[i]);
   ramVigilar();                    // abrir el GWP es la llamada profunda
   uint16_t y = 0;
   if (vale) {
     bool entera = true;
     while (y < 96 && entera) {
-      for (uint8_t t = 0; t < 160 / RETRATO_TANDA && entera; t++) {
-        if (cargaSdRetratoFila(tandaRetrato, RETRATO_TANDA) == RETRATO_TANDA)
-          pantallaPixeles((int16_t)(RETRATO_X + t * RETRATO_TANDA),
-                          (int16_t)(RETRATO_Y + y), RETRATO_TANDA, 1,
-                          tandaRetrato);
+      for (uint8_t t = 0; t < 160 / MINIATURA_TANDA && entera; t++) {
+        if (cargaSdMiniaturaFila(tandaMiniatura, MINIATURA_TANDA) == MINIATURA_TANDA)
+          pantallaPixeles((int16_t)(MINIATURA_X + t * MINIATURA_TANDA),
+                          (int16_t)(MINIATURA_Y + y), MINIATURA_TANDA, 1,
+                          tandaMiniatura);
         else
           entera = false;
       }
       if (entera) y++;
     }
-    cargaSdRetratoCerrar();
+    cargaSdMiniaturaCerrar();
   }
   ramVigilar();
   unsigned long tardo = millis() - t0;
   if (y == 96) {
-    pantallaTexto((int16_t)(RETRATO_X + 4),
-                  (int16_t)(RETRATO_Y + 96 + 8), nombreDe(i), colTexto);
-    Serial.print(F("Selector: retrato de "));
+    pantallaTexto((int16_t)(MINIATURA_X + 4),
+                  (int16_t)(MINIATURA_Y + 96 + 8), nombreDe(i), colTexto);
+    Serial.print(F("Selector: miniatura de "));
     Serial.print(nombreDe(i));
-    Serial.print(F(" pintado en "));
+    Serial.print(F(" pintada en "));
     Serial.print(tardo);
     Serial.println(F(" ms"));
   } else {
-    pantallaTexto((int16_t)(RETRATO_X + 4), (int16_t)(RETRATO_Y + 40),
+    pantallaTexto((int16_t)(MINIATURA_X + 4), (int16_t)(MINIATURA_Y + 40),
                   baseDe(i), colTexto);
-    pantallaTexto((int16_t)(RETRATO_X + 4), (int16_t)(RETRATO_Y + 64),
+    pantallaTexto((int16_t)(MINIATURA_X + 4), (int16_t)(MINIATURA_Y + 64),
                   "SIN PORTADA", colTexto);
-    Serial.print(F("Selector: sin retrato para "));
+    Serial.print(F("Selector: sin miniatura para "));
     Serial.print(nombreDe(i));
     Serial.print(F(" (fichero "));
     Serial.print(ficheros[i]);
@@ -212,7 +212,7 @@ static void aviso(const char* linea1, const char* linea2) {
   while (dirHayPulsacion()) dirDesencolar();
 }
 
-// Explora la tarjeta y pinta la lista y el retrato del marcado. SIN CRC:
+// Explora la tarjeta y pinta la lista y la miniatura del marcado. SIN CRC:
 // la lista saca lo que hay y el nombre de cada fichero.
 static void explorar() {
   nFicheros = cargaSdListar(ficheros, juegos, LISTA_MAX);
@@ -229,7 +229,7 @@ static void explorar() {
   pantallaRect(0, 0, (int16_t)pantallaAncho(), (int16_t)pantallaAlto(), COL_FONDO);
   pantallaTexto(4, 8, "SELECTOR", colTexto);
   pintarLista();
-  pintarRetrato((uint8_t)marcado);
+  pintarMiniatura((uint8_t)marcado);
 }
 
 // La eleccion: la lista hasta que Start elige y la validacion completa
@@ -250,11 +250,11 @@ static bool elegirCartucho() {
       if (b == 0) {                      // IZQ: arriba (con vuelta)
         marcado = (int8_t)((marcado + nFicheros - 1) % nFicheros);
         pintarLista();
-        pintarRetrato((uint8_t)marcado);
+        pintarMiniatura((uint8_t)marcado);
       } else if (b == 4) {               // DER: abajo (con vuelta)
         marcado = (int8_t)((marcado + 1) % nFicheros);
         pintarLista();
-        pintarRetrato((uint8_t)marcado);
+        pintarMiniatura((uint8_t)marcado);
       } else if (b == 8) {               // Select: re-explora
         explorar();
         break;

@@ -60,13 +60,13 @@ void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
   tft.print(t);
 }
 
-// El rectangulo liso (F9-I07): el resalte de la lista del selector.
+// El rectangulo liso (F9-I09): el resalte de la lista del selector.
 void pantallaRect(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                   uint16_t color) {
   tft.fillRect(x, y, ancho, alto, color);
 }
 
-// RGB565 crudo en bloque (F9-I07): el retrato del GWP en streaming. El
+// RGB565 crudo en bloque (F9-I09): la miniatura del GWP en streaming. El
 // shield paralelo: setAddrWindow y pushColors, el mismo vuelco por filas
 // del fondo (F6-I22).
 void pantallaPixeles(int16_t x, int16_t y, int16_t ancho, int16_t alto,

@@ -1,4 +1,4 @@
-// pruebas/pruebasSelector.js — Suite S8: EL SELECTOR DE CARTUCHOS (F9-I05)
+// pruebas/pruebasSelector.js — Suite S8: EL SELECTOR DE CARTUCHOS (F9-I07)
 // ================================================================================================
 // PROPÓSITO
 //   Atacan el módulo designer/baseSelector.js con la capaSd simulada por el arnés (ficheros
@@ -7,15 +7,15 @@
 //   la validación, F5-I13) y los cartuchos de ejemplo del proyecto (pruebas/cartuchos), que
 //   leen por URL: index.html debe abrirse por un servidor local.
 //
-// PRUEBAS (grupo «selector», F9-I05)
+// PRUEBAS (grupo «selector», F9-I07)
 //   Q1  La lista: filtrado (no .gwc, ocultos, tamaño cero), ordenación alfabética y SOLO
-//       NOMBRES desde el Bloque 0 (sin validez ni motivo, F9-I05). Los defectos se detectan
+//       NOMBRES desde el Bloque 0 (sin validez ni motivo, F9-I07). Los defectos se detectan
 //       AL ELEGIR (validación completa): truncado (tamaño), CRC incorrecto, versión,
 //       resolución distinta, más botones que el aparato, mayor que la partición; un rechazo
 //       no toca la partición.
 //   Q2  La copia y la marca: elegir copia a la partición POR BLOQUES, verifica y escribe la
 //       marca (CRC + tamaño); los bytes de la partición son los del fichero; elegir el mismo
-//       VUELVE A COPIAR (sin el atajo de «ya está», F9-I05); elegir otro copia.
+//       VUELVE A COPIAR (sin el atajo de «ya está», F9-I07); elegir otro copia.
 //   Q3  El corte simulado y la recuperación: la copia abortada a mitad DEJA LA PARTICIÓN SIN
 //       MARCA (al arrancar se entra en el selector, nunca en un cartucho a medias); recopiar
 //       después deja la partición idéntica al fichero, sin residuos.
@@ -24,20 +24,20 @@
 //   Q6  Limpiar la flash y el simulador independiente: el botón deja la partición a 0xFF y
 //       SIN marca (Encender abre el selector, nunca juega un fantasma); la pestaña Simulador
 //       nunca se deshabilita y, sin Setup, monta la máquina por defecto (estilo 5, 320×240).
-//   Q7  Los dos estados del simulador (F9-I06): con el editor ABIERTO se comporta como antes
+//   Q7  Los dos estados del simulador (F9-I08): con el editor ABIERTO se comporta como antes
 //       (barra del aparato y panel SD escondidos, el trío lanza 0/1/2, Select no abre el
 //       selector, sin setup el Simulador se deshabilita); con el editor CERRADO vuelve el
 //       modo completo (flash + SD) y Encender abre el selector.
-//   Q8  Cargar particion.bin (F9-I06): la flash se REEMPLAZA entera y la marca se RECONSTRUYE
+//   Q8  Cargar particion.bin (F9-I08): la flash se REEMPLAZA entera y la marca se RECONSTRUYE
 //       del contenido (la NVS simulada viaja con la flash): Encender con un cartucho válido
 //       juega DIRECTO; con contenido no válido, sin marca y al selector.
-//   Q9  Las tres máquinas del simulador completo (F9-I06): los botones 2/4/5 de la barra
+//   Q9  Las tres máquinas del simulador completo (F9-I08): los botones 2/4/5 de la barra
 //       cambian la máquina SIN editor (reinician: cartucho y flash fuera, la SD se conserva,
 //       el selector delante) y la activa queda marcada.
-//   Q10 Las portadas GWP (F9-I10): la SD empareja los .gwp con los .gwc POR NOMBRE BASE
+//   Q10 Las portadas GWP (F9-I05): la SD empareja los .gwp con los .gwc POR NOMBRE BASE
 //       (sin mayúsculas; los huérfanos se ignoran); leerGWP valida el formato (tamaño fijo,
 //       bloques) y el CRC contra el del GWC conocido; elegir con GWP pareja sigue copiando
-//       SOLO el GWC; el retrato del marcado se carga (y sin pareja, cae al texto).
+//       SOLO el GWC; la miniatura del marcado se carga (y sin pareja, cae al texto).
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
 //       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
@@ -63,7 +63,7 @@
   /** El cartucho bueno de las pruebas (estilo 2, 320×240, como la máquina).
    * Se GENERA en la prueba y no el fichero de pruebas/cartuchos (que es del
    * formato viejo, Bloque 0 sin nombre): el contrato GWC1 lleva siempre el
-   * nombre en el Bloque 0 (F9-I05). */
+   * nombre en el Bloque 0 (F9-I07). */
   async function _bueno() {
     const { json: j0, sprites, pantalla: pant } = U.cartuchoLaboratorio();
     const j = Object.assign({}, j0, { estilo: '2', nombre: 'paracaidas' });
@@ -135,7 +135,7 @@
       U.igual(nombres, ['a_crc.gwc', 'b.gwc', 'c_truncado.gwc', 'd_version.gwc',
         'e_botones.gwc', 'f_resolucion.gwc', 'g_grande.gwc']), JSON.stringify(nombres));
 
-    // La lista ya NO trae validez ni motivo (F9-I05): solo {nombre, titulo, tam}.
+    // La lista ya NO trae validez ni motivo (F9-I07): solo {nombre, titulo, tam}.
     ok('Q1: las entradas solo traen nombre, titulo y tam',
       lista.every(e => e.valido === undefined && e.motivo === undefined && e.crc === undefined &&
         typeof e.titulo === 'string' && e.titulo.length > 0 && e.tam > 0), JSON.stringify(lista[0]));
@@ -176,7 +176,7 @@
       U.igual(Array.from(baseSelector.bytesParticion()), Array.from(bueno)), '');
 
     const r2 = await baseSelector.elegir(0, { jugar: false });
-    ok('Q2: elegir el mismo de nuevo vuelve a copiar (sin el atajo de ya cargado, F9-I05)',
+    ok('Q2: elegir el mismo de nuevo vuelve a copiar (sin el atajo de ya cargado, F9-I07)',
       r2.ok === true && r2.copiado === true && r2.motivo === null, JSON.stringify(r2));
 
     const r3 = await baseSelector.elegir(1, { jugar: false });
@@ -294,7 +294,7 @@
       U.igual(teclas, ['1', '2', '3']), JSON.stringify(teclas));
 
     // La tarjeta, detrás: Start (6) lanza, Select detiene y abre, Stop
-    // cicla, Start elige, Select cierra (F9-I04).
+    // cicla, Start elige, Select cierra (F9-I06).
     const bueno2 = _bueno2();
     await _montarSD([U.fichero('paracaidas.gwc', await _bueno()),
       U.fichero('laboratorio.gwc', bueno2)]);
@@ -458,7 +458,7 @@
     const volcado = baseSelector.bytesParticion().slice();
 
     // CARGAR particion.bin: reemplaza la flash entera y RECONSTRUYE la
-    // marca del contenido (F9-I06).
+    // marca del contenido (F9-I08).
     baseSelector.limpiarFlash();
     ok('Q8: flash limpia antes de cargar (sin marca)',
       baseSelector.marcaActual().valida === false, '');
@@ -545,15 +545,15 @@
 
   /** Monta un GWP del formato v1 (anexo A01-GWP): cabecera espejo con el
    * CRC que se le pida y los dos bloques fijos con su relleno. */
-  function _gwp(crcDeclarado, rellenoRetrato, rellenoPortada) {
+  function _gwp(crcDeclarado, rellenoMiniatura, rellenoPortada) {
     const g = new Uint8Array(184344);
     g.set([0x47, 0x57, 0x50, 0x31]);                    // 'GWP' + '1'
     const codigo = baseSelector.codigoDeCRC(crcDeclarado);
     for (let k = 0; k < 6; k++) g[4 + k] = codigo.charCodeAt(k);
     new DataView(g.buffer).setUint32(10, g.length, true);
-    g[14] = 0;                                          // bloque 0: retrato
+    g[14] = 0;                                          // bloque 0: miniatura
     new DataView(g.buffer).setUint32(15, 30720, true);
-    g.fill(rellenoRetrato, 19, 19 + 30720);
+    g.fill(rellenoMiniatura, 19, 19 + 30720);
     const p1 = 19 + 30720;                              // bloque 1: portada
     g[p1] = 1;
     new DataView(g.buffer).setUint32(p1 + 1, 153600, true);
@@ -596,9 +596,9 @@
     // La lectura: formato + tamaños fijos + CRC del GWC compañero
     const r = await baseSelector.leerGWP('paracaidas.GWC', crcBueno);
     ok('Q10: leerGWP con el CRC del compañero vale',
-      r.ok === true && r.retrato.length === 30720 && r.portada.length === 153600, JSON.stringify(r.ok));
+      r.ok === true && r.miniatura.length === 30720 && r.portada.length === 153600, JSON.stringify(r.ok));
     ok('Q10: los bloques llegan con su contenido',
-      r.ok && r.retrato[0] === 0xA5 && r.retrato[1] === 0xA5 && r.portada[0] === 0x3C, '');
+      r.ok && r.miniatura[0] === 0xA5 && r.miniatura[1] === 0xA5 && r.portada[0] === 0x3C, '');
     const rMal = await baseSelector.leerGWP('paracaidas.GWC', (crcBueno ^ 0xFFFF) & 0xFFFF);
     ok('Q10: el GWP con otro CRC no vale (la llave es el CRC del GWC)',
       rMal.ok === false && rMal.motivo === 'el GWP no vale (formato o CRC)', rMal.motivo);
@@ -613,24 +613,24 @@
       e1.ok === true && e1.copiado === true && baseSelector.marcaActual().valida === true, JSON.stringify(e1));
     ok('Q10: la partición sigue siendo SOLO el GWC',
       baseSelector.bytesParticion().length === bueno.length, String(baseSelector.bytesParticion().length));
-    // El retrato del marcado (el CRC se verifica contra la marca, ya conocida)
+    // La miniatura del marcado (el CRC se verifica contra la marca, ya conocida)
     baseSelector.seleccionar(0);
-    await baseSelector.cargarRetrato();
-    const retrato = baseSelector.retratoActual();
-    ok('Q10: el retrato del marcado se carga del GWP',
-      retrato.nombre === 'paracaidas.GWC' && retrato.bytes && retrato.bytes.length === 30720,
-      JSON.stringify({ nombre: retrato.nombre, bytes: retrato.bytes && retrato.bytes.length }));
+    await baseSelector.cargarMiniatura();
+    const miniatura = baseSelector.miniaturaActual();
+    ok('Q10: la miniatura del marcado se carga del GWP',
+      miniatura.nombre === 'paracaidas.GWC' && miniatura.bytes && miniatura.bytes.length === 30720,
+      JSON.stringify({ nombre: miniatura.nombre, bytes: miniatura.bytes && miniatura.bytes.length }));
 
     // Sin pareja válida: el segundo cae al texto (bytes null, sin error)
     const e2 = await baseSelector.elegir(1, { jugar: false });
     ok('Q10: elegir sin GWP válido sigue funcionando',
       e2.ok === true && e2.copiado === true, JSON.stringify(e2));
     baseSelector.seleccionar(1);
-    await baseSelector.cargarRetrato();
-    const retrato2 = baseSelector.retratoActual();
-    ok('Q10: sin GWP válido el retrato cae al texto (null, sin error)',
-      retrato2.nombre === 'segundo.gwc' && retrato2.bytes === null,
-      JSON.stringify({ nombre: retrato2.nombre, bytes: retrato2.bytes }));
+    await baseSelector.cargarMiniatura();
+    const miniatura2 = baseSelector.miniaturaActual();
+    ok('Q10: sin GWP válido la miniatura cae al texto (null, sin error)',
+      miniatura2.nombre === 'segundo.gwc' && miniatura2.bytes === null,
+      JSON.stringify({ nombre: miniatura2.nombre, bytes: miniatura2.bytes }));
     return out;
   }
 

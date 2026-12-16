@@ -60,6 +60,21 @@ void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
   tft.print(t);
 }
 
+// El rectangulo liso (F9-I07): el resalte de la lista del selector.
+void pantallaRect(int16_t x, int16_t y, int16_t ancho, int16_t alto,
+                  uint16_t color) {
+  tft.fillRect(x, y, ancho, alto, color);
+}
+
+// RGB565 crudo en bloque (F9-I07): el retrato del GWP en streaming. La
+// ILI9341 SPI: setAddrWindow y writePixels (F9-I91), la misma convencion
+// del vuelco por filas del fondo (grafico_esp).
+void pantallaPixeles(int16_t x, int16_t y, int16_t ancho, int16_t alto,
+                     const uint16_t *colores) {
+  tft.setAddrWindow(x, y, x + ancho - 1, y + alto - 1);
+  tft.writePixels((uint16_t *)colores, ancho * alto);
+}
+
 // Los botones declarados en el gws.h (F6-I14): un bit por numero fisico.
 uint16_t botonesDefinidos() {
   uint16_t mapa = 0;

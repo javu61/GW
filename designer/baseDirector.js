@@ -172,7 +172,7 @@ var baseDirector = (function () {
   // la partida; las fichas se repueblan al cargar).
   const BOTONES_SETUP = ['btnAplicarSetup', 'btnGuardarSetup'];
   // Botones que necesitan un setup aplicado (se deshabilitan en la partida)
-  const BOTONES_CARTUCHO = ['btnAplicarCartucho', 'btnGuardarGWB'];
+  const BOTONES_CARTUCHO = ['btnAplicarCartucho', 'btnGuardarGWB', 'btnGuardarGWC'];
   // Botones de la pestaña Carga (F5-I19): activa en cualquier estado,
   // salvo durante la partida.
   const BOTONES_CARGA = ['btnCargarFicheros', 'btnCargarCarpeta', 'btnLimpiarCarga'];
@@ -2675,6 +2675,9 @@ var baseDirector = (function () {
       _$('btnGuardarGWB').disabled = true;           // evita guardados solapados
       try { await baseFicha.guardar(); } finally { _actualizarPestanas(); }
     });
+    // F9-I10: el «Guardar GWC» del Cartucho: el cartucho para la SD con su
+    // GWS y, si hay img_m, su GWP de portada. La lógica vive en baseDescomponer.
+    _$('btnGuardarGWC').addEventListener('click', () => baseDescomponer.generarGWCcartucho());
     // F9-I05: el botón que muestra/esconde las pestañas del editor.
     _$('btnEditor').addEventListener('click', _alternarEditor);
     // F9-I06: las tres máquinas del simulador completo (2/4/5 botones).

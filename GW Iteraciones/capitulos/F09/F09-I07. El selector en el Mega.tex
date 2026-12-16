@@ -55,6 +55,8 @@ Fin de partida -> volver a la lista
 	\item \textbf{La prueba del retrato:} pintar el retrato del GWP del fichero marcado en streaming por SD con \texttt{pushColors} y medir; con el resultado se decide si la lista lleva imágenes y se anota la decisión.
 \end{enumerate}
 
+Los pasos 1 a 3 y el banco del retrato (paso 4) quedan escritos, como banco de pruebas del repositorio, en el entorno \texttt{prueba\_selector\_mega}: un main propio (\texttt{src/selector\_mega}) con el juego entero detrás, la carga por parámetro (\texttt{cargaSdAbrir}), el listado SIN validar (\texttt{cargaSdListar}: solo el principio de cada fichero, el nombre del Bloque~0; el CRC se verifica AL CARGAR con la validación ya existente del núcleo) y el retrato del GWP en streaming (\texttt{cargaSdRetratoAbrir} y una fila de 160 píxeles por llamada, sin retener la imagen en RAM). La capa de pantalla gana dos funciones mínimas y comunes: \texttt{pantallaRect} (el resalte de la lista) y \texttt{pantallaPixeles} (el vuelco en bloque: \texttt{setAddrWindow} + \texttt{pushColors} en el Mega, \texttt{writePixels} en el ESP32). Cuando la prueba del aparato valide el conjunto, el selector se lleva a \texttt{juego-sd-mega} y el banco desaparece.
+
 \subsection{La conclusión}\label{sec:F09I07Conclusion}
 
 \begin{itemize}

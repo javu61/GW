@@ -24,4 +24,30 @@ void cargaPrecachear(uint32_t dir, uint32_t tam);
 // nunca puede estar desactualizada.
 const char* cargaVia();
 
+// ---------- El selector en la SD (F9-I07, solo carga_sd) ----------
+// La lista NO valida: recorre la raiz y por cada .gwc lee SOLO el
+// principio (cabecera y Bloque 0) para sacar el nombre del juego; la
+// verificacion completa (cabecera, CRC, resolucion, tamano) ocurre AL
+// CARGAR, con validarCartucho/parsearCartucho del nucleo.
+//
+// ficheros: nombres 8.3 de la tarjeta (12 + cero); juegos: los nombres
+// del Bloque 0 (12 + cero). Devuelve cuantas entradas validas hay (0 =
+// sin tarjeta o sin cartuchos reconocibles).
+uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max);
+
+// Elige el fichero a cargar: cierra el anterior, invalida cache y sector
+// y abre el nuevo. El nucleo sigue leyendo por cargaByte sin saber nada.
+bool cargaSdAbrir(const char* fichero);
+
+// El retrato del GWP companero (F9-I09), para pintarlo en streaming sin
+// retenerlo en RAM: busca el .gwp del mismo nombre base (segundo intento
+// con el nombre del juego, por si la tarjeta corto el fichero a 8.3),
+// valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y
+// situa la lectura en el primer pixel. cargaSdRetratoFila entrega una
+// fila de 160 pixeles RGB565 (byte alto ya deshecho) por llamada y 0 al
+// acabarse; cargaSdRetratoCerrar suelta el fichero.
+bool cargaSdRetratoAbrir(const char* fichero, const char* juego);
+uint16_t cargaSdRetratoFila(uint16_t* destino);
+void     cargaSdRetratoCerrar();
+
 #endif

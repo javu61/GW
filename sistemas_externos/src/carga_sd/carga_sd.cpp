@@ -295,20 +295,22 @@ bool cargaSdRetratoAbrir(const char* fichero, const char* juego) {
   return false;
 }
 
-// Una fila del retrato (160 pixeles RGB565, byte alto primero en el
-// fichero): la lee del GWP abierto y la deja lista para la pantalla.
+// Una tanda de pixeles del retrato (hasta 160, RGB565 byte alto primero en
+// el fichero): lee DIRECTO sobre el destino del que pinta y deshace el
+// byte alto en el sitio, sin buffer propio (la RAM del Mega es justa).
 // Devuelve los pixeles leidos; 0 cuando se acaba (y cierra).
-uint16_t cargaSdRetratoFila(uint16_t* destino) {
+uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max) {
   if (!archivoGwp.isOpen()) return 0;
-  uint8_t bruto[RETRATO_ANCHO * 2];
-  int leidos = archivoGwp.read(bruto, sizeof(bruto));
-  if (leidos != (int)sizeof(bruto)) {
+  int pedir = (int)max * 2;
+  int leidos = archivoGwp.read(destino, pedir);
+  if (leidos != pedir) {
     archivoGwp.close();
     return 0;
   }
-  for (uint8_t i = 0; i < RETRATO_ANCHO; i++)
+  uint8_t* bruto = (uint8_t*)destino;
+  for (uint16_t i = 0; i < max; i++)
     destino[i] = (uint16_t)((bruto[2 * i] << 8) | bruto[2 * i + 1]);
-  return RETRATO_ANCHO;
+  return max;
 }
 
 void cargaSdRetratoCerrar() {

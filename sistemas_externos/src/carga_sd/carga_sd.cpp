@@ -18,8 +18,16 @@
 //
 // La tarjeta: FAT16/FAT32 (el entorno define SDFAT_FILE_TYPE 1 para no
 // llevar exFAT a la flash; una tarjeta grande formateada como FAT32 de
-// 32 GB vale). El fichero: juego.gwc en la raiz, nombre fijo; elegir entre
-// varios cartuchos es del selector (F7-I01).
+// 32 GB vale). El fichero: juego.gwc en la raiz por defecto; con el
+// selector real (F9-I07) el nombre llega por parametro (cargaSdAbrir).
+//
+// El selector (F9-I07, la lista NO valida): cargaSdListar recorre la raiz
+// y por cada .gwc lee SOLO el principio (cabecera y Bloque 0, 32 bytes)
+// para sacar el nombre del juego; el CRC se verifica AL CARGAR, con la
+// validacion ya existente del nucleo. El retrato del GWP companero
+// (F9-I09) se lee en streaming para pintarlo sin retenerlo en RAM:
+// cargaSdRetratoAbrir situa el fichero en el primer pixel del retrato y
+// cargaSdRetratoFila entrega una fila de 160 pixeles RGB565 por llamada.
 
 #include <Arduino.h>
 #include <SdFat.h>
@@ -39,11 +47,20 @@ static const char NOMBRE_GWC[] = "juego.gwc";
 #define GWC_CACHE_TAM 2048
 #endif
 
+// El retrato del GWP (F9-I09): 160x96 en RGB565, byte alto primero.
+#define RETRATO_ANCHO 160
+#define RETRATO_ALTO   96
+#define RETRATO_BYTES  (RETRATO_ANCHO * RETRATO_ALTO * 2)   // 30720
+#define TAM_GWP        (14 + 5 + RETRATO_BYTES)             // 184344
+
 static SoftSpiDriver<SD_MISO_PIN, SD_MOSI_PIN, SD_SCK_PIN> softSpi;
 static SdFat sd;
 static File archivo;
+static File archivoGwp;                 // el GWP companero, solo para el retrato
 
-static bool   sdLista = false;          // el intento ya se hizo
+static char   nombreActual[14] = "juego.gwc";
+static bool   montada = false;          // la tarjeta ya esta montada (o fallo)
+static bool   ficheroAbierto = false;
 static uint32_t tamCartucho = 0;
 
 static uint8_t  cache[GWC_CACHE_TAM];   // la region precacheada (Bloque 2)
@@ -54,23 +71,40 @@ static uint8_t  sector[512];            // el buffer del sector en curso
 static uint32_t sectorNum = 0xFFFFFFFFUL;
 static bool     sectorValido = false;
 
-// Abre la tarjeta y el fichero la primera vez que hacen falta (la carga
-// desde flash no necesita arranque: aqui tampoco, el nucleo no cambia).
-static bool abrir() {
-  if (sdLista) return tamCartucho > 0;
-  sdLista = true;
+// La lista del selector: el estado de la carga queda invalidado (otro
+// cartucho va a entrar); la cache y el sector son de lo que habia.
+static void invalidar() {
+  cacheDir = 0;
+  cacheTam = 0;
+  sectorNum = 0xFFFFFFFFUL;
+  sectorValido = false;
+}
+
+// Monta la tarjeta la primera vez; si fallo una vez, no repite el aviso.
+static bool montar() {
+  if (montada) return true;
   if (!sd.begin(SdSpiConfig(SD_CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(0), &softSpi))) {
     Serial.println(F("SD: no se pudo montar la tarjeta"));
     return false;
   }
-  if (!archivo.open(NOMBRE_GWC, O_RDONLY)) {
+  montada = true;
+  return true;
+}
+
+// Abre la tarjeta y el fichero la primera vez que hacen falta (la carga
+// desde flash no necesita arranque: aqui tampoco, el nucleo no cambia).
+static bool abrir() {
+  if (ficheroAbierto) return tamCartucho > 0;
+  if (!montar()) return false;
+  if (!archivo.open(nombreActual, O_RDONLY)) {
     Serial.print(F("SD: no encuentro "));
-    Serial.println(NOMBRE_GWC);
+    Serial.println(nombreActual);
     return false;
   }
+  ficheroAbierto = true;
   tamCartucho = (uint32_t)archivo.fileSize();
   Serial.print(F("SD: "));
-  Serial.print(NOMBRE_GWC);
+  Serial.print(nombreActual);
   Serial.print(F(", "));
   Serial.print(tamCartucho);
   Serial.println(F(" bytes"));
@@ -124,4 +158,159 @@ void cargaPrecachear(uint32_t dir, uint32_t tam) {
   Serial.print(F("SD: cache de sprites en RAM ("));
   Serial.print(tam);
   Serial.println(F(" bytes)"));
+}
+
+// ---------- El selector (F9-I07): la lista NO valida ----------
+
+bool cargaSdAbrir(const char* fichero) {
+  if (ficheroAbierto) {                  // el cartucho anterior, fuera
+    archivo.close();
+    ficheroAbierto = false;
+  }
+  invalidar();
+  tamCartucho = 0;
+  strncpy(nombreActual, fichero, sizeof(nombreActual) - 1);
+  nombreActual[sizeof(nombreActual) - 1] = 0;
+  return abrir();
+}
+
+// El nombre del juego: del Bloque 0 (los primeros 32 bytes del fichero
+// alcanzan: cabecera 14 + bloque 5 + 13 del nombre). Sin CRC: la lista
+// solo mira el principio. Devuelve true si el fichero huele a GWC.
+static bool nombreDeInicio(File &f, char juego[13]) {
+  uint8_t inicio[32];
+  if (!f.seekSet(0)) return false;
+  if (f.read(inicio, sizeof(inicio)) != (int)sizeof(inicio)) return false;
+  if (inicio[0] != 'G' || inicio[1] != 'W' || inicio[2] != 'C' || inicio[3] != '1')
+    return false;
+  uint32_t tamBloque = (uint32_t)inicio[15] | ((uint32_t)inicio[16] << 8) |
+                       ((uint32_t)inicio[17] << 16) | ((uint32_t)inicio[18] << 24);
+  if (inicio[14] != 0 || tamBloque < 13) return false;   // el Bloque 0, el nombre
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 12; i++) {
+    char c = (char)inicio[19 + i];
+    if (c == 0) break;
+    if (c >= 0x20 && c <= 0x7E) juego[n++] = c;
+  }
+  juego[n] = 0;
+  return true;
+}
+
+// Termina en .gwc, sin importar mayusculas (la tarjeta es 8.3 o LFN).
+static bool terminaGwc(const char* nombre) {
+  size_t n = strlen(nombre);
+  if (n < 5) return false;               // "x.gwc" como minimo
+  const char* cola = nombre + n - 4;
+  return cola[0] == '.' && (cola[1] | 0x20) == 'g' &&
+         (cola[2] | 0x20) == 'w' && (cola[3] | 0x20) == 'c';
+}
+
+uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max) {
+  if (!montar()) return 0;
+  File dir = sd.open("/");
+  if (!dir) return 0;
+  uint8_t n = 0;
+  File f;
+  while (n < max && f.openNext(&dir, O_RDONLY)) {
+    char nombre[32];
+    f.getName(nombre, sizeof(nombre));
+    if (f.isFile() && terminaGwc(nombre)) {
+      char juego[13] = "";
+      if (nombreDeInicio(f, juego)) {    // solo el nombre: SIN CRC aqui
+        strncpy(ficheros[n], nombre, 13);
+        ficheros[n][13] = 0;
+        memcpy(juegos[n], juego, 13);
+        n++;
+      }
+    }
+    f.close();
+  }
+  dir.close();
+  return n;
+}
+
+// El GWP companero (F9-I09): mismo nombre base que el .gwc. La tarjeta es
+// 8.3 o LFN y las mayusculas no estan garantizadas: recorre la raiz
+// comparando sin mayusculas, igual que hace el selector del PC (F9-I10).
+static bool abrirCompanero(const char* base) {
+  if (archivoGwp.isOpen()) archivoGwp.close();
+  if (!montar()) return false;
+  File dir = sd.open("/");
+  if (!dir) return false;
+  size_t tamBase = strlen(base);
+  bool hallado = false;
+  char nombreHallado[32];
+  File f;
+  while (!hallado && f.openNext(&dir, O_RDONLY)) {
+    char nombre[32];
+    f.getName(nombre, sizeof(nombre));
+    size_t n = strlen(nombre);
+    if (f.isFile() && n == tamBase + 4) {
+      bool igual = true;
+      for (size_t i = 0; i < tamBase && igual; i++)
+        if ((base[i] | 0x20) != (nombre[i] | 0x20)) igual = false;
+      if (igual && nombre[tamBase] == '.' &&
+          (nombre[tamBase + 1] | 0x20) == 'g' &&
+          (nombre[tamBase + 2] | 0x20) == 'w' &&
+          (nombre[tamBase + 3] | 0x20) == 'p') {
+        strncpy(nombreHallado, nombre, sizeof(nombreHallado) - 1);
+        nombreHallado[sizeof(nombreHallado) - 1] = 0;
+        hallado = true;                // el nombre exacto de la tarjeta
+      }
+    }
+    f.close();
+  }
+  dir.close();
+  if (!hallado) return false;
+  if (!archivoGwp.open(nombreHallado, O_RDONLY)) return false;
+  // La cabecera del GWP y el bloque del retrato: 14 + 5, SIN CRC (la
+  // lista no valida; el CRC del companero solo se mira contra lo conocido).
+  uint8_t cab[19];
+  if ((uint32_t)archivoGwp.fileSize() != TAM_GWP ||
+      archivoGwp.read(cab, sizeof(cab)) != (int)sizeof(cab) ||
+      cab[0] != 'G' || cab[1] != 'W' || cab[2] != 'P' || cab[3] != '1' ||
+      cab[14] != 0) {
+    archivoGwp.close();
+    return false;
+  }
+  uint32_t tamRetrato = (uint32_t)cab[15] | ((uint32_t)cab[16] << 8) |
+                        ((uint32_t)cab[17] << 16) | ((uint32_t)cab[18] << 24);
+  if (tamRetrato != RETRATO_BYTES || !archivoGwp.seekSet(14 + 5)) {
+    archivoGwp.close();
+    return false;
+  }
+  return true;
+}
+
+bool cargaSdRetratoAbrir(const char* fichero, const char* juego) {
+  // La pareja del PC es por nombre base del FICHERO; si la tarjeta corto
+  // el nombre a 8.3, el nombre del juego (Bloque 0) es el segundo intento.
+  char base[32];
+  strncpy(base, fichero, sizeof(base) - 1);
+  base[sizeof(base) - 1] = 0;
+  char* punto = strchr(base, '.');
+  if (punto) *punto = 0;
+  if (abrirCompanero(base)) return true;
+  if (juego && juego[0]) return abrirCompanero(juego);
+  return false;
+}
+
+// Una fila del retrato (160 pixeles RGB565, byte alto primero en el
+// fichero): la lee del GWP abierto y la deja lista para la pantalla.
+// Devuelve los pixeles leidos; 0 cuando se acaba (y cierra).
+uint16_t cargaSdRetratoFila(uint16_t* destino) {
+  if (!archivoGwp.isOpen()) return 0;
+  uint8_t bruto[RETRATO_ANCHO * 2];
+  int leidos = archivoGwp.read(bruto, sizeof(bruto));
+  if (leidos != (int)sizeof(bruto)) {
+    archivoGwp.close();
+    return 0;
+  }
+  for (uint8_t i = 0; i < RETRATO_ANCHO; i++)
+    destino[i] = (uint16_t)((bruto[2 * i] << 8) | bruto[2 * i + 1]);
+  return RETRATO_ANCHO;
+}
+
+void cargaSdRetratoCerrar() {
+  if (archivoGwp.isOpen()) archivoGwp.close();
 }

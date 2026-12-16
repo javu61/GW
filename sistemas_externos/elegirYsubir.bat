@@ -53,13 +53,13 @@ setlocal enabledelayedexpansion
 set "N=0"
 for %%F in ("%DIRLISTA%\*.hex" "%DIRLISTA%\*.bin") do (
     set /a N+=1
-    echo   !N!. %%~nxf
-    echo        %%~tF
+    echo   !N!. %%~nxF   [%%~tF] 
     set "HEX_!N!=%%~fF"
 )
 if %N%==0 goto sin_binarios
 echo.
-set /p ELEGIR="Numero del binario a subir (1-%N%): "
+set /p ELEGIR="Numero del binario a subir (1-%N%) 0 para salir: "
+if "%ELEGIR%"=="0" goto exit
 if "%ELEGIR%"=="" goto fallo_eleccion
 call set "HEX=%%HEX_%ELEGIR%%%"
 if "%HEX%"=="" goto fallo_eleccion
@@ -118,6 +118,7 @@ echo.
 if errorlevel 1 goto fallo
 echo.
 echo RESULTADO: OK
+: exit
 echo.
 pause
 exit /b 0

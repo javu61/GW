@@ -47,7 +47,27 @@ static const uint16_t COL_TEXTO  = 0;      // no del cartucho (el color llega
                                            // despues, al validar)
 static uint16_t colTexto, colResalte;
 
-static uint16_t filaRetrato[160];          // 320 bytes: una fila del retrato
+// El minimo historico de RAM libre (F6-I09): la medida instantanea depende
+// de lo profunda que sea la pila en ese instante; el MINIMO visto es el que
+// diagnostica un desbordamiento (si el stack toca fondo, baja hasta el
+// desastre). Se vigila en cada vuelta del selector y de la partida: solo
+// escribe por el serie cuando aparece un minimo nuevo.
+static uint32_t ramMinima = 0xFFFFFFFFUL;
+static void ramVigilar() {
+  uint32_t libre = ramLibre();
+  if (libre < ramMinima) {
+    ramMinima = libre;
+    Serial.print(F("Selector: RAM libre MINIMA "));
+    Serial.println(ramMinima);
+  }
+}
+
+// La tanda del retrato: 40 pixeles (80 bytes); cada linea de 160 se vuelca
+// en 4 trozos. La RAM del Mega llega justa con la SD (el juego estaba al
+// 87.5% antes del selector): nada de buffers grandes, ni estaticos ni en
+// el stack.
+#define RETRATO_TANDA 40
+static uint16_t tandaRetrato[RETRATO_TANDA];
 
 // El fin de partida (F6-I15), igual que en juego/main.cpp: A (6) repite y
 // R (8) vuelve a la lista.
@@ -80,6 +100,7 @@ static void jugar() {
   while (!meTerminada()) {
     dirPulsar(botonesLeer());
     dirTick();
+    ramVigilar();                 // el minimo, en cada tick de la partida
     yield();
   }
 }
@@ -121,9 +142,17 @@ static void pintarRetrato(uint8_t i) {
   bool vale = cargaSdRetratoAbrir(ficheros[i], juegos[i]);
   uint16_t y = 0;
   if (vale) {
-    while (y < 96 && cargaSdRetratoFila(filaRetrato) == 160) {
-      pantallaPixeles(RETRATO_X, (int16_t)(RETRATO_Y + y), 160, 1, filaRetrato);
-      y++;
+    bool entera = true;
+    while (y < 96 && entera) {
+      for (uint8_t t = 0; t < 160 / RETRATO_TANDA && entera; t++) {
+        if (cargaSdRetratoFila(tandaRetrato, RETRATO_TANDA) == RETRATO_TANDA)
+          pantallaPixeles((int16_t)(RETRATO_X + t * RETRATO_TANDA),
+                          (int16_t)(RETRATO_Y + y), RETRATO_TANDA, 1,
+                          tandaRetrato);
+        else
+          entera = false;
+      }
+      if (entera) y++;
     }
     cargaSdRetratoCerrar();
   }
@@ -183,6 +212,11 @@ static void aviso(const char* linea1, const char* linea2) {
 static void explorar() {
   nFicheros = cargaSdListar(ficheros, juegos, LISTA_MAX);
   marcado = (nFicheros > 0) ? 0 : -1;
+  Serial.print(F("Selector: "));
+  Serial.print(nFicheros);
+  Serial.print(F(" cartuchos, RAM libre "));
+  Serial.println(ramLibre());
+  ramVigilar();
   if (nFicheros == 0) {
     aviso("SD sin cartuchos", "Pon tarjetas .gwc en la raiz");
     return;
@@ -200,6 +234,7 @@ static bool elegirCartucho() {
   Serial.println(F("Selector"));
   explorar();
   for (;;) {
+    ramVigilar();
     dirPulsar(botonesLeer());
     while (dirHayPulsacion()) {
       uint8_t b = dirDesencolar();
@@ -228,6 +263,7 @@ static bool elegirCartucho() {
         }
         bool ok = validarCartucho();     // AQUI el CRC: al cargar, no en la lista
         if (ok) ok = parsearCartucho();
+        ramVigilar();                    // las tablas ya montadas
         if (!ok) {
           aviso("Cartucho no valido", ficheros[marcado]);
           explorar();
@@ -257,6 +293,9 @@ void setup() {
     Serial.print(' ');
   }
   Serial.println();
+  Serial.print(F("Selector: RAM libre al arranque "));
+  Serial.println(ramLibre());
+  ramVigilar();
 
   colTexto = pantallaColor(255, 255, 255);   // la lista, sobre negro
   colResalte = pantallaColor(255, 255, 255); // el marcado: rectangulo claro,

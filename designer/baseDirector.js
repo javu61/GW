@@ -1,6 +1,7 @@
 'use strict';
 
 // baseDirector.js
+// SE USA EN: index.html (el arranque del Designer); todas las pestañas pasan por él.
 // ====================================================================================================
 //
 // PROPÓSITO

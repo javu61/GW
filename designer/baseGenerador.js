@@ -1,6 +1,7 @@
 'use strict';
 
 // baseGenerador.js
+// SE USA EN: la pestaña Generador; baseDirector ejecuta lo que esta pestaña declara.
 // ====================================================================================================
 // PROPÓSITO
 //   La pestaña «Generador» (F6-I03): prepara la generación de lo que necesita

@@ -1,4 +1,5 @@
 // La traza de equivalencia (F6-I16): misma partida en el simulador y en el
+// SE USA EN: los entornos traza-mega y traza-esp32.
 // Mega, para cerrar PA04 con datos. El programa no pinta en la pantalla mas
 // que lo imprescindible: reproduce el flujo de jugar() (dirIniciar,
 // grafIniciar, meIniciar, mgPresentar, un tick sin pulsaciones) y despues

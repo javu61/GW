@@ -1,4 +1,6 @@
 // El motor de estados (F6-I11 + F6-I12): la traduccion de juegoMotorEstados.js
+// SE USA EN: todos los entornos que llevan nucleo (pruebas, juego y traza
+// en ambas placas, y los de la via SD).
 // completa. La parte I trajo el jugador y las rutas (el paso 1 ENTRADA y el 2
 // RUTAS del tick, F5-I15); la parte II cierra el tick con los pasos que
 // faltaban, en el orden del simulador (duodecima iteracion): ADICIONALES,

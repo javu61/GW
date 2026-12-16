@@ -1,6 +1,8 @@
 // grafico.h (F6-I08): el motor grafico; una implementacion por placa
 // (comun/mega con fondo liso, comun/esp con fondo y compositor, F6-I91),
 // elegida por el entorno de platformio.ini. Solo declara.
+// SE USA EN: nucleo (cartucho, director, comprobacion) y los main; la
+// implementacion la trae cada placa (mega/ o esp/).
 //
 // El motor de estados llama siempre igual: marca los cambios con
 // grafSegmento y termina la iteracion con grafPresentar (F6-I08).

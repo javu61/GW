@@ -1,4 +1,6 @@
 // comprobacion.cpp (F6-I15): las pantallas de texto. La prueba de botones
+// SE USA EN: todos los entornos que llevan nucleo (pruebas, juego y traza
+// en ambas placas, y los de la via SD).
 // depende solo del aparato: se hace una vez, al arrancar, y es
 // informativa (los botones del gws.h en cualquier orden; Start dos veces
 // se sale sin acabar). La pantalla de arranque depende del cartucho:

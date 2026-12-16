@@ -1,4 +1,6 @@
 // El nucleo comun (F6-I08): la lectura del GWC y el montaje de las tablas
+// SE USA EN: todos los entornos que llevan nucleo (pruebas, juego y traza
+// en ambas placas, y los de la via SD).
 // (F6-I06) y el estado de los segmentos, como el simulador. No sabe en que
 // placa corre: pide los bytes al modulo de carga (carga.h) y pinta a traves
 // del motor grafico (grafico.h), elegidos por el entorno de platformio.ini.

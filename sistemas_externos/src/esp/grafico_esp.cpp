@@ -1,4 +1,5 @@
 // El motor grafico del ESP32 (F8-I02/I03): tiras de la mascara sobre el
+// SE USA EN: todos los entornos del ESP32 (pruebas, juego y traza).
 // fondo (F8-I04). Es el mismo motor que el del Mega, con la capa de la
 // pantalla cambiada: Adafruit_ILI9341 trae setAddrWindow y writePixels
 // (pushColors es de TFT_eSPI), asi que el puerto del fondo es directo.

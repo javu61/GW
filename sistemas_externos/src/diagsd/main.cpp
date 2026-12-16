@@ -1,4 +1,5 @@
 // La prueba de la tarjeta SD (F6-I25): un programa propio del repo, como la
+// SE USA EN: solo el entorno diagsd-mega.
 // traza (F6-I16), que NO viaja en los ZIP y no forma parte del juego. Sirve
 // para responder en un vistazo a las tres preguntas de la via SD cuando algo
 // falla:

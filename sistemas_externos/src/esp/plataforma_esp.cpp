@@ -1,4 +1,5 @@
 // La capa de plataforma del ESP32 (F6-I08): la TFT SPI ILI9341 de 2,8
+// SE USA EN: todos los entornos del ESP32 (pruebas, juego y traza).
 // pulgadas y los botones del aparato. La pantalla quedo probada en el
 // aparato real (F8-I01): el VSPI de fabrica (SCK=18, MOSI=23, MISO=19
 // cableado) y el bus a 40 MHz. El objeto tft no sale de aqui; el comun

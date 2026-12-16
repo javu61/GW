@@ -10,7 +10,7 @@
     content="Generador de juegos de tipo Game&Watch, genera un 'cartucho' que puede simular directamente, y un programa para su uso en un ESP32." />
 </head>
 
-<body data-vista="vistaSimulador"> <!-- F9-I05: se arranca EN el Simulador (independiente) -->
+<body data-vista="vistaSimulador"> <!-- F9-I08: se arranca EN el Simulador (independiente) -->
   <h1>Simulador Game &amp; Watch</h1>
 
   <!-- Línea de estado (F5-I12): aquí quedan los inputs ocultos (los DOS de
@@ -30,7 +30,7 @@
     <span id="estado">Sin setup cargado.</span>
   </div>
 
-  <!-- Pestañas (F5-I12). F9-I05: el SIMULADOR es la primera y arranca
+  <!-- Pestañas (F5-I12). F9-I08: el SIMULADOR es la primera y arranca
        delante (funciona sin Setup: Encender + el selector de cartuchos);
        las pestañas del editor de cartuchos (Carga, Setup, Cartucho,
        Editor, Sprites, Generador) están OCULTAS tras el botón «Abrir
@@ -94,7 +94,7 @@
       <button id="btnEncender" title="Enciende el aparato: si la partición de la flash tiene un cartucho válido, juega con él; si no, abre el selector">Encender</button>
       <button id="btnFlashLimpiar" title="Borra la partición de la flash (todo a 0xFF) y quita la marca, para ver cómo se comporta el aparato sin nada en la memoria; la SD no se toca">Limpiar la flash</button>
       <span id="infoFlash">Flash: vacía</span>
-      <!-- Las tres máquinas del simulador completo (F9-I06): cambiar de
+      <!-- Las tres máquinas del simulador completo (F9-I08): cambiar de
            estilo SIN usar el editor. Reinicia el simulador con la
            máquina del estilo (2, 4 o 5 botones), limpiando todo salvo
            la SD, y deja el selector delante para empezar. -->
@@ -275,7 +275,7 @@
   <script src="designer/baseDescomponer.js"></script>
   <script src="designer/basePack.js"></script> <!-- Manejo de ficheros comprimidos -->
   <script src="designer/baseCartucho.js"></script> <!-- Manejo de Cartuchos -->
-  <script src="designer/baseSelector.js"></script> <!-- El selector de cartuchos (Fase 9, F9-I05): capas SD/flash, lista en pantalla y panel de la SD. -->
+  <script src="designer/baseSelector.js"></script> <!-- El selector de cartuchos (Fase 9, F9-I07): capas SD/flash, lista en pantalla y panel de la SD. -->
   <script src="designer/baseSetup.js"></script> <!-- La ficha de la pestaña Setup (F5-I12, no depende de nadie). -->
   <script src="designer/baseFicha.js"></script> <!-- La ficha de la pestaña Cartucho (no depende de nadie). -->
   <script src="designer/baseGenerador.js"></script>
@@ -291,7 +291,7 @@
   <script src="pruebas/pruebasDirector.js"></script>
   <script src="pruebas/pruebasEditor.js"></script>
   <script src="pruebas/pruebasTeclas.js"></script>
-  <script src="pruebas/pruebasSelector.js"></script> <!-- Suite S8: el selector (F9-I05). -->
+  <script src="pruebas/pruebasSelector.js"></script> <!-- Suite S8: el selector (F9-I07). -->
   <script>Pruebas.inicializar(); baseSelector.inicializar();</script> <!-- Crea los botones una vez registradas todas; cablea el panel de la SD -->
 </body>
 

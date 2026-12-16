@@ -1,4 +1,6 @@
 // El motor grafico del Mega (F6-I09; el fondo del Bloque 5, F6-I22):
+// SE USA EN: todos los entornos del Mega (pruebas, juego, los de la via
+// SD y la traza).
 // tiras de la mascara sobre el fondo. Es la prueba del paracaidista
 // (F6-I02, F6-I07) puesta detras de la interfaz del motor grafico
 // (F6-I08): no hay XOR; un segmento se enciende pintando los pixeles de

@@ -1,6 +1,7 @@
 'use strict';
 
 // baseSetup.js
+// SE USA EN: la pestaña Setup; la usan baseDirector y baseFicha.
 // ================================================================================================
 // PROPÓSITO
 //   La pestaña «Setup» (F5-I12): la ficha del setup (GWS), con los

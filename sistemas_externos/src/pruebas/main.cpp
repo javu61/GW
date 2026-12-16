@@ -1,4 +1,5 @@
 // La prueba del paracaidista (F6-I07) reconstruida sobre la base comun
+// SE USA EN: los entornos pruebas-mega, pruebas-esp32 y pruebas-sd-mega.
 // (F6-I08/I09): este main no sabe en que placa corre. La pantalla se le
 // inicia con pantallaIniciar, el motor grafico le responde tras
 // grafSegmento/grafPresentar y los bytes del cartucho llegan del modulo

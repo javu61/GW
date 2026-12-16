@@ -1,4 +1,6 @@
 // carga.h (F6-I08): como llegan los datos del cartucho al codigo comun.
+// SE USA EN: lo incluyen el nucleo y los main; las implementaciones son
+// carga_h (el cartucho en flash) y carga_sd (la tarjeta SD).
 // Una implementacion por fuente: comun/carga_h (el .h en flash, la actual)
 // y comun/carga_sd (la SD del shield o la particion de datos, pendiente).
 // Solo declara. El fichero gwc.h lo incluye UNICAMENTE el modulo de carga

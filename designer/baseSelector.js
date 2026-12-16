@@ -1,4 +1,6 @@
 // baseSelector.js — El selector de cartuchos en el PC (Fase 9, F9-I07)
+// SE USA EN: la pestaña del selector y las pruebas S8 (Q1–Q10); es la base
+// del port al C++ del Mega (F9-I09).
 // ====================================================================================================
 // PROPÓSITO
 //   La lógica COMPLETA del selector (explorar, validar, elegir, copiar, verificar, marcar y

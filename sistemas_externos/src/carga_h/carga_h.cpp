@@ -1,4 +1,6 @@
 // El modulo de carga desde la flash (F6-I08): el .h que genera el Designer.
+// SE USA EN: los entornos con cartucho en flash (pruebas y juego en las
+// dos placas, y las dos trazas).
 // Este es el UNICO fichero de todo el sistema que incluye gwc.h (F6-I08):
 // asi el cartucho va una sola vez a la flash y las cabeceras comunes no lo
 // necesitan. En el ESP32 PROGMEM es memoria mapeada: pgm_read_byte y sus

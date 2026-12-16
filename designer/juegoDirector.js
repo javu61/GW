@@ -1,5 +1,6 @@
 // ====================================================================================================
 // juegoDirector.js — el reloj del simulador (Fase 2/3/4/5)
+// SE USA EN: lo arranca baseDirector con el Start; mueve a los dos motores.
 // ====================================================================================================
 // Objeto global: juegoDirector
 // F3-I4: añade el GENERADOR DE ALEATORIOS (LCG de 16 bits).

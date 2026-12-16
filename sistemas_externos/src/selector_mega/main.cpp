@@ -47,6 +47,21 @@ static const uint16_t COL_TEXTO  = 0;      // no del cartucho (el color llega
                                            // despues, al validar)
 static uint16_t colTexto, colResalte;
 
+// El minimo historico de RAM libre (F6-I09): la medida instantanea depende
+// de lo profunda que sea la pila en ese instante; el MINIMO visto es el que
+// diagnostica un desbordamiento (si el stack toca fondo, baja hasta el
+// desastre). Se vigila en cada vuelta del selector y de la partida: solo
+// escribe por el serie cuando aparece un minimo nuevo.
+static uint32_t ramMinima = 0xFFFFFFFFUL;
+static void ramVigilar() {
+  uint32_t libre = ramLibre();
+  if (libre < ramMinima) {
+    ramMinima = libre;
+    Serial.print(F("Selector: RAM libre MINIMA "));
+    Serial.println(ramMinima);
+  }
+}
+
 // La tanda del retrato: 40 pixeles (80 bytes); cada linea de 160 se vuelca
 // en 4 trozos. La RAM del Mega llega justa con la SD (el juego estaba al
 // 87.5% antes del selector): nada de buffers grandes, ni estaticos ni en
@@ -85,6 +100,7 @@ static void jugar() {
   while (!meTerminada()) {
     dirPulsar(botonesLeer());
     dirTick();
+    ramVigilar();                 // el minimo, en cada tick de la partida
     yield();
   }
 }
@@ -200,6 +216,7 @@ static void explorar() {
   Serial.print(nFicheros);
   Serial.print(F(" cartuchos, RAM libre "));
   Serial.println(ramLibre());
+  ramVigilar();
   if (nFicheros == 0) {
     aviso("SD sin cartuchos", "Pon tarjetas .gwc en la raiz");
     return;
@@ -217,6 +234,7 @@ static bool elegirCartucho() {
   Serial.println(F("Selector"));
   explorar();
   for (;;) {
+    ramVigilar();
     dirPulsar(botonesLeer());
     while (dirHayPulsacion()) {
       uint8_t b = dirDesencolar();
@@ -245,6 +263,7 @@ static bool elegirCartucho() {
         }
         bool ok = validarCartucho();     // AQUI el CRC: al cargar, no en la lista
         if (ok) ok = parsearCartucho();
+        ramVigilar();                    // las tablas ya montadas
         if (!ok) {
           aviso("Cartucho no valido", ficheros[marcado]);
           explorar();
@@ -276,6 +295,7 @@ void setup() {
   Serial.println();
   Serial.print(F("Selector: RAM libre al arranque "));
   Serial.println(ramLibre());
+  ramVigilar();
 
   colTexto = pantallaColor(255, 255, 255);   // la lista, sobre negro
   colResalte = pantallaColor(255, 255, 255); // el marcado: rectangulo claro,

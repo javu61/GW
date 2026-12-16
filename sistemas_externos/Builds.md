@@ -13,3 +13,4 @@ fichero es el historial de lo que era cada build; no viaja en los ZIP.
 | 3     | 2026 12 16 | Fase 9: el selector en el Mega (F9-I07), banco prueba_selector_mega; el retrato del GWP sin buffer propio y con tandas de 40 px; RAM libre por el serie |
 | 4     | 2026 12 16 | Fase 9: segunda prueba real del selector — la cache de sprites (1024 B) no se usa en la lista y reventaba el stack; GWC_CACHE_TAM 256 en el banco, paso a paso de la eleccion por el serie, ramVigilar en el retrato |
 | 5     | 2026 12 16 | Fase 9: fix del retrato - TAM_GWP esperaba 30739 (solo retrato) y el GWP del PC lleva retrato + portada (184344 exactos); por eso todos decian SIN PORTADA teniendo pareja |
+| 6     | 2026 12 16 | Fase 9: diagnostico del retrato por el serie - el emparejamiento del GWP cuenta lo que ve (.gwp en la raiz, pareja buscada, tamano y cabecera en hex) |

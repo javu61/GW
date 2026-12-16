@@ -173,7 +173,10 @@ static void pintarRetrato(uint8_t i) {
     pantallaTexto((int16_t)(RETRATO_X + 4), (int16_t)(RETRATO_Y + 64),
                   "SIN PORTADA", colTexto);
     Serial.print(F("Selector: sin retrato para "));
-    Serial.println(nombreDe(i));
+    Serial.print(nombreDe(i));
+    Serial.print(F(" (fichero "));
+    Serial.print(ficheros[i]);
+    Serial.println(F(")"));
   }
 }
 

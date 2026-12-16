@@ -13,7 +13,9 @@ Con el cartucho leído y el paracaidista corriendo en la pantalla (sección~\ref
 
 \subsection{La capa de plataforma: los botones}\label{sec:F08I05Plataforma}
 
-La pantalla ya está probada y medida (sección~\ref{sec:F08I01}). Lo nuevo de esta iteración es \textbf{el hardware}: los cinco botones del aparato, con los pines del \texttt{gws.h} (IZQ al GPIO~32, DER al~33, Start al~25, T2 al~26 y T3 al~27), a GND al pulsar y con \texttt{INPUT\_PULLUP}. La lectura (\texttt{botonesLeer()}) devuelve el mismo mapa de bits por número físico del GWS que en el Mega, y los bordes de bajada y el antirrebote los pone el director (\texttt{dirPulsar}), que es común: nada nuevo ahí. La RAM libre se mide con \texttt{ESP.getFreeHeap()} (el montón del ESP32, cientos de KB, frente a los 8~KB de estáticos del Mega).
+La pantalla ya está probada y medida (sección~\ref{sec:F08I01}). Lo nuevo de esta iteración es \textbf{el hardware}: los cinco botones del aparato, con los pines del \texttt{gws.h} (IZQ al GPIO~32, DER al~33, Start al~25, T2 al~26 y T3 al~27), a GND al pulsar y con \texttt{INPUT\_PULLUP}. La lectura (\texttt{botonesLeer()}) devuelve el mismo mapa de bits por número físico del GWS que en el Mega, y los bordes de bajada y el antirrebote los pone el director (\texttt{dirPulsar}), que es común: nada nuevo ahí, salvo un ajuste que la prueba real del aparato pidió. La primera versión del antirrebote medía la ventana de 30~ms desde la pulsación \emph{aceptada}, y un contacto que rebota más de 30~ms (un cable tocado a masa, un botón castigado) entra varias veces: cada rebote cae fuera de la ventana del primero y cuenta como pulsación nueva. El arreglo es de dos líneas: la ventana se mide desde el \textbf{último borde visto}, aceptado o no. Mientras el contacto siga rebotando (bordes separados menos de 30~ms) la ventana se va posponiendo y solo entra una pulsación, cuando el contacto se estabiliza. El cambio está en \texttt{dirPulsar}, que es común a las dos placas: el Mega hereda la corrección sin tocar nada suyo.
+
+La RAM libre se mide con \texttt{ESP.getFreeHeap()} (el montón del ESP32, cientos de KB, frente a los 8~KB de estáticos del Mega).
 
 \subsection{La pantalla de comprobación y el juego}\label{sec:F08I05Juego}
 
@@ -40,7 +42,7 @@ Si la traza sale limpia, los motores del ESP32 no solo \emph{deberían} funciona
 	\item Este capítulo y el Estado del proyecto al día.
 \end{enumerate}
 
-No toca el núcleo común, ni los programas (\texttt{src/pruebas}, \texttt{src/juego}, \texttt{src/traza}), ni los manifiestos, ni el Designer.
+No toca los programas (\texttt{src/pruebas}, \texttt{src/juego}, \texttt{src/traza}), ni los manifiestos, ni el Designer. El núcleo común solo cambia en el ajuste del antirrebote de \texttt{dirPulsar} ya explicado (sección~\ref{sec:F08I05Plataforma}).
 
 \subsection{La prueba}\label{sec:F08I05Prueba}
 

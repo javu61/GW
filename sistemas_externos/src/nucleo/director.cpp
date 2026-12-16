@@ -36,8 +36,12 @@ static uint8_t cola[TAPA];
 static uint8_t colaInicio = 0, colaTamano = 0;
 
 // El mapa de la plataforma trae un bit por numero fisico del GWS (bit n =
-// boton n). Bordes de bajada con antirrebote minimo: una pulsacion por
-// apretada (la maquina real no repite manteniendo apretado).
+// boton n). Bordes de bajada con antirrebote: una pulsacion por apretada
+// (la maquina real no repite manteniendo apretado). La ventana de 30 ms se
+// mide desde el ULTIMO borde visto, aceptado o no (Fase 8, prueba real):
+// si se midiera desde la pulsacion aceptada, un contacto que rebota mas
+// de 30 ms (un cable tocado a masa, un boton malo) entra varias veces,
+// porque cada rebote cae fuera de la ventana del PRIMERO.
 static uint16_t mapaPrevio = 0;
 static unsigned long ultimaPulsacion[16];
 
@@ -48,8 +52,9 @@ void dirPulsar(uint16_t mapa) {
   for (uint8_t n = 0; n < 16; n++) {
     uint16_t bit = (uint16_t)1 << n;
     if (!(nuevos & bit)) continue;
-    if (ahora - ultimaPulsacion[n] < 30) continue;   // rebote: se ignora
-    ultimaPulsacion[n] = ahora;
+    unsigned long desde = ahora - ultimaPulsacion[n];
+    ultimaPulsacion[n] = ahora;      // todo borde cuenta: corre la ventana
+    if (desde < 30) continue;        // rebote: se ignora
     if (colaTamano >= TAPA) continue;                // la tapa: descartada
     cola[(colaInicio + colaTamano) % TAPA] = n;
     colaTamano++;

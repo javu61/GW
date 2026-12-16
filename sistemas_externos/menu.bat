@@ -56,21 +56,23 @@ echo   2. pruebas-mega    MEGA la prueba del paracaidista
 echo   3. pruebas-sd-mega MEGA la prueba con el cartucho en la SD
 echo   4. juego-mega      MEGA el juego
 echo   5. juego-sd-mega   MEGA el juego con el cartucho en la SD
+echo   6. prueba_selector_mega MEGA el banco del selector (F9-I07)
 echo.
-echo   6. traza-esp32     ESP  la traza de equivalencia
-echo   7. pruebas-esp32   ESP  la prueba
-echo   8. juego-esp32     ESP  el juego
+echo   7. traza-esp32     ESP  la traza de equivalencia
+echo   8. pruebas-esp32   ESP  la prueba
+echo   9. juego-esp32     ESP  el juego
 echo.
 set "E=%DEDUCIDO%"
-set /p OP="Elige (1-8) o Enter para %DEDUCIDO%: "
+set /p OP="Elige (1-9) o Enter para %DEDUCIDO%: "
 if "%OP%"=="1" set "E=traza-mega"
 if "%OP%"=="2" set "E=pruebas-mega"
 if "%OP%"=="3" set "E=pruebas-sd-mega"
 if "%OP%"=="4" set "E=juego-mega"
 if "%OP%"=="5" set "E=juego-sd-mega"
-if "%OP%"=="6" set "E=traza-esp32"
-if "%OP%"=="7" set "E=pruebas-esp32"
-if "%OP%"=="8" set "E=juego-esp32"
+if "%OP%"=="6" set "E=prueba_selector_mega"
+if "%OP%"=="7" set "E=traza-esp32"
+if "%OP%"=="8" set "E=pruebas-esp32"
+if "%OP%"=="9" set "E=juego-esp32"
 set "UP="
 if not "%ACCION%"=="" set /p PUERTO="Puerto COM (Enter = el que detecte PIO): "
 if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"

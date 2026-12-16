@@ -239,6 +239,9 @@ uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max) {
 // El GWP companero (F9-I09): mismo nombre base que el .gwc. La tarjeta es
 // 8.3 o LFN y las mayusculas no estan garantizadas: recorre la raiz
 // comparando sin mayusculas, igual que hace el selector del PC (F9-I10).
+// El emparejamiento cuenta por el serie lo que ve (banco F9-I07): los .gwp
+// de la raiz, la pareja que busca, y si la encuentra, tamano y cabecera del
+// fichero (19 bytes en hex). Si el retrato no sale, el serie dice por que.
 static bool abrirCompanero(const char* base) {
   if (archivoGwp.isOpen()) archivoGwp.close();
   if (!montar()) return false;
@@ -252,6 +255,12 @@ static bool abrirCompanero(const char* base) {
     char nombre[32];
     f.getName(nombre, sizeof(nombre));
     size_t n = strlen(nombre);
+    if (f.isFile() && n > 4 && nombre[n - 4] == '.' &&
+        (nombre[n - 3] | 0x20) == 'g' && (nombre[n - 2] | 0x20) == 'w' &&
+        (nombre[n - 1] | 0x20) == 'p') {
+      Serial.print(F("GWP: en la raiz, "));
+      Serial.println(nombre);           // lo que HAY en la tarjeta
+    }
     if (f.isFile() && n == tamBase + 4) {
       bool igual = true;
       for (size_t i = 0; i < tamBase && igual; i++)
@@ -268,24 +277,49 @@ static bool abrirCompanero(const char* base) {
     f.close();
   }
   dir.close();
-  if (!hallado) return false;
-  if (!archivoGwp.open(nombreHallado, O_RDONLY)) return false;
+  if (!hallado) {
+    Serial.print(F("GWP: sin pareja para "));
+    Serial.print(base);
+    Serial.println(F(".gwp"));
+    return false;
+  }
+  if (!archivoGwp.open(nombreHallado, O_RDONLY)) {
+    Serial.print(F("GWP: no se abre "));
+    Serial.println(nombreHallado);
+    return false;
+  }
   // La cabecera del GWP y el bloque del retrato: 14 + 5, SIN CRC (la
   // lista no valida; el CRC del companero solo se mira contra lo conocido).
-  uint8_t cab[19];
-  if ((uint32_t)archivoGwp.fileSize() != TAM_GWP ||
-      archivoGwp.read(cab, sizeof(cab)) != (int)sizeof(cab) ||
-      cab[0] != 'G' || cab[1] != 'W' || cab[2] != 'P' || cab[3] != '1' ||
-      cab[14] != 0) {
-    archivoGwp.close();
-    return false;
-  }
+  uint8_t cab[19] = {0};
+  uint32_t tam = archivoGwp.fileSize();
+  bool cabOk = archivoGwp.read(cab, sizeof(cab)) == (int)sizeof(cab);
   uint32_t tamRetrato = (uint32_t)cab[15] | ((uint32_t)cab[16] << 8) |
                         ((uint32_t)cab[17] << 16) | ((uint32_t)cab[18] << 24);
-  if (tamRetrato != RETRATO_BYTES || !archivoGwp.seekSet(14 + 5)) {
+  if (tam != TAM_GWP || !cabOk || cab[0] != 'G' || cab[1] != 'W' ||
+      cab[2] != 'P' || cab[3] != '1' || cab[14] != 0 ||
+      tamRetrato != RETRATO_BYTES) {
+    Serial.print(F("GWP: "));
+    Serial.print(nombreHallado);
+    Serial.print(F(" tam "));
+    Serial.print(tam);
+    Serial.print(F(" (esperado "));
+    Serial.print((unsigned long)TAM_GWP);
+    Serial.print(F(") cab:"));
+    for (uint8_t i = 0; i < sizeof(cab); i++) {
+      if (cab[i] < 16) Serial.print('0');
+      Serial.print(cab[i], HEX);
+    }
+    Serial.print(F(" bloque0 "));
+    Serial.println(tamRetrato);
     archivoGwp.close();
     return false;
   }
+  if (!archivoGwp.seekSet(14 + 5)) {
+    archivoGwp.close();
+    return false;
+  }
+  Serial.print(F("GWP: pareja OK "));
+  Serial.println(nombreHallado);
   return true;
 }
 

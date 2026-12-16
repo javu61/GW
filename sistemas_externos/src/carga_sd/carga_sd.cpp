@@ -26,7 +26,7 @@
 // para sacar el nombre del juego; el CRC se verifica AL CARGAR, con la
 // validacion ya existente del nucleo. El retrato del GWP companero
 // (F9-I09) se lee en streaming para pintarlo sin retenerlo en RAM:
-// cargaSdDibujoAbrir situa el fichero en el primer pixel del retrato y
+// cargaSdRetratoAbrir situa el fichero en el primer pixel del retrato y
 // cargaSdRetratoFila entrega una fila de 160 pixeles RGB565 por llamada.
 
 #include <Arduino.h>
@@ -325,7 +325,7 @@ static bool abrirCompanero(const char* base) {
   return true;
 }
 
-bool cargaSdDibujoAbrir(const char* fichero, const char* juego) {
+bool cargaSdRetratoAbrir(const char* fichero, const char* juego) {
   // La pareja del PC es por nombre base del FICHERO; si la tarjeta corto
   // el nombre a 8.3, el nombre del juego (Bloque 0) es el segundo intento.
   char base[32];

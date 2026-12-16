@@ -12,6 +12,8 @@ Al compilar un entorno del ESP32, PlatformIO deja en \texttt{.pio\textbackslash 
 	\item Con el cartucho en el \texttt{gwc.h}, el cartucho (y su fondo) viaja dentro del \texttt{firmware.bin}: igual que en el Mega, un solo sistema por compilación.
 \end{itemize}
 
+El \texttt{menu.bat} general (el del repositorio, que es el flujo habitual de compilación) antes no llenaba el estante: la copia vivía solo en los \texttt{.bat} genéricos que viajan en los ZIP, y compilar con el menú dejaba los binarios enterrados en \texttt{.pio\textbackslash build\textbackslash}. Ahora el menú también copia tras cada compilación con éxito (opciones 2, 3 y 4, incluida la de log) al \texttt{binarios/} junto al propio menú, con el nombre del \emph{entorno} en vez del de la carpeta: \texttt{juego-esp32.bin} (con sus \texttt{juego-esp32\_bootloader.bin} y \texttt{juego-esp32\_partitions.bin}) o \texttt{juego-mega.hex}. Así el estante se llena siempre, sea cual sea la puerta de compilación, y la opción 6 (\texttt{elegirYsubir.bat}, que busca en ese mismo \texttt{binarios/}) permite subir sin recompilar. La carpeta \texttt{sistemas\_externos\_binarios} de la raíz del repositorio, ya huérfana desde la iteración~\ref{sec:F07I23}, se retira, y el \texttt{.gitignore} aparta \texttt{binarios/} para que el estante no entre nunca en el repo.
+
 \subsection{Subir el binario del ESP32 sin fuentes: elegirYsubir.bat}\label{sec:F08I05CierreElegir}
 
 El estante con selector (sección~\ref{sec:F07I23}) subía \texttt{.hex} con \texttt{avrdude}; ahora reconoce también los \texttt{.bin} y elige la herramienta por la extensión:

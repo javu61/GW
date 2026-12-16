@@ -42,3 +42,8 @@ node_modules/
 .env
 dist/
 .DS_Store
+
+# ==========================================
+# Binarios compilados del sistema externo (estante local, F8-I05)
+# ==========================================
+sistemas_externos/binarios/

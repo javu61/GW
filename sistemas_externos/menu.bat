@@ -8,7 +8,11 @@ rem menu.bat, se sobrescribe en cada ejecucion): util para pasar los
 rem errores de compilacion entre las dos maquinas del proyecto.
 rem elegirYsubir.bat tambien se queda en el repo: sube un binario ya
 rem compilado sin fuentes (.hex del Mega con avrdude; .bin del ESP32 con
-rem esptool, F8-I05).
+rem esptool, F8-I05). El estante de binarios es binarios\ junto a este menu
+rem (F8-I05): compilar.bat/compilar-cargar.bat copian a su propio binarios\
+rem y el menu (opciones 2, 3 y 4) copia al suyo tras cada compilacion con
+rem exito, con el nombre del ENTORNO (juego-esp32.bin + _bootloader +
+rem _partitions; juego-mega.hex), para poder subir sin recompilar.
 rem No instala nada: usa el PIO Core que ya trae la extension PlatformIO de VSC
 rem (%USERPROFILE%\.platformio\penv\Scripts\pio.exe) o el de PLATFORMIO_CORE_DIR.
 rem ============================================================================
@@ -73,6 +77,7 @@ if not "%PUERTO%"=="" set "UP=--upload-port %PUERTO%"
 echo.
 if defined LOG goto CON_LOG
 "%PIO%" run -e %E% %ACCION% %UP%
+call :copiar %E%
 echo.
 pause
 goto MENU
@@ -85,6 +90,7 @@ set "NO_COLOR=1"
 echo Log: %CD%\log.txt
 echo.
 powershell -NoProfile -Command "& '%PIO%' run -e %E% %ACCION% %UP% 2>&1 | Tee-Object -FilePath 'log.txt'"
+call :copiar %E%
 echo.
 echo Log guardado en %CD%\log.txt
 pause
@@ -126,6 +132,23 @@ echo Subir un binario ya compilado (elegirYsubir.bat)...
 echo.
 call "%~dp0elegirYsubir.bat"
 goto MENU
+
+rem --- Copiar el binario recien compilado al estante binarios (junto a
+rem --- este menu, F8-I05). Sin artefactos no copia nada (silencioso):
+rem --- la compilacion fallo o el entorno es de otro aparato.
+:copiar
+set "HEXMENU=%~dp0.pio\build\%~1\firmware.hex"
+set "BINMENU=%~dp0.pio\build\%~1\firmware.bin"
+if not exist "%HEXMENU%" if not exist "%BINMENU%" exit /b 0
+if not exist "%~dp0binarios" mkdir "%~dp0binarios"
+if exist "%HEXMENU%" copy /y "%HEXMENU%" "%~dp0binarios\%~1.hex" >nul
+if exist "%HEXMENU%" echo Copiado a binarios\%~1.hex
+if exist "%BINMENU%" copy /y "%BINMENU%" "%~dp0binarios\%~1.bin" >nul
+if exist "%BINMENU%" echo Copiado a binarios\%~1.bin
+if exist "%~dp0.pio\build\%~1\bootloader.bin" copy /y "%~dp0.pio\build\%~1\bootloader.bin" "%~dp0binarios\%~1_bootloader.bin" >nul
+if exist "%~dp0.pio\build\%~1\partitions.bin" copy /y "%~dp0.pio\build\%~1\partitions.bin" "%~dp0binarios\%~1_partitions.bin" >nul
+if exist "%BINMENU%" echo Copiado bootloader y particiones de %~1
+exit /b 0
 
 rem --- Deducir el entorno por las carpetas de src/ ---
 :deducir

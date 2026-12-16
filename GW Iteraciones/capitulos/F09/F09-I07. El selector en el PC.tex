@@ -1,8 +1,8 @@
-\section{Quinta iteración de la Fase 9: El selector en el PC}\label{sec:F09I05}
+\section{Séptima iteración de la Fase 9: El selector en el PC}\label{sec:F09I07}
 
 \textbf{Iteración de desarrollo:} en esta iteración se desarrolla lo analizado en la anterior, junto con el cambio de nombres de los botones. La lógica se desarrolla tal cual estaba definido. Esta iteración recogerá los resultados (unidades hechas, pruebas en verde y las decisiones que salgan al programar).
 
-\subsection{Las unidades de trabajo}\label{sec:F09I05Unidades}
+\subsection{Las unidades de trabajo}\label{sec:F09I07Unidades}
 
 \begin{enumerate}
 	\item \textbf{El cambio de botones (sección~\ref{sec:F09I03}):} \texttt{NOMBRE\_SISTEMA} y las constantes del trío en el Designer con sus nombres nuevos, mensajes al día y compatibilidad con los GWS antiguos (\texttt{A}/\texttt{B}/\texttt{R} como alias).
@@ -14,7 +14,7 @@
 	\item \textbf{La suite de pruebas:} caja nueva en grupo propio \texttt{selector} (suite S8).
 \end{enumerate}
 
-\subsection{Pruebas}\label{sec:F09I05Pruebas}
+\subsection{Pruebas}\label{sec:F09I07Pruebas}
 
 La suite S8 ataca el módulo con \texttt{capaSd} simulada por el arnés (ficheros en memoria, como ya hace el Generador) y \texttt{capaFlash} como \texttt{Uint8Array} directo:
 
@@ -26,9 +26,9 @@ La suite S8 ataca el módulo con \texttt{capaSd} simulada por el arnés (fichero
 	\item \textbf{Botones:} Select abre y cierra el selector con partida en marcha (y esta se detiene); Start elige; Stop cicla; los nombres nuevos no rompen las suites S2 (director) ni S6 (teclas).
 \end{itemize}
 
-\subsection{El simulador independiente (decisión al desarrollar)}\label{sec:F09I05Independiente}
+\subsection{El simulador independiente (decisión al desarrollar)}\label{sec:F09I07Independiente}
 
-Con el selector y la partición simulada, la pestaña Simulador ya no necesita un cartucho cargado a mano: funciona por sí sola, y el desarrollo lo deja asentado así (los dos estados completos del simulador, con el editor abierto o cerrado, quedan fijados en la iteración~\ref{sec:F09I06}):
+Con el selector y la partición simulada, la pestaña Simulador ya no necesita un cartucho cargado a mano: funciona por sí sola, y el desarrollo lo deja asentado así (los dos estados completos del simulador, con el editor abierto o cerrado, quedan fijados en la iteración~\ref{sec:F09I08}):
 
 \begin{itemize}
 	\item \textbf{El Simulador es la primera pestaña y la del arranque:} al abrir la página se entra directamente en él. Funciona sin Setup: al entrar sin máquina cargada se monta la \textbf{máquina por defecto}, la del aparato de pruebas (estilo~5, 320$\times$240, con las teclas por defecto del estilo), reutilizando la derivación de la máquina desde un cartucho (F5-I19). También por eso la pestaña Simulador ya nunca se deshabilita.
@@ -37,9 +37,9 @@ Con el selector y la partición simulada, la pestaña Simulador ya no necesita u
 	\item \textbf{Prueba nueva Q6} en la suite S8: limpiar deja la partición a \texttt{0xFF} y sin marca, Encender abre el selector, la pestaña Simulador nunca se deshabilita y, sin Setup, se monta la máquina por defecto.
 \end{itemize}
 
-\subsection{Ajustes al desarrollar}\label{sec:F09I05Ajustes}
+\subsection{Ajustes al desarrollar}\label{sec:F09I07Ajustes}
 
-Probando el selector en el simulador quedaron asentados tres ajustes sobre el análisis (iteración~\ref{sec:F09I04}):
+Probando el selector en el simulador quedaron asentados tres ajustes sobre el análisis (iteración~\ref{sec:F09I06}):
 
 \begin{itemize}
 	\item \textbf{La lista solo con nombres:} validar cada cartucho de la tarjeta al explorar (leerlo entero y calcular su CRC) es caro, y casi todo ese trabajo se tira: solo importa el que se elige. La lista se pinta con el nombre del juego leído del Bloque~0 (los primeros bytes del fichero) y, si la cabecera no se puede leer, con el nombre del fichero. Sin validez ni motivo en la lista.
@@ -50,7 +50,7 @@ Probando el selector en el simulador quedaron asentados tres ajustes sobre el an
 
 Con ellos cambian las pruebas Q1 y Q2 de la suite S8: la lista ya no trae validez ni motivo (los defectos se detectan al elegir) y elegir el cartucho ya activo vuelve a copiar.
 
-\subsection{Criterios de aceptación}\label{sec:F09I05Criterios}
+\subsection{Criterios de aceptación}\label{sec:F09I07Criterios}
 
 \begin{itemize}
 	\item La lista se dibuja en la pantalla del simulador y muestra los GWC de la carpeta montada con su nombre (del Bloque~0), sin validez ni motivo.

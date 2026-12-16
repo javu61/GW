@@ -1,4 +1,4 @@
-\section{Novena iteración de la Fase 9: Las portadas del selector}\label{sec:F09I09}
+\section{Cuarta iteración de la Fase 9: Las portadas del selector}\label{sec:F09I04}
 
 \textbf{Iteración de análisis y decisión:} el selector muestra la portada de
 cada cartucho sin meter imágenes en el GWC ni en la partición de flash. Se
@@ -6,7 +6,7 @@ define el formato \textbf{GWP}, la vista de la lista con retrato y la pantalla
 de carga con la portada a pantalla completa. El GWC no cambia ni un byte; el
 desarrollo en el PC irá en la siguiente iteración.
 
-\subsection{El problema y la decisión}\label{sec:F09I09Decision}
+\subsection{El problema y la decisión}\label{sec:F09I04Decision}
 
 Una lista solo de nombres funciona, pero el selector es la cara del aparato y
 una portada dice más que doce caracteres. El problema: la portada dentro del
@@ -21,9 +21,9 @@ portada se lee de la SD al pintar. Ya estaba previsto desde la Fase~5: la
 imagen \texttt{img\_m} se declara en el GWB <<para un futuro selector de
 cartuchos>> (sección~\ref{sec:F05I9}) y el GWC decidió no llevarla (punto
 abierto de la iteración~\ref{sec:F09I01}, anotado también en la del
-Mega, sección~\ref{sec:F09I07NoPuede}); esta iteración cierra ese punto.
+Mega, sección~\ref{sec:F09I09NoPuede}); esta iteración cierra ese punto.
 
-\subsection{El formato GWP}\label{sec:F09I09Formato}
+\subsection{El formato GWP}\label{sec:F09I04Formato}
 
 Fichero compañero con el MISMO nombre base que el GWC (\texttt{Parachute.GWC}
 / \texttt{Parachute.GWP}), definición formal en el
@@ -50,7 +50,7 @@ anexo~\ref{sec:A01GWP}. Resumen:
 	cual con \texttt{setAddrWindow} y \texttt{pushColors}.
 \end{itemize}
 
-\subsection{La lista con retrato}\label{sec:F09I09Lista}
+\subsection{La lista con retrato}\label{sec:F09I04Lista}
 
 La pantalla del selector ($320\times240$) se reparte en dos zonas:
 
@@ -66,7 +66,7 @@ La pantalla del selector ($320\times240$) se reparte en dos zonas:
 
 El emparejamiento es \textbf{por nombre} (barato: una lectura pequeña por
 elemento de la página), porque calcular el CRC de cada GWC para pintar la
-lista sería reintroducir justo lo que la iteración~\ref{sec:F09I05Ajustes}
+lista sería reintroducir justo lo que la iteración~\ref{sec:F09I07Ajustes}
 quitó. El CRC que lleva el GWP se verifica solo cuando ya se conoce ---al
 elegir, que acaba de validar el GWC, o contra la marca---. Si no hay GWP, está
 corrupto o el CRC no casa, el retrato muestra el nombre en grande: nunca un
@@ -77,7 +77,7 @@ ESP32, leer 30\,KB de la SD (15--60\,ms según tarjeta) y empujarlos por SPI
 ($\sim$10--15\,ms) rondan los 100\,ms por retrato. Incluso la portada
 completa de 320$\times$240 (150\,KB) se pinta en unos 200\,ms.
 
-\subsection{La pantalla de carga}\label{sec:F09I09Carga}
+\subsection{La pantalla de carga}\label{sec:F09I04Carga}
 
 Durante \textbf{VALIDANDO} y \textbf{COPIANDO} la pantalla va a la portada
 completa del cartucho en marcha ($320\times240$), con el nombre debajo y la
@@ -86,7 +86,7 @@ justo mientras el aparato está ocupado. Solo se pinta si la pareja está
 verificada al elegir (el CRC del GWP contra el CRC del GWC ya calculado); si
 no, la pantalla de progreso de siempre.
 
-\subsection{El Generador}\label{sec:F09I09Generador}
+\subsection{El Generador}\label{sec:F09I04Generador}
 
 Al exportar el cartucho, si el setup declara \texttt{img\_m}, el Generador
 genera también \texttt{Nombre.GWP} junto al GWC: escala la portada del GWB
@@ -94,23 +94,23 @@ genera también \texttt{Nombre.GWP} junto al GWC: escala la portada del GWB
 CRC del GWC recién calculado. Sin \texttt{img\_m} no hay GWP: legítimo, el
 selector cae al texto. El GWP no se toca al recargar ni al limpiar la flash.
 
-\subsection{Reparto por plataformas}\label{sec:F09I09Plataformas}
+\subsection{Reparto por plataformas}\label{sec:F09I04Plataformas}
 
 \begin{itemize}
 	\item \textbf{PC (simulador):} el desarrollo de esta vista y de la
 	pantalla de carga, en la siguiente iteración, sobre \texttt{baseSelector}
 	(pintado con \texttt{ImageData} sobre el canvas del aparato).
-	\item \textbf{ESP32 (sección~\ref{sec:F09I08}):} lectura de los bloques
+	\item \textbf{ESP32 (sección~\ref{sec:F09I10}):} lectura de los bloques
 	del GWP por SD y volcado por filas con \texttt{setAddrWindow} +
 	\texttt{pushColors}, sin retener la imagen en RAM; las medidas de tiempos
 	del cierre ganan un término (pintar retrato/portada).
-	\item \textbf{Mega (sección~\ref{sec:F09I07}):} lista de texto; los GWP
+	\item \textbf{Mega (sección~\ref{sec:F09I09}):} lista de texto; los GWP
 	de la tarjeta se ignoran, con la prueba del retrato anotada en la
 	iteración: pintarlo en streaming por SD (160$\times$96, RGB565) con
 	\texttt{pushColors} y decidir por el resultado.
 \end{itemize}
 
-\subsection{Criterios de aceptación del análisis}\label{sec:F09I09Criterios}
+\subsection{Criterios de aceptación del análisis}\label{sec:F09I04Criterios}
 
 \begin{itemize}
 	\item El formato GWP queda definido y documentado en el
@@ -121,5 +121,5 @@ selector cae al texto. El GWP no se toca al recargar ni al limpiar la flash.
 	como hoy: la portada es una mejora, nunca una dependencia.
 	\item La lectura de portadas no reintroduce validaciones caras en la
 	lista (CRC de GWC solo al elegir, como dejó la
-	iteración~\ref{sec:F09I05Ajustes}).
+	iteración~\ref{sec:F09I07Ajustes}).
 \end{itemize}

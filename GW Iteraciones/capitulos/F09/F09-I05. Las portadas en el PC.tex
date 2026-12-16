@@ -1,12 +1,12 @@
-\section{Décima iteración de la Fase 9: Las portadas en el PC}\label{sec:F09I10}
+\section{Quinta iteración de la Fase 9: Las portadas en el PC}\label{sec:F09I05}
 
 \textbf{Iteración de desarrollo:} las portadas del análisis anterior
-(sección~\ref{sec:F09I09}) hechas en el PC, sobre \texttt{baseSelector} y el
+(sección~\ref{sec:F09I04}) hechas en el PC, sobre \texttt{baseSelector} y el
 Generador. El GWC y su partici\'on no cambian ni un byte: el GWP es un
 fichero de la SD que se lee al pintar, y sin \'el (o con uno que no casa) el
 selector funciona exactamente como antes.
 
-\subsection{El GWP en la tarjeta}\label{sec:F09I10Sd}
+\subsection{El GWP en la tarjeta}\label{sec:F09I05Sd}
 
 La capa SD ahora guarda los \texttt{.gwp} que llegan en la carpeta (el mismo
 filtrado de siempre: ocultos y de tama\~no cero fuera) en una lista aparte de
@@ -25,10 +25,10 @@ conoce: contra la marca (el cartucho marcado es el de la flash, y su CRC
 vive en la NVS simulada) o contra el CRC recién calculado al elegir. As\'i
 la lista no reintroduce ninguna validaci\'on cara.
 
-\subsection{La lista con retrato}\label{sec:F09I10Lista}
+\subsection{La lista con retrato}\label{sec:F09I05Lista}
 
 Con la pantalla del dise\~no (320 px de ancho), la vista se reparte como en
-la secci\'on~\ref{sec:F09I09Lista}: la lista a la izquierda (0--150 px,
+la secci\'on~\ref{sec:F09I04Lista}: la lista a la izquierda (0--150 px,
 nombres a escala 2, el marcado en invertido dentro de su columna) y el
 \textbf{retrato} $160\times96$ a la derecha, con el nombre del cartucho
 debajo. En otras resoluciones la lista ocupa todo el ancho, como antes.
@@ -43,7 +43,7 @@ v\'alida}, la zona derecha muestra el nombre del cartucho en grande
 (escala 3, con salto de l\'inea) y la nota \texttt{SIN PORTADA}: nunca un
 error, como pidi\'o el an\'alisis.
 
-\subsection{La pantalla de carga}\label{sec:F09I10Carga}
+\subsection{La pantalla de carga}\label{sec:F09I05Carga}
 
 Al elegir, la validaci\'on completa corre primero (pantalla
 \texttt{VALIDANDO} de siempre). Si el cartucho vale y su GWP compa\~nero
@@ -58,7 +58,7 @@ una mejora, nunca una dependencia. Una decisi\'on fina del desarrollo: en
 la portada entra con \texttt{COPIANDO}, que es cuando el CRC ya es de
 fiar.
 
-\subsection{El Generador}\label{sec:F09I10Generador}
+\subsection{El Generador}\label{sec:F09I05Generador}
 
 Al exportar el par (GWI+GWC), si la ficha declara \texttt{img\_m} el
 Generador monta tambi\'en el \texttt{Nombre.GWP} y lo descarga junto al
@@ -74,7 +74,7 @@ aviso final de generaci\'on lo dice (<<Generados GWS, GWB,
 GWI y GWC>>, con <<y su GWP de
 portada>> si sali\'o).
 
-\subsection{Una carrera de la lista, de paso}\label{sec:F09I10Carrera}
+\subsection{Una carrera de la lista, de paso}\label{sec:F09I05Carrera}
 
 Las pruebas la destaparon: las exploraciones pueden solaparse
 (\texttt{Encender} abre el selector sin esperar, montar la tarjeta
@@ -85,7 +85,7 @@ aplica su lista; las que llegan tarde devuelven sin tocar nada. Lo mismo
 vale para el retrato: si el usuario ya movi\'o el cursor, la imagen que
 llega tarde se descarta.
 
-\subsection{El GWC y su GWP desde el Cartucho}\label{sec:F09I10Cartucho}
+\subsection{El GWC y su GWP desde el Cartucho}\label{sec:F09I05Cartucho}
 
 El GWP naci\'o como una salida m\'as del Generador, pero el sitio donde de verdad
 se trabaja con la imagen de portada es la ficha de la pesta\~na Cartucho: ah\'i
@@ -100,12 +100,12 @@ igual y el aviso lo dice: <<Sin imagen de portada (img\_m) en la ficha: NO se ge
 
 La regla queda fija: el GWP solo existe como salida acompa\~nante de un GWC
 reci\'en generado, porque su cabecera lleva el CRC de ese GWC (la llave de
-pareja, secci\'on~\ref{sec:F09I10Sd}). Los caminos que NO dejan fichero GWC
+pareja, secci\'on~\ref{sec:F09I05Sd}). Los caminos que NO dejan fichero GWC
 suelto --- el \texttt{gwc.h} del Generador y el <<Generar
 Programa>>, donde el cartucho viaja dentro del firmware--- no
 generan GWP: no hay pareja que hacer.
 
-\subsection{Pruebas y criterios}\label{sec:F09I10Criterios}
+\subsection{Pruebas y criterios}\label{sec:F09I05Criterios}
 
 La suite S8 gana la \textbf{Q10} (\texttt{selPortadas}): el emparejamiento
 por nombre base (con may\'usculas mezcladas), los GWP hu\'erfanos

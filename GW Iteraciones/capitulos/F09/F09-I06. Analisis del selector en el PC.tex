@@ -1,8 +1,8 @@
-\section{Cuarta iteración de la Fase 9: Análisis del selector en el PC}\label{sec:F09I04}
+\section{Sexta iteración de la Fase 9: Análisis del selector en el PC}\label{sec:F09I06}
 
 En esta iteración se desarrolla el análisis del simulador de las SD en el PC, de forma que se añade al emulador del juego como una propiedad mas del mismo. Se debe definir la parte del selector que se desarrolla y prueba en el PC, con las dos capas simuladas (la SD como carpeta y la partición como un trozo de memoria persistente). Aquí se escribe la lógica completa del selector ---explorar, validar, copiar, verificar, marcar y jugar--- de modo que el futuro port al C++ sea una traducción directa, de forma similar a la que se hizo con el simulador.
 
-\subsection{Las dos capas simuladas}\label{sec:F09I04Capas}
+\subsection{Las dos capas simuladas}\label{sec:F09I06Capas}
 
 El selector se escribe contra dos interfaces mínimas, cada una con una implementación simulada que serán las que ataque el programa:
 
@@ -13,7 +13,7 @@ El selector se escribe contra dos interfaces mínimas, cada una con una implemen
 
 Con estas dos capas, el módulo del selector generará el mismo código que irá al C++ para el ESP32: solo cambian las implementaciones (carpeta por tarjeta, \texttt{Uint8Array} por partición mapeada). Es el mismo truco que la base común del firmware (sección~\ref{sec:F07I04}) y el mismo que las pruebas en el PC del lector del cartucho.
 
-\subsection{El módulo del selector}\label{sec:F09I04Modulo}
+\subsection{El módulo del selector}\label{sec:F09I06Modulo}
 
 Fichero nuevo \texttt{designer/baseSelector.js}, ubicado junto a los demás módulos del desarrollo:
 
@@ -24,7 +24,7 @@ Fichero nuevo \texttt{designer/baseSelector.js}, ubicado junto a los demás mód
 	\item \textbf{Jugar:} monta el cartucho \emph{desde la partición}, nunca desde el fichero original. Es la pieza que hace que la simulación sea efectiva: el juego recibe los bytes por el mismo camino que usará el ESP32 (mapear la partición y leer con \texttt{cargaByte()}, sección~\ref{sec:F09I02Carga}).
 \end{itemize}
 
-\subsection{La interfaz: la pantalla del simulador y su SD}\label{sec:F09I04Interfaz}
+\subsection{La interfaz: la pantalla del simulador y su SD}\label{sec:F09I06Interfaz}
 
 El selector no es una pestaña nueva: se ubicará en la pestaña del simulador,  separando cada cosa en su sitio:
 
@@ -40,6 +40,6 @@ El selector no es una pestaña nueva: se ubicará en la pestaña del simulador, 
 	\item \textbf{El flujo de arranque:} nuevo botón en la pantalla del simulador, \textbf{Encender}, simula el arranque del aparato ---¿hay marca válida en la partición? jugar con el que está en la flash simulada; si no, activar el selector---, que es exactamente la lógica que correrá el ESP32 al encender (sección~\ref{sec:F09I02NVS}). Es lo que permite probar el sistema sin hardware.
 \end{itemize}
 
-\subsection{La conclusión del análisis}\label{sec:F09I04Conclusion}
+\subsection{La conclusión del análisis}\label{sec:F09I06Conclusion}
 
-La lógica completa del selector (explorar, validar, copiar, verificar, marcar y jugar) queda definida en esta iteración, sobre las dos capas y con la interfaz de pantalla más panel. Las unidades de trabajo, las pruebas y los criterios de aceptación están en la iteración de desarrollo (sección~\ref{sec:F09I05}).
+La lógica completa del selector (explorar, validar, copiar, verificar, marcar y jugar) queda definida en esta iteración, sobre las dos capas y con la interfaz de pantalla más panel. Las unidades de trabajo, las pruebas y los criterios de aceptación están en la iteración de desarrollo (sección~\ref{sec:F09I07}).

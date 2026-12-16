@@ -1,16 +1,16 @@
-\section{Séptima iteración de la Fase 9: El selector en el Mega}\label{sec:F09I07}
+\section{Novena iteración de la Fase 9: El selector en el Mega}\label{sec:F09I09}
 
 Esta iteración es un \textbf{análisis de viabilidad:} mira si el Arduino Mega puede tener algo parecido a un selector, aunque sea muy básico ---sacar la lista y cargar el elegido---. La respuesta corta es \textbf{sí, en su forma mínima}, con condiciones. Y se desarrolla lo posible en esta iteración, si es posible llegando a presentar la imagen, igual que en el resto del desarrollo se hace antes que en el ESP32: la vía \texttt{sd} ya está probada en el aparato (sección~\ref{sec:F07I22}), se carga un juego que exista en la SD, solo debe llamarse juego.gwc y estar en la raíz. Las medidas del \texttt{juego-sd-mega} actual (RAM al 87.5\%, flash al 15.7\%) dejan sitio: las librerías de la SD ya están en memoria y el listado, con un array estático de nombres y sin \texttt{String}, cuesta unos cientos de bytes.
 
-\subsection{Lo que el Mega no puede}\label{sec:F09I07NoPuede}
+\subsection{Lo que el Mega no puede}\label{sec:F09I09NoPuede}
 
 \begin{itemize}
 	\item \textbf{No hay partición de datos:} el Mega no puede escribir su propia memoria de programa mientras ejecuta, así que la pieza central del selector del ESP32 (copiar el GWC a la flash y ejecutar desde allí, sección~\ref{sec:F09I02Carga}) aquí no existe. \textbf{Jugar es leer de la tarjeta}, con la vía \texttt{sd} de siempre.
 	\item \textbf{La RAM manda:} 8\,KB en total. Un GWC con fondo no cabe en memoria, y de hecho por eso existe la vía \texttt{sd}: el cartucho se lee de la tarjeta durante la partida con la caché de sprites (\texttt{GWC\_CACHE\_TAM}, precacheando las máscaras con \texttt{cargaPrecachear()}, sección~\ref{sec:F07I22}).
-	\item \textbf{Las imágenes, a prueba:} una portada de 320$\times$240 no cabe ni en flash ni en RAM, y la lista será de nombres. Pero el retrato del GWP es pequeño (160$\times$96, RGB565, 30\,720 bytes, sección~\ref{sec:F09I09}) y NO hace falta retenerlo en RAM: se puede pintar en streaming, leyendo la tarjeta por sectores y volcando filas con \texttt{pushColors} del shield, como se plantea para el ESP32. Los GWP de la tarjeta hoy se ignoran; esta iteración los deja como PRUEBA: si el retrato pinta bien y rápido, se presenta junto al nombre; si no, se queda en lista de texto y punto. La prueba se hizo en esta iteración y la decisión está anotada (sección~\ref{sec:F09I07Prueba}): la lista lleva retratos.
+	\item \textbf{Las imágenes, a prueba:} una portada de 320$\times$240 no cabe ni en flash ni en RAM, y la lista será de nombres. Pero el retrato del GWP es pequeño (160$\times$96, RGB565, 30\,720 bytes, sección~\ref{sec:F09I04}) y NO hace falta retenerlo en RAM: se puede pintar en streaming, leyendo la tarjeta por sectores y volcando filas con \texttt{pushColors} del shield, como se plantea para el ESP32. Los GWP de la tarjeta hoy se ignoran; esta iteración los deja como PRUEBA: si el retrato pinta bien y rápido, se presenta junto al nombre; si no, se queda en lista de texto y punto. La prueba se hizo en esta iteración y la decisión está anotada (sección~\ref{sec:F09I09Prueba}): la lista lleva retratos.
 \end{itemize}
 
-\subsection{Lo que el Mega ya tiene}\label{sec:F09I07Tiene}
+\subsection{Lo que el Mega ya tiene}\label{sec:F09I09Tiene}
 
 La parte difícil ya está hecha y probada en el aparato (sección~\ref{sec:F07I22}):
 
@@ -21,7 +21,7 @@ La parte difícil ya está hecha y probada en el aparato (sección~\ref{sec:F07I
 	\item La pantalla y el botón: la pantalla es paralela (shield MCUFRIEND) y la SD va por el SPI del shield, buses independientes; se puede pintar y leer la tarjeta en operaciones alternas sin conflicto, como ya hace la vía \texttt{sd}.
 \end{itemize}
 
-\subsection{La lista no valida: lista, mirar el nombre, y verificar al cargar}\label{sec:F09I07Lista}
+\subsection{La lista no valida: lista, mirar el nombre, y verificar al cargar}\label{sec:F09I09Lista}
 
 El cargador NO mira el CRC. La lista saca LO QUE HAY en la tarjeta y el nombre de cada fichero leyendo solo el principio (la cabecera y el Bloque~0, unos 300 bytes); la verificación completa ---cabecera, CRC-16/CCITT, resolución, tamaño--- ocurre AL CARGAR, cuando el juego elegido se procesa:
 
@@ -46,18 +46,18 @@ Fin de partida -> volver a la lista
 	\item \textbf{Los límites aceptados:} lista corta (unas 8 a 16 entradas por RAM, nombres 8.3 o cortados) y la partida sigue leyendo de la SD por su caché (la misma condición que ya acepta la vía \texttt{sd}; el selector no la empeora).
 \end{itemize}
 
-\subsection{El plan de pasos}\label{sec:F09I07Plan}
+\subsection{El plan de pasos}\label{sec:F09I09Plan}
 
 \begin{enumerate}
 	\item \textbf{El parámetro en \texttt{carga\_sd}:} el nombre fijo pasa a llegar por parámetro, sin cambiar el comportamiento (el programa de pruebas sigue cargando el de siempre).
 	\item \textbf{La lista:} recorrer la raíz, leer el principio de cada fichero (solo nombre, SIN CRC al pintar) y llenar el array estático de nombres.
 	\item \textbf{La UI:} pintar con \texttt{pantallaTexto} y navegar con \texttt{dirPulsar}; al elegir, la validación completa ya existente y jugar.
-	\item \textbf{La prueba del retrato:} pintar el retrato del GWP del fichero marcado en streaming por SD con \texttt{pushColors} y medir; con el resultado se decide si la lista lleva imágenes. Hecha: la lista lleva retratos (sección~\ref{sec:F09I07Prueba}).
+	\item \textbf{La prueba del retrato:} pintar el retrato del GWP del fichero marcado en streaming por SD con \texttt{pushColors} y medir; con el resultado se decide si la lista lleva imágenes. Hecha: la lista lleva retratos (sección~\ref{sec:F09I09Prueba}).
 \end{enumerate}
 
 Los pasos 1 a 3 y el banco del retrato (paso 4) quedan escritos, como banco de pruebas del repositorio, en el entorno \texttt{prueba\_selector\_mega}: un main propio (\texttt{src/selector\_mega}) con el juego entero detrás, la carga por parámetro (\texttt{cargaSdAbrir}), el listado SIN validar (\texttt{cargaSdListar}: solo el principio de cada fichero, el nombre del Bloque~0; el CRC se verifica AL CARGAR con la validación ya existente del núcleo) y el retrato del GWP en streaming (\texttt{cargaSdRetratoAbrir} y tandas de 40 píxeles por llamada que se leen DIRECTO sobre el buffer de vuelco, sin retener la imagen en RAM y sin buffers propios: la RAM del Mega llega justa y el colchón de stack manda). La capa de pantalla gana dos funciones mínimas y comunes: \texttt{pantallaRect} (el resalte de la lista) y \texttt{pantallaPixeles} (el vuelco en bloque: \texttt{setAddrWindow} + \texttt{pushColors} en el Mega, \texttt{writePixels} en el ESP32). La RAM libre se anuncia por el serie (al arrancar y con la lista hecha) para vigilar el colchón; el build sube a 3. Cuando la prueba del aparato valide el conjunto, el selector se lleva a \texttt{juego-sd-mega} y el banco desaparece.
 
-\subsection{La prueba real: los errores que destapó}\label{sec:F09I07Prueba}
+\subsection{La prueba real: los errores que destapó}\label{sec:F09I09Prueba}
 
 El banco se puso a prueba con el aparato real en varias rondas (builds 3 a 7) y destapó tres errores; los tres los delató el propio aparato por el serie:
 
@@ -69,10 +69,10 @@ El banco se puso a prueba con el aparato real en varias rondas (builds 3 a 7) y 
 
 Con el build 7 el banco queda validado en el aparato: lista, retrato, elección y partida funcionan. La decisión del paso 4 del plan queda anotada: \textbf{la lista lleva retratos} (el streaming los pinta bien en el aparato). Queda pendiente llevar el selector a \texttt{juego-sd-mega} ---con la cache dinámica de sprites, pedida al jugar y libre en la lista--- y callar el diagnóstico del serie; entonces el banco desaparece.
 
-\subsection{La conclusión}\label{sec:F09I07Conclusion}
+\subsection{La conclusión}\label{sec:F09I09Conclusion}
 
 \begin{itemize}
 	\item \textbf{Es posible} en su forma básica: lista de nombres, elegir y cargar por la vía \texttt{sd} existente. No es el selector de la Fase 9 (sin partición ni OTA ni copia), pero da lo esencial: varios cartuchos en una tarjeta y elegir sin recompilar ni tocar el PC.
-	\item \textbf{Va ANTES del ESP32} (sección~\ref{sec:F09I08}): se desarrolla en esta iteración, después del selector del PC (sección~\ref{sec:F09I04}) y de la prueba real del aparato; el ESP32 espera a que el conector de la SD esté soldado.
-	\item \textbf{El orden de la cola:} primero el parámetro en \texttt{carga\_sd} (pieza mínima), luego la lista de nombres (sin validar), luego la UI con \texttt{dirPulsar} y al final la prueba del retrato del GWP, hecha y decidida: la lista lleva retratos (sección~\ref{sec:F09I07Prueba}). Estimación honesta: pocas sesiones, con el aparato delante.
+	\item \textbf{Va ANTES del ESP32} (sección~\ref{sec:F09I10}): se desarrolla en esta iteración, después del selector del PC (sección~\ref{sec:F09I06}) y de la prueba real del aparato; el ESP32 espera a que el conector de la SD esté soldado.
+	\item \textbf{El orden de la cola:} primero el parámetro en \texttt{carga\_sd} (pieza mínima), luego la lista de nombres (sin validar), luego la UI con \texttt{dirPulsar} y al final la prueba del retrato del GWP, hecha y decidida: la lista lleva retratos (sección~\ref{sec:F09I09Prueba}). Estimación honesta: pocas sesiones, con el aparato delante.
 \end{itemize}

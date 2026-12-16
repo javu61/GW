@@ -35,8 +35,10 @@ Directorio  sistemas_externos           : Proyecto PlatformIO del sistema extern
                               GWM (*.json) en su raíz; compila donde está
 Directorio  sistemas_externos_fuentes   : Donde se descomprimen los ZIP del Generador
                               para compilarlos tal cual (pio run -t upload)
-Directorio  sistemas_externos_binarios  : Reservado para el compilado que se suba
-                              directo al aparato (pendiente de iteración futura)
+Directorio  sistemas_externos/binarios    : El estante de binarios compilados
+                              (menu.bat lo llena tras cada compilación y
+                              elegirYsubir.bat sube de él sin recompilar;
+                              no se versiona: ver .gitignore)
 
 # PRUEBAS:
 -  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza

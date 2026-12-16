@@ -44,7 +44,7 @@ Tras la cabecera, dos bloques con el mismo enmarcado del GWC (tipo de 1 byte
 \begin{tabular}{|c|l|l|l|}
 \hline
 \textbf{Tipo} & \textbf{Nombre} & \textbf{Tamaño fijo} & \textbf{Uso} \\ \hline
-0 & Miniatura & $160\times96$ px, 30.720 bytes & La lista del selector (sección~\ref{sec:F09I04Lista}) \\ \hline
+0 & Miniatura & $160\times96$ px, 30.720 bytes & Para la lista del selector (sección~\ref{sec:F09I04Lista}) \\ \hline
 1 & Portada & $320\times240$ px, 153.600 bytes & La pantalla de carga (sección~\ref{sec:F09I04Carga}) \\ \hline
 \end{tabular}
 \end{center}
@@ -55,18 +55,17 @@ filas de izquierda a derecha y de arriba abajo. Los tamaños son FIJOS y no
 viajan en el fichero: los define la versión del formato. El Generador escala
 la portada \texttt{img\_m} del GWB a los dos tamaños al exportar
 (sección~\ref{sec:F09I04Generador}); un cartucho sin \texttt{img\_m} no
-genera GWP y el selector pinta texto.
+genera GWP y el selector solo muestra el texto con el nombre del cartucho.
 
 \subsection{Cómo lo usa el selector}
 \label{sec:A01GWPUso}
 
 \begin{itemize}
-	\item \textbf{Emparejamiento por nombre} al pintar la lista (barato: una
+	\item \textbf{Emparejamiento por nombre} al presentar la lista (barato: una
 	lectura pequeña por fichero); el CRC se verifica solo cuando ya se
 	conoce, al elegir o contra la marca.
 	\item \textbf{Sin GWP, corrupto o con CRC que no casa:} texto en el
 	miniatura y pantalla de progreso de siempre. La portada es una mejora,
 	nunca una dependencia.
-	\item \textbf{Nunca a la flash:} elegir un cartucho copia SOLO el GWC;
-	los GWP no se borran ni se copian nunca.
+	\item \textbf{No pasa a la flash:} elegir un cartucho copia a la memoria Flash SOLO el GWC; los GWP no se borran ni copian nunca, solo se leen.
 \end{itemize}

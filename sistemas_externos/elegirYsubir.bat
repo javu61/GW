@@ -28,6 +28,16 @@ set "ESPTOOL=%USERPROFILE%\.platformio\packages\tool-esptoolpy\esptool.py"
 if defined PLATFORMIO_CORE_DIR set "PYTHON=%PLATFORMIO_CORE_DIR%\penv\Scripts\python.exe"
 if defined PLATFORMIO_CORE_DIR set "ESPTOOL=%PLATFORMIO_CORE_DIR%\packages\tool-esptoolpy\esptool.py"
 if not exist "%AVRDUDE%" goto sin_avrdude
+rem El avrdude.conf va en la raiz del paquete o en su carpeta etc\ segun la
+rem version de tool-avrdude: probar los dos sitios, con el propio
+rem avrdude.exe de referencia (vale para .platformio y para CORE_DIR).
+for %%A in ("%AVRDUDE%") do set "DIRAVR=%%~dpA"
+set "AVRDUDE_CONF=%DIRAVR%etc\avrdude.conf"
+if exist "%AVRDUDE_CONF%" goto conf_lista
+set "AVRDUDE_CONF=%DIRAVR%avrdude.conf"
+if exist "%AVRDUDE_CONF%" goto conf_lista
+goto sin_conf
+:conf_lista
 rem --- Modo: nada = binarios junto al bat; directorio = listarlo; fichero = subirlo ---
 set "BINDIR=%~dp0binarios"
 set "DESTINO=%~1"
@@ -122,6 +132,16 @@ echo RESULTADO: OK
 echo.
 pause
 exit /b 0
+
+:sin_conf
+echo No encuentro avrdude.conf en el paquete tool-avrdude de PlatformIO.
+echo He buscado en:
+echo   %DIRAVR%etc\avrdude.conf
+echo   %DIRAVR%avrdude.conf
+echo RESULTADO: ERROR
+echo.
+pause
+exit /b 1
 
 :sin_avrdude
 echo No encuentro avrdude. He buscado en:

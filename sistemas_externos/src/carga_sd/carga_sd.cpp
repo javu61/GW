@@ -50,14 +50,16 @@ static const char NOMBRE_GWC[] = "juego.gwc";
 // El retrato del GWP (F9-I09): 160x96 en RGB565, byte alto primero.
 #define RETRATO_ANCHO 160
 #define RETRATO_ALTO   96
-#define RETRATO_BYTES  (RETRATO_ANCHO * RETRATO_ALTO * 2)   // 30720
+#define RETRATO_BYTES  ((uint32_t)RETRATO_ANCHO * RETRATO_ALTO * 2)   // 30720
 // El GWP de la tarjeta (F9-I09/I10, el anexo A01) lleva DOS bloques: el
 // retrato (bloque 0) y la portada 320x240 (bloque 1), aunque el Mega solo
 // pinte el primero. El tamano EXACTO es la validacion del formato: un GWP
 // de la mano del PC pesa 14 + 5 + 30720 + 5 + 153600 = 184344.
+// OJO: la aritmetica es (uint32_t) en los tamanos; en el AVR el int es de
+// 16 bits y 320*240*2 (= 153600) se trunca (TAM_GWP salia 4294955032).
 #define PORTADA_ANCHO  320
 #define PORTADA_ALTO   240
-#define PORTADA_BYTES  (PORTADA_ANCHO * PORTADA_ALTO * 2)   // 153600
+#define PORTADA_BYTES  ((uint32_t)PORTADA_ANCHO * PORTADA_ALTO * 2)   // 153600
 #define TAM_GWP        (14 + 5 + RETRATO_BYTES + 5 + PORTADA_BYTES)  // 184344
 
 static SoftSpiDriver<SD_MISO_PIN, SD_MOSI_PIN, SD_SCK_PIN> softSpi;

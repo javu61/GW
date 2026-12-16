@@ -134,7 +134,7 @@ Los botones actúan de forma distinta según el estado del director. La tabla~\r
 	\label{tab:F09I01Botones}
 \end{table}
 
-\textbf{Criterio del reparto:} \textbf{Select} es la puerta del selector (la abre desde cualquier sitio y, dentro, la cierra); \textbf{Stop} significa <<terminar>> en partida y <<avanzar por la lista>> en el selector, papeles que no chocan porque nunca se dan a la vez. El mismo modelo vale para el simulador (F9-I04 y F9-I05) y para el aparato.
+\textbf{Criterio del reparto:} \textbf{Select} es la puerta del selector (la abre desde cualquier sitio y, dentro, la cierra); \textbf{Stop} significa <<terminar>> en partida y <<avanzar por la lista>> en el selector, papeles que no chocan porque nunca se dan a la vez. El mismo modelo vale para el simulador (F9-I06 y F9-I07) y para el aparato.
 
 \begin{itemize}
 	\item \textbf{Marca de validez:} guardada en la memoria no volátil del ESP32 (NVS), con el CRC y el tamaño del cartucho de la partición. Se borra \emph{antes} de empezar a copiar y se escribe \emph{después} de verificar. Si se va la corriente a mitad de la copia, al arrancar la marca no existe y se entra directamente en el selector en lugar de intentar ejecutar un cartucho a medias.

@@ -1,15 +1,15 @@
-\section{Sexta iteración de la Fase 9: El simulador con dos estados}\label{sec:F09I06}
+\section{Octava iteración de la Fase 9: El simulador con dos estados}\label{sec:F09I08}
 
-\textbf{Iteración de desarrollo (decisión al desarrollar):} con el selector y el simulador independiente (sección~\ref{sec:F09I05Independiente}) quedó una ambigüedad: al abrir el editor de cartuchos, ¿qué pasa con el simulador? ¿Se desactiva, se limpia, o hacen falta dos simuladores (el completo y el del editor)? La solución adoptada es \textbf{un solo simulador con dos estados}, gobernados por el botón <<Abrir editor>>. No hay dos simuladores: hay uno, y cambia de personalidad según el editor esté abierto o cerrado.
+\textbf{Iteración de desarrollo (decisión al desarrollar):} con el selector y el simulador independiente (sección~\ref{sec:F09I07Independiente}) quedó una ambigüedad: al abrir el editor de cartuchos, ¿qué pasa con el simulador? ¿Se desactiva, se limpia, o hacen falta dos simuladores (el completo y el del editor)? La solución adoptada es \textbf{un solo simulador con dos estados}, gobernados por el botón <<Abrir editor>>. No hay dos simuladores: hay uno, y cambia de personalidad según el editor esté abierto o cerrado.
 
-\subsection{Los dos estados}\label{sec:F09I06Estados}
+\subsection{Los dos estados}\label{sec:F09I08Estados}
 
 \begin{itemize}
-	\item \textbf{Editor cerrado (modo completo o independiente):} el simulador es la máquina completa. Funciona sin Setup (monta la máquina por defecto, F9-I05); tiene la barra del aparato con Encender, Limpiar la flash y el indicador de la memoria; tiene el panel de la SD; y tiene el selector (Select lo abre, en partida o fuera de ella, según la tabla~\ref{tab:F09I01Botones}). La pestaña Simulador nunca se deshabilita.
+	\item \textbf{Editor cerrado (modo completo o independiente):} el simulador es la máquina completa. Funciona sin Setup (monta la máquina por defecto, F9-I07); tiene la barra del aparato con Encender, Limpiar la flash y el indicador de la memoria; tiene el panel de la SD; y tiene el selector (Select lo abre, en partida o fuera de ella, según la tabla~\ref{tab:F09I01Botones}). La pestaña Simulador nunca se deshabilita.
 	\item \textbf{Editor abierto (modo editor):} el simulador \emph{se comporta como antes} del selector (F5-I10/I19): la máquina es la del editor, que se carga por la pestaña Carga y se aplica como siempre; el trío de sistema lanza las partidas (tipos 0, 1 y 2), y Select no abre el selector. La flash y la SD quedan fuera: la barra del aparato y el panel de la SD se esconden, y la pestaña Simulador vuelve a exigir un setup aplicado, como las demás.
 \end{itemize}
 
-La tabla~\ref{tab:F09I06Estados} fija el modelo, complementaria a la de los botones (tabla~\ref{tab:F09I01Botones}): esta dice \emph{qué hay}, aquélla dice \emph{qué hacen los botones}.
+La tabla~\ref{tab:F09I08Estados} fija el modelo, complementaria a la de los botones (tabla~\ref{tab:F09I01Botones}): esta dice \emph{qué hay}, aquélla dice \emph{qué hacen los botones}.
 
 \begin{table}[H]
 	\centering
@@ -26,10 +26,10 @@ La tabla~\ref{tab:F09I06Estados} fija el modelo, complementaria a la de los boto
 		\bottomrule
 	\end{tabular}
 	\caption{Los dos estados del simulador según el editor esté cerrado o abierto.}
-	\label{tab:F09I06Estados}
+	\label{tab:F09I08Estados}
 \end{table}
 
-\subsection{Al abrir y al cerrar el editor}\label{sec:F09I06Cambio}
+\subsection{Al abrir y al cerrar el editor}\label{sec:F09I08Cambio}
 
 \begin{itemize}
 	\item \textbf{Al abrir:} el simulador se limpia (máquina fuera, delante la pestaña Carga) y delante quedan las pestañas del editor. Si el selector estaba activo, se cierra; la flash \textbf{no se toca}: la marca y la partición siguen donde estaban, para cuando se vuelva al modo completo. Si hay una partida en marcha, el cambio se bloquea con un aviso (que no muera una partida por un clic).
@@ -37,15 +37,15 @@ La tabla~\ref{tab:F09I06Estados} fija el modelo, complementaria a la de los boto
 	\item \textbf{La etiqueta del trío:} al cambiar de estado se re-etiquetan los botones (Start/Stop/Select frente a los nombres de partida), y en modo editor Select se oculta en partida, como antes de la Fase 9.
 \end{itemize}
 
-\subsection{Las tres máquinas del simulador (decisión al desarrollar)}\label{sec:F09I06Maquinas}
+\subsection{Las tres máquinas del simulador (decisión al desarrollar)}\label{sec:F09I08Maquinas}
 
-La máquina por defecto del simulador completo sale con 5~botones (F9-I05), pero el aparato puede ser de 2, 4 o 5 (F5: los estilos solo cambian el número de botones, no la pantalla). Para cambiar de máquina \textbf{sin usar el editor}, la barra del simulador gana tres botones: <<2~botones>>, <<4~botones>> y <<5~botones>>, con la máquina activa resaltada. Pulsar uno \textbf{reinicia el simulador con esa máquina}: cartucho fuera, flash a 0xFF y sin marca, y la SD SE CONSERVA; el selector queda delante de nuevo para empezar con la máquina recién puesta. Es coherente con el modelo del aparato: un cartucho de otra máquina no sirve a la nueva, así que la flash empieza limpia y la elección parte del selector (tabla~\ref{tab:F09I06Estados}: en modo completo, la máquina es la de la flash o la por defecto; aquí la por defecto se elige entre tres). El cambio está bloqueado con una partida en marcha y pide confirmación si hay cartucho o marca que perder (criterio D8). En modo editor no aparecen: la máquina manda el editor.
+La máquina por defecto del simulador completo sale con 5~botones (F9-I07), pero el aparato puede ser de 2, 4 o 5 (F5: los estilos solo cambian el número de botones, no la pantalla). Para cambiar de máquina \textbf{sin usar el editor}, la barra del simulador gana tres botones: <<2~botones>>, <<4~botones>> y <<5~botones>>, con la máquina activa resaltada. Pulsar uno \textbf{reinicia el simulador con esa máquina}: cartucho fuera, flash a 0xFF y sin marca, y la SD SE CONSERVA; el selector queda delante de nuevo para empezar con la máquina recién puesta. Es coherente con el modelo del aparato: un cartucho de otra máquina no sirve a la nueva, así que la flash empieza limpia y la elección parte del selector (tabla~\ref{tab:F09I08Estados}: en modo completo, la máquina es la de la flash o la por defecto; aquí la por defecto se elige entre tres). El cambio está bloqueado con una partida en marcha y pide confirmación si hay cartucho o marca que perder (criterio D8). En modo editor no aparecen: la máquina manda el editor.
 
-\subsection{El volcado de la flash (decisión al desarrollar)}\label{sec:F09I06Volcado}
+\subsection{El volcado de la flash (decisión al desarrollar)}\label{sec:F09I08Volcado}
 
-Al probar el panel de la SD apareció un hueco del volcado de la flash (\texttt{particion.bin}, F9-I04): al cargar un volcado, la partición se reemplazaba entera (correcto) pero la marca se quedaba como estuviera en el navegador, así que el cartucho cargado no se veía en ningún sitio y Encender presentaba el selector en lugar de jugar. La decisión: al cargar un \texttt{particion.bin}, la flash se reemplaza entera y \textbf{la marca se reconstruye del contenido} (cabecera, tamaño declarado y CRC del cuerpo; el nombre sale del Bloque~0 si lo lleva): la NVS simulada viaja con la flash. Así, cargar un volcado con un cartucho válido deja marca válida y Encender juega directo; cargar uno vacío o roto deja marca vacía y Encender abre el selector, exactamente como el aparato con una flash sin NVS.
+Al probar el panel de la SD apareció un hueco del volcado de la flash (\texttt{particion.bin}, F9-I06): al cargar un volcado, la partición se reemplazaba entera (correcto) pero la marca se quedaba como estuviera en el navegador, así que el cartucho cargado no se veía en ningún sitio y Encender presentaba el selector en lugar de jugar. La decisión: al cargar un \texttt{particion.bin}, la flash se reemplaza entera y \textbf{la marca se reconstruye del contenido} (cabecera, tamaño declarado y CRC del cuerpo; el nombre sale del Bloque~0 si lo lleva): la NVS simulada viaja con la flash. Así, cargar un volcado con un cartucho válido deja marca válida y Encender juega directo; cargar uno vacío o roto deja marca vacía y Encender abre el selector, exactamente como el aparato con una flash sin NVS.
 
-\subsection{Pruebas y criterios de aceptación}\label{sec:F09I06Criterios}
+\subsection{Pruebas y criterios de aceptación}\label{sec:F09I08Criterios}
 
 \begin{itemize}
 	\item \textbf{Prueba nueva Q7} en la suite S8 (\texttt{selEstados}, destructiva): abre el editor y comprueba que el simulador está en modo editor (barra del aparato y panel de la SD escondidos, Simulador deshabilitado sin setup, Select no abre el selector); carga un setup y un GWC, lanza una partida y comprueba que Select no la para; cierra el editor y comprueba que el modo completo vuelve (barra visible) y que Encender abre el selector si no hay marca.

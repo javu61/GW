@@ -131,7 +131,7 @@
 //   prepararGWC            F6-I04 (Generador): las mismas comprobaciones y el GWC
 //                          montado para un destino, SIN estampar nada (el par
 //                          del Editor no se toca).
-//   generarGWCcartucho     El «Guardar GWC» de la pestaña Cartucho (F9-I10):
+//   generarGWCcartucho     El «Guardar GWC» de la pestaña Cartucho (F9-I05):
 //                          la misma puerta de prepararGWC y SOLO la salida a
 //                          la SD: GWS + GWC y, si la ficha tiene img_m, su
 //                          GWP de portada; sin img_m, aviso y sin GWP.
@@ -4841,17 +4841,17 @@ const baseDescomponer = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
-  // ---------------- El GWP, la portada del cartucho (F9-I10) ----------------
+  // ---------------- El GWP, la portada del cartucho (F9-I05) ----------------
 
   /** Tamaños fijos del formato GWP versión 1 (anexo A01-GWP): dos bloques
    *  RGB565 de 2 bytes por píxel, byte alto primero (el formato 1 del
    *  fondo). El tamaño total del fichero es constante. */
-  const GWP_RETRATO = 160 * 96 * 2;      // 30720 bytes, bloque 0 (la lista)
+  const GWP_MINIATURA = 160 * 96 * 2;      // 30720 bytes, bloque 0 (la lista)
   const GWP_PORTADA = 320 * 240 * 2;     // 153600 bytes, bloque 1 (la carga)
-  const GWP_TOTAL = 14 + 5 + GWP_RETRATO + 5 + GWP_PORTADA;   // 184344
+  const GWP_TOTAL = 14 + 5 + GWP_MINIATURA + 5 + GWP_PORTADA;   // 184344
 
   /**
-   * Escala una imagen a un tamaño fijo con AJUSTE CENTRADO (F9-I10):
+   * Escala una imagen a un tamaño fijo con AJUSTE CENTRADO (F9-I05):
    * el factor es el menor de los dos posibles (nunca se recorta) y el
    * sobrante se reparte alrededor; el fondo queda negro. Vecino más
    * cercano, como el resto de escalados del Designer.
@@ -4892,9 +4892,9 @@ const baseDescomponer = (() => {
   }
 
   /**
-   * MONTA el GWP (F9-I10, formato del anexo A01-GWP): cabecera espejo de
+   * MONTA el GWP (F9-I05, formato del anexo A01-GWP): cabecera espejo de
    * 14 bytes — «GWP»+'1' + el CRC DEL GWC compañero + tamaño total u32
-   * little-endian — y los dos bloques fijos, retrato 160×96 y portada
+   * little-endian — y los dos bloques fijos, miniatura 160×96 y portada
    * 320×240, con la portada img_m del GWB escalada con ajuste centrado.
    * Es un tema fijo y de generación lenta: RGB565 puro, sin paletas ni
    * compresión.
@@ -4912,12 +4912,12 @@ const baseDescomponer = (() => {
     gwp[3] = 0x31;                                    // versión '1'
     for (let k = 0; k < 6; k++) gwp[4 + k] = codigo.charCodeAt(k);
     new DataView(gwp.buffer).setUint32(10, GWP_TOTAL, true);
-    // Bloque 0: el retrato 160×96 (la lista del selector)
+    // Bloque 0: la miniatura 160×96 (la lista del selector)
     gwp[14] = 0;
-    new DataView(gwp.buffer).setUint32(15, GWP_RETRATO, true);
+    new DataView(gwp.buffer).setUint32(15, GWP_MINIATURA, true);
     gwp.set(_rgb565DeRgba(_escalarCentrado(imgM, 160, 96), 160 * 96), 19);
     // Bloque 1: la portada 320×240 (la pantalla de carga)
-    const p1 = 14 + 5 + GWP_RETRATO;
+    const p1 = 14 + 5 + GWP_MINIATURA;
     gwp[p1] = 1;
     new DataView(gwp.buffer).setUint32(p1 + 1, GWP_PORTADA, true);
     gwp.set(_rgb565DeRgba(_escalarCentrado(imgM, 320, 240), 320 * 240), p1 + 5);
@@ -5048,7 +5048,7 @@ const baseDescomponer = (() => {
   }
 
   /**
-   * El «Guardar GWC» de la pestaña Cartucho (F9-I10): donde se VE la
+   * El «Guardar GWC» de la pestaña Cartucho (F9-I05): donde se VE la
    * imagen de portada con la que se haría, sale el cartucho para la SD
    * con su pareja. Es la MISMA puerta de prepararGWC (ficha verificada,
    * diseño verificado, topes y pantalla declarada; con fondo, que el
@@ -5226,7 +5226,7 @@ const baseDescomponer = (() => {
     // verificada arriba, para que vayan de la mano.
     if (tamGWI) {
       _descargarGWC(gwc.bytes, json.nombre);   // el GWC se descarga SOLO cuando el GWI se ha guardado (sin GWC huérfano)
-      // F9-I10: la PORTADA GWP sale junto al GWC si el GWB declara img_m
+      // F9-I05: la PORTADA GWP sale junto al GWC si el GWB declara img_m
       // (su destino desde F05-I09); el CRC de la cabecera es el del GWC
       // recién generado. Sin img_m no hay GWP: legítimo, el selector
       // cae al texto.
@@ -5658,7 +5658,7 @@ const baseDescomponer = (() => {
     arrancar: arrancar,
     verificarYGuardar: verificarYGuardar,
     generarGWIyGWC: generarGWIyGWC,
-    generarGWCcartucho: generarGWCcartucho,       // F9-I10: el «Guardar GWC» del Cartucho
+    generarGWCcartucho: generarGWCcartucho,       // F9-I05: el «Guardar GWC» del Cartucho
     prepararGWC: prepararGWC,                     // F6-I04: el Generador pide el GWC para su destino
     deshacer: deshacer,
     rehacer: rehacer,

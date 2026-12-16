@@ -24,7 +24,7 @@ void cargaPrecachear(uint32_t dir, uint32_t tam);
 // nunca puede estar desactualizada.
 const char* cargaVia();
 
-// ---------- El selector en la SD (F9-I07, solo carga_sd) ----------
+// ---------- El selector en la SD (F9-I09, solo carga_sd) ----------
 // La lista NO valida: recorre la raiz y por cada .gwc lee SOLO el
 // principio (cabecera y Bloque 0) para sacar el nombre del juego; la
 // verificacion completa (cabecera, CRC, resolucion, tamano) ocurre AL
@@ -39,16 +39,16 @@ uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max);
 // y abre el nuevo. El nucleo sigue leyendo por cargaByte sin saber nada.
 bool cargaSdAbrir(const char* fichero);
 
-// El retrato del GWP companero (F9-I09), para pintarlo en streaming sin
+// La miniatura del GWP companero (F9-I04), para pintarlo en streaming sin
 // retenerlo en RAM: busca el .gwp del mismo nombre base (segundo intento
 // con el nombre del juego, por si la tarjeta corto el fichero a 8.3),
 // valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y
-// situa la lectura en el primer pixel. cargaSdRetratoFila lee hasta max
+// situa la lectura en el primer pixel. cargaSdMiniaturaFila lee hasta max
 // pixeles DIRECTO sobre el destino (sin buffer propio; tandas de 40 px en
 // el banco del Mega) y devuelve los leidos; 0 al acabarse;
-// cargaSdRetratoCerrar suelta el fichero.
-bool cargaSdRetratoAbrir(const char* fichero, const char* juego);
-uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max);
-void     cargaSdRetratoCerrar();
+// cargaSdMiniaturaCerrar suelta el fichero.
+bool cargaSdMiniaturaAbrir(const char* fichero, const char* juego);
+uint16_t cargaSdMiniaturaFila(uint16_t* destino, uint16_t max);
+void     cargaSdMiniaturaCerrar();
 
 #endif

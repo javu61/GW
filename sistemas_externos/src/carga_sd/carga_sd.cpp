@@ -19,15 +19,15 @@
 // La tarjeta: FAT16/FAT32 (el entorno define SDFAT_FILE_TYPE 1 para no
 // llevar exFAT a la flash; una tarjeta grande formateada como FAT32 de
 // 32 GB vale). El fichero: juego.gwc en la raiz por defecto; con el
-// selector real (F9-I07) el nombre llega por parametro (cargaSdAbrir).
+// selector real (F9-I09) el nombre llega por parametro (cargaSdAbrir).
 //
-// El selector (F9-I07, la lista NO valida): cargaSdListar recorre la raiz
+// El selector (F9-I09, la lista NO valida): cargaSdListar recorre la raiz
 // y por cada .gwc lee SOLO el principio (cabecera y Bloque 0, 32 bytes)
 // para sacar el nombre del juego; el CRC se verifica AL CARGAR, con la
-// validacion ya existente del nucleo. El retrato del GWP companero
-// (F9-I09) se lee en streaming para pintarlo sin retenerlo en RAM:
-// cargaSdRetratoAbrir situa el fichero en el primer pixel del retrato y
-// cargaSdRetratoFila entrega una fila de 160 pixeles RGB565 por llamada.
+// validacion ya existente del nucleo. La miniatura del GWP companero
+// (F9-I04) se lee en streaming para pintarlo sin retenerlo en RAM:
+// cargaSdMiniaturaAbrir situa el fichero en el primer pixel de la miniatura y
+// cargaSdMiniaturaFila entrega una fila de 160 pixeles RGB565 por llamada.
 
 #include <Arduino.h>
 #include <SdFat.h>
@@ -47,12 +47,12 @@ static const char NOMBRE_GWC[] = "juego.gwc";
 #define GWC_CACHE_TAM 2048
 #endif
 
-// El retrato del GWP (F9-I09): 160x96 en RGB565, byte alto primero.
-#define RETRATO_ANCHO 160
-#define RETRATO_ALTO   96
-#define RETRATO_BYTES  ((uint32_t)RETRATO_ANCHO * RETRATO_ALTO * 2)   // 30720
-// El GWP de la tarjeta (F9-I09/I10, el anexo A01) lleva DOS bloques: el
-// retrato (bloque 0) y la portada 320x240 (bloque 1), aunque el Mega solo
+// La miniatura del GWP (F9-I04): 160x96 en RGB565, byte alto primero.
+#define MINIATURA_ANCHO 160
+#define MINIATURA_ALTO   96
+#define MINIATURA_BYTES  ((uint32_t)MINIATURA_ANCHO * MINIATURA_ALTO * 2)   // 30720
+// El GWP de la tarjeta (F9-I04/I10, el anexo A01) lleva DOS bloques: el
+// miniatura (bloque 0) y la portada 320x240 (bloque 1), aunque el Mega solo
 // pinte el primero. El tamano EXACTO es la validacion del formato: un GWP
 // de la mano del PC pesa 14 + 5 + 30720 + 5 + 153600 = 184344.
 // OJO: la aritmetica es (uint32_t) en los tamanos; en el AVR el int es de
@@ -60,12 +60,12 @@ static const char NOMBRE_GWC[] = "juego.gwc";
 #define PORTADA_ANCHO  320
 #define PORTADA_ALTO   240
 #define PORTADA_BYTES  ((uint32_t)PORTADA_ANCHO * PORTADA_ALTO * 2)   // 153600
-#define TAM_GWP        (14 + 5 + RETRATO_BYTES + 5 + PORTADA_BYTES)  // 184344
+#define TAM_GWP        (14 + 5 + MINIATURA_BYTES + 5 + PORTADA_BYTES)  // 184344
 
 static SoftSpiDriver<SD_MISO_PIN, SD_MOSI_PIN, SD_SCK_PIN> softSpi;
 static SdFat sd;
 static File archivo;
-static File archivoGwp;                 // el GWP companero, solo para el retrato
+static File archivoGwp;                 // el GWP companero, solo para la miniatura
 
 static char   nombreActual[14] = "juego.gwc";
 static bool   montada = false;          // la tarjeta ya esta montada (o fallo)
@@ -169,7 +169,7 @@ void cargaPrecachear(uint32_t dir, uint32_t tam) {
   Serial.println(F(" bytes)"));
 }
 
-// ---------- El selector (F9-I07): la lista NO valida ----------
+// ---------- El selector (F9-I09): la lista NO valida ----------
 
 bool cargaSdAbrir(const char* fichero) {
   if (ficheroAbierto) {                  // el cartucho anterior, fuera
@@ -238,12 +238,12 @@ uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max) {
   return n;
 }
 
-// El GWP companero (F9-I09): mismo nombre base que el .gwc. La tarjeta es
+// El GWP companero (F9-I04): mismo nombre base que el .gwc. La tarjeta es
 // 8.3 o LFN y las mayusculas no estan garantizadas: recorre la raiz
-// comparando sin mayusculas, igual que hace el selector del PC (F9-I10).
-// El emparejamiento cuenta por el serie lo que ve (banco F9-I07): los .gwp
+// comparando sin mayusculas, igual que hace el selector del PC (F9-I05).
+// El emparejamiento cuenta por el serie lo que ve (banco F9-I09): los .gwp
 // de la raiz, la pareja que busca, y si la encuentra, tamano y cabecera del
-// fichero (19 bytes en hex). Si el retrato no sale, el serie dice por que.
+// fichero (19 bytes en hex). Si la miniatura no sale, el serie dice por que.
 static bool abrirCompanero(const char* base) {
   if (archivoGwp.isOpen()) archivoGwp.close();
   if (!montar()) return false;
@@ -290,16 +290,16 @@ static bool abrirCompanero(const char* base) {
     Serial.println(nombreHallado);
     return false;
   }
-  // La cabecera del GWP y el bloque del retrato: 14 + 5, SIN CRC (la
+  // La cabecera del GWP y el bloque de la miniatura: 14 + 5, SIN CRC (la
   // lista no valida; el CRC del companero solo se mira contra lo conocido).
   uint8_t cab[19] = {0};
   uint32_t tam = archivoGwp.fileSize();
   bool cabOk = archivoGwp.read(cab, sizeof(cab)) == (int)sizeof(cab);
-  uint32_t tamRetrato = (uint32_t)cab[15] | ((uint32_t)cab[16] << 8) |
+  uint32_t tamMiniatura = (uint32_t)cab[15] | ((uint32_t)cab[16] << 8) |
                         ((uint32_t)cab[17] << 16) | ((uint32_t)cab[18] << 24);
   if (tam != TAM_GWP || !cabOk || cab[0] != 'G' || cab[1] != 'W' ||
       cab[2] != 'P' || cab[3] != '1' || cab[14] != 0 ||
-      tamRetrato != RETRATO_BYTES) {
+      tamMiniatura != MINIATURA_BYTES) {
     Serial.print(F("GWP: "));
     Serial.print(nombreHallado);
     Serial.print(F(" tam "));
@@ -312,7 +312,7 @@ static bool abrirCompanero(const char* base) {
       Serial.print(cab[i], HEX);
     }
     Serial.print(F(" bloque0 "));
-    Serial.println(tamRetrato);
+    Serial.println(tamMiniatura);
     archivoGwp.close();
     return false;
   }
@@ -325,7 +325,7 @@ static bool abrirCompanero(const char* base) {
   return true;
 }
 
-bool cargaSdRetratoAbrir(const char* fichero, const char* juego) {
+bool cargaSdMiniaturaAbrir(const char* fichero, const char* juego) {
   // La pareja del PC es por nombre base del FICHERO; si la tarjeta corto
   // el nombre a 8.3, el nombre del juego (Bloque 0) es el segundo intento.
   char base[32];
@@ -338,11 +338,11 @@ bool cargaSdRetratoAbrir(const char* fichero, const char* juego) {
   return false;
 }
 
-// Una tanda de pixeles del retrato (hasta 160, RGB565 byte alto primero en
+// Una tanda de pixeles de la miniatura (hasta 160, RGB565 byte alto primero en
 // el fichero): lee DIRECTO sobre el destino del que pinta y deshace el
 // byte alto en el sitio, sin buffer propio (la RAM del Mega es justa).
 // Devuelve los pixeles leidos; 0 cuando se acaba (y cierra).
-uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max) {
+uint16_t cargaSdMiniaturaFila(uint16_t* destino, uint16_t max) {
   if (!archivoGwp.isOpen()) return 0;
   int pedir = (int)max * 2;
   int leidos = archivoGwp.read(destino, pedir);
@@ -356,6 +356,6 @@ uint16_t cargaSdRetratoFila(uint16_t* destino, uint16_t max) {
   return max;
 }
 
-void cargaSdRetratoCerrar() {
+void cargaSdMiniaturaCerrar() {
   if (archivoGwp.isOpen()) archivoGwp.close();
 }

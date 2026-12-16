@@ -1,9 +1,9 @@
-// baseSelector.js — El selector de cartuchos en el PC (Fase 9, F9-I05)
+// baseSelector.js — El selector de cartuchos en el PC (Fase 9, F9-I07)
 // ====================================================================================================
 // PROPÓSITO
 //   La lógica COMPLETA del selector (explorar, validar, elegir, copiar, verificar, marcar y
-//   jugar), escrita contra dos capas simuladas (F9-I04) para que el port al C++ del ESP32
-//   (F9-I06) sea una traducción directa:
+//   jugar), escrita contra dos capas simuladas (F9-I06) para que el port al C++ del ESP32
+//   (F9-I08) sea una traducción directa:
 //     - capaSd:   la tarjeta SD del aparato, simulada con una CARPETA del PC (input
 //                 webkitdirectory, el mismo mecanismo del Generador) o con ficheros sueltos
 //                 (el botón «Cargar fichero» de la SD). Cada entrada es un {File}.
@@ -25,21 +25,21 @@
 //   4. Verificación: CRC-16/CCITT de la partición vs. el del fichero.
 //   5. Marca escrita (CRC + tamaño + nombre) y JUGAR desde la partición.
 //
-// LA INTERFAZ (F9-I04, sin pestaña nueva):
+// LA INTERFAZ (F9-I06, sin pestaña nueva):
 //   - La LISTA se dibuja EN el canvas del aparato (#pantalla), con una fuente de mapa de bits
 //     (5×7, la que llevará el ESP32 en PROGMEM): el elemento seleccionado resaltado en
 //     invertido y la barra de progreso de la copia. Select abre y cierra el selector (la
 //     partida en marcha se detiene); dentro, Start elige, Stop baja ciclando y los cursores
 //     navegan arriba/abajo cuando el estilo los tiene.
-//   - Las PORTADAS (F9-I10, el formato GWP del anexo A01-GWP): los ficheros .gwp de la SD
-//     se emparejan con los GWC por nombre base; la lista (0–150 px) muestra el retrato
+//   - Las PORTADAS (F9-I05, el formato GWP del anexo A01-GWP): los ficheros .gwp de la SD
+//     se emparejan con los GWC por nombre base; la lista (0–150 px) muestra la miniatura
 //     160×96 del marcado a la derecha (o su nombre en grande si no hay pareja) y, durante
 //     la copia, la portada 320×240 detrás de la barra SIEMPRE que su CRC case con el del
 //     GWC ya validado. Nunca a la flash: es una mejora, nunca una dependencia.
 //   - El PANEL de la SD (#panelSD), junto a la pantalla: montar la carpeta, la lista con la
 //     validez y su motivo, Cargar fichero, Eliminar (con confirmación), el estado de la
 //     partición y guardar/cargar particion.bin (al cargar, la marca se RECONSTRUYE del
-//     contenido: la NVS simulada viaja con la flash, F9-I06).
+//     contenido: la NVS simulada viaja con la flash, F9-I08).
 //   - El botón ENCENDER (#btnEncender) ejecuta el flujo de arranque del aparato: ¿hay marca
 //     válida? -> jugar con el cartucho de la partición; si no -> abrir el selector.
 //
@@ -61,19 +61,19 @@ var baseSelector = (function () {
   const VERSION_GWC = '1';              // versión que se entiende (el 4º byte)
   const TAM_CABECERA = 14;              // 'GWC'+'1'+'#HHHH#'+u32 tamaño
 
-  // Las portadas GWP (F9-I10, formato del anexo A01-GWP y F9-I09): fichero
+  // Las portadas GWP (F9-I05, formato del anexo A01-GWP y F9-I04): fichero
   // compañero en la SD, NUNCA a la flash. Cabecera espejo del GWC con el
   // CRC DEL GWC compañero (la llave de emparejamiento) y dos bloques fijos
-  // RGB565 (byte alto primero, el formato 1 del fondo): retrato 160×96 y
+  // RGB565 (byte alto primero, el formato 1 del fondo): miniatura 160×96 y
   // portada 320×240. Tamaños FIJOS definidos por la versión: el tamaño
   // total del fichero es una constante del formato.
   const CODIGO_GWP = 'GWP';
   const VERSION_GWP = '1';
-  const RETRATO_ANCHO = 160, RETRATO_ALTO = 96;      // bloque 0: la lista
+  const MINIATURA_ANCHO = 160, MINIATURA_ALTO = 96;      // bloque 0: la lista
   const PORTADA_ANCHO = 320, PORTADA_ALTO = 240;     // bloque 1: la carga
-  const TAM_RETRATO = RETRATO_ANCHO * RETRATO_ALTO * 2;   // 30720 bytes
+  const TAM_MINIATURA = MINIATURA_ANCHO * MINIATURA_ALTO * 2;   // 30720 bytes
   const TAM_PORTADA = PORTADA_ANCHO * PORTADA_ALTO * 2;   // 153600 bytes
-  const TAM_GWP = TAM_CABECERA + 5 + TAM_RETRATO + 5 + TAM_PORTADA;  // 184344
+  const TAM_GWP = TAM_CABECERA + 5 + TAM_MINIATURA + 5 + TAM_PORTADA;  // 184344
 
   /** ¿Está la depuración activa? Llave global GW_DEBUG (index.html). */
   function _debug() {
@@ -105,11 +105,11 @@ var baseSelector = (function () {
 
   // ---------------- La capa SD (la tarjeta simulada) ----------------
 
-  const sd = { montada: false, ficheros: [], gwp: [] };   // ficheros: [{nombre, file(File), tam}]; gwp: los GWP de la tarjeta (F9-I10)
+  const sd = { montada: false, ficheros: [], gwp: [] };   // ficheros: [{nombre, file(File), tam}]; gwp: los GWP de la tarjeta (F9-I05)
 
   /**
    * Filtra lo que NO es cartucho ni portada de la tarjeta (F9-I01; los
-   * GWP entran desde F9-I10): sin extensión .gwc/.gwp, ocultos (que
+   * GWP entran desde F9-I05): sin extensión .gwc/.gwp, ocultos (que
    * empiezan por punto) y de tamaño cero.
    * @param {File[]} ficheros - Los que llegan (carpeta o botón Cargar fichero).
    * @returns {{aceptados: File[], rechazados: string[]}} Los que entran en la SD y los nombres descartados.
@@ -137,7 +137,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * La CLAVE de emparejamiento GWC/GWP (F9-I10): el nombre base sin
+   * La CLAVE de emparejamiento GWC/GWP (F9-I05): el nombre base sin
    * extensión, en minúsculas (FAT32 no distingue mayúsculas).
    * @param {string} nombre - El nombre del fichero (con extensión).
    * @returns {string} La clave ('parachute' para Parachute.GWC y parachute.GWP).
@@ -150,7 +150,7 @@ var baseSelector = (function () {
 
   const flash = new Uint8Array(TAM_PARTICION);
   let marca = { valida: false, crc: 0, tam: 0, nombre: '' };   // el equivalente de la NVS
-  let corteSimulado = false;         // F9-I05: aborta la copia a mitad (para probar el arranque sin marca)
+  let corteSimulado = false;         // F9-I07: aborta la copia a mitad (para probar el arranque sin marca)
 
   /** La marca a la NVS simulada (localStorage; si no hay, solo en memoria). */
   function _guardarMarca() {
@@ -185,7 +185,7 @@ var baseSelector = (function () {
 
   /**
    * Borra SOLO los sectores de 4 KB que va a ocupar un cartucho de `tam`
-   * bytes (F9-I05): cada borrado de sector es caro en el ESP32, no se
+   * bytes (F9-I07): cada borrado de sector es caro en el ESP32, no se
    * toca la partición entera si el cartucho es pequeño. Los bytes por
    * detrás del cartucho quedan como estén (inertes: la marca solo cubre
    * el cartucho).
@@ -230,7 +230,7 @@ var baseSelector = (function () {
     const alto = inicio[p + base + 3] | (inicio[p + base + 4] << 8);
     if (!estilo || !ancho || !alto) throw new Error('Bloque 0');
     // El nombre del juego (13 bytes al principio del Bloque 0, F7-I13):
-    // para reconstruir la marca al cargar una particion.bin (F9-I06).
+    // para reconstruir la marca al cargar una particion.bin (F9-I08).
     let nombreJuego = '';
     if (conNombre) {
       let fin = '';
@@ -293,12 +293,12 @@ var baseSelector = (function () {
 
   // ---------------- El estado del selector ----------------
 
-  let lista = [];               // [{nombre, titulo, tam}] (solo nombres: F9-I05)
+  let lista = [];               // [{nombre, titulo, tam}] (solo nombres: F9-I07)
   let indice = 0;               // el elemento seleccionado de la lista
   let activo = false;           // el selector está delante (en el canvas)
   let copiando = false;         // una copia en marcha (bloquea todo lo demás)
   let seleccionPanel = -1;      // la línea elegida del panel de la SD (para Eliminar)
-  let exploracion = 0;          // token de exploración (F9-I10): solo la ÚLTIMA aplica
+  let exploracion = 0;          // token de exploración (F9-I05): solo la ÚLTIMA aplica
 
   // Elementos de la interfaz (los mira inicializar; null si no están).
   let ui = null;
@@ -306,7 +306,7 @@ var baseSelector = (function () {
   // ---------------- El selector en la pantalla del aparato ----------------
 
   // Fuente de mapa de bits 5×7 (la que llevará el ESP32 en PROGMEM,
-  // F9-I06): cada carácter son 7 filas de 5 bits, el bit 4 es la columna
+  // F9-I08): cada carácter son 7 filas de 5 bits, el bit 4 es la columna
   // de la izquierda. Solo mayúsculas, dígitos y algunos signos: la lista
   // se pinta en mayúsculas, como en un LCD.
   const FUENTE = {
@@ -342,7 +342,7 @@ var baseSelector = (function () {
     return !!el;
   }
 
-  /** Botón que SUBE y botón que BAJA en el estilo activo (F9-I04). */
+  /** Botón que SUBE y botón que BAJA en el estilo activo (F9-I06). */
   function _botonesDeNavegacion() {
     return {
       subir: _tieneBoton('2') ? '2' : (_tieneBoton('0') ? '0' : null),
@@ -397,8 +397,8 @@ var baseSelector = (function () {
    * Pinta el selector en el canvas del aparato: fondo liso, título en
    * invertido, la lista paginada con el elemento seleccionado resaltado y
    * una línea de estado con la partición. Con pantalla de 320 px de ancho
-   * la vista es la de F9-I10: la lista a la IZQUIERDA (0–150 px) y el
-   * RETRATO 160×96 del elemento marcado a la derecha, con su nombre
+   * la vista es la de F9-I05: la lista a la IZQUIERDA (0–150 px) y el
+   * MINIATURA 160×96 del elemento marcado a la derecha, con su nombre
    * debajo; sin portada (o con GWP que no casa), el nombre en grande.
    * Sin framebuffer: rectángulos directos, igual que hará el ESP32
    * (F9-I01).
@@ -414,11 +414,11 @@ var baseSelector = (function () {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, ancho, alto);
     const esc = 2;
-    // La zona del retrato solo en la pantalla del diseño (320 de ancho,
-    // F9-I10); en otras resoluciones, la lista ocupa todo el ancho.
-    const conRetrato = ancho >= 320;
-    const ANCHO_LISTA = conRetrato ? 150 : ancho;
-    const xRetrato = ancho - 160;
+    // La zona de la miniatura solo en la pantalla del diseño (320 de ancho,
+    // F9-I05); en otras resoluciones, la lista ocupa todo el ancho.
+    const conMiniatura = ancho >= 320;
+    const ANCHO_LISTA = conMiniatura ? 150 : ancho;
+    const xMiniatura = ancho - 160;
 
     // Título en invertido
     ctx.fillStyle = '#000000';
@@ -451,18 +451,18 @@ var baseSelector = (function () {
       }
     }
 
-    // El retrato del marcado (F9-I10): la imagen 160×96 ya cargada, o el
+    // La miniatura del marcado (F9-I05): la imagen 160×96 ya cargada, o el
     // nombre en grande si no hay GWP pareja (o no casa): nunca un error.
-    if (conRetrato) {
+    if (conMiniatura) {
       const e = lista[indice];
-      const suRetrato = (e && retrato.nombre === e.nombre) ? retrato.bytes : null;
-      const img = suRetrato ? _imagenDeRgb565(suRetrato, RETRATO_ANCHO, RETRATO_ALTO) : null;
+      const suMiniatura = (e && miniatura.nombre === e.nombre) ? miniatura.bytes : null;
+      const img = suMiniatura ? _imagenDeRgb565(suMiniatura, MINIATURA_ANCHO, MINIATURA_ALTO) : null;
       if (img) {
         ctx.fillStyle = '#000000';
-        ctx.fillRect(xRetrato - 2, ALTO_LINEA + 2, RETRATO_ANCHO + 4, RETRATO_ALTO + 4);
-        ctx.putImageData(img, xRetrato, ALTO_LINEA + 4);
-        _texto(ctx, _recortar(e.titulo, Math.floor((ancho - xRetrato - 4) / (6 * esc))),
-          xRetrato, ALTO_LINEA + 4 + RETRATO_ALTO + 8, esc, '#000000');
+        ctx.fillRect(xMiniatura - 2, ALTO_LINEA + 2, MINIATURA_ANCHO + 4, MINIATURA_ALTO + 4);
+        ctx.putImageData(img, xMiniatura, ALTO_LINEA + 4);
+        _texto(ctx, _recortar(e.titulo, Math.floor((ancho - xMiniatura - 4) / (6 * esc))),
+          xMiniatura, ALTO_LINEA + 4 + MINIATURA_ALTO + 8, esc, '#000000');
       } else {
         // Sin portada: el nombre del cartucho, en grande (escala 3, con
         // salto de línea cada 8 caracteres para nombres de 12).
@@ -471,8 +471,8 @@ var baseSelector = (function () {
         ctx.fillStyle = '#000000';
         for (let l = 0; l * porLinea < titulo.length && l < 2; l++)
           _texto(ctx, titulo.substr(l * porLinea, porLinea),
-            xRetrato + 6, ALTO_LINEA + 30 + l * 24, 3, '#000000');
-        _texto(ctx, 'SIN PORTADA', xRetrato + 6, ALTO_LINEA + 84, 2, '#000000');
+            xMiniatura + 6, ALTO_LINEA + 30 + l * 24, 3, '#000000');
+        _texto(ctx, 'SIN PORTADA', xMiniatura + 6, ALTO_LINEA + 84, 2, '#000000');
       }
     }
 
@@ -489,7 +489,7 @@ var baseSelector = (function () {
    * Pinta la barra de progreso de la copia (F9-I02): rectángulo con su
    * borde y el relleno al porcentaje, con el texto debajo. La llama la
    * copia entre bloque y bloque. Con la PORTADA verificada del cartucho
-   * en marcha (F9-I10), la pantalla va a la imagen 320×240 de fondo, con
+   * en marcha (F9-I05), la pantalla va a la imagen 320×240 de fondo, con
    * el texto en el título y la barra encima; sin ella, la pantalla lisa
    * de siempre.
    * @param {string} texto - Lo que se está haciendo.
@@ -530,15 +530,15 @@ var baseSelector = (function () {
     return new Promise(r => setTimeout(r, 0));
   }
 
-  // ---------------- Las portadas GWP (F9-I10) ----------------
+  // ---------------- Las portadas GWP (F9-I05) ----------------
 
-  // El retrato del elemento marcado, ya leído (la lista lo pinta sin
+  // La miniatura del elemento marcado, ya leído (la lista lo pinta sin
   // esperas en los repintados). bytes es RGB565 crudo, o null si no hay
   // portada pareja (o está corrupta, o su CRC no casa con la marca).
-  let retrato = { nombre: '', bytes: null };
+  let miniatura = { nombre: '', bytes: null };
 
   /**
-   * Recalcula el emparejamiento GWC/GWP de la tarjeta (F9-I10): cada GWP
+   * Recalcula el emparejamiento GWC/GWP de la tarjeta (F9-I05): cada GWP
    * vale solo si hay un GWC con su MISMO nombre base (sin extensión, sin
    * distinguir mayúsculas). Los GWP huérfanos se quedan en la tarjeta
    * pero se ignoran: nunca dan error.
@@ -554,7 +554,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * Lee y valida el GWP compañero de un cartucho (F9-I10, formato del
+   * Lee y valida el GWP compañero de un cartucho (F9-I05, formato del
    * anexo A01-GWP): cabecera GWP+'1', tamaño EXACTO del formato (los
    * tamaños son fijos y los define la versión) y los dos bloques en su
    * sitio. El CRC de la cabecera es el DEL GWC compañero: solo se
@@ -562,7 +562,7 @@ var baseSelector = (function () {
    * elegir); emparejar para la lista es solo por nombre.
    * @param {Object} gwp - La entrada GWP de la capa SD {nombre, file, tam}.
    * @param {?number} crcEsperado - El CRC del GWC compañero (null: no se verifica).
-   * @returns {Promise<?Object>} {retrato, portada} (RGB565 crudo) o null si no vale.
+   * @returns {Promise<?Object>} {miniatura, portada} (RGB565 crudo) o null si no vale.
    */
   async function _leerGWP(gwp, crcEsperado) {
     try {
@@ -577,13 +577,13 @@ var baseSelector = (function () {
         if (codigo.toUpperCase() !== _codigoDeCRC(crcEsperado >>> 0)) return null;
       }
       // Los dos bloques, en su sitio y con su tamaño fijo.
-      if (bytes[14] !== 0) return null;                     // retrato
-      if (((bytes[15] | (bytes[16] << 8) | (bytes[17] << 16) | (bytes[18] << 24)) >>> 0) !== TAM_RETRATO) return null;
-      const p1 = TAM_CABECERA + 5 + TAM_RETRATO;
+      if (bytes[14] !== 0) return null;                     // miniatura
+      if (((bytes[15] | (bytes[16] << 8) | (bytes[17] << 16) | (bytes[18] << 24)) >>> 0) !== TAM_MINIATURA) return null;
+      const p1 = TAM_CABECERA + 5 + TAM_MINIATURA;
       if (bytes[p1] !== 1) return null;                     // portada
       if (((bytes[p1 + 1] | (bytes[p1 + 2] << 8) | (bytes[p1 + 3] << 16) | (bytes[p1 + 4] << 24)) >>> 0) !== TAM_PORTADA) return null;
       return {
-        retrato: bytes.subarray(TAM_CABECERA + 5, TAM_CABECERA + 5 + TAM_RETRATO),
+        miniatura: bytes.subarray(TAM_CABECERA + 5, TAM_CABECERA + 5 + TAM_MINIATURA),
         portada: bytes.subarray(p1 + 5, p1 + 5 + TAM_PORTADA)
       };
     } catch (e) { return null; }   // ilegible: sin portada, nunca un error
@@ -613,16 +613,16 @@ var baseSelector = (function () {
   }
 
   /**
-   * Carga el retrato del elemento marcado (F9-I10): empareja por NOMBRE
+   * Carga la miniatura del elemento marcado (F9-I05): empareja por NOMBRE
    * (barato) y verifica el CRC del GWP solo contra lo ya conocido: la
    * marca, si el cartucho marcado es el que está en la flash. La lectura
    * es asincrona y el repintado no se espera: cuando llega, si el
    * elemento sigue marcado, se pinta.
    * @returns {Promise<void>}
    */
-  async function _cargarRetrato() {
+  async function _cargarMiniatura() {
     const e = lista[indice];
-    if (!e) { retrato = { nombre: '', bytes: null }; return; }
+    if (!e) { miniatura = { nombre: '', bytes: null }; return; }
     const clave = _clavePortada(e.nombre);
     const gwp = sd.portadas ? sd.portadas[clave] : null;
     let img = null;
@@ -631,10 +631,10 @@ var baseSelector = (function () {
       // (única vez que se conoce un CRC sin leer el GWC entero).
       const crcEsperado = (marca.valida && marca.nombre === e.nombre) ? marca.crc : null;
       const leido = await _leerGWP(gwp, crcEsperado);
-      if (leido) img = leido.retrato;
+      if (leido) img = leido.miniatura;
     }
     if (lista[indice] && lista[indice].nombre === e.nombre) {   // sigue marcado
-      retrato = { nombre: e.nombre, bytes: img };
+      miniatura = { nombre: e.nombre, bytes: img };
       if (activo && !copiando) _pintar();
     }
   }
@@ -642,12 +642,12 @@ var baseSelector = (function () {
   // ---------------- Explorar y elegir ----------------
 
   /**
-   * EXPLORAR (F9-I05): deja la lista ordenada alfabéticamente con SOLO el
+   * EXPLORAR (F9-I07): deja la lista ordenada alfabéticamente con SOLO el
    * nombre de cada cartucho, leído del Bloque 0 con los primeros bytes
    * del fichero. Validar cada fichero entero (CRC del cuerpo) es caro:
    * la validación completa se hace AL ELEGIR. Puede haber exploraciones
    * solapadas (abrir/montar/cambiar la SD van cada uno por su lado,
-   * F9-I10): solo aplica la ÚLTIMA — las anteriores devuelven sin tocar
+   * F9-I05): solo aplica la ÚLTIMA — las anteriores devuelven sin tocar
    * nada, como quien llega tarde a una foto.
    * @returns {Promise<Object[]>} La lista con {nombre, titulo, tam}.
    */
@@ -660,7 +660,7 @@ var baseSelector = (function () {
     lista = nueva;
     if (indice >= lista.length) indice = 0;
     _refrescarUI();
-    _cargarRetrato();          // el retrato del marcado, sin esperar (F9-I10)
+    _cargarMiniatura();          // la miniatura del marcado, sin esperar (F9-I05)
     return lista;
   }
 
@@ -685,7 +685,7 @@ var baseSelector = (function () {
   /**
    * Copia el fichero a la partición POR BLOQUES DE 4 KB con progreso
    * (y el corte simulado de las pruebas). Borra SOLO los sectores que
-   * va a ocupar el cartucho (F9-I05); los bytes por detrás quedan como
+   * va a ocupar el cartucho (F9-I07); los bytes por detrás quedan como
    * estén (inertes: la marca solo cubre el cartucho).
    * @param {Object} entrada - La entrada de la capa SD.
    * @param {number} tam - Tamaño del fichero.
@@ -712,7 +712,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * ELEGIR (F9-I05): valida el fichero COMPLETO AL ELEGIR (con pantalla
+   * ELEGIR (F9-I07): valida el fichero COMPLETO AL ELEGIR (con pantalla
    * de VALIDANDO: la lista solo trae nombres), invalida la marca, borra
    * solo los sectores del cartucho, copia por bloques con progreso,
    * verifica recalculando el CRC de la partición, escribe la marca y
@@ -730,7 +730,7 @@ var baseSelector = (function () {
     if (!entrada) return { ok: false, motivo: 'el fichero ya no está en la tarjeta', copiado: false };
     copiando = true;
     try {
-      // 1. Validación completa AL ELEGIR (F9-I05): pantalla de VALIDANDO
+      // 1. Validación completa AL ELEGIR (F9-I07): pantalla de VALIDANDO
       //    mientras corre el CRC del cuerpo.
       if (activo) {
         _pintarProgreso('VALIDANDO ' + _recortar(e.titulo, 20), 0, 0);
@@ -745,8 +745,8 @@ var baseSelector = (function () {
         }
         return { ok: false, motivo: valido.motivo, copiado: false };
       }
-      // F9-I10: la PORTADA del GWP compañero, ahora que el CRC del GWC
-      // ya está calculado (la verificación de la pareja que pide F9-I09).
+      // F9-I05: la PORTADA del GWP compañero, ahora que el CRC del GWC
+      // ya está calculado (la verificación de la pareja que pide F9-I04).
       // Sin GWP, corrupto o con CRC que no casa: pantalla de progreso de
       // siempre — la portada es una mejora, nunca una dependencia.
       let portada = null;
@@ -786,7 +786,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * JUGAR (F9-I04): monta el cartucho DESDE LA PARTICIÓN, nunca desde el
+   * JUGAR (F9-I06): monta el cartucho DESDE LA PARTICIÓN, nunca desde el
    * fichero. Los bytes leen de la flash simulada y entran por el MISMO
    * flujo de carga que un .gwc del disco (baseDirector.montarGWC). Tras
    * montar, arranca la partida (tipo 0), como pulsar Start.
@@ -811,14 +811,14 @@ var baseSelector = (function () {
   // ---------------- El flujo de arranque (el botón Encender) ----------------
 
   /**
-   * LIMPIA LA FLASH (F9-I05, decisión al desarrollar): deja la partición
+   * LIMPIA LA FLASH (F9-I07, decisión al desarrollar): deja la partición
    * como recién borrada (todo a 0xFF) y SIN marca, para ver cómo se
    * comporta el aparato sin nada en la memoria: Encender debe abrir el
    * selector, nunca jugar un cartucho fantasma. Con confirmación, como
    * Eliminar (con GW_DEBUG no se pide, criterio D8). No toca la partida
    * en curso (el juego ya tiene sus bytes en RAM).
    * @param {boolean} [pedirConfirmacion=true] - false lo llama el cambio
-   *   de máquina del simulador (F9-I06), que ya pide SU confirmación.
+   *   de máquina del simulador (F9-I08), que ya pide SU confirmación.
    * @returns {boolean} true si se limpió.
    */
   function limpiarFlash(pedirConfirmacion) {
@@ -834,7 +834,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * ENCENDER (F9-I04): la lógica de la marca del arranque del aparato
+   * ENCENDER (F9-I06): la lógica de la marca del arranque del aparato
    * (F9-I02). ¿Hay marca válida y la partición la cumple (CRC)? -> jugar
    * con el cartucho de la flash simulada. Si no -> abrir el selector.
    * @returns {Promise<boolean>} true si se puso a jugar.
@@ -878,7 +878,7 @@ var baseSelector = (function () {
     _refrescarUI();
   }
 
-  /** ¿Está el selector delante? (lo consulta _pulsarBoton, F9-I04). */
+  /** ¿Está el selector delante? (lo consulta _pulsarBoton, F9-I06). */
   function estaActivo() {
     return activo;
   }
@@ -887,7 +887,7 @@ var baseSelector = (function () {
    * Las pulsaciones DENTRO del selector (las despacha _pulsarBoton
    * mientras el selector está delante): Start elige, Stop baja ciclando,
    * Select cierra y los cursores navegan arriba/abajo cuando el estilo
-   * los tiene (F9-I04).
+   * los tiene (F9-I06).
    * @param {string} numero - El número del botón físico.
    * @returns {void}
    */
@@ -915,8 +915,8 @@ var baseSelector = (function () {
   }
 
   /**
-   * Mueve el marcado y refresca la vista (F9-I10): repinta la lista y
-   * pide el retrato del nuevo elemento (la lectura es asincrona y
+   * Mueve el marcado y refresca la vista (F9-I05): repinta la lista y
+   * pide la miniatura del nuevo elemento (la lectura es asincrona y
    * repinta sola al llegar).
    * @param {number} delta - +1 o -1 (ciclando).
    * @returns {void}
@@ -924,7 +924,7 @@ var baseSelector = (function () {
   function _mover(delta) {
     indice = (indice + delta + lista.length) % lista.length;
     _pintar();
-    _cargarRetrato();
+    _cargarMiniatura();
   }
 
   // ---------------- La SD del panel ----------------
@@ -932,7 +932,7 @@ var baseSelector = (function () {
   /**
    * MONTA la carpeta que hace de tarjeta (el input webkitdirectory).
    * SUSTITUYE lo que hubiera montado (es otra tarjeta). Los GWP que
-   * vengan en la carpeta se guardan aparte (F9-I10) y se emparejan
+   * vengan en la carpeta se guardan aparte (F9-I05) y se emparejan
    * después con los GWC por nombre base.
    * @param {FileList|File[]} ficheros - Los ficheros del input.
    * @returns {Object} {montados, rechazados, portadas} para la barra de estado.
@@ -1025,7 +1025,7 @@ var baseSelector = (function () {
   /**
    * Carga una partición guardada (particion.bin): REEMPLAZA la flash
    * entera (borrado previo, como en el aparato) y RECONSTRUYE la marca
-   * desde el contenido cargado (F9-I06): la NVS simulada viaja con la
+   * desde el contenido cargado (F9-I08): la NVS simulada viaja con la
    * flash. Si la partición trae un cartucho válido (cabecera, tamaño
    * declarado y CRC del cuerpo), queda marca válida y Encender juega
    * directo; si no, marca vacía y Encender abre el selector. Así no
@@ -1047,7 +1047,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * Reconstruye la marca desde el CONTENIDO de la partición (F9-I06):
+   * Reconstruye la marca desde el CONTENIDO de la partición (F9-I08):
    * valida el GWC que haya al principio (cabecera, versión, tamaño
    * declarado y CRC del cuerpo) y devuelve la marca que le corresponde.
    * Es lo que haría el aparato si la NVS se perdiera y la flash no.
@@ -1070,7 +1070,7 @@ var baseSelector = (function () {
 
   // ---------------- El panel de la SD (interfaz) ----------------
 
-  /** Los ids del panel (F9-I04). */
+  /** Los ids del panel (F9-I06). */
   const IDS_UI = {
     panel: 'panelSD', lista: 'listaSD', btnMontar: 'btnSDMontar', btnCargar: 'btnSDCargar',
     btnEliminar: 'btnSDEliminar', estadoParticion: 'estadoParticion',
@@ -1080,7 +1080,7 @@ var baseSelector = (function () {
     inputCarpeta: 'carpetaSD', inputFicheros: 'ficheroSD', inputParticion: 'ficheroParticion'
   };
 
-  /** Texto del indicador de la memoria flash (F9-I04). */
+  /** Texto del indicador de la memoria flash (F9-I06). */
   function _textoFlash() {
     if (!marca.valida) return 'Flash: vacía';
     const kb = (marca.tam / 1024).toFixed(1);
@@ -1091,7 +1091,7 @@ var baseSelector = (function () {
   /** Repinta el panel de la SD, el estado de la partición y el indicador flash. */
   function _refrescarUI() {
     if (!ui) return;
-    // Lista solo con nombres (F9-I05): la validez se comprueba al elegir
+    // Lista solo con nombres (F9-I07): la validez se comprueba al elegir
     const ul = ui.lista;
     ul.replaceChildren();
     lista.forEach((e, i) => {
@@ -1173,7 +1173,7 @@ var baseSelector = (function () {
     inicializar: inicializar,
     // El selector en pantalla
     abrir: abrir, cerrar: cerrar, estaActivo: estaActivo, pulsar: pulsar,
-    // La lógica (la misma que irá al C++, F9-I07)
+    // La lógica (la misma que irá al C++, F9-I09)
     explorar: explorar, elegir: elegir, encender: encender,
     // La capa SD
     montarCarpeta: montarCarpeta, cargarFicheros: cargarFicheros, eliminar: eliminar,
@@ -1188,23 +1188,23 @@ var baseSelector = (function () {
     tamParticion: () => TAM_PARTICION,
     bytesParticion: () => flash.subarray(0, marca.valida ? marca.tam : TAM_PARTICION),
     copiando: () => copiando,
-    // Las portadas GWP (F9-I10)
+    // Las portadas GWP (F9-I05)
     seleccionar: (i) => {
       if (!lista.length || i < 0 || i >= lista.length) return;
       indice = i;
       _pintar();
-      _cargarRetrato();
+      _cargarMiniatura();
     },
     portadas: () => Object.keys(sd.portadas || {}).slice().sort(),
     leerGWP: async (nombre, crcEsperado) => {
       const gwp = (sd.portadas || {})[_clavePortada(nombre)];
       if (!gwp) return { ok: false, motivo: 'sin GWP pareja' };
       const leido = await _leerGWP(gwp, crcEsperado);
-      return leido ? { ok: true, motivo: null, retrato: leido.retrato, portada: leido.portada }
+      return leido ? { ok: true, motivo: null, miniatura: leido.miniatura, portada: leido.portada }
         : { ok: false, motivo: 'el GWP no vale (formato o CRC)' };
     },
-    retratoActual: () => Object.assign({}, retrato),
-    cargarRetrato: () => _cargarRetrato(),
+    miniaturaActual: () => Object.assign({}, miniatura),
+    cargarMiniatura: () => _cargarMiniatura(),
     // Utilidades compartidas (las mismas constantes que el formato GWC)
     crc16: _crc16, codigoDeCRC: _codigoDeCRC
   };

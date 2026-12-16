@@ -131,6 +131,10 @@
 //   prepararGWC            F6-I04 (Generador): las mismas comprobaciones y el GWC
 //                          montado para un destino, SIN estampar nada (el par
 //                          del Editor no se toca).
+//   generarGWCcartucho     El «Guardar GWC» de la pestaña Cartucho (F9-I10):
+//                          la misma puerta de prepararGWC y SOLO la salida a
+//                          la SD: GWS + GWC y, si la ficha tiene img_m, su
+//                          GWP de portada; sin img_m, aviso y sin GWP.
 //   _cambiosSinAplicar     F5-I17 (M12): «Generar pide Aplicar» — si el
 //                          setup tiene cambios sin aplicar, no se genera.
 //   _ctxVerificacion        El contexto que pide baseCartucho para
@@ -5043,6 +5047,43 @@ const baseDescomponer = (() => {
     }
   }
 
+  /**
+   * El «Guardar GWC» de la pestaña Cartucho (F9-I10): donde se VE la
+   * imagen de portada con la que se haría, sale el cartucho para la SD
+   * con su pareja. Es la MISMA puerta de prepararGWC (ficha verificada,
+   * diseño verificado, topes y pantalla declarada; con fondo, que el
+   * GWC de la SD lo lleva) y SOLO la salida a ficheros: el GWS del
+   * setup vigente (el GWC nunca va solo: necesita su setup al lado,
+   * F5-I17 M9), el GWC y —si la ficha tiene img_m— su GWP de portada
+   * con el CRC del GWC recién generado (la regla del I10: el GWP se
+   * genera SOLO junto a su GWC, nunca suelto). Sin img_m NO se genera
+   * GWP y se avisa. No toca el GWI ni el par del Editor.
+   * @returns {Promise<void>}
+   */
+  async function generarGWCcartucho() {
+    let prep = null;
+    try {
+      prep = prepararGWC({ conFondo: true });
+    } catch (e) {
+      console.error(e);
+      baseDirector.avisarError('No se generó el GWC: ' + e.message);
+      return;
+    }
+    if (!prep) return;                     // cambios sin aplicar (ya avisado)
+    const json = prep.json, gwc = prep.gwc;
+    baseFicha.actualizarCodigoGWC(gwc.codigo);   // F5-I17 (M1): el código a la vista
+    const setup = (typeof baseDirector !== 'undefined') ? baseDirector.datosSetup() : null;
+    if (setup) _descargarGWS(setup);
+    _descargarGWC(gwc.bytes, json.nombre);
+    const gwp = _generarGWP(baseFicha.imagenesEnMemoria().img_m, gwc.codigo);
+    if (gwp) {
+      _descargarGWP(gwp, json.nombre);
+      baseDirector.avisar('Generados GWC y GWP de portada (' + json.nombre + ').');
+    } else {
+      baseDirector.avisar('Generado GWC (' + json.nombre + '). Sin imagen de portada (img_m) en la ficha: NO se genera GWP.');
+    }
+  }
+
   /** El cuerpo de «Generar»: se monta todo en memoria y los ficheros se descargan al final (atomicidad del par). */
   async function _generarPar() {
     if (!base || grupos.length === 0) {
@@ -5617,6 +5658,7 @@ const baseDescomponer = (() => {
     arrancar: arrancar,
     verificarYGuardar: verificarYGuardar,
     generarGWIyGWC: generarGWIyGWC,
+    generarGWCcartucho: generarGWCcartucho,       // F9-I10: el «Guardar GWC» del Cartucho
     prepararGWC: prepararGWC,                     // F6-I04: el Generador pide el GWC para su destino
     deshacer: deshacer,
     rehacer: rehacer,

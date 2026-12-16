@@ -85,6 +85,26 @@ aplica su lista; las que llegan tarde devuelven sin tocar nada. Lo mismo
 vale para el retrato: si el usuario ya movi\'o el cursor, la imagen que
 llega tarde se descarta.
 
+\subsection{El GWC y su GWP desde el Cartucho}\label{sec:F09I10Cartucho}
+
+El GWP naci\'o como una salida m\'as del Generador, pero el sitio donde de verdad
+se trabaja con la imagen de portada es la ficha de la pesta\~na Cartucho: ah\'i
+est\'a la \texttt{img\_m} a la vista, con sus botones de cargar y borrar. Esta
+extensi\'on le da su propio bot\'on: \textbf{<<Guardar GWC>>},
+junto al <<Guardar GWB>> de siempre. Hace la misma
+puerta que cualquier generaci\'on del GWC (ficha verificada, dise\~no verificado,
+topes y pantalla declarada, el fondo incluido) y solo la salida a ficheros: el
+GWS del setup vigente (el GWC nunca va solo, F5-I17 M9), el GWC y ---si la ficha
+tiene \texttt{img\_m}--- su GWP de portada. Sin \texttt{img\_m} el GWC se genera
+igual y el aviso lo dice: <<Sin imagen de portada (img\_m) en la ficha: NO se genera GWP>>.
+
+La regla queda fija: el GWP solo existe como salida acompa\~nante de un GWC
+reci\'en generado, porque su cabecera lleva el CRC de ese GWC (la llave de
+pareja, secci\'on~\ref{sec:F09I10Sd}). Los caminos que NO dejan fichero GWC
+suelto --- el \texttt{gwc.h} del Generador y el <<Generar
+Programa>>, donde el cartucho viaja dentro del firmware--- no
+generan GWP: no hay pareja que hacer.
+
 \subsection{Pruebas y criterios}\label{sec:F09I10Criterios}
 
 La suite S8 gana la \textbf{Q10} (\texttt{selPortadas}): el emparejamiento
@@ -103,6 +123,10 @@ v\'alida. Criterios de aceptaci\'on:
 	\item El Generador deja en la carpeta de destino el par GWC/GWP con
 	el mismo nombre base, y el CRC del GWP casa con el GWC reci\'en
 	generado.
+	\item El <<Guardar GWC>>{} del Cartucho saca el
+	par GWS/GWC (y el GWP si hay \texttt{img\_m}); sin \texttt{img\_m}
+	avisa que no se genera y el GWC sigue siendo v\'alido para el
+	selector, que cae al texto.
 	\item Ninguna validaci\'on cara nueva en la lista: emparejar es por
 	nombre, y el CRC solo se comprueba contra lo ya conocido (marca o
 	elecci\'on).

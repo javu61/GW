@@ -24,17 +24,16 @@
 
 \subsection*{PB. El Mega}
 	\begin{itemize}
-		\item nada pendiente
+		\item Llevar el selector del banco (\texttt{prueba\_selector\_mega}) a \texttt{juego-sd-mega}: cache dinámica de sprites (malloc al jugar, libre en la lista) y silenciar el diagnóstico del serie; después retirar el banco (F9-I09).
 	\end{itemize}
 
 \subsection*{PC. El ESP32}
 	\begin{itemize}
-				
-		\item Validar al arrancar el contenido de la partición en el ESP32, no solo la marca.
+		\item Validar al arrancar el contenido de la partición en el ESP32, no solo la marca: la NVS guarda CRC y tamaño, y el arranque debe RECALCULAR el CRC de la partición y compararlo con la marca antes de jugar (el PC ya lo hace así en \texttt{encender()}, iteración~\ref{sec:F09I07}); si no coincide, al selector. El diseño ya lo contempla (sección~\ref{sec:F09I02NVS}); no implementar el atajo de <<si hay marca, juega>>.
 		
-		\item \textbf{PC1} : montar el lector de SD, la prueba de tiempos de copia y probar el Selector de cartuchos.
+		\item \textbf{PC1}: montar el lector de SD, la prueba de tiempos de copia y probar el Selector de cartuchos.
 		
-		\item \textbf{PC2.} La velocidad, el juego va un poco rápido; sin pausa definida se usa el default de 500 ms. Revisar (comprobar que el ajuste de la pantalla de arranque se aplica y si el default es el adecuado).
+		\item \textbf{PC2.} La velocidad base por PLATAFORMA (idea 17/12/2026): hoy la pausa es absoluta (el cartucho declara ms y, sin declaración, se usan 500), y en el ESP el juego va un poco rápido. Propuesta: definir una TABLA de velocidad base por aparato (PC, Mega, ESP32 y placas futuras) y que las demás velocidades (pausa del cartucho, aceleración, mínimos) dependan de esa base PROPORCIONALMENTE, no en ms absolutos. Así el mismo cartucho corre a su ritmo en cada placa y compilar para una placa nueva es elegir su base en la tabla. Revisar también que el ajuste de la pantalla de arranque se aplica y si el default (500 ms) es el adecuado como base del PC.
 	\end{itemize}
 	
 \subsection*{PD. La Fase 10 (Distribución), lo importante}
@@ -75,9 +74,9 @@ componen (revisar en el latex por si falta algo):
 \subsection*{PE. Temas nuevos (16/12/2026)}
 \begin{itemize}
 
-	\item \textbf{PE1.} El selector real en las placas \textbf{F9-I09} (Mega: lista de nombres por la vía \texttt{sd}, sin copia a flash; viable según las medidas del \texttt{juego-sd-mega}: RAM al 87.5\%, flash al 15.7\%; la lista NO valida, solo saca el nombre del principio de cada fichero y el CRC se verifica al cargar; prueba anotada de pintar la miniatura del GWP en streaming y decidir por el resultado) y \textbf{F9-I10} (ESP32: falta soldar el conector de la SD).
+	\item \textbf{PE1.} El selector real en las placas: \textbf{F9-I09} (Mega) HECHO y validado en el banco \texttt{prueba\_selector\_mega} (lista con miniatura del GWP en streaming, CRC solo al cargar, navegación unificada de la F9-I11); queda llevarlo a \texttt{juego-sd-mega} (punto PB). \textbf{F9-I10} (ESP32): falta soldar el conector de la SD y montar la placa de botones; entonces, el plan de pasos de la iteración (particiones, lista, copia, director, cierre con medidas).
 
-	\item \textbf{PE2.} Cierre de la prueba real de la Fase 8 en el aparato (I02--I05) con las medidas anotadas; el antirrebote del director ya corregido por último borde (2026 12 15) y probado con cable.
+	\item \textbf{PE2.} Cierre de la prueba real de la Fase 8 en el aparato (I02--I05) en una sesión: I02 tiempos y RAM del paracaidista (vía \texttt{h}) comparados con el Mega; I03 botones cableados + traza de equivalencia (\texttt{traza-esp32} y \texttt{compararTraza.js} contra \texttt{traza\_parachute.json}, con el desfase del primer tick esperado) y RAM sin fugas; I04 ms del pintado del fondo comparados con el Mega; I05 subir con \texttt{elegirYsubir.bat} (esptool) y ver el build en pantalla. El antirrebote del director corregido por último borde (2026 12 15) y probado con cable; con la placa de botones, segunda pasada con botones de verdad.
 \end{itemize}
 
 
@@ -95,10 +94,7 @@ componen (revisar en el latex por si falta algo):
 \end{itemize}
 
 \subsection*{PG. Memoria}
-Desarrollar C5 con el resume de todas las fases, C6 Pruebas con resumen de todas las de las fases, hay que desarrollar C7 Conclusiones, incluir anexos y referencias; y revisar C1 a C4 (los anexos A3 y A4, del montaje del Mega y del ESP32, ya están escritos). Eviar borrador a los tutores. 
-
-\textbf{Condensar el capítulo 5} (las Fases, ~500 páginas al día
-de hoy) a unas 50: el objetivo total de la memoria son 90 páginas.
+\textbf{Borrador ENVIADO a los tutores (2026 12 17).} Aparcada a la espera de respuesta; pendiente revisarla (C1--C4, C5 resumen de fases, C6 pruebas, C7 conclusiones, anexos y referencias) y ajustar con los comentarios que lleguen.
 
 
 \subsection*{PH. Aparcado}

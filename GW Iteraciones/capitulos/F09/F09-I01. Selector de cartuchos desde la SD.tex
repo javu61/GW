@@ -16,7 +16,7 @@ Esta iteración es de DISEÑO (solo documentación, sin código) y abre la Fase~
 \subsection{Análisis}
 \label{sec:F09I01Analisis}
 
-\subsubsection{Por qué no se juega leyendo de la SD}
+\subsubsection{Por qué no se juega leyendo directamente de la SD}
 
 \begin{itemize}
 	\item El compositor necesita leer filas sueltas del fondo, que no son contiguas en memoria: un sprite de 20$\times$30 son 30 lecturas pequeñas.
@@ -125,16 +125,15 @@ Los botones actúan de forma distinta según el estado del director. La tabla~\r
 		\textbf{Botón} & \textbf{Jugando} & \textbf{En el selector} \\
 		\midrule
 		\textbf{Start} & Pausa; otra pulsación reanuda. & Elige el cartucho marcado y juega. \\
-		\textbf{Stop} & Acaba la partida y muestra la pantalla de fin (desde ella, Start o Stop relanzan). & Baja por la lista; al final, cicla al principio. \\
+		\textbf{Stop} & Acaba la partida y muestra la pantalla de fin (desde ella, Start o Stop relanzan). & \sout{Baja por la lista; al final, cicla al principio} Ninguno\footnotemark. \\
 		\textbf{Select} & Acaba la partida y abre el selector. & Cierra el selector y vuelve a la partida, sin cambiar de cartucho. \\
-		\textbf{Cursores} & Los del juego, según el cartucho. & Mueven la selección (atajo, si el estilo los tiene). \\
+		\textbf{Cursores} & Los del juego, según el cartucho. & Mueven la selección \sout{(atajo, si el estilo los tiene)}\footnotemark[\value{footnote}]. \\
 		\bottomrule
 	\end{tabular}
 	\caption{Qué hace cada botón según el estado del director (jugando o en el selector).}
 	\label{tab:F09I01Botones}
 \end{table}
-
-\textbf{Criterio del reparto:} \textbf{Select} es la puerta del selector (la abre desde cualquier sitio y, dentro, la cierra); \textbf{Stop} significa <<terminar>> en partida y <<avanzar por la lista>> en el selector, papeles que no chocan porque nunca se dan a la vez. El mismo modelo vale para el simulador (F9-I06 y F9-I07) y para el aparato.
+\footnotetext{Se cambia por los botones 0 y 4 en la iteración 11 de esta fase, ver tabla~\ref{tab:F09I11Teclas}.}
 
 \begin{itemize}
 	\item \textbf{Marca de validez:} guardada en la memoria no volátil del ESP32 (NVS), con el CRC y el tamaño del cartucho de la partición. Se borra \emph{antes} de empezar a copiar y se escribe \emph{después} de verificar. Si se va la corriente a mitad de la copia, al arrancar la marca no existe y se entra directamente en el selector en lugar de intentar ejecutar un cartucho a medias.

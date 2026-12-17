@@ -1,19 +1,19 @@
-\section{Und\'ecima iteraci\'on de la Fase 9: La navegaci\'on del selector (PA1)}\label{sec:F09I11}
+\section{Undécima iteración de la Fase 9: La navegación del selector}\label{sec:F09I11}
 
-\textbf{Iteraci\'on de unificaci\'on y mejora:} el punto PA1 del diario pide que el selector de cartuchos se navegue con las teclas de izquierda y derecha (los botones 0 y 4) para subir y bajar en la lista, tanto en el PC como en los aparatos, en lugar del Stop (7) que ven\'ia usando el PC; el Start (6) sigue eligiendo el juego a cargar. Es un cambio peque\~no en c\'odigo, pero importante: deja las MISMAS teclas en todas las superficies donde vive el selector (el PC y las placas) y elimina una dependencia de botones que no todas las m\'aquinas tienen.
+\textbf{Iteración de mejora:} Tras probar en la máquina, se ve mas cómodo hacer que en el selector de cartuchos se navegue en la lista de cartuchos con las teclas de izquierda y derecha (los botones 0 y 4) para subir y bajar en la lista, tanto en el PC como en los aparatos, en lugar del Stop (7) que venía usando el PC; el Start (6) sigue eligiendo el juego a cargar. Es un cambio pequeño en código, pero importante: deja las MISMAS teclas en todas las máquinas donde vive el selector (el PC y las placas) y elimina una simplificación excesiva, todas las máquinas usan al menos esos botones.
 
-\subsection{La decisi\'on}\label{sec:F09I11Decision}
+\subsection{La decisión}\label{sec:F09I11Decision}
 
-El selector del PC (F9-I07) se navegaba con tres mecanismos a la vez: Start (6) eleg\'ia, Stop (7) bajaba ciclando la lista y los cursores (2 arriba, 3 abajo; con 0 y 1 como reserva) se mov\'ian por la lista \emph{cuando el estilo los tiene}. Ese matiz es el problema: los cursores existen en los estilos con pantalla de dos m\'aquinas (Super Mario Bros., Donkey Kong II, Mickey \& Donald, paraca\'idas...), pero no en los estilos de pantalla \'unica, que son la mayor\'ia del cat\'alogo. Un selector que se mueve con cursores deja fuera de la navegaci\'on a las m\'aquinas m\'as sencillas justo donde el selector es m\'as \'util.
+El selector del PC (F9-I07) se navegaba con tres mecanismos a la vez: Start (6) elegía, Stop (7) bajaba ciclando la lista y los cursores (2 arriba, 3 abajo; con 0 y 1 como reserva) se movían por la lista \emph{cuando el estilo los tiene}. Ese matiz es el problema: los cursores existen en los estilos con pantalla de dos máquinas (Super Mario Bros., Donkey Kong II, Mickey \& Donald, paracaídas...), pero no en los estilos de pantalla única, que son la mayoría del catálogo. Un selector que se mueve con cursores deja fuera de la navegación a las máquinas más sencillas justo donde el selector es más útil.
 
-El banco del selector en el Mega (F9-I09) ya hab\'ia resuelto la navegaci\'on as\'i, sin pretenderlo: al no haber rat\'on, la lista se mov\'ia con IZQ (0) sube y DER (4) baja, Start (6) elige y Select (8) re-explora la tarjeta. La prueba real en el aparato (F9-I09) valid\'o el esquema sin fricci\'on alguna: son las teclas que el dedo ya tiene cerca cuando la mano est\'a en los controles de juego.
+El banco del selector en el Mega (F9-I09) ya había resuelto la navegación así, sin pretenderlo: al no haber ratón, la lista se movía con IZQ (0) sube y DER (4) baja, Start (6) elige y Select (8) re-explora la tarjeta. La prueba real en el aparato (F9-I09) validó el esquema sin fricción alguna: son las teclas que el dedo ya tiene cerca cuando la mano está en los controles de juego.
 
-La decisi\'on es adoptar ESE esquema como el \'unico y com\'un. Los argumentos:
+La decisión es adoptar ESE esquema como el único y común para todos los aparatos. Los argumentos:
 
 \begin{itemize}
-	\item \textbf{0 y 4 est\'an en TODOS los estilos:} los cinco botones de juego de la primera fila (puerto 1, botones 0 a 4) los declara cualquier GWS, sea de pantalla \'unica o doble. La navegaci\'on por cursores solo estaba garantizada en una parte del cat\'alogo.
-	\item \textbf{Un solo mapa de teclas para el selector:} lo que se aprende en el PC vale en el aparato y al rev\'es. El selector del PC no es un simulador de un selector, ES el selector; que su interfaz coincida con la del aparato es parte del criterio de equivalencia del proyecto.
-	\item \textbf{El Stop recupera su sentido:} Stop (7) es el bot\'on que termina la partida; usarlo adem\'as para mover una lista era un pr\'estamo de la \'epoca sin selector que ya no hace falta. En el selector deja de tener funci\'on (en partida sigue parando, como siempre).
+	\item \textbf{0 y 4 están en TODOS los estilos:} los cinco botones de juego de la primera fila (puerto 1, botones 0 a 4) los declara cualquier GWS, sea de pantalla única o doble. La navegación por cursores solo estaba garantizada en una parte del catálogo.
+	\item \textbf{Un solo mapa de teclas para el selector:} lo que se aprende en el PC vale en el aparato y al revés. El selector del PC no es un simulador de un selector, ES el selector; que su interfaz coincida con la del aparato es parte del criterio de equivalencia del proyecto.
+	\item \textbf{El Stop recupera su sentido:} Stop (7) es el botón que termina la partida; usarlo además para mover una lista era una idea que parecía válida en su momento, sin selector que ya no hace falta. En el selector deja de tener función (en partida sigue parando, como siempre).
 \end{itemize}
 
 \subsection{El esquema unificado}\label{sec:F09I11Esquema}
@@ -25,28 +25,28 @@ Con el selector delante, el mapa de teclas es el mismo en el PC y en las placas:
 	\small
 	\begin{tabular}{clll}
 		\toprule
-		\textbf{Bot\'on} & \textbf{Nombre} & \textbf{En el selector} & \textbf{En partida} \\
+		\textbf{Botón} & \textbf{Nombre} & \textbf{En el selector} & \textbf{En partida} \\
 		\midrule
 		0 & IZQ & Sube en la lista & Los del cartucho \\
 		4 & DER & Baja en la lista & Los del cartucho \\
 		6 & Start & Elige el juego marcado & Pausa / reanudar \\
-		7 & Stop & (sin funci\'on) & Termina la partida \\
-		8 & Select & Cierra (PC) / re-explora (Mega) & Abre el selector \\
+		7 & Stop & (sin función) & Termina la partida \\
+		8 & Select & Cierra (PC) / re-explora (Mega/ESP) & Abre el selector \\
 		\bottomrule
 	\end{tabular}
-	\caption{Las teclas del selector tras la unificaci\'on (PA1).}
+	\caption{Las teclas del selector tras la unificación.}
 	\label{tab:F09I11Teclas}
 \end{table}
 
-El Select conserva el matiz que ya ten\'ia cada superficie: en el PC abre y cierra el selector (la partida en marcha se detiene, F9-I06) y en el banco del Mega re-explora la tarjeta, porque all\'i no hay concepto de cerrar (F9-I09). No se unifica: son los mismos n\'umeros con la funci\'on que cada superficie ya ten\'ia probada.
+El Select conserva el matiz que ya tenía cada superficie: en el PC abre y cierra el selector (la partida en marcha se detiene, F9-I06) y en el banco del Mega re-explora la tarjeta, porque allí no hay concepto de cerrar (F9-I09). No se unifica: son los mismos números con la función que cada superficie ya tenía probada.
 
 \subsection{El cambio en el PC}\label{sec:F09I11PC}
 
-En \texttt{baseSelector.js} la navegaci\'on se simplifica: se retira la funci\'on que buscaba los cursores del estilo activo (\texttt{\_botonesDeNavegacion} y su comprobaci\'on de botones presentes) y \texttt{pulsar()} atiende directamente los cuatro n\'umeros del esquema (0 sube, 4 baja, 6 elige, 8 cierra); el Stop (7) cae de la lista de teclas atendidas. El comentario de cabecera del m\'odulo y el despacho \'unico de botones del director (\texttt{\_pulsarBoton}, que con el selector delante le entrega TODOS los botones) quedan alineados con el nuevo mapa.
+En \texttt{baseSelector.js} la navegación se simplifica: se retira la función que buscaba los cursores del estilo activo (\texttt{\_botonesDeNavegacion} y su comprobación de botones presentes) y \texttt{pulsar()} atiende directamente los cuatro números del esquema (0 sube, 4 baja, 6 elige, 8 cierra); el Stop (7) cae de la lista de teclas atendidas. El comentario de cabecera del módulo y el despacho único de botones del director (\texttt{\_pulsarBoton}, que con el selector delante le entrega TODOS los botones) quedan alineados con el nuevo mapa.
 
-La suite del selector (S8) ajusta la Q5 al esquema nuevo: el 4 baja en la lista, el 0 sube (y devuelve el marcado a su sitio), el 7 deja de mover la lista y Start y Select se quedan como estaban. El resto de la suite no cambia de color: la navegaci\'on no toca la validaci\'on, la copia ni las portadas.
+La suite del selector (S8) ajusta la Q5 al esquema nuevo: el 4 baja en la lista, el 0 sube (y devuelve el marcado a su sitio), el 7 deja de mover la lista y Start y Select se quedan como estaban. El resto de la suite no cambia de color: la navegación no toca la validación, la copia ni las portadas.
 
-\subsection{El aparato}\label{sec:F09I11Aparato}
+\subsection{El aparato Externo}\label{sec:F09I11Aparato}
 
 El banco del Mega (F9-I09) ya usaba exactamente este esquema (IZQ sube, DER baja, Start elige, Select re-explora), as\'i que no lleva cambio de c\'odigo ni de build: esta iteraci\'on lo ratifica como decisi\'on de dise\~no y deja de ser un accidente del banco. El desarrollo del ESP32 (F9-I10, pendiente de soldar el conector de la SD) incorporar\'a el mismo mapa desde el principio; su plan, que a\'un describ\'ia Stop ciclando y cursores, se ha re-referenciado a esta iteraci\'on.
 

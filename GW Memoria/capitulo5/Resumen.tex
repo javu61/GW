@@ -1,0 +1,263 @@
+\section{Introducción y Metodología de Desarrollo Iterativo}\label{cap:fases_desarrollo}
+El desarrollo del motor para juegos de tipo \textit{Game \& Watch} se articuló mediante un enfoque iterativo incremental estructurado en once fases principales. Este diseño permitió evolucionar de forma progresiva desde las herramientas de autoría visual en entorno web hasta la ejecución determinista en microcontroladores con recursos fuertemente restringidos (Arduino Mega y ESP32). 
+
+A lo largo del proceso, cada fase abordó retos de arquitectura software, gestión de memoria, eficiencia gráfica e interoperabilidad. En el presente capítulo se sintetiza la evolución del proyecto, analizando de manera sistemática para cada fase el contexto de partida, las deficiencias detectadas y las soluciones técnicas implantadas para resolverlas.
+
+% ==============================================================================
+\section{Fase 1: Editor Gráfico de Cartuchos y Herramienta de Autoría Visual}
+\label{sec:fase1}
+
+\subsection{Contexto y Objetivos}
+La Fase 1 tuvo como propósito la creación del editor gráfico de cartuchos. La premisa fundamental del sistema establece que un cartucho de \textit{Game \& Watch} debe diseñarse de forma visual e intuitiva sin requerir programación manual ni edición directa de estructuras JSON complejas por parte del diseñador.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Complexión manual de datos interrelacionados:} Inicialmente, la definición manual de segmentos, coordenadas y atributos generaba incoherencias estructurales y errores de sintaxis difíciles de depurar.
+	\item \textbf{Acoplamiento entre edición y representación:} Existía el riesgo de que la herramienta de edición alterara directamente el estado en tiempo de ejecución, violando la separación entre la fase de autoría y el motor de juego.
+	\item \textbf{Redundancia en la definición de Sprites:} Los segmentos independientes duplicaban la información de píxeles cuando compartían formas idénticas o contadores numéricos.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Descomposición visual automatizada (\texttt{baseDescomponer.js}):} Se implementó un algoritmo de extracción gráfica que fragmenta una imagen contenedora en elementos disjuntos, asignando automáticamente identificadores, dimensiones y coordenadas de origen.
+	\item \textbf{Encapsulación estricta de la lista de memoria:} La lista de segmentos expone únicamente un acceso de lectura para el motor de presentación, garantizando el principio de un único escritor (\textit{single-writer principle}) durante la ejecución.
+	\item \textbf{Consolidación de componentes en la ficha del cartucho (\texttt{baseFicha.js}):} Se centralizaron las imágenes del sistema (\texttt{img\_s}, \texttt{img\_f}, \texttt{img\_m}) permitiendo verificar la integridad de las referencias antes de exportar el cartucho base.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 2: Motor Gráfico y Modelo de Presentación}
+\label{sec:fase2}
+
+\subsection{Contexto y Objetivos}
+La Fase 2 estableció el motor de renderizado básico encargándose del refresco de pantalla, el ciclo de reloj continuo y la composición visual sobre lienzo en el simulador.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Parpadeos y parpadeo de pantalla (\textit{flickering}):} El repintado continuo sin control de paridad provocaba artefactos visuales al superponer elementos dinámicos sobre el fondo plano.
+	\item \textbf{Deriva en el temporizador del reloj (\textit{clock drift}):} El ciclo de refresco dependía del hilo principal de ejecución, lo que generaba variaciones en la cadencia de actualización en función de la carga del sistema.
+	\item \textbf{Gestión ineficiente de segmentos inactivos:} Dibujar repetidamente el fondo completo en cada fotograma resultaba inviable para su posterior adaptación a microcontroladores sin \textit{framebuffer} completo.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Arquitectura <<La lista ES el estado>>:} Se estableció el invariante de que el estado visual del juego reside exclusivamente en la lista de segmentos en memoria. El motor gráfico actúa como un lector puro que renderiza según las banderas de visibilidad y cambio (\texttt{cambiar = true}).
+	\item \textbf{Doble búfer implícito y borrado selectivo:} Se aisló la composición gráfica de modo que solo los segmentos con cambios de estado recalculan su área de ocupación, manteniendo el fondo estático inalterado.
+	\item \textbf{Sincronización mediante tics discretos:} Se desacopló la tasa de fotogramas por segundo del refresco lógico del juego, garantizando una frecuencia constante de renderizado basada en eventos de tiempo.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 3: Motor de Estados y Lógica Determinista de Juego}
+\label{sec:fase3}
+
+\subsection{Contexto y Objetivos}
+Esta fase desarrolló la pieza central de la simulación: el motor de estados. Su cometido es procesar las pulsaciones del usuario, actualizar las trayectorias de los objetos y resolver la detección de colisiones entre segmentos discretos.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Complejidad en el cálculo de colisiones discretas:} A diferencia de los motores gráficos convencionales basados en mallas continuas o físicas de rectángulos delimitadores (\textit{bounding boxes}), las máquinas \textit{Game \& Watch} emplean segmentos independientes sin matriz de celdas adyacentes.
+	\item \textbf{Pérdida de entradas por rebote o pulsaciones simultáneas:} Las pulsaciones rápidas del usuario quedaban descartadas si coincidían en el mismo intervalo de refresco del motor de estados.
+	\item \textbf{Incompatibilidad entre la botonera del cartucho y la máquina anfitriona:} La carga de cartuchos diseñados para configuraciones de 2 o 4 botones generaba fallos al ejecutarse en arquitecturas con esquemas de entrada distintos.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Buffer de eventos FIFO limitado:} Se introdujo una cola de movimientos con capacidad máxima de 8 posiciones que encola los eventos de entrada y los consume de forma ordenada al inicio de cada ciclo de estado (\texttt{paso 0}).
+	\item \textbf{Reducción de ejes y combinación de comandos:} Se implementó la regla de combinación de direcciones, permitiendo reducir múltiples eventos adyacentes a vectores de movimiento diagonal o anular vectores opuestos.
+	\item \textbf{Sistema de navegación por grafos de segmentos:} La movilidad del jugador se estructuró mediante relaciones explícitas de enlace (arriba, abajo, izquierda, derecha) entre segmentos de la lista, eliminando el cálculo de coordenadas continuas.
+	\item \textbf{Validación estricta de compatibilidad de entrada:} Se estableció la regla \textit{setup $\ge$ cartucho}, impidiendo la ejecución de cartuchos que requieran botones no presentes en el perfil de la máquina.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 4: Director de Juego, Temporización y Gestión de Puntuación}
+\label{sec:fase4}
+
+\subsection{Contexto y Objetivos}
+La Fase 4 incorporó el módulo director del juego, responsable de gestionar el ritmo de la partida, la curva de aceleración progresiva, la generación de eventos aleatorios deterministas y el control de contadores numéricos (puntuación y vidas).
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{No determinismo en la generación aleatoria:} El uso de rutinas aleatorias estándar provocaba comportamientos irreproducibles durante la depuración de trayectorias de juego.
+	\item \textbf{Representación compleja de dígitos y contadores:} El encendido de marcadores numéricos de 7 segmentos requería lógica condicional repetitiva en el motor de estados.
+	\item \textbf{Desincronización en la velocidad del juego:} Al avanzar la partida, el incremento de dificultad alteraba los tiempos de respuesta de la entrada del usuario.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Generador de Números Pseudoaleatorios (PRNG) acotado:} Se diseñó un algoritmo determinista basado en desplazamientos de bits altos que garantiza la reproductibilidad de las secuencias de aparición de elementos.
+	\item \textbf{Abstracción de grupos de contadores (\texttt{esDigitoDeContador}):} Se crearon estructuras jerárquicas que agrupan los segmentos constitutivos de cada número, permitiendo al director actualizar contadores de puntuación mediante simples incrementos numéricos.
+	\item \textbf{Gestión centralizada de pausas y aceleración:} Se introdujo una tabla de pausas decrecientes por tramos de puntuación que acelera el ritmo del reloj de juego sin afectar a la ventana de lectura de los botones.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 5: Formato del Cartucho Compacto (GWC) y Generador Binario}
+\label{sec:fase5}
+
+\subsection{Contexto y Objetivos}
+La Fase 5 definió el formato binario consolidado denominado \textit{Game \& Watch Compact} (\texttt{GWC}), optimizado para reducir drásticamente la ocupación en almacenamiento y permitir una lectura directa en memoria por parte de microcontroladores.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Exceso de tamaño del formato fuente (GWI/GWB):} Los archivos basados en JSON y estructuras de texto comprimidas resultaban demasiado pesados para almacenarse en la memoria Flash de los microcontroladores.
+	\item \textbf{Riesgo de desbordamiento de índices:} El direccionamiento de segmentos y sprites sin límites definidos podía causar accesos fuera de rango en punteros de C++.
+	\item \textbf{Ausencia de validación de integridad:} Los archivos de juego carecían de mecanismos para verificar si el contenido se había corrompido durante la transferencia o el grabado en almacenamiento secundario.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{subsection}{Estructura de Bloques del Formato GWC}
+	Se concibió un formato estructurado en bloques binarios contiguos protegidos por una cabecera global:
+	\begin{itemize}
+		\item \textbf{Cabecera global y Bloque 0 (Datos Generales):} Contiene las dimensiones de pantalla, número de sprites, reglas de combinación, suma de verificación y la tabla de desplazamientos (\textit{offsets}) a los bloques restantes.
+		\item \textbf{Bloques 1 y 2 (Sprites y Segmentos):} Almacenan la geometría comprimida de cada forma y la tabla de posiciones $(x, y)$ en pantalla.
+		\item \textbf{Bloque 3 (Reglas y Red de Enlaces):} Define el grafo de navegación del jugador y las relaciones de colisión.
+		\item \textbf{Bloque 4 (Secuencias de Juego):} Codifica los patrones predefinidos de movimiento de objetos autónomos.
+		\item \textbf{Bloque 5 (Imagen de Fondo):} Empaqueta la imagen de fondo optimizada en espacio de color RGB565 o mediante paletas indexadas de 4 u 8 bits.
+	\end{itemize}
+	
+	\item \textbf{Verificación de límites direccionables (Topes 255):} Se implementó una comprobación bloqueante en la generación que restringe las listas a un máximo de 255 elementos direccionables mediante índices de 1 byte.
+	\item \textbf{Mecanismo de integridad mediante CRC-16/CCITT:} Se añadió una suma de comprobación al inicio de la cabecera binaria que permite al cargador del sistema validar la autenticidad del cartucho en microsegundos.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 6: Entorno de Desarrollo y Simulación Multiplataforma en PC}
+\label{sec:fase6}
+
+\subsection{Contexto y Objetivos}
+La Fase 6 estableció el entorno de compilación cruzada en PC utilizando PlatformIO, creando la capa de abstracción necesaria para compartir el código base en C++ entre la simulación y las plataformas físicas.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Dependencia del entorno de ejecución de JavaScript:} Las pruebas de lógica requerían la ejecución continua en navegador web, impidiendo la verificación automatizada en entornos de integración continua.
+	\item \textbf{Divergencia entre la lógica simulada y el firmware en C++:} Se corría el riesgo de que la implementación del motor en C++ desarrollara comportamientos sutilmente distintos a los del simulador web.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Desacoplamiento de la capa de renderizado:} Se implementó un bucle de pruebas con pantalla ficticia en memoria (\textit{mock display buffer}) en C++ que ejecuta el motor de juego en PC y compara el estado binario frame a frame contra la salida teórica del simulador de JavaScript.
+	\item \textbf{Estandarización de archivos de cabecera compartidos:} Se organizó el núcleo del motor en archivos de código fuente común (\texttt{carga.h}, \texttt{director.h}), aislando las llamadas específicas de hardware mediante macros condicionales.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 7: Portado y Optimización para Arduino Mega 2560}
+\label{sec:fase7}
+
+\subsection{Contexto y Objetivos}
+La Fase 7 abordó el reto de ejecutar el motor en una plataforma con restricciones extremas de memoria: el microcontrolador ATmega2560 (8 KB de SRAM, 256 KB de Flash).
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Agotamiento de la memoria SRAM:} La carga de las tablas de segmentos y sprites en la memoria RAM dinámica provocaba el colapso inmediato del microcontrolador al arrancar.
+	\item \textbf{Lentitud en la transferencia SPI de pantallas TFT:} La escritura de fotogramas completos a través del bus serie provocaba tasas de refresco inaceptables y parpadeos intensos.
+	\item \textbf{Limitación de 16 bits en direccionamiento de lectura en Flash:} La instrucción de lectura \texttt{pgm\_read\_word} requería gestionar el troceo de datos cuando el tamaño del binario superaba ciertos márgenes.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Almacenamiento directo en Flash (\texttt{PROGMEM}):} Se estructuró el cargador para mantener el cartucho \texttt{GWC} en la memoria de programa Flash sin copiar estructuras a la SRAM.
+	\item \textbf{Motor de borrado por cajas delimitadoras:} Se eliminó la necesidad de almacenar un \textit{framebuffer} en RAM. Al cambiar el estado de un segmento, se consulta el área del sprite y se redibuja exclusivamente su rectángulo delimitador en la pantalla TFT.
+	\item \textbf{Lectura desacoplada desde almacenamiento SD:} Se adaptó la biblioteca \texttt{SdFat} mediante lectura por sectores de 512 bytes, permitiendo ejecutar partidas desde la tarjeta SD sin saturar la memoria RAM.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 8: Portado y Optimización para Plataforma ESP32}
+\label{sec:fase8}
+
+\subsection{Contexto y Objetivos}
+La Fase 8 extendió el sistema hacia el microcontrolador ESP32, aprovechando sus mayores frecuencias de reloj y capacidad de almacenamiento Flash para soportar pantallas de mayor resolución y renderizado gráfico avanzado.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Fragmentación de memoria RAM interna:} A pesar de contar con mayor espacio, la memoria SRAM se encontraba dividida en múltiples regiones, impidiendo la asignación de grandes bloques continuos para imágenes de fondo.
+	\item \textbf{Incompatibilidad en la orientación y rotación de pantalla:} El controlador de pantalla (ILI9341 / ST7789) presentaba distorsiones de color y reflejos según el modo de rotación seleccionado.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Lectura mediante memoria mapeada en el bus de Flash:} Se configuró el acceso a los datos del cartucho \texttt{GWC} mediante punteros directos a la memoria flash mapeada, logrando tiempos de acceso equivalentes a la RAM dinámica.
+	\item \textbf{Normalización de perfiles de color RGB565:} Se estandarizó el formato de color de 16 bits garantizando la correcta asignación de canales de color independientemente del controlador gráfico utilizado.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 9: Selector de Cartuchos e Interfaz de Gestión desde Tarjeta SD}
+\label{sec:fase9}
+
+\subsection{Contexto y Objetivos}
+La Fase 9 desarrolló la interfaz de selección de juegos, permitiendo al usuario explorar la tarjeta SD, seleccionar un cartucho \texttt{GWC} y cargarlo dinámicamente en el sistema.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Bloqueos por lectura de archivos de gran tamaño:} Escanear la tarjeta SD completa para validar los cartuchos producía latencias elevadas en la interfaz de usuario.
+	\item \textbf{Riesgo de corrupción al interrumpir la transferencia:} Apagar la máquina durante la copia del cartucho a la partición interna dejaba el sistema en un estado inestable.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Inspección ligera de cabeceras:} El selector lee únicamente los primeros 54 bytes (Bloque 0) de los archivos de la SD para verificar su compatibilidad y extraer el nombre del juego sin cargar el archivo completo.
+	\item \textbf{Sistema de marcas de validez en NVS/Flash:} Se incorporó un registro de verificación que garantiza que solo se inicie la partida si la suma CRC-16 recalculada tras el copiado coincide exactamente con la marca del cartucho.
+	\item \textbf{Simulación bidireccional en navegador (\texttt{baseSelector.js}):} Se implementaron dos capas virtuales (\texttt{capaSd} y \texttt{capaFlash}) que permiten probar en el entorno web el mismo flujo de selección y flasheo que ejecuta el microcontrolador.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 10: Arquitectura de Distribución y Desacoplamiento Final}
+\label{sec:fase10}
+
+\subsection{Contexto y Objetivos}
+Esta fase se centró en empaquetar y estructurar el sistema final para su distribución a usuarios finales, garantizando el aislamiento total entre el motor ejecutor y los contenidos de los juegos.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Mezcla de dependencias entre el motor y el cartucho:} En versiones iniciales, ciertos parámetros de la pantalla anfitriona quedaban incrustados en los datos del juego.
+	\item \textbf{Dificultad en la distribución de actualizaciones del sistema:} Actualizar el firmware requería volver a compilar e incluir los cartuchos de juego en el binario principal.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Esquema de manifiestos y desacoplamiento completo:} Se separó la compilación del motor gráfico del empaquetado del cartucho. El motor pasa a comportarse como un reproductor universal que lee la especificación declarada en el Bloque 0 del \texttt{GWC}.
+	\item \textbf{Generación de paquetes de distribución limpios:} Se automatizó la creación de archivos comprimidos con la estructura estándar conteniendo el binario ejecutable y los cartuchos de prueba listos para su copia en tarjetas SD.
+\end{itemize}
+
+% ==============================================================================
+\section{Fase 11: Optimización Avanzada del Compositor Gráfico y Fondos}
+\label{sec:fase11}
+
+\subsection{Contexto y Objetivos}
+La última fase abordó la optimización avanzada del renderizado de imágenes de fondo complejas en combinación con la superposición de segmentos en microcontroladores sin memoria PSRAM.
+
+\subsection{Deficiencias Detectadas}
+\begin{itemize}
+	\item \textbf{Imposibilidad de albergar un \textit{framebuffer} de fondo en RAM:} Una pantalla de $320 \times 240$ en RGB565 requiere 153,6 KB de RAM continua, cantidad inviable en microcontroladores estándar.
+	\item \textbf{Solapamiento de cajas delimitadoras vecinas:} Cuando dos segmentos cercanos cambian de estado de forma simultánea, el borrado de uno de ellos puede recortar o alterar accidentalmente los píxeles del segmento contiguo.
+\end{itemize}
+
+\subsection{Problemas Resueltos y Soluciones Arquitectónicas}
+\begin{itemize}
+	\item \textbf{Compositor por bandas con memoria DMA (\texttt{MALLOC\_CAP\_DMA}):} Se diseñó un algoritmo de composición que divide el área a repintar en pequeñas bandas horizontales. Cada banda se reconstruye leyendo el fondo directamente desde la Flash y combinando los píxeles negros del sprite activo antes de enviarla mediante DMA a la pantalla.
+	\item \textbf{Matriz de detección de vecinos y restauración exacta:} Se introdujo una tabla de vecindad que analiza qué segmentos comparten región de pantalla. Al apagar un segmento, el compositor reevalúa y repinta exclusivamente los píxeles pertenecientes a los vecinos visibles activos, logrando una restauración perfecta del fondo sin parpadeos.
+\end{itemize}
+
+% ==============================================================================
+\section{Síntesis de la Evolución Arquitectónica}
+\label{sec:sintesis_arquitectonica}
+
+Como resultado de las once fases desarrolladas, el sistema evolucionó desde un prototipo en entorno web hasta una plataforma incrustada de alto rendimiento. En la Tabla~\ref{tab:sintesis_fases} se presenta un resumen comparativo de los principales problemas arquitectónicos identificados a lo largo del proyecto y las soluciones definitivas implementadas en el motor final.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular}{|p{2.2cm}|p{5.8cm}|p{6.2cm}|}
+		\hline
+		\textbf{Fase} & \textbf{Deficiencia / Problema Inicial} & \textbf{Solución Arquitectónica Implementada} \\ \hline
+		\textbf{F1: Autoría} & Edición manual de datos JSON incoherentes. & Extracción visual automática en \texttt{baseDescomponer.js}. \\ \hline
+		\textbf{F2: Render} & Parpadeo de pantalla y consumo excesivo. & Modelo <<La lista ES el estado>> con borrado selectivo. \\ \hline
+		\textbf{F3: Estados} & Pérdida de pulsaciones y colisión no continua. & Búfer FIFO de entradas y navegación por grafo de segmentos. \\ \hline
+		\textbf{F4: Director} & No determinismo y desincronización de ritmo. & PRNG determinista por bits y pausas graduadas por puntuación. \\ \hline
+		\textbf{F5: Cartucho} & Archivos JSON pesados sin control de límites. & Formato binario \texttt{GWC} por bloques con CRC-16 y límite 255. \\ \hline
+		\textbf{F6: Entorno} & Dependencia exclusiva del motor en JS. & Entorno C++ multiplataforma con comprobación contra \textit{mock}. \\ \hline
+		\textbf{F7: Mega} & Agotamiento de SRAM (8 KB) en Arduino. & Ejecución directa desde Flash (\texttt{PROGMEM}) y lectura SD. \\ \hline
+		\textbf{F8: ESP32} & Fragmentación de RAM e inviabilidad de mapa. & Lectura directa mediante memoria mapeada en bus SPI/Flash. \\ \hline
+		\textbf{F9: Selector} & Latencias altas al explorar tarjetas SD. & Inspección ligera del Bloque 0 y marca de validez NVS. \\ \hline
+		\textbf{F10: Distrib.} & Acoplamiento entre el motor y el juego. & Arquitectura reproductor/cartucho desacoplada mediante manifiestos. \\ \hline
+		\textbf{F11: Optimiz.} & Imposibilidad de \textit{framebuffer} para fondos. & Compositor por bandas DMA con reconstrucción de vecinos. \\ \hline
+	\end{tabular}
+	\caption{Síntesis comparativa de problemas y soluciones a través de las fases de desarrollo.}
+	\label{tab:sintesis_fases}
+\end{table}

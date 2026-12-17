@@ -3051,24 +3051,19 @@ var baseCartucho = (function () {
   // ---------------- API pública ----------------
 
   return {
-    // Lectura (GWB / GWI: el tipo lo decide el contenido; F5-I19)
-    leerCartucho: leerCartucho,
+    leerCartucho: leerCartucho,                // Lectura (GWB / GWI: el tipo lo decide el contenido; F5-I19)
     abrirPACK: abrirPACK,
-    // Validación despachada por tipo (F5-I9), exportada para prueba aislada
-    validarComunes: validarComunes,
+    validarComunes: validarComunes,            // Validación despachada por tipo (F5-I9), exportada para prueba aislada
     validarGWB: validarGWB,
     validarGWI: validarGWI,
     // Grabación (GWI)
     guardarGWI: guardarGWI,
     guardarGWB: guardarGWB,
-    // Verificación del diseñador
-    verificarCartucho: verificarCartucho,
-    // Límites de campos por fichero (F5-I16)
-    revisarValores: revisarValores,
+    verificarCartucho: verificarCartucho,      // Verificación del diseñador
+    revisarValores: revisarValores,            // Límites de campos por fichero (F5-I16)
     avisosDeResolucion: _avisosDeResolucion,   // F5-I21: la ventana de resolución la usa para el rango
-    limitarValor: limitarValor,
-    // Memoria del hardware (F5-I20)
-    memoriaNoCero: memoriaNoCero,
+    limitarValor: limitarValor,    
+    memoriaNoCero: memoriaNoCero,              // Memoria del hardware (F5-I20)
     memoriaSinUltimos: memoriaSinUltimos,
     memoriaEfectiva: memoriaEfectiva,
     ocupacionMemoria: ocupacionMemoria,
@@ -3077,14 +3072,13 @@ var baseCartucho = (function () {
     MAX_PUERTO_GWS: MAX_PUERTO_GWS,
     PANTALLA_MIN: PANTALLA_MIN,
     PANTALLA_MAX: PANTALLA_MAX,
-    // GWC: grabación, lectura y validación
-    leerGWC: leerGWC,
+    leerGWC: leerGWC,                          // GWC: grabación, lectura y validación
     generarGWC: generarGWC,
     validarTopes: validarTopes,
-    viajanEnGWC: _viajanEnGWC,        // F6-I04: lo que viaja, para el Generador (la Secuencia como índices)
+    viajanEnGWC: _viajanEnGWC,                 // F6-I04: lo que viaja, para el Generador (la Secuencia como índices)
     estadistica: estadistica,
     // Utilidades compartidas
-    escalar: escalar,               // F5-I21: la misma conversión que el GWC (ajuste de resolución)
+    escalar: escalar,                          // F5-I21: la misma conversión que el GWC (ajuste de resolución)
     cargarImagen: cargarImagen,
     imagenBlob: imagenBlob,
     revocarURLs: revocarURLs

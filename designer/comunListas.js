@@ -269,8 +269,8 @@ var comunListas = (function () {
   }
 
   /**
-   * La política de rutas del cartucho cargado ({ aumentarCada }
-   * o null). La lee el Director al contar lanzamientos.
+   * La política de rutas del cartucho cargado ({ aumentarCada } o null). 
+   * La lee el Director al contar lanzamientos.
    * @returns {?Object} Configuración de rutas, o null.
    * @since 4.2
    */

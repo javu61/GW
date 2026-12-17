@@ -31,8 +31,9 @@
 //   - La LISTA se dibuja EN el canvas del aparato (#pantalla), con una fuente de mapa de bits
 //     (5×7, la que llevará el ESP32 en PROGMEM): el elemento seleccionado resaltado en
 //     invertido y la barra de progreso de la copia. Select abre y cierra el selector (la
-//     partida en marcha se detiene); dentro, Start elige, Stop baja ciclando y los cursores
-//     navegan arriba/abajo cuando el estilo los tiene.
+//     partida en marcha se detiene); dentro, IZQ (0) sube y DER (4) baja en la
+//     lista, Start (6) elige y Select (8) cierra (PA1, F9-I11: las mismas
+//     teclas que en el aparato; 0 y 4 están en TODOS los estilos).
 //   - Las PORTADAS (F9-I05, el formato GWP del anexo A01-GWP): los ficheros .gwp de la SD
 //     se emparejan con los GWC por nombre base; la lista (0–150 px) muestra la miniatura
 //     160×96 del marcado a la derecha (o su nombre en grande si no hay pareja) y, durante
@@ -337,20 +338,6 @@ var baseSelector = (function () {
     ':': [0, 12, 12, 0, 12, 12, 0], '/': [1, 1, 2, 4, 8, 16, 16],
     '+': [0, 4, 4, 31, 4, 4, 0], ',': [0, 0, 0, 0, 12, 4, 8]
   };
-
-  /** ¿Tiene el estilo de la máquina los botones 0..3 (cursores)? */
-  function _tieneBoton(numero) {
-    const el = document.querySelector('.botonFisico[data-numero="' + numero + '"]');
-    return !!el;
-  }
-
-  /** Botón que SUBE y botón que BAJA en el estilo activo (F9-I06). */
-  function _botonesDeNavegacion() {
-    return {
-      subir: _tieneBoton('2') ? '2' : (_tieneBoton('0') ? '0' : null),
-      bajar: _tieneBoton('3') ? '3' : (_tieneBoton('1') ? '1' : null)
-    };
-  }
 
   /**
    * Escribe un texto con la fuente de mapa de bits. Los caracteres que no
@@ -887,32 +874,29 @@ var baseSelector = (function () {
 
   /**
    * Las pulsaciones DENTRO del selector (las despacha _pulsarBoton
-   * mientras el selector está delante): Start elige, Stop baja ciclando,
-   * Select cierra y los cursores navegan arriba/abajo cuando el estilo
-   * los tiene (F9-I06).
+   * mientras el selector está delante), con las MISMAS teclas que en el
+   * aparato (PA1, F9-I11): IZQ (0) sube, DER (4) baja, Start (6) elige
+   * y Select (8) cierra. 0 y 4 están en TODOS los estilos; el Stop (7)
+   * y los cursores (2/3, que no todos los estilos tienen) dejan de
+   * mover la lista (F9-I06).
    * @param {string} numero - El número del botón físico.
    * @returns {void}
    */
   function pulsar(numero) {
     if (!activo || copiando) return;
-    const nav = _botonesDeNavegacion();
+    if (numero === '0') {                        // IZQ: subir en la lista
+      if (lista.length > 0) { _mover(-1); }
+      return;
+    }
+    if (numero === '4') {                        // DER: bajar en la lista
+      if (lista.length > 0) { _mover(1); }
+      return;
+    }
     if (numero === '6') {                        // Start: elegir y jugar
       if (lista.length > 0) { elegir(indice); }
       return;
     }
-    if (numero === '7') {                        // Stop: baja ciclando
-      if (lista.length > 0) { _mover(1); }
-      return;
-    }
     if (numero === '8') { cerrar(); return; }    // Select: cerrar
-    if (nav.subir && numero === nav.subir) {     // cursor arriba
-      if (lista.length > 0) { _mover(-1); }
-      return;
-    }
-    if (nav.bajar && numero === nav.bajar) {     // cursor abajo
-      if (lista.length > 0) { _mover(1); }
-      return;
-    }
     // Cualquier otro botón del juego: sin función en el selector.
   }
 

@@ -1181,23 +1181,72 @@ var baseSelector = (function () {
     montarCarpeta: montarCarpeta, cargarFicheros: cargarFicheros, eliminar: eliminar,
     // La capa flash y la marca
     guardarParticion: guardarParticion, cargarParticion: cargarParticion, limpiarFlash: limpiarFlash,
+    /**
+     * Activa o desactiva el corte simulado: la copia a la flash se aborta a mitad para probar el
+     * arranque sin marca.
+     * @param {boolean} valor - true para cortar.
+     * @returns {void}
+     */
     fijarCorteSimulado: (valor) => { corteSimulado = !!valor; },
     // Estado (para el panel y las pruebas S8)
+    /**
+     * Copia de la lista de cartuchos de la SD.
+     * @returns {Object[]} Entradas {nombre, valido, motivo, crc, tam, titulo}.
+     */
     lista: () => lista.map(e => Object.assign({}, e)),
+    /**
+     * Índice del cartucho seleccionado en la lista.
+     * @returns {number}
+     */
     indiceActual: () => indice,
+    /**
+     * Indica si hay una tarjeta SD simulada montada.
+     * @returns {boolean}
+     */
     sdMontada: () => sd.montada,
+    /**
+     * Copia de la marca de validez de la partición (el equivalente de la NVS).
+     * @returns {{valida: boolean, crc: number, tam: number, nombre: string}}
+     */
     marcaActual: () => Object.assign({}, marca),
+    /**
+     * Tamaño de la partición «cartucho» simulada.
+     * @returns {number} Bytes (1.245.184).
+     */
     tamParticion: () => TAM_PARTICION,
+    /**
+     * Contenido útil de la partición: el cartucho si hay marca válida, o la partición entera.
+     * @returns {Uint8Array}
+     */
     bytesParticion: () => flash.subarray(0, marca.valida ? marca.tam : TAM_PARTICION),
+    /**
+     * Indica si hay una copia a la flash en marcha.
+     * @returns {boolean}
+     */
     copiando: () => copiando,
     // Las portadas GWP (F9-I05)
+    /**
+     * Selecciona un cartucho de la lista, repinta el selector y carga su miniatura.
+     * @param {number} i - Índice en la lista (si no es válido no hace nada).
+     * @returns {void}
+     */
     seleccionar: (i) => {
       if (!lista.length || i < 0 || i >= lista.length) return;
       indice = i;
       _pintar();
       _cargarMiniatura();
     },
+    /**
+     * Nombres base de los GWP (portadas) que hay en la SD, ordenados.
+     * @returns {string[]}
+     */
     portadas: () => Object.keys(sd.portadas || {}).slice().sort(),
+    /**
+     * Lee y valida la portada GWP pareja de un cartucho.
+     * @param {string} nombre - Nombre del GWC.
+     * @param {number} crcEsperado - CRC del GWC que debe declarar el GWP.
+     * @returns {Promise<{ok: boolean, motivo: ?string, miniatura: ?Object, portada: ?Object}>}
+     */
     leerGWP: async (nombre, crcEsperado) => {
       const gwp = (sd.portadas || {})[_clavePortada(nombre)];
       if (!gwp) return { ok: false, motivo: 'sin GWP pareja' };
@@ -1205,7 +1254,15 @@ var baseSelector = (function () {
       return leido ? { ok: true, motivo: null, miniatura: leido.miniatura, portada: leido.portada }
         : { ok: false, motivo: 'el GWP no vale (formato o CRC)' };
     },
+    /**
+     * Copia de la miniatura del cartucho seleccionado.
+     * @returns {Object}
+     */
     miniaturaActual: () => Object.assign({}, miniatura),
+    /**
+     * Carga la miniatura del GWP del cartucho seleccionado.
+     * @returns {Promise<void>}
+     */
     cargarMiniatura: () => _cargarMiniatura(),
     // Utilidades compartidas (las mismas constantes que el formato GWC)
     crc16: _crc16, codigoDeCRC: _codigoDeCRC

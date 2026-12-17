@@ -20,6 +20,10 @@ unsigned long minimo = 0, acumulado = 0, maximo = 0;
 unsigned long iteraciones = 0;
 unsigned long ramMinima = ~0L;               // minimo historico de RAM (F6-I06)
 
+/**
+ * Valida e interpreta el cartucho de gwc.h, inicia la pantalla, dibuja la escena inicial y coloca
+ * al jugador.
+ */
 void setup() {
   Serial.begin(115200);
   Serial.print(F("GW build "));
@@ -51,6 +55,10 @@ void setup() {
   meIniciar();                               // busca al jugador y lo enciende (F6-I11)
 }
 
+/**
+ * Un tick del motor con su presentación en pantalla, midiendo su duración; cada 20 iteraciones
+ * escribe por el serie el mínimo, la media y el máximo en microsegundos y la RAM libre.
+ */
 void loop() {
   unsigned long t0 = micros();
   meTick();                                  // marca los cambios

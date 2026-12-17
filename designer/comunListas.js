@@ -278,6 +278,10 @@ var comunListas = (function () {
     return rutasCartucho;
   }
 
+  /**
+   * Devuelve la cola de pulsaciones pendientes (el motor las consume en cada tick).
+   * @returns {string[]} La cola de botones.
+   */
   function colaPulsaciones() {
     return pulsaciones;
   }
@@ -335,9 +339,25 @@ var comunListas = (function () {
     rutasDeCartucho: rutasDeCartucho,
     encolar: encolar,
     colaPulsaciones: colaPulsaciones,
+    /**
+     * Lista de segmentos del cartucho cargado.
+     * @returns {Object[]}
+     */
     segmentos: function () { return segmentos; },
+    /**
+     * Lista de sprites del cartucho cargado.
+     * @returns {Object[]}
+     */
     sprites: function () { return sprites; },
+    /**
+     * Imagen de fondo (img_f) del cartucho cargado.
+     * @returns {?HTMLImageElement}
+     */
     fondo: function () { return fondo; },
+    /**
+     * Configuración de reglas del cartucho cargado.
+     * @returns {Object}
+     */
     reglas: function () { return reglas; },
     tipos: tipos,
     fin: fin,

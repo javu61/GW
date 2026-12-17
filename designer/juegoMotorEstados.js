@@ -1887,7 +1887,15 @@ var juegoMotorEstados = (function () {
     jugadorActual: jugadorActual, 
     rutasVivas: rutasVivas,
     contadores: contadores,
+    /**
+     * Indica si el motor da la partida por terminada.
+     * @returns {boolean}
+     */
     terminada: function () { return terminada; },
+    /**
+     * Indica si la partida está congelada (animación de fin o de colisión en curso).
+     * @returns {boolean}
+     */
     congelada: function () { return congelada; },
     pruebaAleatorios: pruebaAleatorios,
     secuenciaInfo: secuenciaInfo,

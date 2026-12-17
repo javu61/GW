@@ -61,6 +61,10 @@ var juegoDirector = (function () {
   var LCG_A = 25173, LCG_C = 13849;   // constantes clásicas de 16 bits
   var estadoLCG = SEMILLA;
 
+  /**
+   * Reinicia el generador de aleatorios a la semilla (cada partida empieza con la misma secuencia).
+   * @returns {void}
+   */
   function _reiniciarAleatorios() { estadoLCG = SEMILLA; }
 
   /**
@@ -71,6 +75,12 @@ var juegoDirector = (function () {
    */
   function _fijarSemilla(valor) { SEMILLA = valor & 0xFFFF; }
 
+  /**
+   * Siguiente número pseudoaleatorio del generador congruencial de 16 bits (el mismo que usa el
+   * firmware). Usa los bits altos porque el bit 0 alterna; vale para max <= 256.
+   * @param {number} max - Límite superior exclusivo.
+   * @returns {number} Un entero en [0, max).
+   */
   function aleatorio(max) {
     // x = (a·x + c) mod 2^16 — el AND 0xFFFF ES el módulo del uint16
     // (en el ESP32 el desbordamiento del uint16_t lo hace solo)
@@ -175,15 +185,28 @@ var juegoDirector = (function () {
     _programar();
   }
 
+  /**
+   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval) usando la pausa
+   * vigente.
+   * @returns {void}
+   */
   function _programar() {
     temporizador = setTimeout(_tick, pausaVig); // encadenado, nunca setInterval; F4-I2: la VIGENTE
   }
 
+  /**
+   * Cancela el temporizador del siguiente tick.
+   * @returns {void}
+   */
   function _detener() {
     if (temporizador !== null) clearTimeout(temporizador);
     temporizador = null;
   }
 
+  /**
+   * Indica si hay una partida en marcha (hay un tick programado).
+   * @returns {boolean} true si el reloj está activo.
+   */
   function _enMarcha() { return temporizador !== null; }
 
   /**
@@ -280,6 +303,12 @@ var juegoDirector = (function () {
 
   // --- Aduana de entrada (F3-I2) ---
 
+  /**
+   * Aduana de entrada: encola la pulsación de un botón. Se ignora sin partida, en pausa o con un
+   * Stop pendiente; si la cola está llena la descarta.
+   * @param {(number|string)} numero - Número físico del botón.
+   * @returns {void}
+   */
   function _pulsar(numero) {
     if (!_enMarcha()) return; // sin partida, la pulsación no existe
     // F5-I10: en pausa o con Stop pendiente la pulsación tampoco

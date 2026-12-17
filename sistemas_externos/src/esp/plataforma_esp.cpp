@@ -29,9 +29,11 @@ uint16_t pantallaAncho() { return tft.width(); }
 uint16_t pantallaAlto() { return tft.height(); }
 uint16_t pantallaColor(uint8_t r, uint8_t g, uint8_t b) { return tft.color565(r, g, b); }
 
-// Los botones del aparato (F6-I10): pines del gws.h, apretado = LOW
-// (INPUT_PULLUP). El mapa es un bit por numero fisico del GWS; los bordes
-// de bajada y el antirrebote los pone el director (dirPulsar).
+/**
+ * Los botones del aparato (F6-I10): pines del gws.h, apretado = LOW
+ * (INPUT_PULLUP). El mapa es un bit por numero fisico del GWS; los bordes
+ * de bajada y el antirrebote los pone el director (dirPulsar).
+ */
 uint16_t botonesLeer() {
   static bool lista = false;           // los pines, una sola vez
   if (!lista) {
@@ -51,9 +53,11 @@ uint16_t botonesLeer() {
   return mapa;
 }
 
-// El texto de las pantallas del nucleo (F6-I14/I15), con la fuente base de
-// Adafruit_GFX a la escala PANTALLA_TAM_TEXTO (plataforma.h); la de bitmap
-// del selector de F7-I01 la sustituira aqui.
+/**
+ * El texto de las pantallas del nucleo (F6-I14/I15), con la fuente base de
+ * Adafruit_GFX a la escala PANTALLA_TAM_TEXTO (plataforma.h); la de bitmap
+ * del selector de F7-I01 la sustituira aqui.
+ */
 void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
   tft.setTextSize(PANTALLA_TAM_TEXTO);
   tft.setTextColor(color);
@@ -61,22 +65,28 @@ void pantallaTexto(int16_t x, int16_t y, const char *t, uint16_t color) {
   tft.print(t);
 }
 
-// El rectangulo liso (F9-I09): el resalte de la lista del selector.
+/**
+ * El rectangulo liso (F9-I09): el resalte de la lista del selector.
+ */
 void pantallaRect(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                   uint16_t color) {
   tft.fillRect(x, y, ancho, alto, color);
 }
 
-// RGB565 crudo en bloque (F9-I09): la miniatura del GWP en streaming. La
-// ILI9341 SPI: setAddrWindow y writePixels (F9-I91), la misma convencion
-// del vuelco por filas del fondo (grafico_esp).
+/**
+ * RGB565 crudo en bloque (F9-I09): la miniatura del GWP en streaming. La
+ * ILI9341 SPI: setAddrWindow y writePixels (F9-I91), la misma convencion
+ * del vuelco por filas del fondo (grafico_esp).
+ */
 void pantallaPixeles(int16_t x, int16_t y, int16_t ancho, int16_t alto,
                      const uint16_t *colores) {
   tft.setAddrWindow(x, y, x + ancho - 1, y + alto - 1);
   tft.writePixels((uint16_t *)colores, ancho * alto);
 }
 
-// Los botones declarados en el gws.h (F6-I14): un bit por numero fisico.
+/**
+ * Los botones declarados en el gws.h (F6-I14): un bit por numero fisico.
+ */
 uint16_t botonesDefinidos() {
   uint16_t mapa = 0;
 #ifdef BOTON_0_ESP32

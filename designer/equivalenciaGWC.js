@@ -43,6 +43,11 @@ let GWI = process.argv[3] || path.join(RAIZ, 'cartucho_gwi.zip');
 const TICKS = Number(process.argv[4]) || 400;
 const SEMILLAS = (process.env.SEMILLAS || '1,6699,48879,32767,4660').split(',').map(Number);
 
+/**
+ * Descomprime un ZIP de GWI en una carpeta temporal y devuelve su JSON.
+ * @param {string} zip - Ruta del ZIP del GWI.
+ * @returns {Object} El JSON del GWI.
+ */
 function jsonDelGWI(zip) {
   const dir = fs.mkdtempSync('/tmp/gwi_');
   execFileSync('unzip', ['-q', '-o', zip, '-d', dir]);

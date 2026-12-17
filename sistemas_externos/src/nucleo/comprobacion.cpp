@@ -46,17 +46,26 @@ static const uint8_t L_VEL1 = 7, L_VEL2 = 8, L_START = 10;
 
 static uint16_t COL_TEXTO, COL_ERROR;
 
+/**
+ * Fila en píxeles de una línea de texto de las pantallas de comprobación.
+ * @param n Número de línea (desde 0).
+ * @return Coordenada Y de la línea.
+ */
 static uint16_t yLinea(uint8_t n) { return (uint16_t)n * ALTO_LINEA + 4; }
 
-// El ancho que cabe, en caracteres, dentro de la pantalla (y del buffer).
+/**
+ * El ancho que cabe, en caracteres, dentro de la pantalla (y del buffer).
+ */
 static uint8_t anchoLinea() {
   uint16_t ancho = (uint16_t)(pantallaAncho() - 4) / ANCHO_CAR;
   if (ancho > 44) ancho = 44;
   return (uint8_t)ancho;
 }
 
-// Escribe una linea completa, con relleno de espacios hasta el ancho fijo:
-// repintar encima tapa lo que habia, sin borrados.
+/**
+ * Escribe una linea completa, con relleno de espacios hasta el ancho fijo:
+ * repintar encima tapa lo que habia, sin borrados.
+ */
 static void linea(uint16_t y, uint16_t color, const char *fmt, ...) {
   char buf[45];
   va_list args;
@@ -69,15 +78,21 @@ static void linea(uint16_t y, uint16_t color, const char *fmt, ...) {
   pantallaTexto(4, y, buf, color);
 }
 
-// El resultado de las comprobaciones contra el cartucho (F6-I14), lo que
-// muestra pantallaArranque. El ajuste NO se toca aqui: es del programa y
-// se conserva entre partidas (F6-I15).
+/**
+ * El resultado de las comprobaciones contra el cartucho (F6-I14), lo que
+ * muestra pantallaArranque. El ajuste NO se toca aqui: es del programa y
+ * se conserva entre partidas (F6-I15).
+ */
 static void dibujarAjuste();           // la zona del ajuste, definida al final
 
 static bool crcOk, resOk, botonesOk, mandoOk, startOk, errorFatal;
 static int8_t ajuste = 0;
 static uint8_t nJuego = 0;
 
+/**
+ * Calcula las comprobaciones de la pantalla de arranque (CRC, resolución, botones de juego, mando y
+ * Start) y si hay un error fatal que impide jugar.
+ */
 static void calcular() {
   crcOk = cartuchoValidado;              // lo dejo validarCartucho (F6-I06)
   resOk = (pantallaAncho() == anchoPantalla) &&
@@ -93,18 +108,21 @@ static void calcular() {
   errorFatal = !(crcOk && resOk && botonesOk && startOk);
 }
 
-// Una linea de la lista de botones: el hueco (o el OK) al principio, y
-// detras el numero, el pin y el nombre corto del gws.h.
+/**
+ * Una linea de la lista de botones: el hueco (o el OK) al principio, y
+ * detras el numero, el pin y el nombre corto del gws.h.
+ */
 static void pintaBoton(uint16_t y, uint8_t b, bool hecho) {
   linea(y, COL_TEXTO, "%s B%d Pin %d (%s)",
         hecho ? "OK" : "__", (int)b, (int)botonPuerto(b), botonTexto(b));
 }
 
 // ---------- La prueba de botones (al arrancar el aparato, F6-I15) ----------
-// Informativa y sin bloquear: se presenta cada boton del gws.h con su pin,
-// se marca su OK al pulsarlo (en cualquier orden) y se sale cuando estan
-// todos en OK o al pulsar A (el boton 6) por segunda vez, ya marcado.
-
+/**
+ * Informativa y sin bloquear: se presenta cada boton del gws.h con su pin,
+ * se marca su OK al pulsarlo (en cualquier orden) y se sale cuando estan
+ * todos en OK o al pulsar A (el boton 6) por segunda vez, ya marcado.
+ */
 void pruebaBotones() {
   COL_TEXTO = pantallaColor(0, 0, 0);
   COL_ERROR = pantallaColor(255, 0, 0);
@@ -141,11 +159,12 @@ void pruebaBotones() {
 }
 
 // ---------- La pantalla de arranque del cartucho (F6-I15) ----------
-// Por partida: el CLS, las comprobaciones y el ajuste; Start (6) devuelve
-// JUGAR. Con un error de comprobacion solo se muestra el CRC y el nombre
-// (nada de lo que depende del cartucho merece confianza, F6-I14) y Start
-// no hace nada: la salida sera volver al selector cuando exista SALIR.
-
+/**
+ * Por partida: el CLS, las comprobaciones y el ajuste; Start (6) devuelve
+ * JUGAR. Con un error de comprobacion solo se muestra el CRC y el nombre
+ * (nada de lo que depende del cartucho merece confianza, F6-I14) y Start
+ * no hace nada: la salida sera volver al selector cuando exista SALIR.
+ */
 Arranque pantallaArranque() {
   COL_TEXTO = pantallaColor(0, 0, 0);
   COL_ERROR = pantallaColor(255, 0, 0);
@@ -206,5 +225,7 @@ static void dibujarAjuste() {
   linea(yLinea(L_START), COL_TEXTO, "Pulsa [6] Start para jugar");
 }
 
-// El ajuste conservado: jugar() se lo pasa a dirIniciar en cada partida.
+/**
+ * El ajuste conservado: jugar() se lo pasa a dirIniciar en cada partida.
+ */
 int8_t ajusteVigente() { return ajuste; }

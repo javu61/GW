@@ -16,13 +16,25 @@ enum Arranque { JUGAR, SALIR };
                               // F7-I01); pantallaFin usa el mismo par: A (6)
                               // repite la partida y R (8) es SALIR (F6-I16)
 
-void     pruebaBotones();     // la prueba del aparato, al arrancar: los
-                              // botones del gws.h en cualquier orden, y
-                              // Start (6) dos veces se sale sin acabar
-Arranque pantallaArranque();  // nombre y CRC, resolucion, botones y ajuste
-                              // de velocidad; Start (6) devuelve JUGAR; con
-                              // un error de comprobacion, Start no hace nada
-int8_t   ajusteVigente();     // el ajuste elegido, que se conserva entre
-                              // partidas mientras el aparato este encendido
+/**
+ * La prueba de botones del aparato, al arrancar: los botones del gws.h en
+ * cualquier orden; Start (6) dos veces la termina sin acabar.
+ */
+void     pruebaBotones();
+
+/**
+ * La pantalla de arranque del cartucho: nombre y CRC, resolucion, botones y
+ * ajuste de velocidad. Start (6) devuelve JUGAR; con un error de
+ * comprobacion, Start no hace nada.
+ * @return JUGAR (hoy siempre).
+ */
+Arranque pantallaArranque();
+
+/**
+ * El ajuste de velocidad elegido, que se conserva entre partidas mientras el
+ * aparato este encendido.
+ * @return El ajuste en tanto por ciento.
+ */
+int8_t   ajusteVigente();
 
 #endif  // COMPROBACION_H

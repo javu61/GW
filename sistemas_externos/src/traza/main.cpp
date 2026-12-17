@@ -23,8 +23,10 @@
 
 #define TRAZA_TICKS 300
 
-// El guion de pulsaciones de la referencia: determinista y el mismo en
-// ambos lados. Devuelve el mapa de botonesLeer del tick t (0 = sin pulsar).
+/**
+ * El guion de pulsaciones de la referencia: determinista y el mismo en
+ * ambos lados. Devuelve el mapa de botonesLeer del tick t (0 = sin pulsar).
+ */
 static uint16_t guion(uint16_t t) {
   uint16_t r = (uint16_t)((t * 7UL + 6699UL) % 5UL);
   if (r == 0) return (uint16_t)(1 << 0);   // izquierda
@@ -32,6 +34,10 @@ static uint16_t guion(uint16_t t) {
   return 0;
 }
 
+/**
+ * Valida e interpreta el cartucho, arranca la partida con el orden fijo del CLS y ejecuta el tick
+ * inicial, que la referencia no graba.
+ */
 void setup() {
   Serial.begin(115200);
   Serial.print(F("GW build "));
@@ -64,6 +70,10 @@ void setup() {
   dirTick();
 }
 
+/**
+ * Un tick de la traza: aplica el guion de pulsaciones determinista y vuelca por el serie el estado
+ * de los segmentos; al acabar los ticks o la partida anuncia TRAZA FIN y se detiene.
+ */
 void loop() {
   static uint16_t t = 0;
   if (t >= TRAZA_TICKS || meTerminada()) {

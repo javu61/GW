@@ -54,6 +54,9 @@ static uint16_t colTexto, colResalte;
 // desastre). Se vigila en cada vuelta del selector y de la partida: solo
 // escribe por el serie cuando aparece un minimo nuevo.
 static uint32_t ramMinima = 0xFFFFFFFFUL;
+/**
+ * Vigila la RAM libre: la escribe por el serie cuando aparece un mínimo nuevo.
+ */
 static void ramVigilar() {
   uint32_t libre = ramLibre();
   if (libre < ramMinima) {
@@ -70,8 +73,10 @@ static void ramVigilar() {
 #define MINIATURA_TANDA 40
 static uint16_t tandaMiniatura[MINIATURA_TANDA];
 
-// El fin de partida (F6-I15), igual que en juego/main.cpp: A (6) repite y
-// R (8) vuelve a la lista.
+/**
+ * El fin de partida (F6-I15), igual que en juego/main.cpp: A (6) repite y
+ * R (8) vuelve a la lista.
+ */
 static bool pantallaFin() {
   pantallaTexto((int16_t)((pantallaAncho() - 3 * 6 * PANTALLA_TAM_TEXTO) / 2),
                 (int16_t)(pantallaAlto() - 8 * PANTALLA_TAM_TEXTO - 8),
@@ -87,7 +92,9 @@ static bool pantallaFin() {
   }
 }
 
-// La partida (F6-I15), igual que en juego/main.cpp: el orden fijo del CLS.
+/**
+ * La partida (F6-I15), igual que en juego/main.cpp: el orden fijo del CLS.
+ */
 static void jugar() {
   Serial.println(F("Comienza el juego"));
   dirIniciar(0, ajusteVigente());
@@ -106,8 +113,10 @@ static void jugar() {
   }
 }
 
-// El bucle de las partidas del cartucho elegido (F6-I15): R en el fin
-// devuelve el control a la lista.
+/**
+ * El bucle de las partidas del cartucho elegido (F6-I15): R en el fin
+ * devuelve el control a la lista.
+ */
 static void juego() {
   for (;;) {
     if (pantallaArranque() == SALIR) return;
@@ -116,14 +125,18 @@ static void juego() {
   }
 }
 
-// El nombre que se pinta: el del Bloque 0 si el cartucho lo declara; si
-// no, el del fichero (la lista es de lo que hay).
+/**
+ * El nombre que se pinta: el del Bloque 0 si el cartucho lo declara; si
+ * no, el del fichero (la lista es de lo que hay).
+ */
 static const char* nombreDe(uint8_t i) {
   if (juegos[i][0]) return juegos[i];
   return ficheros[i];
 }
 
-// La base del nombre del fichero (sin .gwc), para buscar el GWP.
+/**
+ * La base del nombre del fichero (sin .gwc), para buscar el GWP.
+ */
 static const char* baseDe(uint8_t i) {
   static char base[14];
   strncpy(base, ficheros[i], sizeof(base) - 1);
@@ -133,9 +146,11 @@ static const char* baseDe(uint8_t i) {
   return base;
 }
 
-// La miniatura del cartucho marcado (F9-I04): el GWP companero pintado en
-// streaming, fila a fila, sin retener la imagen. Mide el vuelco por el
-// serie: es la medida con la que se decide el paso 4 del plan.
+/**
+ * La miniatura del cartucho marcado (F9-I04): el GWP companero pintado en
+ * streaming, fila a fila, sin retener la imagen. Mide el vuelco por el
+ * serie: es la medida con la que se decide el paso 4 del plan.
+ */
 static void pintarMiniatura(uint8_t i) {
   pantallaRect(MINIATURA_X, 0, (int16_t)(pantallaAncho() - MINIATURA_X),
                (int16_t)pantallaAlto(), COL_FONDO);
@@ -181,8 +196,10 @@ static void pintarMiniatura(uint8_t i) {
   }
 }
 
-// Repinta la lista entera: el marcado invertido (rectangulo + texto en
-// su color), los demas en texto liso.
+/**
+ * Repinta la lista entera: el marcado invertido (rectangulo + texto en
+ * su color), los demas en texto liso.
+ */
 static void pintarLista() {
   pantallaRect(LISTA_X, LISTA_Y - 4, LISTA_ANCHO,
                (int16_t)(LISTA_PASO * LISTA_MAX + 8), COL_FONDO);
@@ -198,8 +215,10 @@ static void pintarLista() {
   }
 }
 
-// La pantalla de aviso (sin tarjeta, sin cartuchos, carga no valida):
-// espera una tecla, y esa tecla se come (no arrastra a la lista).
+/**
+ * La pantalla de aviso (sin tarjeta, sin cartuchos, carga no valida):
+ * espera una tecla, y esa tecla se come (no arrastra a la lista).
+ */
 static void aviso(const char* linea1, const char* linea2) {
   pantallaRect(0, 0, (int16_t)pantallaAncho(), (int16_t)pantallaAlto(), COL_FONDO);
   pantallaTexto(8, 24, linea1, colTexto);
@@ -213,8 +232,10 @@ static void aviso(const char* linea1, const char* linea2) {
   while (dirHayPulsacion()) dirDesencolar();
 }
 
-// Explora la tarjeta y pinta la lista y la miniatura del marcado. SIN CRC:
-// la lista saca lo que hay y el nombre de cada fichero.
+/**
+ * Explora la tarjeta y pinta la lista y la miniatura del marcado. SIN CRC:
+ * la lista saca lo que hay y el nombre de cada fichero.
+ */
 static void explorar() {
   nFicheros = cargaSdListar(ficheros, juegos, LISTA_MAX);
   marcado = (nFicheros > 0) ? 0 : -1;
@@ -233,9 +254,11 @@ static void explorar() {
   pintarMiniatura((uint8_t)marcado);
 }
 
-// La eleccion: la lista hasta que Start elige y la validacion completa
-// (AL CARGAR, con el CRC) la acepta. true = hay cartucho validado y
-// parseado; el juego va detras.
+/**
+ * La eleccion: la lista hasta que Start elige y la validacion completa
+ * (AL CARGAR, con el CRC) la acepta. true = hay cartucho validado y
+ * parseado; el juego va detras.
+ */
 static bool elegirCartucho() {
   Serial.println(F("Selector"));
   explorar();
@@ -291,6 +314,10 @@ static bool elegirCartucho() {
   }
 }
 
+/**
+ * Inicia el serie y la pantalla, prueba los botones del aparato (una vez), imprime la serie del
+ * PRNG y la RAM libre, y fija los colores de la lista.
+ */
 void setup() {
   Serial.begin(115200);
   Serial.print(F("GW build "));
@@ -317,6 +344,9 @@ void setup() {
                                              // texto negro encima
 }
 
+/**
+ * Repite el selector con la lista de la SD y el juego del cartucho elegido.
+ */
 void loop() {
   if (elegirCartucho()) juego();       // la lista, y detras las partidas
 }

@@ -143,6 +143,12 @@ const baseFicha = (function () {
     return typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
   }
 
+  /**
+   * Crea un elemento input de un tipo, con las propiedades extra indicadas.
+   * @param {string} tipo - Tipo del input (text, number, checkbox...).
+   * @param {Object} [extra] - Propiedades a asignarle.
+   * @returns {HTMLInputElement} El input creado.
+   */
   function _entrada(tipo, extra) {
     const i = document.createElement('input');
     i.type = tipo;
@@ -844,6 +850,10 @@ const baseFicha = (function () {
     verificar: verificar,
     guardar: guardar,
     hayCambios: hayCambios,
+    /**
+     * Da la ficha por aplicada (apaga el aviso de cambios sin aplicar).
+     * @returns {void}
+     */
     marcarAplicado: () => _marcarCambios(false),
     ficherosGWB: ficherosGWB
   };

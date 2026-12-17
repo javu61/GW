@@ -11,19 +11,33 @@
 
 #include <Arduino.h>
 
-uint32_t cargaTamano();                   // tamano total del GWC
-uint8_t  cargaByte(uint32_t posicion);    // un byte del cartucho
+/** Tamano total del GWC en bytes. */
+uint32_t cargaTamano();
 
-// Aviso del nucleo al modulo de carga (F6-I25): el bloque [dir, dir+tam) va
-// a leerse MUCHO durante el juego (las mascaras de los sprites del Bloque 2).
-// La carga desde flash (carga_h) no tiene que hacer nada; la carga desde la
-// SD (carga_sd) lo copia a RAM para que el juego no dependa del bus de la
-// tarjeta. El nucleo solo avisa: donde van los bytes lo decide cada carga.
+/**
+ * Un byte del cartucho.
+ * @param posicion Posicion desde el principio del GWC.
+ * @return El byte leido.
+ */
+uint8_t  cargaByte(uint32_t posicion);
+
+/**
+ * Aviso del nucleo al modulo de carga (F6-I25): el bloque [dir, dir+tam) va
+ * a leerse MUCHO durante el juego (las mascaras de los sprites del Bloque 2).
+ * La carga desde flash (carga_h) no tiene que hacer nada; la carga desde la
+ * SD (carga_sd) lo copia a RAM para que el juego no dependa del bus de la
+ * tarjeta. El nucleo solo avisa: donde van los bytes lo decide cada carga.
+ * @param dir Posicion del bloque en el GWC.
+ * @param tam Tamano del bloque en bytes.
+ */
 void cargaPrecachear(uint32_t dir, uint32_t tam);
 
-// La via del cartucho (F6-I26): "h" (de la flash, el gwc.h) o "sd" (de la
-// tarjeta). La declara cada modulo de carga: version.h no la lleva, asi
-// nunca puede estar desactualizada.
+/**
+ * La via del cartucho (F6-I26): "h" (de la flash, el gwc.h) o "sd" (de la
+ * tarjeta). La declara cada modulo de carga: version.h no la lleva, asi
+ * nunca puede estar desactualizada.
+ * @return "h" o "sd".
+ */
 const char* cargaVia();
 
 // ---------- El selector en la SD (F9-I09, solo carga_sd) ----------
@@ -35,22 +49,46 @@ const char* cargaVia();
 // ficheros: nombres 8.3 de la tarjeta (12 + cero); juegos: los nombres
 // del Bloque 0 (12 + cero). Devuelve cuantas entradas validas hay (0 =
 // sin tarjeta o sin cartuchos reconocibles).
+/**
+ * Lista los cartuchos de la tarjeta. NO valida: por cada .gwc lee SOLO el
+ * principio (cabecera y Bloque 0) para sacar el nombre del juego.
+ * @param ficheros Nombres 8.3 de la tarjeta (12 + cero).
+ * @param juegos Nombres del Bloque 0 (12 + cero).
+ * @param max Maximo de entradas.
+ * @return Cuantas entradas validas hay (0 = sin tarjeta o sin cartuchos reconocibles).
+ */
 uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max);
 
-// Elige el fichero a cargar: cierra el anterior, invalida cache y sector
-// y abre el nuevo. El nucleo sigue leyendo por cargaByte sin saber nada.
+/**
+ * Elige el fichero a cargar: cierra el anterior, invalida cache y sector
+ * y abre el nuevo. El nucleo sigue leyendo por cargaByte sin saber nada.
+ * @param fichero Nombre del fichero en la tarjeta.
+ * @return true si se pudo abrir.
+ */
 bool cargaSdAbrir(const char* fichero);
 
-// La miniatura del GWP companero (F9-I04), para pintarlo en streaming sin
-// retenerlo en RAM: busca el .gwp del mismo nombre base (segundo intento
-// con el nombre del juego, por si la tarjeta corto el fichero a 8.3),
-// valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y
-// situa la lectura en el primer pixel. cargaSdMiniaturaFila lee hasta max
-// pixeles DIRECTO sobre el destino (sin buffer propio; tandas de 40 px en
-// el banco del Mega) y devuelve los leidos; 0 al acabarse;
-// cargaSdMiniaturaCerrar suelta el fichero.
+/**
+ * Abre la miniatura del GWP companero (F9-I04) para pintarla en streaming
+ * sin retenerla en RAM: busca el .gwp del mismo nombre base (segundo
+ * intento con el nombre del juego, por si la tarjeta corto el fichero a
+ * 8.3), valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y
+ * situa la lectura en el primer pixel.
+ * @param fichero Nombre del GWC en la tarjeta.
+ * @param juego Nombre del juego del Bloque 0.
+ * @return true si hay una miniatura valida.
+ */
 bool cargaSdMiniaturaAbrir(const char* fichero, const char* juego);
+
+/**
+ * Lee la siguiente tanda de pixeles de la miniatura, DIRECTO sobre el
+ * destino (sin buffer propio; tandas de 40 px en el banco del Mega).
+ * @param destino Donde dejar los pixeles RGB565.
+ * @param max Maximo de pixeles a leer.
+ * @return Los pixeles leidos; 0 al acabarse.
+ */
 uint16_t cargaSdMiniaturaFila(uint16_t* destino, uint16_t max);
+
+/** Suelta el fichero de la miniatura. */
 void     cargaSdMiniaturaCerrar();
 
 #endif

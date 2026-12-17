@@ -33,8 +33,10 @@ static File archivo;
 
 static const char *hexDigitos = "0123456789ABCDEF";
 
-// CRC-16/CCITT-FALSE, un byte por llamada: el mismo bucle de crcCuerpo
-// (F6-I14), partido para no repetir el algoritmo dentro de la lectura.
+/**
+ * CRC-16/CCITT-FALSE, un byte por llamada: el mismo bucle de crcCuerpo
+ * (F6-I14), partido para no repetir el algoritmo dentro de la lectura.
+ */
 static uint16_t crc16UnByte(uint16_t crc, uint8_t dato) {
   crc ^= (uint16_t)dato << 8;
   for (uint8_t b = 0; b < 8; b++)
@@ -42,6 +44,10 @@ static uint16_t crc16UnByte(uint16_t crc, uint8_t dato) {
   return crc;
 }
 
+/**
+ * Imprime un CRC de 16 bits por el serie en cuatro dígitos hexadecimales.
+ * @param crc Valor a imprimir.
+ */
 static void imprimirCRC(uint16_t crc) {
   Serial.print(hexDigitos[(crc >> 12) & 0xF]);
   Serial.print(hexDigitos[(crc >> 8) & 0xF]);
@@ -49,6 +55,10 @@ static void imprimirCRC(uint16_t crc) {
   Serial.print(hexDigitos[crc & 0xF]);
 }
 
+/**
+ * Programa de diagnóstico: lista la tarjeta, abre juego.gwc y compara su CRC y tamaño con los
+ * declarados en la cabecera.
+ */
 void setup() {
   Serial.begin(115200);
   Serial.println();
@@ -137,7 +147,9 @@ void setup() {
   Serial.println(F("FIN"));
 }
 
-// Todo el diagnostico va en setup() y no se repite: la tarjeta no cambia
-// sin apagar. loop() vacio.
+/**
+ * Todo el diagnostico va en setup() y no se repite: la tarjeta no cambia
+ * sin apagar. loop() vacio.
+ */
 void loop() {
 }

@@ -666,6 +666,10 @@ const baseSetup = (function () {
     pintar: pintar,
     fijarResolucion: fijarResolucion,
     informarUltimos: informarUltimos,
+    /**
+     * Bytes del último GWC y del último fondo calculados (los informativos del Setup).
+     * @returns {{gwc: number, fondo: number}}
+     */
     datosUltimos: () => ({ gwc: ultimoGWC, fondo: ultimoGWCimg }),
                                      // F5-I21: los BYTES del último GWC, para la ficha de Cartucho
     reiniciar: reiniciar,
@@ -674,6 +678,10 @@ const baseSetup = (function () {
     verificar: verificar,
     guardar: guardar,
     hayCambios: hayCambios,
+    /**
+     * Da la ficha por aplicada (apaga el aviso de cambios sin aplicar).
+     * @returns {void}
+     */
     marcarAplicado: () => _marcarCambios(false),
     botonesDelEstilo: botonesDelEstilo
   };

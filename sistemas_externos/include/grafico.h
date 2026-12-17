@@ -12,12 +12,20 @@
 
 #include <Arduino.h>
 
-void grafIniciar();   // dibuja la escena inicial: el fondo liso o la
-                      // imagen del Bloque 5 (Mega, F6-I22); la imagen y
-                      // el compositor (ESP32, F6-I91)
+/**
+ * Dibuja la escena inicial: el fondo liso o la imagen del Bloque 5 (Mega,
+ * F6-I22); la imagen y el compositor (ESP32, F6-I91).
+ */
+void grafIniciar();
+
+/**
+ * Enciende o apaga UN segmento.
+ * @param numero Indice del segmento.
+ * @param encendido true para encenderlo.
+ */
 void grafSegmento(uint8_t numero, bool encendido);
-                      // enciende o apaga UN segmento
-void grafPresentar(); // vuelca lo pendiente a la pantalla
-                      // (en el Mega no hace nada, F6-I08)
+
+/** Vuelca lo pendiente a la pantalla (en el Mega no hace nada, F6-I08). */
+void grafPresentar();
 
 #endif

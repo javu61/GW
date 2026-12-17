@@ -663,6 +663,13 @@ const baseDescomponer = (() => {
     return lista;
   }
 
+  /**
+   * Dibuja en un único canvas, recortado a una caja, la unión (OR) de los píxeles de varios grupos:
+   * negro sobre blanco.
+   * @param {Object[]} listaP - Grupos de píxeles reales a fusionar.
+   * @param {{x: number, y: number, ancho: number, alto: number}} caja - Caja de recorte.
+   * @returns {HTMLCanvasElement} La imagen fusionada.
+   */
   function _fusionarGrupos(listaP, caja) {
     const anchoC = Math.max(1, caja.ancho), altoC = Math.max(1, caja.alto);
     const bits = new Uint8Array(anchoC * altoC);
@@ -716,6 +723,13 @@ const baseDescomponer = (() => {
     }).join('|');
   }
 
+  /**
+   * Devuelve la imagen de una pieza (cartucho, unión, dígito o contador), materializándola una sola
+   * vez y guardándola en caché dentro del ficticio. Para los dígitos y contadores la caché lleva su
+   * firma de composición y se redibuja si cambia.
+   * @param {Object} g - Grupo pieza.
+   * @returns {?(HTMLCanvasElement|HTMLImageElement)} La imagen de la pieza, o null si no tiene.
+   */
   function _imagenFusionada(g) {
     // Cartucho (F3-I11): pieza SIN píxeles — su "imagen" es un
     // lienzo en blanco (solo es una marca en el mapa; nunca se
@@ -5039,6 +5053,11 @@ const baseDescomponer = (() => {
     };
   }
 
+  /**
+   * Genera el par GWI + GWC con lo que hay en edición. Si falla, avisa del error y no deja nada a
+   * medias.
+   * @returns {Promise<void>}
+   */
   async function generarGWIyGWC() {
     try {
       await _generarPar();
@@ -5673,9 +5692,18 @@ const baseDescomponer = (() => {
     resumen: resumen,                             // F5-I7: panel del Editor
     direccionesDeJugador: direccionesDeJugador,   // F5-I21: ¿cabe el juego en otro estilo?
     segmentos: segmentos,
+    /**
+     * Sprites únicos de la descomposición actual.
+     * @returns {Object[]}
+     */
     sprites: () => sprites,
     listar: listar,
     numeroDeCambios: numeroDeCambios,            // F5-I17 (M3): acciones de la autoría en curso
+    /**
+     * Dimensiones de la imagen de segmentos que se descompuso (para la ventana de ajuste de
+     * resolución).
+     * @returns {?{ancho: number, alto: number}} null si no hay descomposición.
+     */
     dimensionesBase: () => base ? { ancho: base.ancho, alto: base.alto } : null,   // F5-I21: ventana de ajuste
     reset: reset,
     inicializar: inicializar

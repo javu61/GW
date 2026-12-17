@@ -57,17 +57,25 @@ const baseExtractor = (() => {
 
   /* ---------------- Utilidades ---------------- */
 
+  /**
+   * Convierte un color RGB al texto «#RRGGBB» en mayúsculas.
+   * @param {number} r - Rojo (0-255).
+   * @param {number} g - Verde (0-255).
+   * @param {number} b - Azul (0-255).
+   * @returns {string} El color como «#RRGGBB».
+   */
   function _hex(r, g, b) {
     const h = (v) => v.toString(16).padStart(2, '0').toUpperCase();
     return '#' + h(r) + h(g) + h(b);
   }
 
-  /* Lee la imagen a un canvas y devuelve {datos, ancho, alto}.
-   * F5-I15 (E8): el lienzo se pinta antes de BLANCO: un píxel
-   * transparente (alfa 0) se lee como blanco, no como negro (0,0,0,0)
-   * — un PNG con el fondo transparente daba una componente negra del
-   * tamaño de toda la imagen. Los semitransparentes se mezclan con el
-   * blanco y salen grises: la verificación B/N los rechaza. */
+  /**
+   * Lee una imagen a un canvas y devuelve sus píxeles. El lienzo se pinta antes de blanco: un píxel
+   * transparente se lee como blanco y los semitransparentes salen grises (la verificación B/N los
+   * rechaza).
+   * @param {HTMLImageElement} img - Imagen ya cargada.
+   * @returns {{datos: ImageData, ancho: number, alto: number}} Los píxeles y el tamaño.
+   */
   function _leerImagen(img) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth;
@@ -83,7 +91,13 @@ const baseExtractor = (() => {
     };
   }
 
-  /* Componentes conexas de una máscara (conectividad 8). */
+  /**
+   * Busca las componentes conexas de una máscara binaria (conectividad 8).
+   * @param {Uint8Array} mascara - 1 = píxel negro, 0 = fondo.
+   * @param {number} ancho - Ancho de la máscara.
+   * @param {number} alto - Alto de la máscara.
+   * @returns {Object[]} Lista de componentes {x, y, x2, y2, superficie, pixeles}.
+   */
   function _componentes(mascara, ancho, alto) {
     const etiquetas = new Int32Array(mascara.length);
     const lista = [];
@@ -122,9 +136,19 @@ const baseExtractor = (() => {
     return lista;
   }
 
+  /**
+   * Crea una estructura de conjuntos disjuntos (union-find) para fusionar componentes.
+   * @param {number} n - Número de elementos.
+   * @returns {{buscar: function(number): number, unir: function(number, number): void}} Busca la raíz de un elemento y une dos conjuntos (la raíz es siempre el índice menor).
+   */
   function _crearUnionFind(n) {
     const padre = new Int32Array(n);
     for (let i = 0; i < n; i++) padre[i] = i;
+    /**
+     * Devuelve la raíz del conjunto de un elemento, comprimiendo el camino.
+     * @param {number} i - Elemento.
+     * @returns {number} Raíz del conjunto.
+     */
     function _buscar(i) {
       while (padre[i] !== i) { padre[i] = padre[padre[i]]; i = padre[i]; }
       return i;
@@ -140,8 +164,11 @@ const baseExtractor = (() => {
 
   /* ---------------- Verificación B/N ---------------- */
 
-  /* Devuelve null si TODOS los píxeles son blanco o negro puros, o un
-   * mensaje con los colores intrusos encontrados (bloqueante). */
+  /**
+   * Comprueba que todos los píxeles de la imagen son blanco o negro puros.
+   * @param {HTMLImageElement} img - Imagen de segmentos (img_s).
+   * @returns {?string} null si es válida, o un mensaje con los colores intrusos encontrados (error bloqueante).
+   */
   function verificarBN(img) {
     const { datos, ancho, alto } = _leerImagen(img);
     const d = datos.data;
@@ -163,8 +190,13 @@ const baseExtractor = (() => {
 
   /* ---------------- Extracción (geometría) ---------------- */
 
-  /* Extrae las componentes negras elementales y el mapa píxel→compo-
-   * nente. No aplica ninguna unión: la reagrupación es aparte. */
+  /**
+   * Extrae las componentes negras elementales de la imagen y el mapa píxel → componente. No aplica
+   * ninguna unión (la reagrupación es aparte) y descarta como ruido las componentes menores que
+   * UMBRAL_RUIDO.
+   * @param {HTMLImageElement} img - Imagen de segmentos (img_s), ya verificada.
+   * @returns {{ancho: number, alto: number, comps: Object[], indicePixel: Int32Array, ruido: number}} La base de la extracción.
+   */
   function extraerBN(img) {
     const { datos, ancho, alto } = _leerImagen(img);
     const n = ancho * alto;
@@ -191,10 +223,14 @@ const baseExtractor = (() => {
 
   /* ---------------- Reagrupación (uniones + sprites) ---------------- */
 
-  /* Fusiona las componentes según las uniones dadas (pares de índices
-   * de componente) y produce sprites únicos y grupos ordenados de
-   * forma determinista. Las uniones con índices inexistentes avisan
-   * y se ignoran. */
+  /**
+   * Fusiona las componentes según las uniones dadas y produce sprites únicos (por huella de
+   * dimensiones y píxeles) y grupos ordenados de forma determinista (arriba-abajo,
+   * izquierda-derecha). Las uniones con índices inexistentes avisan y se ignoran.
+   * @param {Object} base - Resultado de extraerBN.
+   * @param {Array<Array<number>>} uniones - Pares de índices de componente a unir.
+   * @returns {Object} Los grupos, los sprites y los índices resultantes.
+   */
   function reagrupar(base, uniones) {
     const uf = _crearUnionFind(base.comps.length);
     for (const [a, b] of (uniones || [])) {

@@ -81,8 +81,10 @@ static uint8_t  sector[512];            // el buffer del sector en curso
 static uint32_t sectorNum = 0xFFFFFFFFUL;
 static bool     sectorValido = false;
 
-// La lista del selector: el estado de la carga queda invalidado (otro
-// cartucho va a entrar); la cache y el sector son de lo que habia.
+/**
+ * La lista del selector: el estado de la carga queda invalidado (otro
+ * cartucho va a entrar); la cache y el sector son de lo que habia.
+ */
 static void invalidar() {
   cacheDir = 0;
   cacheTam = 0;
@@ -90,7 +92,9 @@ static void invalidar() {
   sectorValido = false;
 }
 
-// Monta la tarjeta la primera vez; si fallo una vez, no repite el aviso.
+/**
+ * Monta la tarjeta la primera vez; si fallo una vez, no repite el aviso.
+ */
 static bool montar() {
   if (montada) return true;
   if (!sd.begin(SdSpiConfig(SD_CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(0), &softSpi))) {
@@ -101,8 +105,10 @@ static bool montar() {
   return true;
 }
 
-// Abre la tarjeta y el fichero la primera vez que hacen falta (la carga
-// desde flash no necesita arranque: aqui tampoco, el nucleo no cambia).
+/**
+ * Abre la tarjeta y el fichero la primera vez que hacen falta (la carga
+ * desde flash no necesita arranque: aqui tampoco, el nucleo no cambia).
+ */
 static bool abrir() {
   if (ficheroAbierto) return tamCartucho > 0;
   if (!montar()) return false;
@@ -184,9 +190,11 @@ bool cargaSdAbrir(const char* fichero) {
   return abrir();
 }
 
-// El nombre del juego: del Bloque 0 (los primeros 32 bytes del fichero
-// alcanzan: cabecera 14 + bloque 5 + 13 del nombre). Sin CRC: la lista
-// solo mira el principio. Devuelve true si el fichero huele a GWC.
+/**
+ * El nombre del juego: del Bloque 0 (los primeros 32 bytes del fichero
+ * alcanzan: cabecera 14 + bloque 5 + 13 del nombre). Sin CRC: la lista
+ * solo mira el principio. Devuelve true si el fichero huele a GWC.
+ */
 static bool nombreDeInicio(File &f, char juego[13]) {
   uint8_t inicio[32];
   if (!f.seekSet(0)) return false;
@@ -206,7 +214,9 @@ static bool nombreDeInicio(File &f, char juego[13]) {
   return true;
 }
 
-// Termina en .gwc, sin importar mayusculas (la tarjeta es 8.3 o LFN).
+/**
+ * Termina en .gwc, sin importar mayusculas (la tarjeta es 8.3 o LFN).
+ */
 static bool terminaGwc(const char* nombre) {
   size_t n = strlen(nombre);
   if (n < 5) return false;               // "x.gwc" como minimo
@@ -239,12 +249,14 @@ uint8_t cargaSdListar(char ficheros[][14], char juegos[][13], uint8_t max) {
   return n;
 }
 
-// El GWP companero (F9-I04): mismo nombre base que el .gwc. La tarjeta es
-// 8.3 o LFN y las mayusculas no estan garantizadas: recorre la raiz
-// comparando sin mayusculas, igual que hace el selector del PC (F9-I05).
-// El emparejamiento cuenta por el serie lo que ve (banco F9-I09): los .gwp
-// de la raiz, la pareja que busca, y si la encuentra, tamano y cabecera del
-// fichero (19 bytes en hex). Si la miniatura no sale, el serie dice por que.
+/**
+ * El GWP companero (F9-I04): mismo nombre base que el .gwc. La tarjeta es
+ * 8.3 o LFN y las mayusculas no estan garantizadas: recorre la raiz
+ * comparando sin mayusculas, igual que hace el selector del PC (F9-I05).
+ * El emparejamiento cuenta por el serie lo que ve (banco F9-I09): los .gwp
+ * de la raiz, la pareja que busca, y si la encuentra, tamano y cabecera del
+ * fichero (19 bytes en hex). Si la miniatura no sale, el serie dice por que.
+ */
 static bool abrirCompanero(const char* base) {
   if (archivoGwp.isOpen()) archivoGwp.close();
   if (!montar()) return false;
@@ -339,10 +351,12 @@ bool cargaSdMiniaturaAbrir(const char* fichero, const char* juego) {
   return false;
 }
 
-// Una tanda de pixeles de la miniatura (hasta 160, RGB565 byte alto primero en
-// el fichero): lee DIRECTO sobre el destino del que pinta y deshace el
-// byte alto en el sitio, sin buffer propio (la RAM del Mega es justa).
-// Devuelve los pixeles leidos; 0 cuando se acaba (y cierra).
+/**
+ * Una tanda de pixeles de la miniatura (hasta 160, RGB565 byte alto primero en
+ * el fichero): lee DIRECTO sobre el destino del que pinta y deshace el
+ * byte alto en el sitio, sin buffer propio (la RAM del Mega es justa).
+ * Devuelve los pixeles leidos; 0 cuando se acaba (y cierra).
+ */
 uint16_t cargaSdMiniaturaFila(uint16_t* destino, uint16_t max) {
   if (!archivoGwp.isOpen()) return 0;
   int pedir = (int)max * 2;

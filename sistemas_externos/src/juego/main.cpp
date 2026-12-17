@@ -25,10 +25,12 @@
 #include <tablas.h>
 #include <director.h>
 
-// El fin de partida (F6-I15): la escena queda congelada, se escribe FIN y
-// se espera por la cola del director: A (6) reinicia la partida y R (8)
-// sale al selector (F6-I16). Devuelve true si toca salir. Cuando haya una
-// pantalla de fin real, solo cambia esta funcion.
+/**
+ * El fin de partida (F6-I15): la escena queda congelada, se escribe FIN y
+ * se espera por la cola del director: A (6) reinicia la partida y R (8)
+ * sale al selector (F6-I16). Devuelve true si toca salir. Cuando haya una
+ * pantalla de fin real, solo cambia esta funcion.
+ */
 static bool pantallaFin() {
   pantallaTexto((int16_t)((pantallaAncho() - 3 * 6 * PANTALLA_TAM_TEXTO) / 2),
                 (int16_t)(pantallaAlto() - 8 * PANTALLA_TAM_TEXTO - 8),
@@ -44,11 +46,13 @@ static bool pantallaFin() {
   }
 }
 
-// La partida (F6-I15): el orden fijo del CLS. dirIniciar no toca la
-// pantalla; grafIniciar rellena con el fondo SIN tocar marcas; meIniciar
-// deja la escena inicial MARCADA (y mgIniciar dentro); mgPresentar la
-// pinta ya, sin esperar a la primera pausa; grafPresentar la vuelca a la
-// placa (en el Mega no hace nada; el ESP32 lo necesitara, F6-I91).
+/**
+ * La partida (F6-I15): el orden fijo del CLS. dirIniciar no toca la
+ * pantalla; grafIniciar rellena con el fondo SIN tocar marcas; meIniciar
+ * deja la escena inicial MARCADA (y mgIniciar dentro); mgPresentar la
+ * pinta ya, sin esperar a la primera pausa; grafPresentar la vuelca a la
+ * placa (en el Mega no hace nada; el ESP32 lo necesitara, F6-I91).
+ */
 static void jugar() {
   Serial.println(F("Comienza el juego"));
   dirIniciar(0, ajusteVigente());
@@ -66,9 +70,11 @@ static void jugar() {
   }
 }
 
-// El bucle de las partidas de un cartucho (F6-I15): de pantallaArranque a
-// pantallaFin; al terminar, A (6) encadena otra partida y R (8) devuelve el
-// control al selector, que recarga el cartucho (F6-I16).
+/**
+ * El bucle de las partidas de un cartucho (F6-I15): de pantallaArranque a
+ * pantallaFin; al terminar, A (6) encadena otra partida y R (8) devuelve el
+ * control al selector, que recarga el cartucho (F6-I16).
+ */
 static void juego() {
   for (;;) {
     if (pantallaArranque() == SALIR) return;
@@ -77,11 +83,13 @@ static void juego() {
   }
 }
 
-// La pantalla del selector provisional (F6-I16): para distinguir en el
-// aparato el momento de elegir del de jugar. Muestra SELECTOR y debajo el
-// nombre del juego, que viaja en el Bloque 0 del GWC (F6-I16), y espera
-// cualquier tecla. Con el selector real (F7-I01) cambiara por la lista de
-// cartuchos.
+/**
+ * La pantalla del selector provisional (F6-I16): para distinguir en el
+ * aparato el momento de elegir del de jugar. Muestra SELECTOR y debajo el
+ * nombre del juego, que viaja en el Bloque 0 del GWC (F6-I16), y espera
+ * cualquier tecla. Con el selector real (F7-I01) cambiara por la lista de
+ * cartuchos.
+ */
 static void pantallaSelector() {
   grafIniciar();                       // el CLS: limpia la partida anterior
   const uint8_t ANCHO_CAR = 6 * PANTALLA_TAM_TEXTO;
@@ -101,9 +109,11 @@ static void pantallaSelector() {
   }
 }
 
-// El selector provisional (F6-I15): carga el cartucho de gwc.h y presenta
-// la pantalla de selector. Cuando llegue el selector real (F7-I01) la
-// carga y la eleccion seran suyas y juego() no cambia.
+/**
+ * El selector provisional (F6-I15): carga el cartucho de gwc.h y presenta
+ * la pantalla de selector. Cuando llegue el selector real (F7-I01) la
+ * carga y la eleccion seran suyas y juego() no cambia.
+ */
 static void selector() {
   Serial.println(F("Selector"));       // la fase por la serie (F6-I26):
                                        // localiza un bucle o un reinicio
@@ -114,6 +124,10 @@ static void selector() {
   pantallaSelector();
 }
 
+/**
+ * Inicia el serie y la pantalla, prueba los botones del aparato (una vez) e imprime la serie del
+ * PRNG para compararla con el simulador.
+ */
 void setup() {
   Serial.begin(115200);
   Serial.print(F("GW build "));
@@ -137,6 +151,9 @@ void setup() {
   Serial.println();
 }
 
+/**
+ * Repite el selector y el juego del cartucho elegido.
+ */
 void loop() {
   selector();                        // elige y carga el cartucho
   juego();                           // las partidas de ese cartucho

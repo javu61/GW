@@ -49,6 +49,11 @@ static bool animados[GWC_SEGMENTOS_N];             // encendidos por la Secuenci
 static uint8_t secContador = 0;                    // ticks desde el ultimo
 static int8_t secIdx = -1;                         // -1: inactiva
 
+/**
+ * Indica si un segmento es de ruta: de tipo 1 o 2, y que no sea de barra ni secundario.
+ * @param i Índice del segmento.
+ * @return true si es de ruta.
+ */
 static bool esDeRuta(uint8_t i) {
   uint8_t t = segmentos[i].tipo;
   if (t != 1 && t != 2) return false;
@@ -57,6 +62,11 @@ static bool esDeRuta(uint8_t i) {
   return true;
 }
 
+/**
+ * Enciende o apaga un segmento y marca el cambio solo si el estado es distinto.
+ * @param i Índice del segmento.
+ * @param v true para encenderlo.
+ */
 static void setVis(uint8_t i, bool v) {            // enciende/apaga si cambia
   if (visible[i] != v) { visible[i] = v; cambio[i] = true; }
 }
@@ -65,9 +75,11 @@ static void setVis(uint8_t i, bool v) {            // enciende/apaga si cambia
 
 static uint8_t jugador = SIN_ENLACE;               // indice al Bloque 3
 
-// Los cuatro pasos de _buscarJugador: la marca del disenador, el primero de
-// tipo jugador (0), el primero con red de enlaces (la red del jugador) y el
-// primero de la lista (el salvavidas).
+/**
+ * Los cuatro pasos de _buscarJugador: la marca del disenador, el primero de
+ * tipo jugador (0), el primero con red de enlaces (la red del jugador) y el
+ * primero de la lista (el salvavidas).
+ */
 static uint8_t buscarJugador() {
   for (uint8_t i = 0; i < nSegmentos; i++)
     if (segmentos[i].primero) return i;
@@ -81,11 +93,13 @@ static uint8_t buscarJugador() {
   return (nSegmentos > 0) ? 0 : SIN_ENLACE;
 }
 
-// Mover es cambiar de segmento, no desplazarlo (F3-I3): se sigue el enlace
-// que la autoria dibujo desde el segmento ACTUAL; sin enlace (el borde de
-// la red: el bote ya esta en el ultimo hueco), la pulsacion se consume y el
-// jugador se queda donde esta. Nunca se tocan coordenadas.
-// enlace: 0 izquierda, 1 derecha, 2 arriba, 3 abajo.
+/**
+ * Mover es cambiar de segmento, no desplazarlo (F3-I3): se sigue el enlace
+ * que la autoria dibujo desde el segmento ACTUAL; sin enlace (el borde de
+ * la red: el bote ya esta en el ultimo hueco), la pulsacion se consume y el
+ * jugador se queda donde esta. Nunca se tocan coordenadas.
+ * enlace: 0 izquierda, 1 derecha, 2 arriba, 3 abajo.
+ */
 static void moverJugador(uint8_t enlace) {
   if (jugador >= nSegmentos) return;
   uint8_t destino = SIN_ENLACE;
@@ -99,9 +113,11 @@ static void moverJugador(uint8_t enlace) {
   jugador = destino;                               // el nuevo es el jugador
 }
 
-// La tabla MOVER (F3-I3): boton fisico -> enlace. Constante del programa,
-// como en el simulador. Los numeros que no estan aqui (6/7/8...) no mueven
-// al jugador: sus pulsaciones se consumen y no hacen nada.
+/**
+ * La tabla MOVER (F3-I3): boton fisico -> enlace. Constante del programa,
+ * como en el simulador. Los numeros que no estan aqui (6/7/8...) no mueven
+ * al jugador: sus pulsaciones se consumen y no hacen nada.
+ */
 static uint8_t enlaceDeBoton(uint8_t boton) {
   switch (boton) {
     case 0: return 0;                              // IZQ
@@ -110,12 +126,14 @@ static uint8_t enlaceDeBoton(uint8_t boton) {
   }
 }
 
-// El paso 1 del tick (F3-I2): vacia la cola del director, FIFO, una
-// pulsacion = un paso en orden de llegada. La reduccion a ejes ("combinar")
-// no se traduce de momento: el Parachute no la declara.
-// CONGELACION (duodecima iteracion): con un desenlace en marcha el jugador
-// NO responde; las pulsaciones se consumen sin efecto (como en la maquina
-// real, que ignora los botones durante la animacion de muerte).
+/**
+ * El paso 1 del tick (F3-I2): vacia la cola del director, FIFO, una
+ * pulsacion = un paso en orden de llegada. La reduccion a ejes ("combinar")
+ * no se traduce de momento: el Parachute no la declara.
+ * CONGELACION (duodecima iteracion): con un desenlace en marcha el jugador
+ * NO responde; las pulsaciones se consumen sin efecto (como en la maquina
+ * real, que ignora los botones durante la animacion de muerte).
+ */
 static void aplicarEntrada() {
   if (congelada) {
     while (dirHayPulsacion()) dirDesencolar();
@@ -156,19 +174,23 @@ static const char TABLA_SIETE[10][8] PROGMEM = {
   "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"
 };
 
-// Traduce salvadoContador/muerteContador (1..4) al indice del interno (0..3);
-// nulo o fuera de rango, -1 (no se toca nada).
+/**
+ * Traduce salvadoContador/muerteContador (1..4) al indice del interno (0..3);
+ * nulo o fuera de rango, -1 (no se toca nada).
+ */
 static int8_t numeroDeContador(uint8_t v) {
   if (v == SIN_ENLACE || v == 0 || v > 4) return -1;
   return (int8_t)(v - 1);
 }
 
-// Ajusta un contador interno (F4-I9): sube o baja una unidad segun la
-// DIRECCION que declara el segmento de contador que usa ese interno (el
-// primero que se encuentre); sin contador en pantalla, decide el mecanismo
-// de fin por iconos (F3-I11): vidas descendente, muertes ascendente. El
-// descendente no baja de cero; el ascendente no se corta por arriba: la
-// presentacion puede quedarse sin digitos, pero el valor sigue (F6-I12).
+/**
+ * Ajusta un contador interno (F4-I9): sube o baja una unidad segun la
+ * DIRECCION que declara el segmento de contador que usa ese interno (el
+ * primero que se encuentre); sin contador en pantalla, decide el mecanismo
+ * de fin por iconos (F3-I11): vidas descendente, muertes ascendente. El
+ * descendente no baja de cero; el ascendente no se corta por arriba: la
+ * presentacion puede quedarse sin digitos, pero el valor sigue (F6-I12).
+ */
 static void ajustarContador(uint8_t n) {
   bool ascendente = true;
   bool declarada = false;
@@ -185,13 +207,15 @@ static void ajustarContador(uint8_t n) {
   else if (contadoresInternos[n] > 0) contadoresInternos[n]--;   // no baja de 0
 }
 
-// PREPARA los contadores (F4-I9 v3): por cada contador tipo 6 bien formado
-// levanta su presentacion jerarquica. El contador es un ficticio del editor:
-// sus posiciones son TODAS digitos enlazados (digito_1, unidades,
-// OBLIGATORIO, a digito_4) y cada digito tipo 5 resuelve sus SIETE barras
-// por barra_a..barra_g. Las barras quedan marcadas en idsBarras (fuera del
-// barrido de rutas). Incompleto, avisa por el serie y se salta, sin romper
-// la partida.
+/**
+ * PREPARA los contadores (F4-I9 v3): por cada contador tipo 6 bien formado
+ * levanta su presentacion jerarquica. El contador es un ficticio del editor:
+ * sus posiciones son TODAS digitos enlazados (digito_1, unidades,
+ * OBLIGATORIO, a digito_4) y cada digito tipo 5 resuelve sus SIETE barras
+ * por barra_a..barra_g. Las barras quedan marcadas en idsBarras (fuera del
+ * barrido de rutas). Incompleto, avisa por el serie y se salta, sin romper
+ * la partida.
+ */
 static void prepararContadores() {
   for (uint8_t i = 0; i < nSegmentos; i++) idsBarras[i] = false;
   nPresentaciones = 0;
@@ -236,12 +260,14 @@ static void prepararContadores() {
   }
 }
 
-// PRESENTA los contadores en pantalla (F4-I9): parte el valor del interno en
-// digitos y enciende en cada posicion las barras reales que la tabla marca.
-// Blancos a la izquierda mientras el valor cabe; cuenta kilometrica (99, 00,
-// 01...) al pasarse de 10^n; y "presentar el cero": si no, el valor cero
-// deja la zona vacia. Solo se llama al iniciar y tras un ajuste (nada
-// periodico); solo marca cambio lo que cambia.
+/**
+ * PRESENTA los contadores en pantalla (F4-I9): parte el valor del interno en
+ * digitos y enciende en cada posicion las barras reales que la tabla marca.
+ * Blancos a la izquierda mientras el valor cabe; cuenta kilometrica (99, 00,
+ * 01...) al pasarse de 10^n; y "presentar el cero": si no, el valor cero
+ * deja la zona vacia. Solo se llama al iniciar y tras un ajuste (nada
+ * periodico); solo marca cambio lo que cambia.
+ */
 static void presentaContadores() {
   for (uint8_t p = 0; p < nPresentaciones; p++) {
     Presentacion &pr = presentaciones[p];
@@ -294,6 +320,12 @@ static uint8_t famM[GWC_SEGMENTOS_N], nFamM = 0;   // muerte, en su orden
 static uint8_t ordenF[GWC_SEGMENTOS_N];
 static bool vistoF[GWC_SEGMENTOS_N];
 
+/**
+ * Construye la lista de segmentos de un tipo, ordenada por su valor inicial.
+ * @param tipo Tipo de segmento de la familia.
+ * @param fam Tabla donde se deja la lista de índices.
+ * @param nFam Número de segmentos de la familia (salida).
+ */
 static void construirFamilia(uint8_t tipo, uint8_t *fam, uint8_t &nFam) {
   nFam = 0;
   for (uint8_t i = 0; i < nSegmentos; i++)
@@ -328,14 +360,16 @@ static void construirFamilia(uint8_t tipo, uint8_t *fam, uint8_t &nFam) {
   for (uint8_t k = 0; k < nFam; k++) fam[k] = ordenF[k];
 }
 
-// SINCRONIZA las familias con sus contadores internos (F3-I11; correccion
-// del 21-10-2026): SIN puerta de mecanismo, toda familia presente se
-// sincroniza con su contador. VIDA: encendidos los PRIMEROS n (interno 1).
-// MUERTE: encendidos los ULTIMOS n, donde n es el numero de muertes segun la
-// direccion del interno 2: ascendente, su valor directo; descendente (un
-// digito de vidas 3->0), lo RESTADO desde el inicial; asi cada muerte
-// enciende UNO nuevo y ninguno se apaga nunca. Ocurre junto a la
-// presentacion numerica, nada periodico.
+/**
+ * SINCRONIZA las familias con sus contadores internos (F3-I11; correccion
+ * del 21-10-2026): SIN puerta de mecanismo, toda familia presente se
+ * sincroniza con su contador. VIDA: encendidos los PRIMEROS n (interno 1).
+ * MUERTE: encendidos los ULTIMOS n, donde n es el numero de muertes segun la
+ * direccion del interno 2: ascendente, su valor directo; descendente (un
+ * digito de vidas 3->0), lo RESTADO desde el inicial; asi cada muerte
+ * enciende UNO nuevo y ninguno se apaga nunca. Ocurre junto a la
+ * presentacion numerica, nada periodico.
+ */
 static void sincronizarIconos() {
   if (nFamV > 0) {
     int16_t nV = contadoresInternos[0];
@@ -357,22 +391,26 @@ static void sincronizarIconos() {
 
 // ---------- La colision: el punto que decide (F3-I8) ----------
 
-// El aterrizaje (correccion del 21-10-2026): la cadena llega a un icono de
-// familia y TERMINA ahi; el icono NO se enciende ni la cadena lo recorre.
-// Cuenta el desenlace UNA vez en el contador de su familia (muerte ->
-// interno 2, vida -> interno 1, respetando la direccion) y la
-// sincronizacion presenta el que toque.
+/**
+ * El aterrizaje (correccion del 21-10-2026): la cadena llega a un icono de
+ * familia y TERMINA ahi; el icono NO se enciende ni la cadena lo recorre.
+ * Cuenta el desenlace UNA vez en el contador de su familia (muerte ->
+ * interno 2, vida -> interno 1, respetando la direccion) y la
+ * sincronizacion presenta el que toque.
+ */
 static void contarAterrizaje(uint8_t icono) {
   ajustarContador(segmentos[icono].tipo == 4 ? 1 : 0);
   contadoresSucios = true;
 }
 
-// La DECISION (F3-I8): el punto de colision visible NO avanza por
-// siguiente; decide. Lee la bandera visible del segmento del jugador
-// senalado: encendido, colision POSITIVA (cadena salvado); sin iluminar,
-// NEGATIVA (cadena muerte). El contador marcado se ajusta UNA sola vez,
-// salvo que la cadena aterrice en la familia con el MISMO contador. Sin
-// cadena en el enlace, el elemento desaparece.
+/**
+ * La DECISION (F3-I8): el punto de colision visible NO avanza por
+ * siguiente; decide. Lee la bandera visible del segmento del jugador
+ * senalado: encendido, colision POSITIVA (cadena salvado); sin iluminar,
+ * NEGATIVA (cadena muerte). El contador marcado se ajusta UNA sola vez,
+ * salvo que la cadena aterrice en la familia con el MISMO contador. Sin
+ * cadena en el enlace, el elemento desaparece.
+ */
 static void decidirColision(uint8_t i) {
   uint8_t j = segmentos[i].colision;
   bool positiva = (j < nSegmentos) && visible[j];
@@ -425,15 +463,19 @@ static uint8_t nUltimas = 0;
 static bool foto[GWC_SEGMENTOS_N];                 // la foto previa del barrido
 static uint8_t inicios[GWC_SEGMENTOS_N];           // los inicios, por su ruta
 
-// Deciden esta pasada los puntos de colision y las rutas que llegan a uno
-// (la decision ocurre EL MISMO tick en que el punto se enciende, F3-I8).
+/**
+ * Deciden esta pasada los puntos de colision y las rutas que llegan a uno
+ * (la decision ocurre EL MISMO tick en que el punto se enciende, F3-I8).
+ */
 static bool esDecisor(uint8_t i) {
   if (segmentos[i].colision != SIN_ENLACE) return true;
   uint8_t sig = segmentos[i].siguiente;
   return sig < nSegmentos && segmentos[sig].colision != SIN_ENLACE;
 }
 
-// La accion de un eslabon de la foto en la fase 2.
+/**
+ * La accion de un eslabon de la foto en la fase 2.
+ */
 static void actuarRuta(uint8_t i) {
   if (congelada && !marcaDesenlace[i]) {
     setVis(i, true);                               // espera: sigue donde estaba
@@ -456,13 +498,15 @@ static void actuarRuta(uint8_t i) {
     decidirColision(sig);
 }
 
-// El paso 2: BARRIDO EN DOS FASES (F5-I15). Foto previa de los encendidos de
-// cadena; fase 1: TODOS dejan su casilla a la vez; fase 2: cada uno actua
-// (enciende su siguiente, decide o muere). Asi el resultado no depende del
-// orden de la lista. Exclusiones de la foto (duodecima iteracion): los
-// encendidos por la SECUENCIA no los avanza el barrido (salvo que la cadena
-// del desenlace los haya tomado: bug del 23-10) y, con el juego CONGELADO,
-// solo avanza la cadena marcada.
+/**
+ * El paso 2: BARRIDO EN DOS FASES (F5-I15). Foto previa de los encendidos de
+ * cadena; fase 1: TODOS dejan su casilla a la vez; fase 2: cada uno actua
+ * (enciende su siguiente, decide o muere). Asi el resultado no depende del
+ * orden de la lista. Exclusiones de la foto (duodecima iteracion): los
+ * encendidos por la SECUENCIA no los avanza el barrido (salvo que la cadena
+ * del desenlace los haya tomado: bug del 23-10) y, con el juego CONGELADO,
+ * solo avanza la cadena marcada.
+ */
 static void barridoRutas() {
   for (uint8_t i = 0; i < nSegmentos; i++) {
     foto[i] = visible[i] && esDeRuta(i) &&
@@ -477,9 +521,11 @@ static void barridoRutas() {
     if (foto[i] && !esDecisor(i)) actuarRuta(i);   // todas las demas)
 }
 
-// Contar las vivas MIRANDO LA PANTALLA (F5-I15): fuera las barras y los
-// secundarios (esDeRuta), los eslabones del desenlace (su cuenta no es de
-// la politica) y los encendidos por la Secuencia.
+/**
+ * Contar las vivas MIRANDO LA PANTALLA (F5-I15): fuera las barras y los
+ * secundarios (esDeRuta), los eslabones del desenlace (su cuenta no es de
+ * la politica) y los encendidos por la Secuencia.
+ */
 static void contarVivas() {
   nVivas = 0;
   for (uint8_t i = 0; i < nSegmentos; i++)
@@ -487,11 +533,13 @@ static void contarVivas() {
       nVivas++;
 }
 
-// Lanza una ruta nueva (F3-I5/F4-I2): mientras las vivas sean menos que el
-// maximo de simultaneas del director (con el tope de seguridad del numero
-// de inicios), elige entre los inicios ordenados por su numero de ruta, con
-// la regla de variedad (F3-I8). CONGELACION: con un desenlace en curso no
-// se lanza nada.
+/**
+ * Lanza una ruta nueva (F3-I5/F4-I2): mientras las vivas sean menos que el
+ * maximo de simultaneas del director (con el tope de seguridad del numero
+ * de inicios), elige entre los inicios ordenados por su numero de ruta, con
+ * la regla de variedad (F3-I8). CONGELACION: con un desenlace en curso no
+ * se lanza nada.
+ */
 static void lanzarRuta() {
   if (congelada) return;
   uint8_t nInicios = 0;
@@ -538,9 +586,11 @@ static void lanzarRuta() {
 
 // ---------- Adicionales, Secuencia y acompanantes (duodecima/13.a) ----------
 
-// ADICIONALES (tipos 8 y 9): viven en bucles PROPIOS, independientes de las
-// rutas y de las colisiones; avanzan SIEMPRE (la congelacion para el juego,
-// no la decoracion) y se salta lo que la Secuencia tenga encendido.
+/**
+ * ADICIONALES (tipos 8 y 9): viven en bucles PROPIOS, independientes de las
+ * rutas y de las colisiones; avanzan SIEMPRE (la congelacion para el juego,
+ * no la decoracion) y se salta lo que la Secuencia tenga encendido.
+ */
 static void avanzarAdicionales() {
   for (uint8_t i = 0; i < nSegmentos; i++) {       // la foto previa (criterio
     uint8_t t = segmentos[i].tipo;                 // del barrido de rutas)
@@ -556,11 +606,13 @@ static void avanzarAdicionales() {
   }
 }
 
-// SECUENCIA del cartucho (Bloque 4, F6-I12): animacion periodica de hasta
-// cinco segmentos encendidos EN ORDEN, uno por tick; relanzada cada "ticks".
-// Sus encendidos llevan la marca de animados. Suspendida SOLO mientras corre
-// un CICLO DE MUERTE (23-10): ni las colisiones ni un desenlace salvado la
-// paran; y si fue interrumpida, espera y se lanza desde su primer segmento.
+/**
+ * SECUENCIA del cartucho (Bloque 4, F6-I12): animacion periodica de hasta
+ * cinco segmentos encendidos EN ORDEN, uno por tick; relanzada cada "ticks".
+ * Sus encendidos llevan la marca de animados. Suspendida SOLO mientras corre
+ * un CICLO DE MUERTE (23-10): ni las colisiones ni un desenlace salvado la
+ * paran; y si fue interrumpida, espera y se lanza desde su primer segmento.
+ */
 static void avanzarSecuencia() {
   if (secuenciaCartucho.n == 0) return;
   if (desenlaceMuerte) return;
@@ -590,10 +642,12 @@ static void avanzarSecuencia() {
   setVis(s, true);
 }
 
-// ACOMPANANTES ("mostrar junto a", 13.a iteracion): el pase final del tick
-// copia al secundario el encendido de su principal, en CUALQUIER contexto.
-// EXCEPCION: el secundario encendido por la SECUENCIA sola, que ella manda.
-// Asimetrico: el secundario nunca altera al principal.
+/**
+ * ACOMPANANTES ("mostrar junto a", 13.a iteracion): el pase final del tick
+ * copia al secundario el encendido de su principal, en CUALQUIER contexto.
+ * EXCEPCION: el secundario encendido por la SECUENCIA sola, que ella manda.
+ * Asimetrico: el secundario nunca altera al principal.
+ */
 static void sincronizarAcompanantes() {
   for (uint8_t i = 0; i < nSegmentos; i++) {
     uint8_t j = compDe[i];
@@ -609,9 +663,11 @@ static bool terminada = false;
 
 bool meTerminada() { return terminada; }
 
-// Por iconos (vida: ninguno visible; muerte: la familia completa); el fin
-// por CONTADOR lo detecta el tick con su foto previa (transicion >0 -> 0).
-// Sin mecanismo declarado (Bloque 1), la partida nunca termina.
+/**
+ * Por iconos (vida: ninguno visible; muerte: la familia completa); el fin
+ * por CONTADOR lo detecta el tick con su foto previa (transicion >0 -> 0).
+ * Sin mecanismo declarado (Bloque 1), la partida nunca termina.
+ */
 static void comprobarFin() {
   if (terminada) return;
   if (configCartucho.finMecanismo == 1) {

@@ -22,12 +22,21 @@ static const uint16_t NEGRO = 0x0000;
 static uint16_t colorFondo565 = 0xFFFF;
 static bool escenaLista = false;
 
+/**
+ * Pinta una tira horizontal de un píxel de alto: la unidad de dibujo de los segmentos.
+ * @param x Columna de inicio.
+ * @param y Fila.
+ * @param longitud Número de píxeles de la tira.
+ * @param color Color RGB565.
+ */
 void pantallaTira(int16_t x, int16_t y, int16_t longitud, uint16_t color) {
   tft.fillRect(x, y, longitud, 1, color);
 }
 
-// Pinta (o borra) un segmento: recorre la mascara de su sprite por filas y
-// pinta cada tira de unos consecutivos con UNA sola orden (F6-I02).
+/**
+ * Pinta (o borra) un segmento: recorre la mascara de su sprite por filas y
+ * pinta cada tira de unos consecutivos con UNA sola orden (F6-I02).
+ */
 static void pintarSegmento(uint8_t i, uint16_t color) {
   if (i >= nSegmentos) return;
   uint8_t s = segmentos[i].sprite;
@@ -73,6 +82,10 @@ static void pintarSegmento(uint8_t i, uint16_t color) {
 #endif
 static uint16_t filaFondo[FONDO_ANCHO_MAX];
 
+/**
+ * Pinta el fondo del Bloque 5 fila a fila, leyendo los píxeles del cartucho con cargaByte según su
+ * formato (RGB565 crudo, o paleta de 8 o de 4 bits).
+ */
 static void pintarFondo() {
   const uint16_t ancho = anchoPantalla, alto = altoPantalla;
   if (ancho > FONDO_ANCHO_MAX) {               // defensa: el aparato no lo pide

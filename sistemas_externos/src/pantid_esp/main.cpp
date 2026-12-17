@@ -36,11 +36,13 @@
 
 Adafruit_ILI9341 tft(&SPI, PANTALLA_DC, PANTALLA_CS, PANTALLA_RES);
 
-// Una imagen que no admite confusion: si sale en espejo, girada o con los
-// colores cambiados, se ve al momento. La letra F (que delata espejos),
-// el marco, un cuadro de color en cada esquina (rojo arriba a la
-// izquierda, verde arriba a la derecha, azul abajo a la izquierda y
-// blanco abajo a la derecha) y el numero de rotacion en el centro.
+/**
+ * Una imagen que no admite confusion: si sale en espejo, girada o con los
+ * colores cambiados, se ve al momento. La letra F (que delata espejos),
+ * el marco, un cuadro de color en cada esquina (rojo arriba a la
+ * izquierda, verde arriba a la derecha, azul abajo a la izquierda y
+ * blanco abajo a la derecha) y el numero de rotacion en el centro.
+ */
 void pantallaAsimetrica(uint8_t rotacion) {
   tft.fillScreen(0x0000);                          // negro
   tft.drawRect(0, 0, tft.width(), tft.height(), 0xFFFF);
@@ -61,8 +63,10 @@ void pantallaAsimetrica(uint8_t rotacion) {
   tft.print(rotacion);
 }
 
-// La velocidad de las tres operaciones del motor grafico de fondo liso
-// (F7-I05), en la rotacion apaisada (320 de ancho), como en el capitulo.
+/**
+ * La velocidad de las tres operaciones del motor grafico de fondo liso
+ * (F7-I05), en la rotacion apaisada (320 de ancho), como en el capitulo.
+ */
 void medirVelocidad() {
   tft.setRotation(1);
   uint32_t t0 = micros();
@@ -85,6 +89,10 @@ void medirVelocidad() {
   Serial.println(F(" us"));
 }
 
+/**
+ * Identifica la placa por el serie, inicia la pantalla por SPI y lee el identificador del
+ * controlador.
+ */
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -112,6 +120,10 @@ void setup() {
   Serial.println();
 }
 
+/**
+ * Recorre las cuatro rotaciones con una imagen asimétrica, rellena con los colores básicos y mide
+ * la velocidad del motor gráfico de fondo liso.
+ */
 void loop() {
   // Las cuatro rotaciones, dos segundos cada una.
   for (uint8_t r = 0; r < 4; r++) {

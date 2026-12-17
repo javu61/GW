@@ -99,11 +99,30 @@ struct ConfigCartucho {
 };
 extern ConfigCartucho configCartucho;
 
-uint8_t  byteEn(uint32_t i);    // los helpers de lectura del GWC, definidos
-uint16_t u16En(uint32_t i);     // en el nucleo y apoyados en carga.h
+/**
+ * Lee un byte del GWC (helper del nucleo, apoyado en carga.h).
+ * @param i Posicion desde el principio del GWC.
+ */
+uint8_t  byteEn(uint32_t i);
+
+/** Lee un entero de 16 bits (little-endian) del GWC en la posicion i. */
+uint16_t u16En(uint32_t i);
+
+/** Lee un entero de 32 bits (little-endian) del GWC en la posicion i. */
 uint32_t u32En(uint32_t i);
 
+/**
+ * Valida el cartucho: cabecera "GWC1", tamano declarado y CRC del cuerpo.
+ * El resultado queda en cartuchoValidado.
+ * @return true si es valido.
+ */
 bool validarCartucho();
+
+/**
+ * Recorre los bloques del GWC y rellena las tablas (config, sprites,
+ * segmentos, secuencia y fondo).
+ * @return false si falta un bloque o no se interpreta.
+ */
 bool parsearCartucho();
 
 extern bool cartuchoValidado;   // el resultado de validarCartucho (F6-I14):
@@ -115,15 +134,26 @@ extern char nombreCartucho[13]; // el nombre del juego: 13 bytes al inicio
                                 // del Bloque 0 del GWC (F6-I16), 12
                                 // caracteres ASCII y el cero final
 
-void mgIniciar();                               // estados a falso (F6-I06)
-void mgFijarSegmento(uint8_t i, bool v);        // como el simulador
-void mgPresentar();                             // llama a grafSegmento
-                                                // por cada cambio (F6-I09)
+/** Pone todos los estados de los segmentos a falso (F6-I06). */
+void mgIniciar();
 
-void meIniciar();                               // el motor de estados (F6-I11/I12)
-void meTick();                                  // un paso del juego, el orden del
-                                                // simulador (F5-I15, F6-I12)
-bool meTerminada();                             // el fin de partida (F6-I12): el
-                                                // director detiene el reloj
+/**
+ * Fija el estado de un segmento, como el simulador.
+ * @param i Indice del segmento.
+ * @param v true para encenderlo.
+ */
+void mgFijarSegmento(uint8_t i, bool v);
+
+/** Llama a grafSegmento por cada cambio pendiente (F6-I09). */
+void mgPresentar();
+
+/** Inicia el motor de estados (F6-I11/I12): busca al jugador y lo enciende. */
+void meIniciar();
+
+/** Un paso del juego, en el orden del simulador (F5-I15, F6-I12). */
+void meTick();
+
+/** Indica si la partida ha terminado (F6-I12): el director detiene el reloj. */
+bool meTerminada();
 
 #endif

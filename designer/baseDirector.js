@@ -548,6 +548,11 @@ var baseDirector = (function () {
     const errorRango = document.createElement('p');
     errorRango.style.color = '#a00000';
 
+    /**
+     * Recalcula la ventana de ajuste de resolución al cambiar el ancho o el alto: factor de escala,
+     * a qué afecta, avisos de escala no entera y de rango, y habilita o no el botón Ajustar.
+     * @returns {void}
+     */
     function _recalcular() {
       const a = parseInt(inAncho.value, 10), l = parseInt(inAlto.value, 10);
       if (!(a > 0) || !(l > 0)) {
@@ -2246,6 +2251,12 @@ var baseDirector = (function () {
     avisar('Sin Setup cargado: máquina por defecto (estilo 5, 320×240), la del aparato de pruebas. Encender y el selector funcionan sin nada más.');
   }
 
+  /**
+   * Muestra la vista de una pestaña y marca su botón como activa; al entrar repinta lo que cada
+   * vista necesita (simulador, lista de segmentos, ficha del cartucho, generador o setup).
+   * @param {string} id - Id de la vista (p. ej. «vistaSimulador»).
+   * @returns {void}
+   */
   function mostrarPestanna(id) {
     pestanaVista = id;
     const botones = {
@@ -2722,31 +2733,81 @@ var baseDirector = (function () {
     validarSetup: validarSetup,           // F5-I12: la verifica también la ficha del Setup
     teclaValida: teclaValida,             // F5-I17 (M8): la usan la ficha del cartucho y la validación de carga
     normalizarTecla: normalizarTecla,     // F5-I17 (M8): idem, para comparar y guardar
+    /**
+     * JSON del cartucho en memoria (lo lee la pestaña Pruebas).
+     * @returns {?Object}
+     */
     datosCartucho: () => cartucho,        // el JSON del cartucho en memoria (lo lee la pestaña Pruebas)
+    /**
+     * GWS en memoria (real o derivado).
+     * @returns {?Object}
+     */
     datosSetup: () => setupGWS,           // el GWS en memoria (real o derivado); _descargarGWS lo usa (F5-I17 M9)
+    /**
+     * Código «#HHHH#» del GWC con el que se generó el GWI cargado.
+     * @returns {?string} null si no es un GWI.
+     */
     codigoGWCCargado: () => (cartucho && cartucho.tipo === 'GWI' && cartucho.codigoGWC) ? cartucho.codigoGWC : null,   // F5-I17 (M2)
     jugar: jugar,
     finDePartida: finDePartida,
     // F9-I05: el selector monta el cartucho DESDE la partición simulada
     montarGWC: montarGWC,
     pintarFondoMaquina: pintarFondoMaquina,   // repinta la pantalla al cerrar el selector
+    /**
+     * Enganche de pruebas: simula la pulsación de un botón de la máquina.
+     * @param {(number|string)} numero - Número del botón.
+     * @returns {void}
+     */
     pulsarBoton: (numero) => _pulsarBoton(String(numero)),   // enganche de pruebas (S8)
     pestanna: mostrarPestanna,            // abrir el Editor desde la lista de segmentos
     pintarInfo: pintarInfo,
     informarTamanos: informarTamanos,
+    /**
+     * Estilo de botones (2, 4 o 5) del setup en memoria.
+     * @returns {?string} null si no hay setup.
+     */
     estiloDeSetup: () => (setupGWS ? String(setupGWS.estilo) : null),
+    /**
+     * Resolución declarada por el setup en memoria.
+     * @returns {?{ancho: number, alto: number}} null si no hay setup.
+     */
     pantallaDeSetup: () => (setupGWS && setupGWS.resolucion) ? { ancho: setupGWS.resolucion.ancho, alto: setupGWS.resolucion.alto } : null,
     // F5-I21: los botones del cartucho (GWB/GWI) son los del setup; la
     // ficha de Cartucho los pide aquí al montarlos. Copia profunda.
+    /**
+     * Copia profunda de los botones del setup (la ficha del cartucho los pide al montarlos).
+     * @returns {Object[]}
+     */
     botonesDeSetup: () => (setupGWS && Array.isArray(setupGWS.botones))
       ? setupGWS.botones.map(b => Object.assign({}, b)) : [],
+    /**
+     * Imagen de fondo (img_f) cargada.
+     * @returns {?HTMLImageElement}
+     */
     imagenFondo: () => imgF,
+    /**
+     * Color de fondo vigente de la pantalla.
+     * @returns {?string}
+     */
     colorFondo: () => colorFondo,
     confirmarCambioComun: _confirmarCambioComun,       // F5-I21: decisiones de datos comunes (ajustar/rehacer)
     ajustarResolucion: _abrirVentanaResolucion,        // F5-I21: botón «Ajustar resolución» de Setup
     aplicarAjusteResolucion: _aplicarAjusteResolucion, // F5-I21: ajuste sin ventana (pruebas D10/C9/E10)
+    /**
+     * Imagen de segmentos (img_s) cargada.
+     * @returns {?HTMLImageElement}
+     */
     imagenSegmentos: () => imgS,
+    /**
+     * Imagen de portada (img_m) cargada (la pasa guardarGWI al ZIP).
+     * @returns {?HTMLImageElement}
+     */
     imagenPortada: () => imgM,           // img_m: la pasa guardarGWI al ZIP
+    /**
+     * Convierte una imagen en un Blob PNG.
+     * @param {HTMLImageElement} img - Imagen a convertir.
+     * @returns {Promise<Blob>}
+     */
     imagenBlob: (img) => baseCartucho.imagenBlob(img)
   };
 

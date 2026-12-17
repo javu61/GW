@@ -85,8 +85,10 @@ static uint16_t minimoVigente = 0;    // el minimo de la aceleracion, ya
                                       // escalado por el ajuste (F6-I14)
 static uint16_t ticksPartida = 0;
 
-// La pausa que declara el cartucho, sin el ajuste de usuario (F6-I14):
-// la pantalla de comprobacion la muestra escalada al valor elegido.
+/**
+ * La pausa que declara el cartucho, sin el ajuste de usuario (F6-I14):
+ * la pantalla de comprobacion la muestra escalada al valor elegido.
+ */
 uint16_t dirPausaBase() {
   return (configCartucho.pausaSimulador > 0)
     ? configCartucho.pausaSimulador : 500;   // el respaldo historico (F4-I2)
@@ -124,10 +126,12 @@ void dirIniciar(uint8_t tipo, int8_t ajustePct) {
   horaUltimo = millis();
 }
 
-// La aceleracion (F4-I2): cada N ticks de PARTIDA la pausa vigente baja
-// "resta" ms, sin bajar de "minimo" ni subir jamas de la base. Cuenta
-// ticks de partida, no de reloj: el motor es determinista. El cartucho
-// que no la declara (el Parachute) no acelera.
+/**
+ * La aceleracion (F4-I2): cada N ticks de PARTIDA la pausa vigente baja
+ * "resta" ms, sin bajar de "minimo" ni subir jamas de la base. Cuenta
+ * ticks de partida, no de reloj: el motor es determinista. El cartucho
+ * que no la declara (el Parachute) no acelera.
+ */
 static void acelerar() {
   if (configCartucho.acelCada == 0) return;
   if (ticksPartida % configCartucho.acelCada != 0) return;

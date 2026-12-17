@@ -2,7 +2,7 @@
  =============================================================
  =============================================================
 
-\section*{Temas pendientes (03/12/2026)}
+\section*{Temas pendientes}
 
 \subsection*{F. Fotos para añadir mas adelante}
 \begin{itemize}
@@ -15,10 +15,11 @@
 
 
  
-\subsection*{PA. Común}
+\subsection*{PA. Varios}
 	
 	\begin{itemize}
 		\item \textbf{PA1}. En el selector de cartuchos usar las teclas de izq-der para subir y bajar en la lista, tanto en el PC como en los aparatos.
+	
 	\end{itemize}
 
 \subsection*{PB. El Mega}
@@ -28,7 +29,10 @@
 
 \subsection*{PC. El ESP32}
 	\begin{itemize}
-		\item \textbf{PC1} : montar el lector de SD y probar el Selector de cartuchos.
+				
+		\item Validar al arrancar el contenido de la partición en el ESP32, no solo la marca.
+		
+		\item \textbf{PC1} : montar el lector de SD, la prueba de tiempos de copia y probar el Selector de cartuchos.
 		
 		\item \textbf{PC2.} La velocidad, el juego va un poco rápido; sin pausa definida se usa el default de 500 ms. Revisar (comprobar que el ajuste de la pantalla de arranque se aplica y si el default es el adecuado).
 	\end{itemize}
@@ -37,28 +41,35 @@
 
 El siguiente gran bloque del proyecto NO es una placa nueva: es la
 distribución (F10). Hoy el sistema funciona para nosotros; falta
-conviertirlo en algo que se pueda entregar. Los cuatro puntos que lo
-componen:
+convertirlo en algo que se pueda entregar. Los puntos que lo
+componen (revisar en el latex por si falta algo):
 
 	\begin{itemize}
-		\item \textbf{PD1.} El Generador en dos modos: la pestaña de
+		\item El Generador en dos modos: la pestaña de
 		Generación SOLO para desarrollo (modo debug/fábrica); el usuario
 		final trabaja con el editor y la carga (F10-I01: los dos mundos).
 		
-		\item \textbf{PD2.} El papel del Generador en la distribución:
+		\item El papel del Generador en la distribución:
 		decidir qué genera. Los ZIP de fuentes pasan a herramienta interna
 		de fábrica; el producto al usuario final son los binarios + el
 		cargador (\texttt{menu.bat} + \texttt{elegirYsubir.bat} bastan para
 		compilar los \texttt{.bin/.hex}; los ZIP ya no son necesarios para
 		compilar). Relacionado con PZ (el \texttt{gwc.h}) y PB08.
 		
-		\item \textbf{PD3.} Modo debug: los programas de pruebas y traza
+		\item Modo debug: los programas de pruebas y traza
 		solo se generan/compilan en desarrollo, nunca en la distribución.
 	
-		\item \textbf{PD4.} Rediseño de los \texttt{.bat} cuando el
+		\item Rediseño de los \texttt{.bat} cuando el
 		diseño de la distribución esté más claro. Hecho ya: el menú
 		llena el estante \texttt{sistemas\_externos/binarios} y
 		\texttt{elegirYsubir.bat} lista y sube sin compilar.
+		
+		\item El modo \textbf{?gen} y el renombrado a GeneradorGW.html.
+		\item El botón de exportar el .hex para el Mega.
+		\item La región fija de juego en el Mega, en caso de que se quiera hacer.
+		\item El publicar.bat, el lista.txt y el subir.bat.
+		\item Probar el ZIP en un Windows limpio.
+		
 	\end{itemize}
 
 \subsection*{PE. Temas nuevos (16/12/2026)}
@@ -70,37 +81,30 @@ componen:
 \end{itemize}
 
 
-\subsection*{PD. Consolidar}
+\subsection*{PF. Consolidar}
 \begin{itemize}
-	\item \textbf{PD01.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F07-I04/I09); falla igual en el main limpio. En F07-I12, G1, G2 y G4 de \texttt{pruebasGenerales} se actualizaron al Bloque 0 de 49 bytes (nombre del juego) y quedan en verde.
-	\item \textbf{PD02.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
-	\item \textbf{PD03.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
+	\item \textbf{PF1.} Recuperar las suites Playwright S1--S7 (sin uso desde I03/I04): serán la red de seguridad del refactor. La prueba D13 hay que rehacerla: pide \texttt{plantillas/mega\_prueba\_h/manifest.json} y esa carpeta ya no existe tras reestructurar \texttt{plantillas/} (F07-I04/I09); falla igual en el main limpio. En F07-I12, G1, G2 y G4 de \texttt{pruebasGenerales} se actualizaron al Bloque 0 de 49 bytes (nombre del juego) y quedan en verde.
+	\item \textbf{PF2.} Refactorizaciones R01--R10 (tabla abajo), con las suites en verde.
+	\item \textbf{PF3.} Textos T01--T11 (tabla abajo) y la documentación del Bloque C:
 	\begin{itemize}
 		\item F05-I10: correcciones de A/B/R, resolución opcional u obligatoria, y pruebas.
 		\item Cabeceras PROPÓSITO/SEPARACIÓN/FUNCIONES de los \texttt{Juego*.js} y quitar los \texttt{@since}.
 		\item F05-I21/I22: convertir los ficheros de datos al campo nuevo «Texto Pantalla» (\texttt{setup*.json}, los cartuchos de ejemplo y \texttt{pruebas/cartuchos/*}); hoy siguen con \texttt{alias}/\texttt{id} y se leen por compatibilidad (se convierten al guardarlos de nuevo).
 	\end{itemize}
-	\item \textbf{PD04.} Análisis de A03 (F5, aparcado): el botón Aplicar en Setup y Cartucho. Se puede aplazar; no bloquea nada, pero cuanto más tarde, más pruebas dependen del botón. (El cosmético de \texttt{basePack.js} ya está resuelto en el main, 2026 12 02 E.)
+	\item \textbf{PF4.} Análisis de A03 (F5, aparcado): el botón Aplicar en Setup y Cartucho. Se puede aplazar; no bloquea nada, pero cuanto más tarde, más pruebas dependen del botón. (El cosmético de \texttt{basePack.js} ya está resuelto en el main, 2026 12 02 E.)
 \end{itemize}
 
-\subsection*{PD. Memoria}
-C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias; y revisar
-C1 a C4 (los anexos A3 y A4, del montaje del Mega y del ESP32, ya están
-escritos). Escribir C6 y C7 mientras se avanza en PB, y enviar borrador a los
-tutores. \textbf{Condensar el capítulo 5} (las Fases, ~500 páginas al día
+\subsection*{PG. Memoria}
+Desarrollar C5 con el resume de todas las fases, C6 Pruebas con resumen de todas las de las fases, hay que desarrollar C7 Conclusiones, incluir anexos y referencias; y revisar C1 a C4 (los anexos A3 y A4, del montaje del Mega y del ESP32, ya están escritos). Eviar borrador a los tutores. 
+
+\textbf{Condensar el capítulo 5} (las Fases, ~500 páginas al día
 de hoy) a unas 50: el objetivo total de la memoria son 90 páginas.
-\begin{itemize}
-	\item \textbf{PD01.} Revisar todos los LaTeX con la convención de marcas \verb+%%MEMORIA+, \verb+%%DIARIO+ y \verb+%%REVISADO+ (descrita en el README).
-	\item \textbf{PD02.} F01-I02: añadir el pseudocódigo del algoritmo de detección de segmentos y de las funciones principales de \texttt{extractor.js}, con \texttt{algorithm2e}, marcado como \verb+%%MEMORIA|CODIGO|C5-F1+.
-	\item \textbf{PD03.} Cargar \texttt{algorithm2e} (spanish, onelanguage, ruled, vlined, linesnumbered) en el preámbulo de \texttt{GW Memoria/main.tex} al pasar el primer algoritmo.
-	\item \textbf{PD04.} Pasar a la memoria cada \verb+%%MEMORIA|+ pendiente y cambiarla a \verb+%%MEMORIA-OK|+.
-\end{itemize}
 
-\subsection*{PE. Aparcado}
+
+\subsection*{PH. Aparcado}
 \begin{itemize}
 	\item Fase 7: notas de mejoras en LaTeX — no tocar de momento.
-	\item Depuración en el ESP: ESP-PROG. No ahora. Con la serie y las trazas en el PC debería bastar; solo si aparece un fallo de concurrencia en el ESP32, decisión futura.
-decisión futura.
+	\item Depuración en el ESP: ESP-PROG. No ahora. Con la serie y las trazas en el PC debería bastar; solo es necesario si aparece un fallo de concurrencia en el ESP32.
 \end{itemize}
 
 
@@ -114,9 +118,9 @@ decisión futura.
 
 \section*{Refactorizar}
 
-Nota: las tablas R01--R10 y T01--T11 son el detalle de PC02 y PC03.
-Durante la refactorización, mantener las suites en verde (S1--S7, red
-de seguridad; F05-I18; recuperarlas es PC01).
+Nota: Durante la refactorización, mantener las suites en verde (S1--S7, red
+de seguridad; F05-I18; recuperarlas). \textbf{Importante revisar las pruebas S1–S7 antes de refactorizar.}
+
 
 \begin{xltabular}{\textwidth}{l >{\RaggedRight\arraybackslash}X}
 	\toprule

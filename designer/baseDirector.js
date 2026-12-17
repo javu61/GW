@@ -825,7 +825,8 @@ var baseDirector = (function () {
    */
   function _pulsarBoton(numero) {
     // F9-I04: con el selector delante, TODOS los botones son suyos
-    // (Stop baja ciclando, Start elige, Select cierra, cursores navegan).
+    // (PA1, F9-I11: IZQ (0) sube, DER (4) baja, Start (6) elige y
+    // Select (8) cierra; las mismas teclas que en el aparato).
     // F9-I06: solo en modo independiente; en modo editor no hay selector.
     if (!editorAbierto && typeof baseSelector !== 'undefined' &&
       typeof baseSelector.estaActivo === 'function' && baseSelector.estaActivo()) {

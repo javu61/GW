@@ -39,8 +39,9 @@
 //       bloques) y el CRC contra el del GWC conocido; elegir con GWP pareja sigue copiando
 //       SOLO el GWC; la miniatura del marcado se carga (y sin pareja, cae al texto).
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
-//       Select detiene la partida y abre el selector; dentro, Stop baja ciclando, Start elige
-//       y Select cierra. Las teclas 1/2/3 siguen siendo del trío.
+//       Select detiene la partida y abre el selector; dentro, IZQ (0) sube y DER (4) baja
+//       en la lista, Start (6) elige, Select cierra y el Stop (7) ya no mueve la lista
+//       (PA1, F9-I11). Las teclas 1/2/3 siguen siendo del trío.
 //
 // Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
 //   pruebas\Lanzar.bat selector
@@ -308,9 +309,15 @@
     ok('Q5: Select detiene la partida y abre el selector',
       !juegoDirector.enMarcha() && baseSelector.estaActivo(), '');
     const i0 = baseSelector.indiceActual();
-    baseDirector.pulsarBoton('7');                       // Stop: baja ciclando
-    ok('Q5: Stop baja ciclando la lista', baseSelector.indiceActual() === (i0 + 1) % 2,
+    baseDirector.pulsarBoton('4');                       // DER: baja en la lista (PA1, F9-I11)
+    ok('Q5: el 4 baja en la lista', baseSelector.indiceActual() === (i0 + 1) % 2,
       i0 + ' -> ' + baseSelector.indiceActual());
+    baseDirector.pulsarBoton('0');                       // IZQ: sube en la lista (PA1, F9-I11)
+    ok('Q5: el 0 sube en la lista', baseSelector.indiceActual() === i0,
+      baseSelector.indiceActual());
+    baseDirector.pulsarBoton('7');                       // Stop: YA no mueve la lista (PA1)
+    ok('Q5: el 7 deja de mover la lista', baseSelector.indiceActual() === i0,
+      baseSelector.indiceActual());
 
     baseDirector.pulsarBoton('6');                       // Start: elegir y jugar
     await U.esperar(1200);

@@ -2,8 +2,7 @@
 
 % Comandos para crear la portada y la primera página del PFG
 %% Título del PFG
-\newcommand{\PFGtitulo}{Engine para juegos de tipo Game \& Watch.\\ 
-	{\Large Diario de iteraciones del proyecto}}
+\newcommand{\PFGtitulo}{\Huge Engine para juegos de tipo Game \& Watch}
 %% Título corto, para mostrar en el encabezado de las páginas pares.
 \newcommand{\PFGtitulocorto}{Iteraciones}
 %% Autor/a y directores/as del PFG
@@ -242,65 +241,56 @@ bindingoffset=10mm % Usa 10mm para libro pegado, o 14mm si taladras para anillas
 %%%%%%%%%%%%%%%%% INICIO DEL DOCUMENTO %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{document}
-	\pagenumbering{gobble}
-	
-	% Portada
-	\begin{titlepage}
-		\begin{figure}[!htb]
-			\centering
-			\includegraphics{rosadelosvientos.png}
-		\end{figure}
-		
-		\begin{center}
-			{\scshape\Large Universidad Nacional de Educación a Distancia \par}
-			{\scshape\Large Escuela Técnica Superior de Ingeniería Informática \par}
+\pagenumbering{gobble}
+
+	% Definición de la portada parametrizada con el número de parte (#1)
+	\newcommand{\portadaParte}[1]{%
+		\begin{titlepage}
+			\begin{figure}[!htb]
+				\centering
+				\includegraphics{rosadelosvientos.png}
+			\end{figure}
+			
+			\begin{center}
+				{\scshape\Large Universidad Nacional de Educación a Distancia \par}
+				{\scshape\Large Escuela Técnica Superior de Ingeniería Informática \par}
+				\vfill
+				{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
+				\vfill
+				{{\bfseries\huge Diario de iteraciones del proyecto. Parte #1} \par}
+				\vfill
+				{\bfseries\Large \textcolor{black}{Proyecto de fin de Grado en \PFGgrado} \par}
+				{\bfseries\Large \textcolor{black}{de modalidad \PFGmodalidad} \par}
+				\vfill
+			\end{center}
+			
+			\vspace*{3cm}
+			{\Large Realizado por: \PFGautor \par}
+			{\Large Dirigido por: \PFGdirector \par}
+			\ifdefined\PFGcodirector
+			{\Large Codirigido por: \PFGcodirector \par}
+			\fi
 			\vfill
-			\large{Proyecto de fin de Grado en \PFGgrado}\\
-			\vfill
-			{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
-			\vfill
-		\end{center}
-		
-		\vspace*{3cm}
-		{\huge \textcolor{black}{\PFGautor} \par}
-		{\huge \textcolor{black}{Dirigido por: \PFGdirector} \par}
-		\ifdefined\PFGcodirector
-		{\huge \textcolor{black}{Codirigido por: \PFGcodirector} \par}
-		\fi
-		{\huge \textcolor{black}{Curso \PFGcursoacademico, convocatoria \PFGconvocatoria} \par}
-		
-		\chapter*{}
+			{\Large Fecha de lectura y defensa: \PFGfechadefensa \par}
+		\end{titlepage}
+		\newpage
 		\thispagestyle{empty}
-		
-		\begin{figure}[!htb]
-			\centering
-			\includegraphics{rosadelosvientos.png}
-		\end{figure}
-		
-		\begin{center}
-			{\bfseries\Huge \textcolor{black}{\PFGtitulo} \par}
-			\vfill
-			{\bfseries\Large \textcolor{black}{Proyecto de fin de Grado en \PFGgrado} \par}
-			{\bfseries\Large \textcolor{black}{de modalidad \PFGmodalidad} \par}
-		\end{center}
-		
-		\vspace*{5cm}
-		{\Large Realizado por: \PFGautor \par}
-		{\Large Dirigido por: \PFGdirector \par}
-		\ifdefined\PFGcodirector
-		{\Large Codirigido por: \PFGcodirector \par}
-		\fi
-		\vfill
-		{\Large Fecha de lectura y defensa: \PFGfechadefensa \par}
-	\end{titlepage}
+		\mbox{}
+		\newpage
+	}
 	
+	% Llamadas para generar ambas portadas con sus páginas en blanco
+	\portadaParte{1}
+	\portadaParte{2}
+
+		
 	\pagenumbering{Roman}
 	
 	\chapter*{Resumen}
-	Este documento es el diario de las iteraciones efectuadas para el desarrollo del proyecto, consistente en implementar un motor que permita crear juegos de tipo \textbf{Game \& Watch}. En el documento principal está el resumen de cada Fase; este es un documento anexo con el detalle que he ido anotando en cada una de las iteraciones de cada fase.
+	Este documento es el diario de las iteraciones efectuadas para el desarrollo del proyecto, consistente en implementar un motor que permita crear juegos de tipo \textbf{Game \& Watch}. En el capítulo 5 de la memoria está el resumen de este documento, aquí está el detalle que he ido anotando en cada una de las iteraciones de cada fase.
 	
 	\chapter*{Abstract}
-	This document is the journal of the iterations carried out for the development of the project, which consists of implementing an engine to create Game \& Watch-type games. The main document contains the summary of each Phase; this is an attached document with the details that I have been noting down during each of the iterations of each phase.
+	This document is the log of the iterations carried out for the development of the project, which consists of implementing an engine to create \textbf{Game \& Watch}-style games. Chapter 5 of the thesis contains a summary of this document, whereas this one provides the detailed notes I have recorded throughout each iteration of every phase.
 	
 	\tableofcontents
 	

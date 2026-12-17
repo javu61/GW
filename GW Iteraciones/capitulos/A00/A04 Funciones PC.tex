@@ -352,7 +352,7 @@ verificación (cabeceras, CRC, límites de la tabla). Lo usan
 		\item \texttt{\_leerDatosGeneralesGWC} Bloque 0: nombre, estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques.
 		\item \texttt{\_mecanismoDeFin} Código de fin $\rightarrow$ mecanismo (error si es desconocido).
 		\item \texttt{\_leerConfiguracionGWC} Bloque 1: pausas, aceleración, política de rutas y fin (8 uint16; nulo = no declarado).
-		\item \texttt{\_leerSpritesGWC} Bloque 2: tabla de direcciones (4 por sprite, al registro de máscara dentro del contenido) y máscaras (ancho 2, alto 2, ⌈ancho/8⌉ bytes por fila apiladas, bit más significativo a la izquierda, 1 = negro).
+		\item \texttt{\_leerSpritesGWC} Bloque 2: tabla de direcciones (4 por sprite, al registro de máscara dentro del contenido) y máscaras (ancho 2, alto 2, $\lceil \text{ancho}/8 \rceil$ bytes por fila apiladas, bit más significativo a la izquierda, 1 = negro).
 		\item \texttt{\_leerSegmentosGWC} Bloque 3: registros fijos de 32 bytes. Los índices vuelven a ids legibles; el nulo (0xFF) deja el campo sin poner (el GWI no lleva sobras: los defaults no viajan).
 		\item \texttt{\_leerSecuenciasGWC} Un paso de la lectura cada una.
 		\item \texttt{\_leerFondoGWC} Bloque 5: el fondo, formatos 1/2/3 y 10 PNG (o null).

@@ -1,9 +1,170 @@
 \documentclass[../main.tex]{subfiles}
 
 \begin{document}
-\chapter{Pruebas}
-\label{C:pruebas}
-
-Contenido del capítulo...
-
+	\chapter{Pruebas}
+	\label{C:pruebas}
+	
+	Este capítulo describe el sistema de pruebas desarrollado junto con el motor. Su objetivo es doble: que cada decisión de diseño tenga una comprobación repetible, y que un cambio posterior (en el editor, en el motor de estados, en el formato GWC o en el selector de cartuchos) no rompa en silencio lo que ya funcionaba. Las pruebas se escribieron, en muchos casos, \emph{antes} que la corrección que las hace pasar, de modo que cada fallo encontrado queda fijado como prueba de regresión.
+	
+	El sistema tiene tres niveles, de menos a más cercano al aparato real:
+	
+	\begin{enumerate}
+		\item \textbf{Pruebas del diseñador} (JavaScript, en el navegador o por línea de órdenes): comprueban el motor de estados, el director, el editor, el formato GWC y el selector (secciones \ref{sec:pruebas-suites} y \ref{sec:pruebas-ejecucion}).
+		\item \textbf{Pruebas de equivalencia} entre el simulador y el firmware: la misma partida se juega en ambos y se comparan tick a tick (sección \ref{sec:pruebas-equivalencia}).
+		\item \textbf{Pruebas en el aparato}: programas de firmware dedicados, uno por entorno de PlatformIO (sección \ref{sec:pruebas-firmware}).
+	\end{enumerate}
+	
+	\section{Principio de diseño: un único código, dos formas de lanzarlo}
+	\label{sec:pruebas-principio}
+	
+	Cada prueba es un objeto con un identificador, el grupo al que pertenece, un nombre y una función \texttt{ejecutar} que devuelve una lista de comprobaciones \texttt{[nombre, ok, detalle]}. Las pruebas viven en un fichero por grupo (\texttt{pruebas/pruebasMotor.js}, \texttt{pruebasDirector.js}, etc.) y se \emph{registran} en un único módulo, \texttt{pruebas/pruebas.js}, que es el \emph{único} sitio que sabe lanzarlas. De ahí salen las dos formas de ejecución, que usan exactamente el mismo código:
+	
+	\begin{itemize}
+		\item \textbf{Desde la pantalla}: la pestaña «Pruebas» del propio diseñador, con un botón por prueba.
+		\item \textbf{Desde la consola}: un lanzador que abre el diseñador en un navegador sin interfaz (Chromium, controlado con Playwright) y llama a la misma función \texttt{ejecutar}.
+	\end{itemize}
+	
+	Que ambas rutas compartan código evita la divergencia clásica entre «lo que se prueba a mano» y «lo que se prueba automáticamente»: un fallo visto en un botón se reproduce con la orden de consola, aunque no al contrario ya que hay mas test que se lanzan desde la consola que por botones, aunque todos los que se lanzan por botones se pueden ejecutar desde la consola.
+	
+	Dos propiedades de cada prueba merecen mención. Una prueba \emph{destructiva} sustituye el cartucho que haya cargado en el diseñador (por ejemplo, las que cargan un GWI, un GWB o un setup); el botón lo avisa y la prueba deja cargado un estado conocido al terminar. Una prueba \emph{necesita} un dato (por ejemplo, un GWI cargado); si falta, devuelve «sin datos», que se cuenta como aviso y no como éxito. Un tercer tipo, las pruebas \emph{solo consola}, no tiene botón: lo explica la sección \ref{sec:pruebas-consola}.
+	
+	\section{Las suites de pruebas}
+	\label{sec:pruebas-suites}
+	
+	Las 49 pruebas actuales se organizan en siete suites. La tabla~\ref{tab:pruebas-suites} las resume; a continuación se detalla qué protege cada una.
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabularx}{\textwidth}{@{} l l c X @{}}
+			\toprule
+			\textbf{Suite} & \textbf{Fichero} & \textbf{Pruebas} & \textbf{Qué comprueba} \\
+			\midrule
+			motor     & \texttt{pruebasMotor.js}     & 6  & Orden del tick, rutas, colisiones, jugador \\
+			director  & \texttt{pruebasDirector.js}  & 14 & Carga de cartuchos y setups, Generador \\
+			editor    & \texttt{pruebasEditor.js}    & 2  & Historial de autoría, ajuste de resolución \\
+			generales & \texttt{pruebasGenerales.js} & 4  & CRC y lector del GWC, color y bloque de fondo \\
+			gwi\_gwc  & \texttt{pruebasGWI\_GWC.js}  & 10 & Equivalencia entre un GWI y el GWC generado \\
+			teclas    & \texttt{pruebasTeclas.js}    & 3  & Teclas del simulador por botón y por estilo \\
+			selector  & \texttt{pruebasSelector.js}  & 10 & Selector de cartuchos (SD y flash simuladas) \\
+			\bottomrule
+		\end{tabularx}
+		\caption{Suites de pruebas del diseñador.}
+		\label{tab:pruebas-suites}
+	\end{table}
+	
+	\subsection{Motor de estados}
+	
+	Cada prueba monta un cartucho mínimo \emph{en memoria} (dos sprites, tres segmentos, 320$\times$240) y juega unos ticks sobre el motor, sin cartucho real; al terminar restaura las listas del motor, así que no toca el cartucho cargado. Comprueban, entre otras cosas, el orden del tick (limpieza de las banderas «cambiar», entrada del jugador, cómputo), que el secundario de un «mostrar junto a» no cuente como ruta, que el barrido no dependa del orden de la lista, el punto de colisión y la congelación de una ruta, y que el movimiento del jugador llegue al pintado. Son las pruebas que más directamente protegen el algoritmo que después se porta a C++.
+	
+	\subsection{Director}
+	
+	Cargan cartuchos por los mismos campos de fichero que usa una persona y comprueban en qué estado queda el diseñador: que un GWC sin máquina previa no cargue y dé un error claro, que un GWB o un GWI sin setup deriven la máquina, que un cartucho incompatible no destruya el que ya estaba cargado, que el cambio de máquina en caliente reajuste esqueleto, botonera y lienzo, que el ajuste de resolución no reescale el juego, que el fondo del GWC se reconstruya y se pinte, y que la pestaña Generador (manifiestos, selectores de destino, tipo, GWC y fondo) se comporte según las reglas de cada combinación. Todas son destructivas, y las que necesitan la página recién cargada se ordenan primero.
+	
+	\subsection{Editor}
+	
+	Un bloque de comprobaciones (E1--E9) sobre el cartucho de ejemplo: historial de autoría con deshacer y rehacer, presentación del cero, cambio de tipo de un elemento, numeración y uniones, dígitos y contadores, PNG con canal alfa y verificación de referencias; más una prueba de ajuste de resolución (E10) que exige que los sprites sigan siendo blanco y negro puro y que el viaje 320$\to$640$\to$320 sea exacto.
+	
+	\subsection{Generales: formato GWC}
+	
+	Comprueban el formato binario sin depender de un cartucho concreto. El CRC-16/CCITT del GWC se contrasta con un cálculo independiente (el vector normalizado «123456789» debe dar \texttt{0x29B1}) y se verifica que el cambio de dos bytes se detecta; el lector debe dar errores claros ante datos fuera de rango (con el CRC reparado, para que lo único que falle sea la validación). Otras pruebas fijan el viaje del color de fondo, los tamaños de los bloques 0 y 1 y el Bloque 5 (fondo) en sus tres formatos (RGB565, paleta de 8 bits y paleta de 4 bits), incluido el escalado a la pantalla declarada.
+	
+	\subsection{Equivalencia GWI--GWC}
+	
+	Es la suite que encarna el principio «el juego debe funcionar igual cargando el GWI o el GWC del que sale». Se compara en dos planos: los \emph{datos} que devuelve el lector del GWC frente a los del GWI, y el \emph{juego}, con una partida con cada formato (mismo arranque, mismo generador de números aleatorios, reloj sustituido por una cola que se vacía a mano y un jugador determinista) y comparación, tick a tick, de qué segmentos están encendidos. Se repite con cinco semillas y con un cartucho al que se declaran además rutas, aceleración, pausas y «combinar». Otras pruebas del grupo vigilan el par GWI/GWC (código GWC en la ficha, aviso al guardar o generar un par desfasado) y el porcentaje de memoria que se muestra al generar.
+	
+	Esta suite puede además grabar las partidas jugadas (\texttt{GRABAR=fichero}) y compararlas después con las guardadas (\texttt{COMPARAR=fichero}), lo que sirve de red de seguridad al refactorizar el motor: si el juego cambia, aunque sea un solo tick, la comparación lo señala.
+	
+	\subsection{Teclas}
+	
+	Comprueban la tecla declarada para cada botón: los nombres de cursor, las letras, el rechazo de nombres mal escritos o de dígitos fuera del trío de sistema, la tabla de teclas por defecto según el estilo de máquina y la precedencia GWI $>$ GWB $>$ GWS.
+	
+	\subsection{Selector de cartuchos}
+	
+	Atacan el módulo del selector con una tarjeta SD simulada (ficheros en memoria) y la partición de flash como un vector de bytes. Cubren la lista (filtrado, orden, nombres), la elección y copia por bloques a la partición con su marca, la recuperación tras un corte de alimentación simulado (la partición queda sin marca, de modo que al arrancar nunca se entra en un cartucho a medias), el juego desde la partición, el borrado de la flash, los dos estados del simulador (con y sin editor), la carga de una imagen de partición, las tres máquinas del simulador completo, las portadas GWP y la navegación con los botones. Como el selector se probó en el aparato después, esta suite se convirtió en la red que detecta las regresiones de cada corrección de la vuelta de pruebas reales.
+	
+	\section{Ejecución}
+	\label{sec:pruebas-ejecucion}
+	
+	\subsection{Por botones: la pestaña «Pruebas»}
+	\label{sec:pruebas-botones}
+	
+	La pestaña «Pruebas» solo existe cuando el diseñador se abre por \texttt{http} (con el servidor local descrito más abajo) y con el indicador de depuración \texttt{GW\_DEBUG} activo; si la página se abre con doble clic (\texttt{file://}), la pestaña permanece oculta, porque las pruebas leen por URL los cartuchos de ejemplo. Para el usuario final basta con no activar el indicador.
+	
+	La pestaña está organizada en dos columnas: a la izquierda el título de cada suite y a la derecha un botón por prueba. Al pulsar un botón se ejecuta la prueba y la salida se pinta línea a línea: en verde las comprobaciones correctas, en rojo los fallos con su detalle, y al final un resumen con el número de aciertos, de fallos y el tiempo. Los botones de las pruebas destructivas avisan de que sustituirán el cartucho cargado. Debajo de la salida, un panel «Desde consola» lista el comando de cada suite con un botón para copiarlo.
+	
+	Esta forma de lanzar es la adecuada durante el desarrollo: permite repetir una sola prueba tras tocar una sola función y ver en la propia página el estado en que queda el diseñador.
+	
+	\subsection{Por línea de órdenes}
+	\label{sec:pruebas-consola}
+	
+	Todas las suites pueden lanzarse sin abrir ningún navegador visible con \texttt{pruebas\textbackslash Lanzar.bat <suite>}, donde \texttt{<suite>} es \texttt{motor}, \texttt{director}, \texttt{editor}, \texttt{generales}, \texttt{gwi\_gwc}, \texttt{teclas}, \texttt{selector} o \texttt{todas}. La orden \texttt{todas} las ejecuta una tras otra y termina con un resumen por suite.
+	
+	El mecanismo es una cadena corta de piezas:
+	
+	\begin{enumerate}
+		\item \texttt{Lanzar.bat} elige el script de PowerShell de la suite (\texttt{pruebasMotor.ps1}, etc.) y lo invoca saltando la restricción de ejecución de scripts de la máquina.
+		\item \texttt{\_preparar.ps1} comprueba que Node.js está instalado, instala Playwright globalmente si falta, define la ruta de módulos y descarga el navegador Chromium la primera vez. Es idempotente: si ya está todo, tarda un instante. \texttt{todas} lo ejecuta una sola vez.
+		\item El fichero de la suite (por ejemplo, \texttt{pruebasMotor.js}) delega en \texttt{lanzador.js}, que levanta un servidor HTTP mínimo (solo en 127.0.0.1) sobre la carpeta del proyecto, abre \texttt{index.html} en Chromium sin interfaz, pide a \texttt{Pruebas.listar} las pruebas del grupo y ejecuta cada una con \texttt{Pruebas.ejecutar}.
+		\item El resultado de cada comprobación se imprime como \texttt{OK} o \texttt{FALLO} con su detalle. Los errores de la propia página también cuentan como fallo. El proceso termina con la línea \texttt{RESULTADO: OK} y código de salida 0, o \texttt{RESULTADO: ERROR (\ldots)} y código 1.
+	\end{enumerate}
+	
+	El código de salida convierte las suites en piezas encadenables en un guion o en cualquier sistema de integración. Varias variables de entorno ajustan la ejecución (\texttt{SEMILLAS}, \texttt{TICKS}, \texttt{SIN\_PULSAR}, \texttt{GRABAR}, \texttt{COMPARAR}), y los argumentos opcionales permiten sustituir el setup y el GWI de ejemplo, ubicados en \texttt{pruebas/cartuchos}, por otros.
+	
+	Hay una diferencia entre las dos vías. Las pruebas del editor necesitan ver el \emph{interior} de un módulo que el código de producción no publica (\texttt{baseDescomponer}, que vive dentro de una función cerrada). En lugar de exportar esos interiores en el código real, el lanzador sirve una \emph{copia temporal} del proyecto en la que ese único fichero está parcheado para exportarlos; el código real no cambia. Por eso la suite \texttt{editor} solo puede lanzarse por consola, y también algunas pruebas del grupo \texttt{gwi\_gwc} (las que descargan ficheros). Todo lo demás es idéntico en ambas vías, así que la orden \texttt{todas} cubre un conjunto \emph{igual o mayor} que el de los botones: sí puede lanzarse todo desde la línea de órdenes.
+	
+	\subsection{Servidor local}
+	
+	\texttt{pruebas\textbackslash Servidor.bat} sirve el proyecto por \texttt{http} en el puerto 8080 (o el siguiente libre) y abre \texttt{index.html} en el navegador del usuario. Es la forma de usar la pestaña «Pruebas» sin instalar nada más que Node.js; es también la que usa el propio lanzador por dentro, con el puerto que le asigne el sistema.
+	
+	\section{Equivalencia entre simulador y aparato}
+	\label{sec:pruebas-equivalencia}
+	
+	El motor de estados existe dos veces: en JavaScript (simulador) y en C++ (Mega y ESP32). La pregunta central del proyecto es si ambos se comportan igual. La respuesta se obtiene con una \emph{traza de equivalencia}:
+	
+	\begin{enumerate}
+		\item El simulador juega una partida determinista del cartucho de referencia (el paracaidista que se ha desarrollado en el proyecto) con un guion de pulsaciones fijo, derivado de la semilla, y guarda en \texttt{pruebas/traza\_parachute.json} qué segmentos están visibles tras cada tick.
+		\item El firmware del entorno \texttt{traza-mega} (o \texttt{traza-esp32}) ejecuta el \emph{mismo} guion sobre los motores C++ y vuelca por el puerto serie una línea \texttt{t <bits>} por tick, con un 0 o un 1 por segmento y en el mismo orden.
+		\item El guion \texttt{compararTraza.py} contrasta la referencia con el volcado capturado del monitor serie (solo cuentan las líneas con ese formato) y termina con código 0 si las partidas coinciden tick a tick, o 1 en caso contrario, indicando el primer tick en que divergen.
+	\end{enumerate}
+	
+	En el Mega la traza se ejecutó en el aparato real y los motores resultaron equivalentes; la única diferencia encontrada, un desfase de un tick en el volcado, se explicó por el reloj del director del C++ (el primer tick de la partida se omite porque el borrado de pantalla tarda menos que la pausa) y no por el motor. El mismo programa y la misma referencia sirven para el ESP32: solo cambia la capa de plataforma. El comparador está escrito en Node.js, el mismo requisito que el resto de las pruebas, de modo que no hace falta instalar nada más en el sistema.
+	
+	\section{Pruebas del firmware}
+	\label{sec:pruebas-firmware}
+	
+	El firmware es un único proyecto de PlatformIO con un entorno por combinación de placa y programa; el filtro de ficheros de cada entorno elige la capa de plataforma (\texttt{mega} o \texttt{esp}), el módulo de carga (\texttt{carga\_h} o \texttt{carga\_sd}) y el programa principal. Esto permite que el mismo núcleo y el mismo motor se prueben con diferentes programas de prueba (tabla~\ref{tab:pruebas-entornos}).
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabularx}{\textwidth}{@{} l X @{}}
+			\toprule
+			\textbf{Entorno} & \textbf{Qué comprueba} \\
+			\midrule
+			\texttt{pruebas-mega}, \texttt{pruebas-esp32} & El paracaidista sobre la base común: lectura del GWC, montaje de tablas y juego, con medidas de tiempo y de RAM libre. \\
+			\texttt{pruebas-sd-mega}      & Lo mismo con el cartucho leído de la tarjeta SD. \\
+			\texttt{traza-mega}, \texttt{traza-esp32} & Equivalencia con el simulador (sección \ref{sec:pruebas-equivalencia}). \\
+			\texttt{juego-mega}, \texttt{juego-esp32}, \texttt{juego-sd-mega} & El programa de juego definitivo, no de prueba. \\
+			\texttt{diagsd-mega}          & Diagnóstico de la SD: lista la raíz, abre \texttt{juego.gwc} y vuelca los primeros bytes y el CRC. \\
+			\texttt{pantid-esp32}         & Identificación y medida de la pantalla ILI9341 del ESP32. \\
+			\texttt{prueba\_selector\_mega} & Banco del selector de cartuchos en el Mega. \\
+			\bottomrule
+		\end{tabularx}
+		\caption{Entornos de PlatformIO dedicados a pruebas.}
+		\label{tab:pruebas-entornos}
+	\end{table}
+	
+	Los programas de prueba no saben en qué placa corren: usan la interfaz de plataforma y de carga, y cada entorno aporta su implementación. Eso hace que un fallo en el ESP32 que no aparece en el Mega apunte a la capa de plataforma y no al motor.
+	
+	Como la compilación para cada placa requiere el entorno completo de PlatformIO, durante el desarrollo se usó además un banco de compilación con \emph{stubs} de las bibliotecas externas (\texttt{Arduino.h}, \texttt{pgmspace.h}, \texttt{SPI.h}, las pantallas y \texttt{SdFat.h}). El banco compila y \emph{enlaza} las combinaciones de pruebas, juego y traza para ambas placas y la vía SD; el enlazado es lo importante, porque detecta funciones que una capa declara y otra no define, errores que una simple comprobación de sintaxis deja pasar.
+	
+	\section{Resultados y limitaciones}
+	\label{sec:pruebas-resultados}
+	
+	Las suites del diseñador se ejecutan en unos minutos (las pruebas de juego son las más lentas). A lo largo del proyecto se han detectado varios fallos que afectaban a temas anteriores, principalmente por falta de constancia, no pasar las pruebas al final de cada iteración sino al final de cada fase. En el estado final no hay fallos conocidos.
+		
+	Las suites no sustituyen a las pruebas en el aparato: validan la lógica y los formatos, pero no los tiempos, la memoria libre ni el cableado, que solo el aparato real puede medir. Por eso las dos clases se mantienen y se comparan entre sí mediante la traza de equivalencia.
+	
+	Las pruebas en el aparato han sido superadas tanto en el Mega como en el ESP32 (fondo pintado, traza, lectura de la SD y selector).
+	
+	
 \end{document}

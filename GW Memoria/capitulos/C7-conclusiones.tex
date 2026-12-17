@@ -1,9 +1,70 @@
 \documentclass[../main.tex]{subfiles}
 
 \begin{document}
-\chapter{Conclusiones}
-\label{C:conclusiones}
-
-Contenido del capítulo...
-
+	\chapter{Conclusiones}
+	\label{C:conclusiones}
+	
+	Este capítulo resume lo que se ha conseguido, qué se ha aprendido por el camino y qué queda abierto.
+	
+	\section{Objetivos alcanzados}
+	\label{sec:conclusiones-logros}
+	
+	El objetivo era un motor para juegos de tipo Game \& Watch, con un diseño independiente del lenguaje y una implementación que lo demostrara. El resultado es un sistema completo que cubre todo el recorrido, desde crear el juego hasta jugarlo en un aparato:
+	
+	\begin{itemize}
+		\item \textbf{Un diseñador y simulador} que funciona en el navegador, sin instalación, y permite crear el cartucho de un juego (sprites, segmentos, rutas, aceleración, pausas, fondo), probarlo y generar los ficheros que lo distribuyen.
+		\item \textbf{Un formato de cartucho propio}, el GWC, compacto, con cabecera, comprobación CRC y versionado, que es lo único que necesita el aparato para jugar.
+		\item \textbf{Un motor de estados} descrito primero como algoritmo y escrito después dos veces, en JavaScript y en C++, con comportamiento idéntico comprobado tick a tick.
+		\item \textbf{Firmware para dos plataformas} muy distintas, Arduino Mega y ESP32, sobre un núcleo común y una capa fina de plataforma, de modo que añadir una tercera placa solo exige escribir esa capa.
+		\item \textbf{Un selector de cartuchos} que permite tener varios juegos en una tarjeta SD o en la memoria flash y elegirlos con los botones del propio aparato, y un sistema de distribución que no obliga al usuario final a instalar un entorno de desarrollo.
+		\item \textbf{Un sistema de pruebas} repetible (capítulo~\ref{C:pruebas}), con 49 pruebas del diseñador lanzables por botones o por línea de órdenes y una traza de equivalencia entre simulador y aparato.
+	\end{itemize}
+	
+	\section{Valoración del método}
+	\label{sec:conclusiones-metodo}
+	
+	El desarrollo evolutivo e incremental (capítulo~\ref{C:disenno}) fue una decisión acertada. Muchas de las decisiones importantes no se podían tomar al principio y solo se vieron con claridad al tener algo funcionando: el límite de memoria del Mega, el coste de pintar la pantalla, el desbordamiento de enteros de 16 bits al leer portadas, o que la distribución debía ser un único programa por plataforma y no dos versiones. Un análisis completo previo habría fijado errores que el prototipo, en cambio, dejó ver pronto.
+	
+	Tres prácticas resultaron especialmente rentables:
+	
+	\begin{itemize}
+		\item \textbf{Simular primero.} Resolver cada problema en el simulador, donde depurar es barato, y portarlo después al C++ evitó depurar lógica de juego dentro del microcontrolador.
+		\item \textbf{Convertir cada error en una prueba.} Las suites del capítulo~\ref{C:pruebas} nacieron de fallos reales y hoy impiden que reaparezcan; esto fue decisivo al corregir el selector tras las primeras pruebas en el aparato.
+		\item \textbf{Un único código para lo que se prueba y para lo que se usa.} Que el botón de la pantalla y la orden de consola ejecuten la misma prueba, o que el simulador y el aparato compartan el algoritmo, elimina la divergencia entre lo que se cree que se hace y lo que se hace.
+	\end{itemize}
+	
+	Documentar cada iteración en un diario, aunque ha crecido hasta ocupar cientos de páginas, ha permitido reconstruir el porqué de cada decisión, y es la base de la que se ha extraído esta memoria.
+	
+	\section{Limitaciones}
+	\label{sec:conclusiones-limites}
+	
+	Conviene ser claro con lo que el trabajo no resuelve:
+	
+	\begin{itemize}
+		\item El navegador no puede generar por sí solo un programa para el sistema externo; se aceptó un coste concreto, descrito en la sección~\ref{sec:LimiteNavegador}, y no se ha buscado una solución más ambiciosa.
+		
+		\item La memoria del Mega es muy justa, lo que limita el tamaño y la complejidad de los cartuchos; el ESP32 no tiene ese límite, pero no se ha aprovechado más allá de lo necesario para igualar funciones.
+		\item Las pruebas validan la lógica y los formatos, pero no sustituyen a la medida en el aparato de tiempos, consumo o fiabilidad de la tarjeta. 
+	\end{itemize}
+	
+	El principio claro que hay que tener en cuenta es es que aunque funcione en el emulador puede no ser operativo en una máquina real.
+	
+	\section{Trabajo futuro}
+	\label{sec:conclusiones-futuro}
+	
+	Varias líneas continúan de forma natural lo hecho:
+	
+	\begin{itemize}
+		\item Aprovechar el mayor margen del ESP32 con un compositor gráfico que dibuje por capas, para fondos animados y segmentos móviles.
+		\item Añadir más juegos de ejemplo, que son la mejor prueba del motor y del editor, y recoger la opinión de otras personas sobre la usabilidad del diseñador.
+		\item Soportar nuevas placas escribiendo solo su capa de plataforma, y aprovechar para ensayar otros tipos de pantalla.
+	\end{itemize}
+	
+	\section{Reflexión final}
+	\label{sec:conclusiones-final}
+	
+	Este trabajo ha sido un largo proceso de aprendizaje personal, aprender a manejar gráficos, pelearse con los sistemas externos, pero ante todo, una oportunidad de volver a los problemas de las máquinas con pocos recursos, aquellos con los que empecé a programar: cada byte cuenta y cada decisión tiene un precio visible. 
+	
+	Lo aprendido sobre diseñar formatos, separar plataformas y probar de forma sistemática me parece más valioso que el propio resultado, y es lo que me llevo. Además, el objetivo personal se ha cumplido: ahora puedo volver a jugar en un aparato construido por mí, en una máquina que recuerdo con nostalgia.
+	
 \end{document}

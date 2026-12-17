@@ -30,7 +30,7 @@ La prueba que cerró el Mega (sección~\ref{sec:F07I12}) se repite en el ESP32, 
 \begin{itemize}
 	\item \textbf{El entorno \texttt{traza-esp32}:} \texttt{nucleo/ + esp/ + carga\_h/ + traza/}, con las mismas bibliotecas que \texttt{pruebas-esp32}.
 	\item \textbf{El programa no cambia:} reproduce el flujo de \texttt{jugar()} y ejecuta 300 ticks con el guion determinista de pulsaciones, volcando por el serie el estado visible de los segmentos tras cada uno.
-	\item \textbf{La comparación no cambia:} el mismo \texttt{pruebas/compararTraza.py} contra la misma referencia \texttt{pruebas/traza\_parachute.json}. El desfase del primer tick ya explicado en la sección~\ref{sec:F07I12} (la puerta de reloj del \texttt{dirTick()}) debe aparecer igual: es señal de que la traducción es la misma, no un error.
+	\item \textbf{La comparación no cambia:} el mismo \texttt{pruebas/compararTraza.js} (en Node, con \texttt{pruebas/compararTraza.bat} delante; sustituye al \texttt{.py} inicial para no depender de Python) contra la misma referencia \texttt{pruebas/traza\_parachute.json}. El desfase del primer tick ya explicado en la sección~\ref{sec:F07I12} (la puerta de reloj del \texttt{dirTick()}) debe aparecer igual: es señal de que la traducción es la misma, no un error.
 \end{itemize}
 
 Si la traza sale limpia, los motores del ESP32 no solo \emph{deberían} funcionar como el Mega: están certificados con los mismos datos.
@@ -51,7 +51,7 @@ No toca los programas (\texttt{src/pruebas}, \texttt{src/juego}, \texttt{src/tra
 \begin{enumerate}
 	\item Cablear los cinco botones del \texttt{gws.h} (GPIO 32, 33, 25, 26 y 27, a GND al pulsar).
 	\item \texttt{pio run -e juego-esp32 -t upload}: la pantalla de comprobación (nombre del juego, sprites, botones) y después el juego completo, jugable con los botones y sin rastro ni parpadeo.
-	\item \texttt{pio run -e traza-esp32 -t upload}, volcar la traza por el serie y compararla con \texttt{pruebas/compararTraza.py}: cero desviaciones aparte del desfase del primer tick.
+	\item \texttt{pio run -e traza-esp32 -t upload}, volcar la traza por el serie y compararla con \texttt{pruebas/compararTraza.js}: cero desviaciones aparte del desfase del primer tick.
 	\item Las medidas de tiempo del bucle (min/med/max) y de RAM libre con su mínimo histórico, anotadas y comparadas con las del Mega.
 	\item Compilar los entornos del Mega y comprobar que no cambia nada.
 \end{enumerate}

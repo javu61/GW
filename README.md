@@ -56,7 +56,8 @@ Directorio  sistemas_externos/binarios    : El estante de binarios compilados
     pruebasTeclas.js     Teclas del cartucho y por defecto         (botón + comando)
     cartuchos            Cartuchos propios de las pruebas (setup2/4, GWI, GWB)
     servidor.js          Servidor http del proyecto (ver Servidor.bat)
-    compararTraza.py     Compara la traza del Mega con la del simulador
+    compararTraza.js     Compara la traza del aparato (Mega o ESP32) con la del simulador (Node)
+    compararTraza.bat    Llama a compararTraza.js (la referencia por defecto es traza_parachute.json)
     Lanzar.bat           Lanza una prueba por su nombre
     *.ps1                Scripts de PowerShell que llama lanzar.bat; _preparar.ps1
                          instala Playwright (npm i -g playwright) y el navegador si faltan

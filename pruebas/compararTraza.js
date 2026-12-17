@@ -3,8 +3,8 @@
 // PROPÓSITO
 //   Compara la referencia del simulador (pruebas/traza_parachute.json, la genera el flujo de
 //   equivalenciaGWC.js con la semilla 6699) con el volcado del aparato (las líneas «t <bits>» que
-//   imprimen los entornos traza-mega y traza-esp32 por el puerto serie). Sustituye a
-//   compararTraza.py: solo necesita Node.js, que el proyecto ya exige.
+//   imprimen los entornos traza-mega y traza-esp32 por el puerto serie). Necesita Node.js, que el 
+//   proyecto ya exige.
 //
 // USO
 //   node pruebas\compararTraza.js pruebas\traza_parachute.json volcado.txt

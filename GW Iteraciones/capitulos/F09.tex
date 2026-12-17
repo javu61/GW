@@ -8,7 +8,7 @@
 	
 	La idea en el \textbf{selector de cartuchos} es tener varios GWC en una tarjeta SD, ver la lista, elegir uno y cargarlo en la memoria del aparato, sin depender de la velocidad de lectura de la tarjeta durante la partida ya que el interface SPI es compartido entre pantalla y la SD, por lo que usar uno impide manejar el otro a la vez.
 	
-	La fase se plantea en once iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, las portadas del selector (el formato GWP y sus vistas, iteración de análisis), el desarrollo de las portadas en el PC, el análisis y el desarrollo de la parte que corre en el PC, los dos estados del simulador que dejó el desarrollo, el análisis de viabilidad en el Mega, el desarrollo en el ESP32 y la unificación de la navegación del selector (el punto PA1: las mismas teclas en el PC y en los aparatos). Las portadas van primero a propósito: el formato GWP (I04) y su generación (I05) hay que definirlos y tenerlos antes de que los use el selector, en el PC (I06/I07) o en las placas (I09/I10).
+	La fase se plantea en doce iteraciones: el diseño general, el análisis de la carga a la flash, el cambio de los botones de sistema, las portadas del selector (el formato GWP y sus vistas, iteración de análisis), el desarrollo de las portadas en el PC, el análisis y el desarrollo de la parte que corre en el PC, los dos estados del simulador que dejó el desarrollo, el análisis de viabilidad en el Mega, el desarrollo en el ESP32, la unificación de la navegación del selector (el punto PA1: las mismas teclas en el PC y en los aparatos) y la corrección de los errores que la vuelta de pruebas de la suite destapó. Las portadas van primero a propósito: el formato GWP (I04) y su generación (I05) hay que definirlos y tenerlos antes de que los use el selector, en el PC (I06/I07) o en las placas (I09/I10).
 	
 	
 	\input{capitulos/F09/F09-I01. Selector de cartuchos desde la SD.tex}
@@ -22,5 +22,6 @@
 	\input{capitulos/F09/F09-I09. El selector en el Mega.tex}
 	\input{capitulos/F09/F09-I10. El selector en el ESP32.tex}
 	\input{capitulos/F09/F09-I11. La navegacion del selector.tex}
+	\input{capitulos/F09/F09-I12. Los errores de la vuelta de pruebas.tex}
 	
 \end{document}

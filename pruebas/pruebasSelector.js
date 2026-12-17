@@ -41,7 +41,7 @@
 //   Q5  Los botones: el trío responde por sus nombres nuevos (Start/Stop/Select, F9-I03);
 //       Select detiene la partida y abre el selector; dentro, IZQ (0) sube y DER (4) baja
 //       en la lista, Start (6) elige, Select cierra y el Stop (7) ya no mueve la lista
-//       (PA1, F9-I11). Las teclas 1/2/3 siguen siendo del trío.
+//       (PA1, F9-I11). El trío conserva las teclas del setup (Z/X/C en setup2).
 //
 // Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
 //   pruebas\Lanzar.bat selector
@@ -245,11 +245,11 @@
     const bueno = await _bueno();
     await _montarSD([U.fichero('paracaidas.gwc', bueno)]);
 
-    const jugo = await baseSelector.elegir(0, { jugar: true });
+    const jugo = await baseSelector.elegir(0, { jugar: true });   // F9-I07: elegir devuelve {ok, motivo, copiado}
     await U.esperar(300);
     const enMarcha = juegoDirector.enMarcha && juegoDirector.enMarcha();
-    ok('Q4: elegir con jugar arranca la partida', jugo === true && enMarcha === true,
-      'jugo=' + jugo + ' enMarcha=' + enMarcha);
+    ok('Q4: elegir con jugar arranca la partida', jugo && jugo.ok === true && enMarcha === true,
+      'jugo=' + JSON.stringify(jugo) + ' enMarcha=' + enMarcha);
     const datos = baseDirector.datosCartucho();
     ok('Q4: el cartucho montado es un GWC', datos && datos.tipo === 'GWC', JSON.stringify(datos || {}));
     ok('Q4: el Código GWC del montado desde la partición es el del fichero',
@@ -291,8 +291,8 @@
       const el = document.querySelector('.botonFisico[data-numero="' + n + '"]');
       return el ? el.dataset.tecla : null;
     });
-    ok('Q5: las teclas 1/2/3 siguen siendo del trío (no cambian)',
-      U.igual(teclas, ['1', '2', '3']), JSON.stringify(teclas));
+    ok('Q5: el trío conserva las teclas del setup (Z/X/C, sin cambiar)',
+      U.igual(teclas, ['z', 'x', 'c']), JSON.stringify(teclas));
 
     // La tarjeta, detrás: Start (6) lanza, Select detiene y abre, Stop
     // cicla, Start elige, Select cierra (F9-I06).

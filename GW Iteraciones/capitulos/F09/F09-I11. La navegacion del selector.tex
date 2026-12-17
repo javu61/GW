@@ -44,7 +44,7 @@ El Select conserva el matiz que ya tenía cada superficie: en el PC abre y cierr
 
 En \texttt{baseSelector.js} la navegación se simplifica: se retira la función que buscaba los cursores del estilo activo (\texttt{\_botonesDeNavegacion} y su comprobación de botones presentes) y \texttt{pulsar()} atiende directamente los cuatro números del esquema (0 sube, 4 baja, 6 elige, 8 cierra); el Stop (7) cae de la lista de teclas atendidas. El comentario de cabecera del módulo y el despacho único de botones del director (\texttt{\_pulsarBoton}, que con el selector delante le entrega TODOS los botones) quedan alineados con el nuevo mapa.
 
-La suite del selector (S8) ajusta la Q5 al esquema nuevo: el 4 baja en la lista, el 0 sube (y devuelve el marcado a su sitio), el 7 deja de mover la lista y Start y Select se quedan como estaban. El resto de la suite no cambia de color: la navegación no toca la validación, la copia ni las portadas.
+La suite del selector (S8) ajusta la Q5 al esquema nuevo: el 4 baja en la lista, el 0 sube (y devuelve el marcado a su sitio), el 7 deja de mover la lista y Start y Select se quedan como estaban. El resto de la suite no cambia de color: la navegación no toca la validación, la copia ni las portadas. La vuelta de pruebas COMPLETA de la suite destapó tres errores ajenos a la navegación, con iteración propia: la~\ref{sec:F09I12}.
 
 \subsection{El aparato Externo}\label{sec:F09I11Aparato}
 

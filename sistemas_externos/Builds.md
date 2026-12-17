@@ -16,3 +16,4 @@ fichero es el historial de lo que era cada build; no viaja en los ZIP.
 | 6     | 2026 12 16 | Fase 9: diagnostico del retrato por el serie - el emparejamiento del GWP cuenta lo que ve (.gwp en la raiz, pareja buscada, tamano y cabecera en hex) |
 | 7     | 2026 12 16 | Fase 9: fix del desbordamiento de TAM_GWP - en el AVR el int es de 16 bits y 320x240x2 se trunca (esperaba 4294955032); aritmetica (uint32_t) en los tamanos del GWP |
 | 8     | 2026 12 16 | Fase 9: el retrato del GWP pasa a llamarse miniatura (codigo del banco, PC y LaTeX renombrados: cargaSdMiniatura*, pintarMiniatura, GWP_MINIATURA, TAM_MINIATURA); el serie dice "miniatura de X pintada en N ms" |
+| 9     | 2026 12 17 | Fase 9: fix del fin por VIDA - sin iconos de vida declarados la familia esta vacia y la partida terminaba en el primer tick (el mecanismo muerte ya exigia familia); mismo guard en estados.cpp que en el motor del PC |

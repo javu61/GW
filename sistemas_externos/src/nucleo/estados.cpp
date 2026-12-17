@@ -671,10 +671,14 @@ bool meTerminada() { return terminada; }
 static void comprobarFin() {
   if (terminada) return;
   if (configCartucho.finMecanismo == 1) {
-    bool ninguno = true;
-    for (uint8_t k = 0; k < nFamV && ninguno; k++)
-      if (visible[famV[k]]) ninguno = false;
-    if (ninguno) { terminada = true; Serial.println(F("Partida terminada (mecanismo vida)")); }
+    // F9-I11: la familia de vida debe EXISTIR (como en la muerte); con
+    // nFamV == 0 la partida terminaria en el primer tick.
+    if (nFamV > 0) {
+      bool ninguno = true;
+      for (uint8_t k = 0; k < nFamV && ninguno; k++)
+        if (visible[famV[k]]) ninguno = false;
+      if (ninguno) { terminada = true; Serial.println(F("Partida terminada (mecanismo vida)")); }
+    }
   } else if (configCartucho.finMecanismo == 2) {
     if (nFamM > 0) {
       bool todos = true;

@@ -1256,7 +1256,11 @@ var juegoMotorEstados = (function () {
     if (terminada || configFin.mecanismo === null) return;
     var segs = _lista();
     if (configFin.mecanismo === finEnum.vida) {
-      if (_familiaIconos(segs, tiposEnum.vida).every(function (s) {
+      // F9-I11: la familia debe EXISTIR (como en la muerte). Sin iconos
+      // de vida declarados, every() de un array vacio seria true y la
+      // partida terminaria en el primer tick.
+      var famV = _familiaIconos(segs, tiposEnum.vida);
+      if (famV.length > 0 && famV.every(function (s) {
         return !s.visible;
       })) {
         terminada = true;

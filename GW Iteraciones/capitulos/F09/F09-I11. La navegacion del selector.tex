@@ -49,3 +49,15 @@ La suite del selector (S8) ajusta la Q5 al esquema nuevo: el 4 baja en la lista,
 \subsection{El aparato}\label{sec:F09I11Aparato}
 
 El banco del Mega (F9-I09) ya usaba exactamente este esquema (IZQ sube, DER baja, Start elige, Select re-explora), as\'i que no lleva cambio de c\'odigo ni de build: esta iteraci\'on lo ratifica como decisi\'on de dise\~no y deja de ser un accidente del banco. El desarrollo del ESP32 (F9-I10, pendiente de soldar el conector de la SD) incorporar\'a el mismo mapa desde el principio; su plan, que a\'un describ\'ia Stop ciclando y cursores, se ha re-referenciado a esta iteraci\'on.
+
+\subsection{La vuelta de pruebas de la suite}\label{sec:F09I11Pruebas}
+
+Con el cambio en el banco, la suite S8 completa (Q1 a Q10) destapó TRES errores que no eran de la navegación pero dormían en el código, y que esta iteración arregla:
+
+\begin{itemize}
+	\item \textbf{El fin por VIDA sin familia (motor y firmware):} con un cartucho que declara \texttt{fin: \{mecanismo: <<vida>>\}} pero SIN segmentos de vida, la familia de iconos está vacía y \texttt{every()} de un array vacío vale true: la partida terminaba EN EL PRIMER TICK y todos los checks que jugaban (Q4, Q5, Q7, Q8) se quedaban sin partida. El mecanismo de muerte ya exigía familia presente; el de vida no. Arreglado en los DOS lados para no romper la equivalencia: \texttt{juegoMotorEstados.js} (el \texttt{\_comprobarFin} del PC) y \texttt{estados.cpp} (el \texttt{comprobarFin} del aparato). Es cambio de C++ compilable: \textbf{GW\_BUILD 8$\rightarrow$9}.
+	\item \textbf{\texttt{montarGWC} devolvía false al remontar el mismo cartucho:} su resultado era una heurística (nombre o tipo distintos) heredada del atajo de <<ya cargado>> que retiró la F9-I07; al Encender con la marca de un cartucho que acababa de jugar, el remontado devolvía false y la partida no arrancaba. Ahora el resultado es directamente el de \texttt{\_procesarGWC} (true montado, false no válido).
+	\item \textbf{El corte simulado con cartucho de un solo bloque:} la copia comprueba el corte DESPUÉS de escribir cada bloque de 4\,KB, pero un cartucho de laboratorio (238 bytes) cabe entero en UN bloque: \texttt{escrito} saltaba de 0 a \texttt{tam} y la condición (escrito a mitad y sin acabar) nunca se cumplía. Ahora la copia comprueba ANTES de escribir el bloque que cruzaría la mitad, así aborta con cartuchos de cualquier tamaño.
+\end{itemize}
+
+La suite se alinea también: la Q4 admite el contrato de \texttt{elegir} de la F9-I07 (devuelve \texttt{\{ok, motivo, copiado\}}) y la Q5 comprueba que el trío conserva las teclas que declara el setup (Z/X/C en el \texttt{setup2}, donde están explícitas desde siempre; las 1/2/3 por defecto solo salen cuando el setup no declara tecla).

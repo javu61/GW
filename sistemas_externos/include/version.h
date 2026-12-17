@@ -11,6 +11,6 @@
 #ifndef VERSION_H
 #define VERSION_H
 
-#define GW_BUILD 8
+#define GW_BUILD 9
 
 #endif  // VERSION_H

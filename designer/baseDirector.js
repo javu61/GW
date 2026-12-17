@@ -2588,12 +2588,10 @@ var baseDirector = (function () {
    */
   async function montarGWC(nombre, bytes) {
     const fichero = new File([bytes], nombre, { type: 'application/octet-stream' });
-    const tipoAntes = cartucho ? cartucho.tipo : null;
-    const nombreAntes = cartucho ? cartucho.nombre : null;
-    await _procesarGWC(fichero);
-    const ok = cartucho && cartucho.tipo === 'GWC' &&
-      (cartucho.nombre !== nombreAntes || tipoAntes !== 'GWC');
-    return ok;
+    // F9-I11: el resultado es el de _procesarGWC (true montado, false no
+    // valido). La heuristica anterior (nombre o tipo distintos) devolvia
+    // false al REMONTAR el mismo cartucho y Encender no volvia a jugar.
+    return (await _procesarGWC(fichero)) === true;
   }
 
   /**

@@ -685,17 +685,20 @@ var baseSelector = (function () {
     let escrito = 0;
     while (escrito < tam) {
       const n = Math.min(TAM_BLOQUE, tam - escrito);
+      // Corte simulado (F9-I01): la copia muere a mitad. Se comprueba
+      // ANTES de escribir el bloque que cruzaria la mitad (F9-I11), asi
+      // tambien aborta con un cartucho de UN SOLO bloque (menor que el
+      // TAM_BLOQUE, el caso del laboratorio). La marca ya está
+      // invalidada: al arrancar se entra en el selector.
+      if (corteSimulado && escrito + n > Math.floor(tam / 2)) {
+        if (_debug()) console.warn('[selector] corte simulado a los ' + escrito + ' bytes');
+        return false;
+      }
       const trozo = await entrada.file.slice(escrito, escrito + n).arrayBuffer();
       flash.set(new Uint8Array(trozo), escrito);
       escrito += n;
       _pintarProgreso('COPIANDO ' + _recortar(_tituloDe(entrada.nombre), 20), escrito, tam, portada);
       await _respirar();
-      if (corteSimulado && escrito >= Math.floor(tam / 2) && escrito < tam) {
-        // Corte simulado (F9-I01): la copia muere a mitad. La marca ya
-        // está invalidada: al arrancar se entra en el selector.
-        if (_debug()) console.warn('[selector] corte simulado a los ' + escrito + ' bytes');
-        return false;
-      }
     }
     return true;
   }

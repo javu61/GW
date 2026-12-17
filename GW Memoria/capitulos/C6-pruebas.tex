@@ -124,7 +124,7 @@
 	\begin{enumerate}
 		\item El simulador juega una partida determinista del cartucho de referencia (el paracaidista que se ha desarrollado en el proyecto) con un guion de pulsaciones fijo, derivado de la semilla, y guarda en \texttt{pruebas/traza\_parachute.json} qué segmentos están visibles tras cada tick.
 		\item El firmware del entorno \texttt{traza-mega} (o \texttt{traza-esp32}) ejecuta el \emph{mismo} guion sobre los motores C++ y vuelca por el puerto serie una línea \texttt{t <bits>} por tick, con un 0 o un 1 por segmento y en el mismo orden.
-		\item El guion \texttt{compararTraza.js} (en Node, para no depender de Python) contrasta la referencia con el volcado capturado del monitor serie (solo cuentan las líneas con ese formato) y termina con código 0 si las partidas coinciden tick a tick, o 1 en caso contrario, indicando el primer tick en que divergen.
+		\item El guion \texttt{compararTraza.js} contrasta la referencia con el volcado capturado del monitor serie (solo cuentan las líneas con ese formato) y termina con código 0 si las partidas coinciden tick a tick, o 1 en caso contrario, indicando el primer tick en que divergen.
 	\end{enumerate}
 	
 	En el Mega la traza se ejecutó en el aparato real y los motores resultaron equivalentes; la única diferencia encontrada, un desfase de un tick en el volcado, se explicó por el reloj del director del C++ (el primer tick de la partida se omite porque el borrado de pantalla tarda menos que la pausa) y no por el motor. El mismo programa y la misma referencia sirven para el ESP32: solo cambia la capa de plataforma. El comparador está escrito en Node.js, el mismo requisito que el resto de las pruebas, de modo que no hace falta instalar nada más en el sistema.

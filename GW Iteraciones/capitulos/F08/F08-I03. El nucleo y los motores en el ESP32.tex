@@ -30,7 +30,7 @@ La prueba que cerró el Mega (sección~\ref{sec:F07I12}) se repite en el ESP32, 
 \begin{itemize}
 	\item \textbf{El entorno \texttt{traza-esp32}:} \texttt{nucleo/ + esp/ + carga\_h/ + traza/}, con las mismas bibliotecas que \texttt{pruebas-esp32}.
 	\item \textbf{El programa no cambia:} reproduce el flujo de \texttt{jugar()} y ejecuta 300 ticks con el guion determinista de pulsaciones, volcando por el serie el estado visible de los segmentos tras cada uno.
-	\item \textbf{La comparación no cambia:} el mismo \texttt{pruebas/compararTraza.js} (en Node, con \texttt{pruebas/compararTraza.bat} delante; sustituye al \texttt{.py} inicial para no depender de Python) contra la misma referencia \texttt{pruebas/traza\_parachute.json}. El desfase del primer tick ya explicado en la sección~\ref{sec:F07I12} (la puerta de reloj del \texttt{dirTick()}) debe aparecer igual: es señal de que la traducción es la misma, no un error.
+	\item \textbf{La comparación no cambia:} el mismo \texttt{pruebas/compararTraza.js} contra la misma referencia \texttt{pruebas/traza\_parachute.json}. El desfase del primer tick ya explicado en la sección~\ref{sec:F07I12} (la puerta de reloj del \texttt{dirTick()}) debe aparecer igual: es señal de que la traducción es la misma, no un error.
 \end{itemize}
 
 Si la traza sale limpia, los motores del ESP32 no solo \emph{deberían} funcionar como el Mega: están certificados con los mismos datos.

@@ -20,96 +20,92 @@ Designer y cambian con cada cartucho; no se listan.
 \textbf{Cabeceras (\texttt{include/}).} Cada una declara UN contrato;
 la implementación la elige el entorno:
 
+\textbf{\texttt{carga.h}} --- c\'omo llegan los bytes del cartucho al c\'odigo com\'un. Lo incluyen el n\'ucleo y los \texttt{main}; las implementaciones son \texttt{carga\_h} (el cartucho en flash) y \texttt{carga\_sd} (la tarjeta SD):
+
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{carga.h} --- cómo llegan los bytes del cartucho al núcleo:
-	\begin{itemize}[label=\textbf{---}]
-		\item Implementación por vía:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{carga\_h}: el cartucho en flash.
-			\item \texttt{carga\_sd}: la tarjeta SD.
-		\end{itemize}
-		\item Funciones generales:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{cargaTamano}
-			\item \texttt{cargaByte}
-			\item \texttt{cargaPrecachear}
-		\end{itemize}
-		\item Funciones de la vía SD:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{cargaSdListar}
-			\item \texttt{cargaSdAbrir}
-			\item \texttt{cargaSdMiniaturaAbrir} / \texttt{Fila} / \texttt{Cerrar}
-		\end{itemize}
-	\end{itemize}
-	
-	\item \texttt{plataforma.h} --- lo que el común pide del entorno (pantalla y botones):
-	\begin{itemize}[label=\textbf{---}]
-		\item \texttt{pantallaIniciar}
-		\item \texttt{pantallaAncho} / \texttt{Alto} / \texttt{Color}
-		\item \texttt{pantallaTexto}
-		\item \texttt{pantallaRect}
-		\item \texttt{pantallaPixeles}
-		\item \texttt{ramLibre}
-		\item \texttt{botonesLeer}
-		\item \texttt{botonesDefinidos}
-		\item \texttt{botonPuerto}
-		\item \texttt{botonTexto}
-	\end{itemize}
-	
-	\item \texttt{grafico.h} --- el motor gráfico, una implementación por placa:
-	\begin{itemize}[label=\textbf{---}]
-		\item \texttt{grafIniciar}
-		\item \texttt{grafSegmento}
-		\item \texttt{grafPresentar}
-	\end{itemize}
-	
-	\item \texttt{director.h} --- el director, traducción de \texttt{juegoDirector.js}:
-	\begin{itemize}[label=\textbf{---}]
-		\item \texttt{dirIniciar}
-		\item \texttt{dirTick}
-		\item \texttt{dirPulsar}
-		\item \texttt{dirDesencolar}
-		\item \texttt{dirAleatorio}
-		\item \texttt{dirPausaVigente}
-		\item \texttt{dirRutaLanzada}
-		\item \texttt{dirMaxRutas}
-	\end{itemize}
-	
-	\item \texttt{tablas.h} --- las tablas del GWC y el estado de la partida (definidas en \texttt{nucleo/cartucho.cpp}):
-	\begin{itemize}[label=\textbf{---}]
-		\item Lectura:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{byteEn}
-			\item \texttt{u16En}
-			\item \texttt{u32En}
-		\end{itemize}
-		\item Validación:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{validarCartucho}
-			\item \texttt{parsearCartucho}
-		\end{itemize}
-		\item Motores:
-		\begin{itemize}[label=\textbf{---}]
-			\item \texttt{mgIniciar}
-			\item \texttt{mgFijarSegmento}
-			\item \texttt{mgPresentar}
-			\item \texttt{meIniciar}
-			\item \texttt{meTick}
-			\item \texttt{meTerminada}
-		\end{itemize}
-	\end{itemize}
-	
-	\item \texttt{comprobacion.h} --- las pantallas de texto:
-	\begin{itemize}[label=\textbf{---}]
-		\item \texttt{pruebaBotones}
-		\item \texttt{pantallaArranque}
-		\item \texttt{ajusteVigente}
-	\end{itemize}
-	
-	\item \texttt{gws.h} --- el setup del aparato (pines de pantalla y botones), escrito a mano mientras el GWS del Generador no los emita; lo leen las capas de plataforma.
-	
-	\item \texttt{version.h} --- el número de build (manual; sube con cada cambio de código; el historial vive en \texttt{Builds.md}).
+	\item \texttt{cargaTamano} Tamano total del GWC en bytes.
+	\item \texttt{cargaByte} Un byte del cartucho.
+	\item \texttt{cargaPrecachear} Aviso del nucleo al modulo de carga (F6-I25): el bloque [dir, dir+tam) va a leerse MUCHO durante el juego (las mascaras de los sprites del Bloque 2). La carga desde flash (carga\_h) no tiene que hacer nada; la carga desde la SD (carga\_sd) lo copia a RAM para que el juego no dependa del bus de la tarjeta. El nucleo solo avisa: donde van los bytes lo decide cada carga.
+	\item \texttt{cargaVia} La via del cartucho (F6-I26): "h" (de la flash, el gwc.h) o "sd" (de la tarjeta). La declara cada modulo de carga: version.h no la lleva, asi nunca puede estar desactualizada.
+	\item \texttt{cargaSdListar} Lista los cartuchos de la tarjeta. NO valida: por cada .gwc lee SOLO el principio (cabecera y Bloque 0) para sacar el nombre del juego.
+	\item \texttt{cargaSdAbrir} Elige el fichero a cargar: cierra el anterior, invalida cache y sector y abre el nuevo. El nucleo sigue leyendo por cargaByte sin saber nada.
+	\item \texttt{cargaSdMiniaturaAbrir} Abre la miniatura del GWP companero (F9-I04) para pintarla en streaming sin retenerla en RAM: busca el .gwp del mismo nombre base (segundo intento con el nombre del juego, por si la tarjeta corto el fichero a 8.3), valida solo su formato (GWP+1, bloque 0 de 30720 bytes; SIN CRC) y situa la lectura en el primer pixel.
+	\item \texttt{cargaSdMiniaturaFila} Lee la siguiente tanda de pixeles de la miniatura, DIRECTO sobre el destino (sin buffer propio; tandas de 40 px en el banco del Mega).
+	\item \texttt{cargaSdMiniaturaCerrar} Suelta el fichero de la miniatura.
 \end{itemize}
+
+\textbf{\texttt{comprobacion.h}} --- las pantallas de texto del aparato (la prueba de botones y la pantalla de arranque por partida):
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{pruebaBotones} La prueba de botones del aparato, al arrancar: los botones del gws.h en cualquier orden; Start (6) dos veces la termina sin acabar.
+	\item \texttt{pantallaArranque} La pantalla de arranque del cartucho: nombre y CRC, resolucion, botones y ajuste de velocidad. Start (6) devuelve JUGAR; con un error de comprobacion, Start no hace nada.
+	\item \texttt{ajusteVigente} El ajuste de velocidad elegido, que se conserva entre partidas mientras el aparato este encendido.
+\end{itemize}
+
+\textbf{\texttt{director.h}} --- el director, la traducci\'on de \texttt{juegoDirector.js} (el reloj, la entrada y el azar):
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{dirIniciar} Partida nueva: pausa del cartucho con el ajuste de usuario encima (F6-I14), semilla, contadores y cola limpia. NO toca la pantalla (F6-I15): el CLS lo hace jugar() antes de meIniciar.
+	\item \texttt{dirTick} El tick si toca (por millis): motores y aceleracion. No bloquea nunca.
+	\item \texttt{dirPulsar} Recibe el mapa de botonesLeer (bit n = boton n): detecta los bordes de bajada y los encola (FIFO, tapa de 8).
+	\item \texttt{dirHayPulsacion} Indica si hay pulsaciones sin consumir (las consume el motor de estados).
+	\item \texttt{dirDesencolar} El numero fisico del boton mas antiguo de la cola.
+	\item \texttt{dirPendientes} Diagnostico: pulsaciones sin consumir.
+	\item \texttt{dirAleatorio} El PRNG (F3-I4): bits altos del generador de 16 bits; vale para max $\leq$ 256.
+	\item \texttt{dirRutaLanzada} El motor de rutas lo llama al encender una ruta (F4-I2): sube el maximo.
+	\item \texttt{dirMaxRutas} El maximo de rutas simultaneas vigente.
+	\item \texttt{dirPausaBase} La pausa que declara el cartucho, SIN el ajuste de usuario (F6-I14): la pantalla de comprobacion la escala.
+	\item \texttt{dirPausaVigente} Diagnostico de la prueba (F4-I2): la pausa vigente.
+\end{itemize}
+
+\textbf{\texttt{grafico.h}} --- el motor gr\'afico, una implementaci\'on por placa (\texttt{grafico\_mega} y \texttt{grafico\_esp}):
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{grafIniciar} Dibuja la escena inicial: el fondo liso o la imagen del Bloque 5 (Mega, F6-I22); la imagen y el compositor (ESP32, F6-I91).
+	\item \texttt{grafSegmento} Enciende o apaga UN segmento.
+	\item \texttt{grafPresentar} Vuelca lo pendiente a la pantalla (en el Mega no hace nada, F6-I08).
+\end{itemize}
+
+\textbf{\texttt{plataforma.h}} --- lo que el c\'odigo com\'un pide del entorno (la pantalla y los botones); las implementaciones viven en \texttt{mega/} y \texttt{esp/}:
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{pantallaIniciar} Inicia la pantalla: cada placa la suya (ID, SPI, pines).
+	\item \texttt{pantallaAncho} Ancho de la pantalla en pixeles.
+	\item \texttt{pantallaAlto} Alto de la pantalla en pixeles.
+	\item \texttt{pantallaColor} Convierte un color RGB a RGB565.
+	\item \texttt{pantallaTexto} Texto de las pantallas del nucleo (F6-I14, I15), a la escala PANTALLA\_TAM\_TEXTO. La fuente propia del selector (F7-I01) sustituira a la base.
+	\item \texttt{pantallaRect} Un rectangulo liso: el resalte de la lista del selector y los fondos (F9-I09).
+	\item \texttt{pantallaPixeles} RGB565 crudo a la pantalla, en bloque: la miniatura del GWP pintada en streaming (setAddrWindow + pushColors/writePixels, F9-I09).
+	\item \texttt{ramLibre} La medida de RAM libre, de cada placa (F6-I09).
+	\item \texttt{botonesLeer} Los botones del aparato (F6-I10): un bit por numero fisico del GWS (bit n = boton n); los pines vienen del gws.h.
+	\item \texttt{botonesDefinidos} Mapa de bits: bit n = boton n definido en el gws.h.
+	\item \texttt{botonPuerto} El pin de un boton.
+	\item \texttt{botonTexto} El nombre corto de un boton (del GWS).
+\end{itemize}
+
+\textbf{\texttt{tablas.h}} --- las tablas del GWC y el estado de la partida (definidas en \texttt{nucleo/cartucho.cpp}):
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{byteEn} Lee un byte del GWC (helper del nucleo, apoyado en carga.h).
+	\item \texttt{u16En} Lee un entero de 16 bits (little-endian) del GWC en la posicion i.
+	\item \texttt{u32En} Lee un entero de 32 bits (little-endian) del GWC en la posicion i.
+	\item \texttt{validarCartucho} Valida el cartucho: cabecera "GWC1", tamano declarado y CRC del cuerpo. El resultado queda en cartuchoValidado.
+	\item \texttt{parsearCartucho} Recorre los bloques del GWC y rellena las tablas (config, sprites, segmentos, secuencia y fondo).
+	\item \texttt{mgIniciar} Pone todos los estados de los segmentos a falso (F6-I06).
+	\item \texttt{mgFijarSegmento} Fija el estado de un segmento, como el simulador.
+	\item \texttt{mgPresentar} Llama a grafSegmento por cada cambio pendiente (F6-I09).
+	\item \texttt{meIniciar} Inicia el motor de estados (F6-I11/I12): busca al jugador y lo enciende.
+	\item \texttt{meTick} Un paso del juego, en el orden del simulador (F5-I15, F6-I12).
+	\item \texttt{meTerminada} Indica si la partida ha terminado (F6-I12): el director detiene el reloj.
+\end{itemize}
+
+\textbf{\texttt{gws.h}} --- el setup del aparato (pines de pantalla y
+botones), escrito a mano mientras el GWS del Generador no los emita; lo
+leen las capas de plataforma.
+
+\textbf{\texttt{version.h}} --- el n\'umero de build (manual; sube con
+cada cambio de c\'odigo; el historial vive en \texttt{Builds.md}).
+
 
 
 \textbf{Núcleo (\texttt{src/nucleo/}).} Agnóstico de placa:

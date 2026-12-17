@@ -19,22 +19,27 @@ los módulos de autoría y lo leen los del juego; nada viaja por
 parámetros.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{cargar}
-	\item \texttt{limpiar}
-	\item \texttt{segmentos}
-	\item \texttt{sprites}
-	\item \texttt{fondo}
-	\item \texttt{fijarFondo}
-	\item \texttt{fijarReglas} / \texttt{reglas}
-	\item \texttt{fijarFin} / \texttt{finDeCartucho}
-	\item \texttt{fijarSecuencia} / \texttt{secuenciaDeCartucho}
-	\item \texttt{fijarPausas} / \texttt{pausasDeCartucho}
-	\item \texttt{fijarAceleracion} / \texttt{aceleracionDeCartucho}
-	\item \texttt{fijarRutas} / \texttt{rutasDeCartucho}
-	\item \texttt{encolar}
-	\item \texttt{colaPulsaciones}
+	\item \texttt{encolar} Encola una pulsación de botón (número físico). Si la cola está llena, la descarta y devuelve false: quien llama puede avisar (diagnóstico GW\_DEBUG del que llama, no de aquí).
+	\item \texttt{cargar} Deja en memoria las listas de un GWI (lo llama la carga del cartucho). Los fantasmas de unión (tipo 99) no van a memoria: son solo informativos en el JSON.
+	\item \texttt{limpiar} Fuera las listas de un cartucho anterior (recarga). También fuera las reglas y las pulsaciones sin consumir: nada del cartucho anterior contamina la siguiente partida.
+	\item \texttt{fijarReglas} Guarda la configuración de reglas del cartucho cargado (hoy: si combina dos teclas, \{ combinar: bool \}). El motor de estados la consulta en cada tick.
+	\item \texttt{fijarFin} Guarda el MECANISMO DE FIN de partida del cartucho cargado (F3-I11, v12.5): es una PROPIEDAD del cartucho — viaja en el campo << fin >> del GWI, no como segmento — y el motor de estados la lee al iniciar. Formato: \{ mecanismo: 'vida'|'muerte'| 'contador', contador: 1-4 \} (contador solo con mecanismo 'contador'); null = sin definir.
+	\item \texttt{finDeCartucho} El mecanismo de fin del cartucho cargado (\{ mecanismo, contador \} o null). Lo lee el motor al iniciar la partida.
+	\item \texttt{fijarSecuencia} Guarda la SECUENCIA del cartucho cargado (animación periódica): \{ ticks: periodo en ticks, segmentos: [hasta 5 ids] \} o null.
+	\item \texttt{secuenciaDeCartucho} La secuencia del cartucho cargado (\{ ticks, segmentos \} o null). La lee el motor al iniciar la partida.
+	\item \texttt{fijarPausas} Guarda las PAUSAS del cartucho cargado (F4-I2): \{ simulador: ms, externo: ms \} o null.
+	\item \texttt{pausasDeCartucho} Las pausas del cartucho cargado (\{ simulador, externo \} o null). Las lee el Director al arrancar y al programar ticks.
+	\item \texttt{fijarAceleracion} Guarda la ACELERACIÓN del cartucho cargado (F4-I2): \{ cada, resta, minimo \} o null.
+	\item \texttt{aceleracionDeCartucho} La aceleración del cartucho cargado (\{ cada, resta, minimo \} o null). La lee el Director en cada tick de partida.
+	\item \texttt{fijarRutas} Guarda la política de RUTAS del cartucho cargado (F4-I2): \{ aumentarCada: N \} o null.
+	\item \texttt{rutasDeCartucho} La política de rutas del cartucho cargado (\{ aumentarCada \} o null). La lee el Director al contar lanzamientos.
+	\item \texttt{colaPulsaciones} Devuelve la cola de pulsaciones pendientes (el motor las consume en cada tick).
+	\item \texttt{fijarFondo} Guarda la imagen de fondo (img\_f) del cartucho cargado.
+	\item \texttt{segmentos} Lista de segmentos del cartucho cargado.
+	\item \texttt{sprites} Lista de sprites del cartucho cargado.
+	\item \texttt{fondo} Imagen de fondo (img\_f) del cartucho cargado.
+	\item \texttt{reglas} Configuración de reglas del cartucho cargado.
 \end{itemize}
-
 
 \subsection*{baseExtractor.js --- la extracción de la imagen}
 
@@ -44,15 +49,20 @@ conectividad-8, reagrupación de las uniones). Se usa solo desde
 \texttt{baseDescomponer}, al descomponer un GWB.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{verificarBN}
-	\item \texttt{leerImagen}
-	\item \texttt{extraerBN}
-	\item \texttt{componentes}
-	\item \texttt{reagrupar}
-	\item \texttt{crearUnionFind}
-	\item \texttt{buscar}
-	\item \texttt{unir}
-	\item \texttt{hex}
+	\item \textbf{Utilidades (locales al módulo)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_hex} Color $\rightarrow$ '\#RRGGBB' (para el mensaje de intrusos).
+		\item \texttt{\_leerImagen} Imagen en memoria $\rightarrow$ píxeles (canvas, RGBA); el alfa se mezcla con blanco (F5-I15, E8).
+		\item \texttt{\_componentes} Componentes conexas de una máscara (conectividad 8) con caja y lista de píxeles.
+		\item \texttt{\_crearUnionFind} Estructura unir/buscar para las reagrupaciones (con su \_buscar interna).
+	\end{itemize}
+	\item \textbf{API pública}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{UMBRAL\_RUIDO} Constante: las componentes menores de 4 px son ruido y se descartan.
+		\item \texttt{verificarBN} Img $\rightarrow$ null si es B/N puro, o mensaje con los colores intrusos (bloqueante, máximo 8 en el mensaje, ordenado por píxeles).
+		\item \texttt{extraerBN} Img $\rightarrow$ base = \{ ancho, alto, comps, indicePixel, ruido \}: componentes elementales y mapa píxel $\rightarrow$ componente; el ruido ($<$ UMBRAL\_RUIDO) se descarta contando con aviso.
+		\item \texttt{reagrupar} (base, uniones) $\rightarrow$ \{ sprites, grupos \}: fusiona por pares de índices (union-find), sprites únicos por huella EXACTA (dimensiones + píxeles, nada de << casi iguales >>), orden determinista arriba-abajo e izquierda-derecha, sprites numerados img\_NNN por primera aparición. Las uniones con índices inexistentes avisan y se ignoran.
+	\end{itemize}
 \end{itemize}
 
 \subsection*{baseGraficos.js --- el dibujo del mapa de autoría}
@@ -62,14 +72,19 @@ presentados con el color de su tipo o de sus relaciones. Lo usa
 \texttt{baseDescomponer} para el mapa y la pantalla de la autoría.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{fijarFondo}
-	\item \texttt{fijarSegmentos}
-	\item \texttt{pixelesDe}
-	\item \texttt{escalaDe}
-	\item \texttt{DibujarFondo}
-	\item \texttt{DibujarSegmento}
+	\item \textbf{Públicas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{fijarFondo} La imagen de fondo (img\_f) para DibujarFondo.
+		\item \texttt{fijarSegmentos} La lista residente de segmentos.
+		\item \texttt{DibujarFondo} El fondo estirado al canvas, sobre blanco opaco (base siempre visible).
+		\item \texttt{DibujarSegmento} Un segmento estirado por eje (vecino más cercano): negro puro o color del tipo.
+	\end{itemize}
+	\item \textbf{Locales}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_escalaDe} Escala por eje del canvas destino.
+		\item \texttt{\_pixelesDe} Píxeles de un sprite (canvas o PNG).
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{baseDescomponer.js --- la autoría}
 
@@ -80,50 +95,160 @@ GWI. Es el corazón de la pestaña de autoría; lo arranca
 \texttt{baseDirector} al cargar un GWB o un GWI.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{inicializar}
-	\item \texttt{arrancar}
-	\item \texttt{reset}
-	\item \texttt{reconstruir}
-	\item \texttt{refrescar}
-	\item \texttt{alPulsarMapa}
-	\item \texttt{alMoverMapa}
-	\item \texttt{alSoltarMapa}
-	\item \texttt{mostrarPanel}
-	\item \texttt{camposDe}
-	\item \texttt{aplicarEleccion}
-	\item \texttt{unirMarcados}
-	\item \texttt{unirGrupos}
-	\item \texttt{hacerDigito}
-	\item \texttt{hacerContador}
-	\item \texttt{separarAgrupado}
-	\item \texttt{crearFicticio}
-	\item \texttt{fusionarGrupos}
-	\item \texttt{registrarCambio}
-	\item \texttt{registrarCambios}
-	\item \texttt{deshacer}
-	\item \texttt{rehacer}
-	\item \texttt{invertirEntrada}
-	\item \texttt{reproducirCambios}
-	\item \texttt{verificarYGuardar}
-	\item \texttt{verificarReferencias}
-	\item \texttt{guardarGWI}
-	\item \texttt{guardarGWIEnDisco}
-	\item \texttt{formatearGWI}
-	\item \texttt{cargarAutoria}
-	\item \texttt{cargarListas}
-	\item \texttt{asegurarCartucho}
-	\item \texttt{sincronizarDirector}
-	\item \texttt{sincronizarSecuencia}
-	\item \texttt{pintarMapa}
-	\item \texttt{listaMotor}
-	\item \texttt{pintarPantallaAutoria}
-	\item \texttt{pintarGWI}
-	\item \texttt{segId}
-	\item \texttt{resolverEnlace}
-	\item \texttt{listar}
-	\item \texttt{segmentos}
+	\item \textbf{Arranque y estado}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{arrancar} Arranca la autoría de un cartucho (GWB o GWI).
+		\item \texttt{reset} Limpia el estado (recargar cartucho/setup).
+		\item \texttt{cargarListas} Listas del GWI al puente (comunListas).
+		\item \texttt{repintarAparato} Repinta el aparato (F5-I10: tras cambiar img\_f en la ficha).
+		\item \texttt{inicializar} Cablea los eventos del mapa (una vez).
+	\end{itemize}
+	\item \textbf{Identificación de grupos}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_segId} Id legible seg\_NNN (o F0N si es ficticio).
+		\item \texttt{\_grupoDeComp} Grupo actual de un índice de componente.
+		\item \texttt{\_grupoDelPixel} Grupo de un píxel del mapa.
+		\item \texttt{\_resolverEnlace} Enlace (índice) $\rightarrow$ segId legible.
+		\item \texttt{\_propsDe} Props por componente (crea las por defecto).
+		\item \texttt{\_camposDe} Enlaces válidos para un tipo.
+		\item \texttt{numeroDe} / \texttt{numRuta} / \texttt{numContador} Nº de lista, de ruta y de contador de un grupo.
+	\end{itemize}
+	\item \textbf{Ficticios y jerarquía (dígito/contador/unión)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_clasificarBarras} Las SIETE barras de un << 8 >> por geometría.
+		\item \texttt{esBarraDeDigito} / \texttt{esDigitoDeContador} / \texttt{esAbsorbido} Pertenencia a un dígito, contador o unión.
+		\item \texttt{digitoDeBarra} / \texttt{contadorDeDigito} / \texttt{ficticioAbsorbente} El dueño de una barra, dígito o absorbido.
+		\item \texttt{\_piezaDe} La pieza visible que maneja el editor.
+		\item \texttt{\_barrasDe} Las siete barras de un dígito, con letras.
+		\item \texttt{\_cajaPresentable} Caja envolvente de un dígito/contador.
+		\item \texttt{aportantes} / \texttt{fusionarGrupos} / \texttt{firmaPieza} / \texttt{imagenFusionada} La imagen fusionada de una pieza (OR de píxeles, dibujada una sola vez por firma).
+	\end{itemize}
+	\item \textbf{Historial (deshacer/rehacer)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{registrarCambio} / \texttt{registrarCambios} Registra una acción (atómica, con << antes >>).
+		\item \texttt{registrarCambioDerivado} Igual, marcada auto:true (inversa derivada de la verificación): se deshace y rehace con su acción.
+		\item \texttt{\_esBloqueDeFicha} El alta de la ficha del cartucho no se deshace.
+		\item \texttt{\_deshacerBloque} / \texttt{\_rehacerBloque} Deshacen o rehacen un bloque del historial.
+		\item \texttt{\_reproducirCambios} Reproduce un historial sobre el estado de nacimiento (carga de GWI y fallback legacy).
+		\item \texttt{quitarParUnion} / \texttt{invertirEntrada} Inversas estructurales de unir/baja.
+		\item \texttt{deshacer} / \texttt{rehacer} Deshace y rehace la última acción atómica.
+	\end{itemize}
+	\item \textbf{Reconstrucción y listas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_motivoNoUnible} Por qué una lista de piezas no puede unirse (dígitos, contadores); null si se puede.
+		\item \texttt{\_reconstruir} Re-agrupa con las uniones vigentes y fusiona las props de los miembros.
+		\item \texttt{refrescar} / \texttt{refrescarInfo} Repinta mapa, aparato y panel de información.
+		\item \texttt{resumen} Nº de segmentos e imágenes (panel del Editor).
+		\item \texttt{direccionesDeJugador} Direcciones que usan los segmentos de jugador (¿cabe el juego en otro estilo?, F5-I21).
+	\end{itemize}
+	\item \textbf{Lista de segmentos (pestaña Segmentos y Sprites, F5-I7)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pintarListaSegmentos} Las cinco sublistas con su imagen.
+		\item \texttt{filaDeLista} / \texttt{agregarSublista} / \texttt{usosDeSprite} Una fila, una sublista con título y los usos de un sprite.
+		\item \texttt{\_abrirEnEditor} Pulsar una fila: el segmento en el Editor.
+		\item \texttt{segmentos} / \texttt{listar} Las listas (fantasmas incluidos) y su vuelco.
+		\item \texttt{colorRGB} / \texttt{relacionadosDe} / \texttt{entrantesDe} / \texttt{listaMotor} Colores de relación y lista para el baseGraficos.
+	\end{itemize}
+	\item \textbf{Composición del aparato}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_fijarEscalaAparato} Escala de la pantalla del aparato.
+		\item \texttt{\_pixelesDeImagen} Lee los píxeles de una imagen en memoria.
+		\item \texttt{pintarFondoAparato} Fondo (ColorFondo + img\_f estirada).
+		\item \texttt{pintarSegmentoAparato} Un segmento en negro puro, escalado.
+		\item \texttt{pintarPantallaAutoria} Fondo solo (GWB) o composición (GWI/guardado).
+		\item \texttt{pintarGWI} Presentación de un GWI cargado.
+	\end{itemize}
+	\item \textbf{Mapa de objetos}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_pintarMapa} Dibuja el mapa de trabajo.
+		\item \texttt{\_puntoDe} Píxel del mapa bajo el puntero.
+		\item \texttt{alPulsarMapa} / \texttt{alMoverMapa} / \texttt{alSoltarMapa} Clic, selección múltiple por recuadro y fin.
+		\item \texttt{\_unirGrupos} Une grupos (elección o marcados).
+		\item \texttt{\_unirMarcados} Unión en lote de los marcados por recuadro.
+	\end{itemize}
+	\item \textbf{Ficticios de edición}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_crearFicticio} Da de alta un ficticio (dígito/contador/cartucho).
+		\item \texttt{\_separarAgrupado} Separa una pieza (inversa del agrupado).
+		\item \texttt{hacerDigito} / \texttt{hacerContador} << Hacer dígito >> y << Hacer contador >>.
+	\end{itemize}
+	\item \textbf{Ficha del cartucho y campos del Director}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{esCartucho} / \texttt{cartuchoDe} / \texttt{asegurarCartucho} El segmento de cartucho (único ficha).
+		\item \texttt{\_finDelCartucho} Mecanismo de fin de la ficha.
+		\item \texttt{secuenciaDelCartucho} / \texttt{sincronizarSecuencia} La Secuencia de la ficha.
+		\item \texttt{pausasDelCartucho} / \texttt{aceleracionDelCartucho} / \texttt{rutasDelCartucho} Pausas, aceleración y política de rutas.
+		\item \texttt{\_sincronizarDirector} Copia los campos del panel a la ficha.
+	\end{itemize}
+	\item \textbf{Enlaces y panel de propiedades}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_aplicarEleccion} Aplica el destino clicado en el mapa.
+		\item \texttt{\_verificarReferencias} Enlaces que apuntan a segmentos extintos.
+		\item \texttt{\_moverNumero} Subir/Bajar el número de un segmento.
+		\item \texttt{\_mostrarPanel} Panel de propiedades (todo el UI de autoría).
+	\end{itemize}
+	\item \textbf{Verificación y generación}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{verificarYGuardar} Botón << Verificar y Guardar >>: verificar + topes (aviso) + guardar GWI.
+		\item \texttt{generarGWIyGWC} Botón << Generar GWS+GWB+GWI+GWC >> (F5-I17 M9): verificar + topes BLOQUEANTES + GWC + su GWS + GWI con el Código GWC.
+		\item \texttt{prepararGWC} F6-I04 (Generador): las mismas comprobaciones y el GWC montado para un destino, SIN estampar nada (el par del Editor no se toca).
+		\item \texttt{generarGWCcartucho} El << Guardar GWC >> de la pestaña Cartucho (F9-I05): la misma puerta de prepararGWC y SOLO la salida a la SD: GWS + GWC y, si la ficha tiene img\_m, su GWP de portada; sin img\_m, aviso y sin GWP.
+		\item \texttt{\_cambiosSinAplicar} F5-I17 (M12): << Generar pide Aplicar >> — si el setup tiene cambios sin aplicar, no se genera.
+		\item \texttt{\_ctxVerificacion} El contexto que pide baseCartucho para verificar (helpers y tablas de aquí).
+		\item \texttt{\_avisoTopes} Presenta los avisos de tope de 255.
+		\item \texttt{\_nombreFichero} Nombre de fichero saneado: el nombre del cartucho (F5-I17 M10).
+		\item \texttt{\_descargarGWC} Descarga el fichero .gwc generado (con su nombre; F5-I17 M10).
+		\item \texttt{\_descargarGWS} Descarga el GWS del setup vigente junto al GWC (F5-I17 M9), sin los informativos del último GWC (F5-I21).
+		\item \texttt{\_montarGWI} Monta el JSON del GWI (con la autoría).
+		\item \texttt{\_guardarGWI} Validaciones de contexto y delega en baseCartucho.guardarGWI.
+		\item \texttt{cargarAutoria} Reproduce el historial de un GWI (precarga).
+		\item \texttt{numeroDeCambios} F5-I17 (M3): acciones de la autoría en curso (sin contar el alta de la ficha del cartucho).
+	\end{itemize}
+	\item \textbf{Otras funciones internas (lista completada en F5-I14)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_esBarraDeDigito} ¿Es este grupo una BARRA de un dígito (F4-I9)? Las barras se agruparon: dejaron de ser manejables en el editor (no se pintan en el mapa ni se seleccionan; clicarlas selecciona su dígito), pero siguen existiendo como segmentos con sus sprites: el GWI las lleva porque el motor enciende cada barra por separado.
+		\item \texttt{\_esDigitoDeContador} ¿Es este grupo un DÍGITO agrupado por un contador (F4-I9 v3)? Igual que las barras del dígito: deja de ser manejable en el editor (no se pinta ni se selecciona; clicarlo selecciona su contador) pero sigue viajando en el GWI — el motor enciende las barras reales de cada posición.
+		\item \texttt{\_contadorDeDigito} El CONTADOR dueño de un dígito (o null si es dígito libre).
+		\item \texttt{\_digitoDeBarra} El DÍGITO dueño de una barra (o null si es barra libre).
+		\item \texttt{\_ficticioAbsorbente} La PIEZA (ficticio de UNIÓN) que ABSORBIÓ a un grupo (v4), o null.
+		\item \texttt{\_esAbsorbido} ¿Está este grupo ABSORBIDO por una unión (v4)? Los absorbidos no se manejan ni se pintan; tampoco viajan en el GWI.
+		\item \texttt{\_aportantes} Los grupos que APORTAN píxeles a una pieza (v4.6):
+		\item \texttt{\_fusionarGrupos} Dibuja en un único canvas, recortado a una caja, la unión (OR) de los píxeles de varios grupos: negro sobre blanco.
+		\item \texttt{\_firmaPieza} FIRMA de composición de una pieza (v4.7):
+		\item \texttt{\_imagenFusionada} Devuelve la imagen de una pieza (cartucho, unión, dígito o contador), materializándola una sola vez y guardándola en caché dentro del ficticio. Para los dígitos y contadores la caché lleva su firma de composición y se redibuja si cambia.
+		\item \texttt{\_registrarCambio} Registra una acción INDIVIDUAL:
+		\item \texttt{\_registrarCambios} Registra una acción del historial, atómica:
+		\item \texttt{\_quitarParUnion} Quita un par de la lista de uniones, en CUALQUIER de los dos órdenes (inversa de "unir").
+		\item \texttt{\_invertirEntrada} Aplica la INVERSA de una entrada del historial usando el valor previo guardado en "antes" (props) o la operación estructural opuesta (unir retira el par, separar lo re-añade). Solo se invierten entradas con "antes" (o unir/separar): las legacy sin antes se deshacen por replay, nunca a ciegas.
+		\item \texttt{\_propPorDefecto} Propiedades de un segmento recién nacido (todas por defecto):
+		\item \texttt{\_numeroDe} Número (posición) de un segmento numerable dentro de su familia ('inicio', 'vida' o 'muerte'). SISTEMA COHERENTE DE 1..N, renumerando en cada cambio: la familia se ordena por "orden" y desempate por posición en grupos (determinista); el número de cada uno es su POSICIÓN en ese orden. Subir o bajar mueve el "orden" relativo, y al recalcular todos quedan 1..N sin huecos ni duplicados: cambiar un número es reordenar la lista entera.
+		\item \texttt{\_numRuta} Número de ruta de un segmento de inicio.
+		\item \texttt{\_numContador} Número de contador de un segmento vida/muerte.
+		\item \texttt{\_refrescarInfo} Repinta el panel de información (F5-I7):
+		\item \texttt{\_filaDeLista} Fila de la lista:
+		\item \texttt{\_usosDeSprite} Número de segmentos que usan un sprite (deduplicación:
+		\item \texttt{\_agregarSublista} Añade una sublista con su título al contenedor.
+		\item \texttt{\_colorRGB} Convierte un color hex "\#RRGGBB" a componentes [r, g, b].
+		\item \texttt{\_relacionadosDe} Segmentos enlazados (SALIENTES) con el seleccionado:
+		\item \texttt{\_entrantesDe} Grupos cuyo enlace apunta DIRECTAMENTE al seleccionado (sus "anteriores": quién depende de él). Solo el salto inmediato, sin expandir hacia atrás (una cadena entera pintada de magenta confundiría más de lo que aclara). Barrido directo de los props de todos los grupos mirando los campos del tipo de cada dueño — la matriz de inversos solo cubre direcciones de jugador y no hace falta aquí. Se pintan en MAGENTA (el naranja chocaría con el color de tipo de vida/muerte). El azul prevalece si un grupo es ambas cosas (ciclo de dos): lo que va HACIA delante manda.
+		\item \texttt{\_listaMotor} Construye la lista residente del baseGraficos desde los grupos:
+		\item \texttt{\_refrescar} Refresca todo el estado visible:
+		\item \texttt{\_alPulsarMapa} Pulsación en el mapa:
+		\item \texttt{\_alMoverMapa} Movimiento con el botón pulsado:
+		\item \texttt{\_alSoltarMapa} Al soltar:
+		\item \texttt{\_esCartucho} ¿El grupo es el segmento de CARTUCHO (F3-I11)? La ficha que alberga las características del cartucho (hoy: el mecanismo de fin de partida). No es arte: nunca se presenta en pantalla y no participa en uniones ni agrupaciones.
+		\item \texttt{\_cartuchoDe} El segmento de CARTUCHO vigente, o null (F3-I11).
+		\item \texttt{\_secuenciaDelCartucho} La SECUENCIA como PROPIEDAD DEL CARTUCHO (duodécima iteración):
+		\item \texttt{\_sincronizarSecuencia} ESCRIBE la Secuencia en el PUENTE (corrección del 23-10-2026):
+		\item \texttt{\_pausasDelCartucho} Las PAUSAS como PROPIEDAD DEL CARTUCHO (F4-I2):
+		\item \texttt{\_aceleracionDelCartucho} La ACELERACIÓN como PROPIEDAD DEL CARTUCHO (F4-I2):
+		\item \texttt{\_rutasDelCartucho} La política de RUTAS como PROPIEDAD DEL CARTUCHO (F4-I2):
+		\item \texttt{\_asegurarCartucho} ASEGURA que existe el segmento de CARTUCHO (F3-I11):
+		\item \texttt{\_hacerDigito} HACER DÍGITO (F4-I9 v3):
+		\item \texttt{\_hacerContador} HACER CONTADOR (F4-I9 v3):
+		\item \texttt{\_generarPar} El cuerpo de << Generar >>: se monta todo en memoria y los ficheros se descargan al final (atomicidad del par).
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{basePack.js --- los paquetes de ficheros}
 
@@ -133,15 +258,28 @@ resto del programa solo habla de PACK. Lo usan \texttt{baseDirector}
 (cargar paquetes) y \texttt{baseDescomponer} (descargar el GWI).
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{verificarPACK}
-	\item \texttt{nombreFichero}
-	\item \texttt{esPACK}
-	\item \texttt{leerPACK}
-	\item \texttt{construirPACK}
-	\item \texttt{guardarPACK}
-	\item \texttt{descargarBlob}
+	\item \textbf{Interfaz pública (despachan según TIPO\_COMPRESION)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{verificarPACK} Comprueba que la librería del formato está cargada.
+		\item \texttt{nombreFichero} Añade al nombre base la extensión del formato.
+		\item \texttt{esPACK} Dice si un nombre de fichero es un paquete (por extensión).
+		\item \texttt{leerPACK} Abre un File de paquete y devuelve sus ficheros como Blob.
+		\item \texttt{construirPACK} Construye el paquete (Blob) desde una lista de entradas.
+		\item \texttt{guardarPACK} Construye el paquete y lo descarga; devuelve el tamaño.
+		\item \texttt{descargarBlob} Fuerza la descarga de un Blob con un nombre.
+	\end{itemize}
+	\item \textbf{Formato ZIP (JSZip)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_verificarZIP} Comprueba que JSZip está cargado (lanza error si no).
+		\item \texttt{\_leerZIP} Abre un ZIP y devuelve sus ficheros como Blob.
+		\item \texttt{\_construirZIP} Construye el ZIP (Blob) desde una lista de entradas.
+	\end{itemize}
+	\item \textbf{Internas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_formatoEnUso} Devuelve el formato activo, comprobando que está implementado.
+		\item \texttt{\_tamanoDe} Bytes de una entrada (Blob o texto UTF-8).
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{baseCartucho.js --- los formatos de cartucho}
 
@@ -152,30 +290,140 @@ verificación (cabeceras, CRC, límites de la tabla). Lo usan
 (ocupación de memoria), \texttt{baseGenerador} y las pruebas.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{leerCartucho}
-	\item \texttt{abrirPACK}
-	\item \texttt{validarComunes}
-	\item \texttt{validarGWB}
-	\item \texttt{validarGWI}
-	\item \texttt{guardarGWI}
-	\item \texttt{guardarGWB}
-	\item \texttt{verificarCartucho}
-	\item \texttt{leerGWC}
-	\item \texttt{generarGWC}
-	\item \texttt{validarTopes}
-	\item \texttt{viajanEnGWC}
-	\item \texttt{estadistica}
-	\item \texttt{limitarValor}
-	\item \texttt{avisosDeResolucion}
-	\item \texttt{ocupacionMemoria}
-	\item \texttt{textoUsoMemoria}
-	\item \texttt{textoKB}
-	\item \texttt{escalar}
-	\item \texttt{cargarImagen}
-	\item \texttt{imagenBlob}
-	\item \texttt{revocarURLs}
+	\item \textbf{Utilidades de ficheros}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{leerJSON} Lee un fichero y lo parsea como JSON.
+		\item \texttt{crearURL} / \texttt{revocarURLs} Crea object URLs de ficheros y las revoca todas.
+		\item \texttt{cargarImagen} Carga un fichero como imagen.
+		\item \texttt{\_cargarImagenAux} Carga una imagen opcional (null si falta o falla).
+		\item \texttt{imagenBlob} Convierte una imagen en un PNG (Blob).
+	\end{itemize}
+	\item \textbf{Lectura de GWB / GWI}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_construirMapaFicheros} Mapa nombre $\rightarrow$ fichero de la carpeta o del paquete.
+		\item \texttt{\_elegirJSONCartucho} Elige el .json a cargar (GWC $>$ GWI $>$ GWB).
+		\item \texttt{validarComunes} Contrato de ENTRADA común a GWB y GWI (img\_s obligatoria; img\_f e img\_m opcionales; estilo: el cartucho manda, heredado del setup si falta; teclas de botones válidas, 1/2/3 solo en el trío A/B/R; F5-I17 M8 + F5-I19).
+		\item \texttt{validarGWB} Validación ESPECÍFICA, llama a validarComunes.
+		\item \texttt{validarGWI} Validación ESPECÍFICA, llama a validarComunes.
+		\item \texttt{\_esColorRGB} ¿Es un color << \#RRGGBB >>? (ColorFondo, F5-I14).
+		\item \texttt{\_bytesDeColor} Bytes R, G, B de un << \#RRGGBB >> (blanco por defecto).
+		\item \texttt{\_validarTamanoImgS} Avisa si img\_s y img\_f difieren de tamaño.
+		\item \texttt{leerCartucho} Lectura completa: JSON, validación despachada por tipo e imágenes (F5-I19: sin tipo esperado; estilo nullable si no hay setup).
+		\item \texttt{abrirPACK} Abre un paquete de cartucho (delega en basePack.leerPACK).
+	\end{itemize}
+	\item \textbf{Grabación del GWI}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_nombreBase} Base de los nombres guardados: el nombre del cartucho saneado (F5-I17 M10).
+		\item \texttt{\_formatearGWI} Serializa el GWI en JSON compacto.
+		\item \texttt{guardarGWI} Guarda el GWI en paquete (avisos y bloqueo del botón).
+		\item \texttt{\_guardarGWIEnDisco} Monta las entradas del GWI y las guarda (basePack.guardarPACK).
+		\item \texttt{\_formatearGWB} Serializa el GWB (solo lo que un GWB declara).
+		\item \texttt{guardarGWB} Guarda el GWB en paquete (F5-I10: JSON + imágenes).
+	\end{itemize}
+	\item \textbf{Verificación del diseñador}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{verificarCartucho} Recorre los grupos y devuelve errores y avisos (delega en una función por regla).
+	\end{itemize}
+	\item \textbf{Grabación del GWC}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{generarGWC} Orquesta el ensamblado del fichero binario.
+		\item \texttt{\_montarConfiguracion} Bloque 1: Director y fin (lo no declarado, nulo).
+		\item \texttt{\_montarSprites} Bloque 2: máscaras de 1 bit escaladas.
+		\item \texttt{\_montarSegmentos} Bloque 3: registros fijos de 32 bytes.
+		\item \texttt{\_montarSecuencias} Bloque 4: la Secuencia (opcional).
+		\item \texttt{\_montarFondo} Bloque 5: el fondo en RGB565 o paleta, ya escalado (F6-I18).
+		\item \texttt{\_montarDatosGenerales} Bloque 0: nombre, estilo, pantalla, conteos, fondo, reglas, direcciones.
+		\item \texttt{\_montarCabecera} Cabecera con código << \#HHHH\# >> y tamaño.
+		\item \texttt{validarTopes} Comprueba el tope de 255 elementos por índice.
+		\item \texttt{\_viajanEnGWC} Qué segmentos y sprites viajan al GWC.
+		\item \texttt{escalar} Sprite $\rightarrow$ máscara de 1 bit escalada a la pantalla. (F5-I21: exportada; el ajuste de resolución del editor usa el MISMO redondeo que el GWC.).
+		\item \texttt{indiceDe} Id legible $\rightarrow$ índice de 1 byte (0xFF = nulo).
+		\item \texttt{bloque} Estructura común de un bloque.
+		\item \texttt{\_crc16} CRC-16/CCITT-FALSE del cuerpo del GWC (F5-I14).
+		\item \texttt{\_codigoDeCRC} Retorna el texto del CRC como << \#HHHH\# >>.
+		\item \texttt{estadistica} Texto con el tamaño final y su desglose.
+	\end{itemize}
+	\item \textbf{Lectura del GWC (autocontenida)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{leerGWC} Valida y reconstruye listas y configuración.
+		\item \texttt{\_crearLectorBytes} Lectores little-endian sobre un array de bytes.
+		\item \texttt{\_validarCabeceraGWC} Valida la cabecera: tamaño mínimo, identificador << GWC >>, versión, tamaño declarado y CRC. Cualquier desviación es un error explícito.
+		\item \texttt{\_abrirBloqueGWC} Abre un bloque: valida que su dirección esté dentro del fichero, que sea del tipo esperado y que su contenido no desborde.
+		\item \texttt{\_leerDatosGeneralesGWC} Bloque 0: nombre, estilo, pantalla, conteos, color de fondo, reglas y direcciones de los 6 bloques.
+		\item \texttt{\_mecanismoDeFin} Código de fin $\rightarrow$ mecanismo (error si es desconocido).
+		\item \texttt{\_leerConfiguracionGWC} Bloque 1: pausas, aceleración, política de rutas y fin (8 uint16; nulo = no declarado).
+		\item \texttt{\_leerSpritesGWC} Bloque 2: tabla de direcciones (4 por sprite, al registro de máscara dentro del contenido) y máscaras (ancho 2, alto 2, ⌈ancho/8⌉ bytes por fila apiladas, bit más significativo a la izquierda, 1 = negro).
+		\item \texttt{\_leerSegmentosGWC} Bloque 3: registros fijos de 32 bytes. Los índices vuelven a ids legibles; el nulo (0xFF) deja el campo sin poner (el GWI no lleva sobras: los defaults no viajan).
+		\item \texttt{\_leerSecuenciasGWC} Un paso de la lectura cada una.
+		\item \texttt{\_leerFondoGWC} Bloque 5: el fondo, formatos 1/2/3 y 10 PNG (o null).
+	\end{itemize}
+	\item \textbf{Otras funciones internas (lista completada en F5-I14)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_crearURL} Crea una object URL para un fichero y la anota para revocarla al limpiar.
+		\item \texttt{\_leerJSONsLegibles} Lee todos los .json indicados; los que no se puedan leer se saltan con aviso en consola.
+		\item \texttt{\_elegirPorPrioridad} Elige el JSON de mayor prioridad de tipo (GWC $>$ GWI $>$ GWB).
+		\item \texttt{\_describirTiposEncontrados} Texto que dice exactamente qué << tipo >> declara cada JSON leído (nada silencioso cuando ninguno es válido).
+		\item \texttt{\_lineaDeCampo} Línea JSON de un campo simple:  "clave": valor.
+		\item \texttt{\_lineaDeLista} Lista con UNA línea por elemento (sprites, segmentos, botones...).
+		\item \texttt{\_lineaDeAutoria} Sección de autoría: historial a una línea por acción + contador.
+		\item \texttt{\_lineasOpcionales} Líneas de los campos opcionales que el GWI sí trae.
+		\item \texttt{\_verificarReferenciasColgantes} Un enlace que no resuelve a NINGÚN grupo existente es un ERROR bloqueante (referencia colgante): nunca en silencio.
+		\item \texttt{\_verificarInversosDeDirecciones} Inverso de las direcciones del jugador:
+		\item \texttt{\_verificarInversoDeUnaDireccion} Comprueba (y completa si falta) el inverso de UNA dirección de un jugador.
+		\item \texttt{\_verificarInversosDeColision} Inverso de la colisión:
+		\item \texttt{\_verificarSegmentosUnoAUno} Revisa cada segmento según su tipo.
+		\item \texttt{\_verificarEnlacesPropios} Los enlaces del tipo deben apuntar a un segmento que exista y que no sea él mismo.
+		\item \texttt{\_verificarCadenaDeRuta} Avisos sobre cadenas: inicios que no llevan a ningún sitio, contadores sin cadena, mezcla de siguiente y bifurcación.
+		\item \texttt{\_verificarJugador} Todo jugador necesita ALGUNA dirección (sin ninguna es imposible de mover: bloqueante) y algún punto que choque contra él (aviso: sin eso no se puede perder la partida).
+		\item \texttt{\_verificarColisionDeclarada} Colisiones:
+		\item \texttt{\_verificarDigito} Dígito: las SIETE barras (barra\_a..g) puestas y de tipo juego.
+		\item \texttt{\_verificarContador} Contador:
+		\item \texttt{\_verificarAdicional} Tipos adicionales (fuera del juego):
+		\item \texttt{\_recogerApuntadosPorCadena} Raíces de todos los grupos a los que alguna cadena (siguiente/salvado/muerte) apunta.
+		\item \texttt{\_verificarAcompanantes} Acompañantes:
+		\item \texttt{\_completarInversoDeAcompanante} Calcula B.mostradoJunto = A si falta; avisa si apunta a otro.
+		\item \texttt{\_verificarReglasDeSecundario} Solo tipo juego, sin cadena ni colisión, que nadie lo apunte y que no sea principal a la vez.
+		\item \texttt{\_retirarAcompanantesHuerfanos} Un << mostrado junto a >> cuyo principal ya no lo apunta se retira (como los inversos al deshacer enlaces).
+		\item \texttt{\_verificarBarrasDeDigitos} Las barras no se comparten entre dígitos (error) y no participan en rutas ni colisiones (aviso: solo aportan su gráfico al contador).
+		\item \texttt{\_verificarDigitosDeContadores} Un dígito solo puede ser posición de UN contador (si no, dos contadores escribirían las mismas barras).
+		\item \texttt{\_verificarFichaDeCartucho} Debe haber exactamente UNA ficha de cartucho y con mecanismo de fin declarado. Los mecanismos son excluyentes: con segmentos de vida/muerte el fin por contador es un error.
+		\item \texttt{\_verificarMecanismoDeFin} Coherencia del mecanismo de fin con lo que el cartucho tiene en pantalla.
+		\item \texttt{\_verificarFinPorContador} Fin por contador:
+		\item \texttt{\_verificarSecuenciaDeCartucho} Secuencia: cada segmento existe y es juego/inicio/adicional; con segmentos, los ticks deben ser $\geq$ 1.
+		\item \texttt{\_verificarDirectorDeCartucho} Campos del Director:
+		\item \texttt{\_verificarJugadoresYRutas} Al menos UN jugador (sin él no hay partida: bloqueante) y al menos un inicio de ruta (aviso).
+		\item \texttt{\_byteDe} Un byte como array.
+		\item \texttt{\_u16LE} Uint16 little-endian como array de 2 bytes.
+		\item \texttt{\_u32LE} Uint32 little-endian como array de 4 bytes.
+		\item \texttt{\_textoGWC} Texto ASCII como array de bytes.
+		\item \texttt{\_concatenar} Concatena varios arrays/Uint8Array en un único Uint8Array.
+		\item \texttt{\_numeroODefecto} Valor numérico o su valor por defecto si falta (undefined/null).
+		\item \texttt{\_byteOpcional} Un campo opcional del GWI como byte:
+		\item \texttt{\_escalasDePantalla} Escala por eje de la imagen fuente a la pantalla declarada.
+		\item \texttt{\_pixelesDeSprite} Píxeles RGBA de un sprite (canvas del editor, o Image pasada por un canvas efímero).
+		\item \texttt{\_propiedadesDeSegmento} Byte de propiedades de un segmento:
+		\item \texttt{\_idDeSegmentoGWC} Id legible de un segmento a partir de su índice.
+		\item \texttt{\_leerRegistroDeSegmentoGWC} Un registro de segmento del Bloque 3 como objeto con la forma del editor.
+	\end{itemize}
+	\item \textbf{Límites de campos por fichero (F5-I16)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{revisarValores} Limita en memoria los campos de un fichero (GWB, GWI, GWC o GWS) con su tabla y devuelve los avisos.
+		\item \texttt{limitarValor} Un valor numérico acotado a [mínimo, máximo]; no toca nulos ni no numéricos.
+		\item \texttt{\_aplicarLimite} Aplica un límite de la tabla a un campo de un objeto y compone el aviso.
+		\item \texttt{\_avisosDeResolucion} Validación BLOQUEANTE de la resolución (M5, F5-I16): fuera de 320$\times$240..1024$\times$600 el fichero no carga ni se genera.
+	\end{itemize}
+	\item \textbf{Memoria del hardware (F5-I20, MA02): campo opcional << memoria >> \{RAM, FLASH\} en KB}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{memoriaNoCero} Solo los subcampos válidos y distintos de 0 de una << memoria >> (o null): lo que se serializa.
+		\item \texttt{memoriaEfectiva} Memoria al CARGAR un cartucho: la suya por subcampo manda sobre la del setup previo (F5-I21: luego solo vive en el Setup).
+		\item \texttt{memoriaSinUltimos} Copia de la memoria SIN los informativos del último GWC (F5-I21): la que se guarda en un GWS.
+		\item \texttt{textoUsoMemoria} Lo usado de un tipo de memoria: << 4.2 KB (2 \%) >> (informativos del Setup, F5-I21).
+		\item \texttt{textoKB} Solo el tamaño, sin porcentaje: << 4.2 KB >> (ficha de Cartucho, F5-I21).
+		\item \texttt{ocupacionMemoria} Texto << RAM: 4 de 216 KB (2 \%) $\cdot$ FLASH: \ldots{} >> de lo usado frente a la memoria efectiva (null si no hay memoria).
+		\item \texttt{\_revisarMemoria} Avisa de los subcampos inválidos de << memoria >>, los trata como 0 y quita los ceros.
+		\item \texttt{\_memoriaValida} True si un subcampo es un entero $\geq$ 0.
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{baseSelector.js --- el selector de cartuchos en el PC}
 
@@ -187,33 +435,66 @@ pestaña del selector en el editor y la red de seguridad de las
 pruebas S8 (Q1--Q10).
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{inicializar}
-	\item \texttt{abrir}
-	\item \texttt{cerrar}
-	\item \texttt{estaActivo}
-	\item \texttt{pulsar}
-	\item \texttt{explorar}
-	\item \texttt{elegir}
-	\item \texttt{encender}
-	\item \texttt{montarCarpeta}
-	\item \texttt{cargarFicheros}
-	\item \texttt{eliminar}
-	\item \texttt{guardarParticion}
-	\item \texttt{cargarParticion}
-	\item \texttt{limpiarFlash}
-	\item \texttt{fijarCorteSimulado}
-	\item \texttt{lista}
-	\item \texttt{indiceActual}
-	\item \texttt{sdMontada}
-	\item \texttt{marcaActual}
-	\item \texttt{tamParticion}
-	\item \texttt{bytesParticion}
-	\item \texttt{copiando}
-	\item \texttt{seleccionar}
-	\item \texttt{portadas}
-	\item \texttt{leerGWP}
-	\item \texttt{miniaturaActual}
-	\item \texttt{cargarMiniatura}
+	\item \texttt{\_debug} ¿Está la depuración activa? Llave global GW\_DEBUG (index.html).
+	\item \texttt{\_crc16} CRC-16/CCITT-FALSE (las mismas constantes del GWC: polinomio 0x1021, inicial 0xFFFF, sin reflejar y sin xor final). Copia local: el módulo es autocontenido para su futuro puerto a C++.
+	\item \texttt{\_codigoDeCRC} El código << \#HHHH\# >> que corresponde a un CRC.
+	\item \texttt{\_filtrarSD} Filtra lo que NO es cartucho ni portada de la tarjeta (F9-I01; los GWP entran desde F9-I05): sin extensión .gwc/.gwp, ocultos (que empiezan por punto) y de tamaño cero.
+	\item \texttt{\_tituloDe} Nombre visible del cartucho: el del fichero sin la extensión (F9-I01).
+	\item \texttt{\_clavePortada} La CLAVE de emparejamiento GWC/GWP (F9-I05): el nombre base sin extensión, en minúsculas (FAT32 no distingue mayúsculas).
+	\item \texttt{\_guardarMarca} La marca a la NVS simulada (localStorage; si no hay, solo en memoria).
+	\item \texttt{\_recuperarMarca} Recupera la marca guardada (al cargar la página).
+	\item \texttt{\_invalidarMarca} Invalida la marca (lo PRIMERO de cada copia, F9-I02).
+	\item \texttt{\_borrarParticion} La partición vuelve a vacía (todo a 0xFF, como tras un borrado).
+	\item \texttt{\_borrarSectores} Borra SOLO los sectores de 4 KB que va a ocupar un cartucho de tam bytes (F9-I07): cada borrado de sector es caro en el ESP32, no se toca la partición entera si el cartucho es pequeño. Los bytes por detrás del cartucho quedan como estén (inertes: la marca solo cubre el cartucho).
+	\item \texttt{\_leerCabeceraYBloque0} Lee la cabecera y el Bloque 0 de los primeros bytes de un GWC.
+	\item \texttt{\_validarEntrada} Valida una entrada de la SD COMPLETA (F9-I01): cabecera, CRC, Bloque 0, resolución y botones contra la máquina, y tamaño contra la partición. Lee el fichero POR TROZOS (el CRC necesita el cuerpo entero, pero no se retiene el fichero completo en memoria: el aparato hará lo mismo leyendo por sectores).
+	\item \texttt{\_tieneBoton} ¿Tiene el estilo de la máquina los botones 0..3 (cursores)?
+	\item \texttt{\_botonesDeNavegacion} Botón que SUBE y botón que BAJA en el estilo activo (F9-I06).
+	\item \texttt{\_texto} Escribe un texto con la fuente de mapa de bits. Los caracteres que no están en la fuente se pintan como hueco. Devuelve la x al terminar.
+	\item \texttt{\_anchoTexto} Ancho en píxeles de un texto pintado con la fuente.
+	\item \texttt{\_recortar} Recorta un texto a lo que cabe en maxCar caracteres (con '..').
+	\item \texttt{\_pintar} Pinta el selector en el canvas del aparato: fondo liso, título en invertido, la lista paginada con el elemento seleccionado resaltado y una línea de estado con la partición. Con pantalla de 320 px de ancho la vista es la de F9-I05: la lista a la IZQUIERDA (0–150 px) y el MINIATURA 160$\times$96 del elemento marcado a la derecha, con su nombre debajo; sin portada (o con GWP que no casa), el nombre en grande. Sin framebuffer: rectángulos directos, igual que hará el ESP32 (F9-I01).
+	\item \texttt{\_pintarProgreso} Pinta la barra de progreso de la copia (F9-I02): rectángulo con su borde y el relleno al porcentaje, con el texto debajo. La llama la copia entre bloque y bloque. Con la PORTADA verificada del cartucho en marcha (F9-I05), la pantalla va a la imagen 320$\times$240 de fondo, con el texto en el título y la barra encima; sin ella, la pantalla lisa de siempre.
+	\item \texttt{\_respirar} Un respiro al navegador entre bloque y bloque (para que se pinte la barra).
+	\item \texttt{\_recalcularPortadas} Recalcula el emparejamiento GWC/GWP de la tarjeta (F9-I05): cada GWP vale solo si hay un GWC con su MISMO nombre base (sin extensión, sin distinguir mayúsculas). Los GWP huérfanos se quedan en la tarjeta pero se ignoran: nunca dan error.
+	\item \texttt{\_leerGWP} Lee y valida el GWP compañero de un cartucho (F9-I05, formato del anexo A01-GWP): cabecera GWP+'1', tamaño EXACTO del formato (los tamaños son fijos y los define la versión) y los dos bloques en su sitio. El CRC de la cabecera es el DEL GWC compañero: solo se verifica cuando ya se conoce (la marca, o el CRC recién calculado al elegir); emparejar para la lista es solo por nombre.
+	\item \texttt{\_imagenDeRgb565} Convierte píxeles RGB565 (byte alto primero, el formato 1 del fondo) en un ImageData para el canvas del aparato. En entornos sin canvas (las pruebas en Node) devuelve null y el selector cae al texto.
+	\item \texttt{\_cargarMiniatura} Carga la miniatura del elemento marcado (F9-I05): empareja por NOMBRE (barato) y verifica el CRC del GWP solo contra lo ya conocido: la marca, si el cartucho marcado es el que está en la flash. La lectura es asincrona y el repintado no se espera: cuando llega, si el elemento sigue marcado, se pinta.
+	\item \texttt{explorar} EXPLORAR (F9-I07): deja la lista ordenada alfabéticamente con SOLO el nombre de cada cartucho, leído del Bloque 0 con los primeros bytes del fichero. Validar cada fichero entero (CRC del cuerpo) es caro: la validación completa se hace AL ELEGIR. Puede haber exploraciones solapadas (abrir/montar/cambiar la SD van cada uno por su lado, F9-I05): solo aplica la ÚLTIMA — las anteriores devuelven sin tocar nada, como quien llega tarde a una foto.
+	\item \texttt{\_tituloDeEntrada} Nombre de un cartucho para la lista: lee SOLO el principio del fichero (cabecera + Bloque 0) y saca el nombre del juego. Si no se puede leer, el nombre del fichero (la validación completa avisará al elegir).
+	\item \texttt{\_copiarPorBloques} Copia el fichero a la partición POR BLOQUES DE 4 KB con progreso (y el corte simulado de las pruebas). Borra SOLO los sectores que va a ocupar el cartucho (F9-I07); los bytes por detrás quedan como estén (inertes: la marca solo cubre el cartucho).
+	\item \texttt{elegir} ELEGIR (F9-I07): valida el fichero COMPLETO AL ELEGIR (con pantalla de VALIDANDO: la lista solo trae nombres), invalida la marca, borra solo los sectores del cartucho, copia por bloques con progreso, verifica recalculando el CRC de la partición, escribe la marca y JUEGA DESDE LA PARTICIÓN.
+	\item \texttt{\_jugar} JUGAR (F9-I06): monta el cartucho DESDE LA PARTICIÓN, nunca desde el fichero. Los bytes leen de la flash simulada y entran por el MISMO flujo de carga que un .gwc del disco (baseDirector.montarGWC). Tras montar, arranca la partida (tipo 0), como pulsar Start.
+	\item \texttt{limpiarFlash} LIMPIA LA FLASH (F9-I07, decisión al desarrollar): deja la partición como recién borrada (todo a 0xFF) y SIN marca, para ver cómo se comporta el aparato sin nada en la memoria: Encender debe abrir el selector, nunca jugar un cartucho fantasma. Con confirmación, como Eliminar (con GW\_DEBUG no se pide, criterio D8). No toca la partida en curso (el juego ya tiene sus bytes en RAM).
+	\item \texttt{encender} ENCENDER (F9-I06): la lógica de la marca del arranque del aparato (F9-I02). ¿Hay marca válida y la partición la cumple (CRC)? -$>$ jugar con el cartucho de la flash simulada. Si no -$>$ abrir el selector.
+	\item \texttt{abrir} ABRE el selector en la pantalla del aparato (lo llama \_pulsarSistema con Select, finDePartida tras el stop de Select, o Encender sin marca). Explora la tarjeta y pinta la lista.
+	\item \texttt{cerrar} CIERRA el selector (Select dentro del selector): la pantalla vuelve a como estaba al idle (el fondo del cartucho, o el neutro).
+	\item \texttt{estaActivo} ¿Está el selector delante? (lo consulta \_pulsarBoton, F9-I06).
+	\item \texttt{pulsar} Las pulsaciones DENTRO del selector (las despacha \_pulsarBoton mientras el selector está delante): Start elige, Stop baja ciclando, Select cierra y los cursores navegan arriba/abajo cuando el estilo los tiene (F9-I06).
+	\item \texttt{\_mover} Mueve el marcado y refresca la vista (F9-I05): repinta la lista y pide la miniatura del nuevo elemento (la lectura es asincrona y repinta sola al llegar).
+	\item \texttt{montarCarpeta} MONTA la carpeta que hace de tarjeta (el input webkitdirectory). SUSTITUYE lo que hubiera montado (es otra tarjeta). Los GWP que vengan en la carpeta se guardan aparte (F9-I05) y se emparejan después con los GWC por nombre base.
+	\item \texttt{cargarFicheros} AÑADE ficheros a la tarjeta (el botón << Cargar fichero >>: meter un .gwc — o su .gwp compañero — en la SD). Si no había tarjeta montada, la monta.
+	\item \texttt{eliminar} ELIMINA un fichero de la tarjeta (con confirmación, como en el aparato; con GW\_DEBUG no se pide, criterio D8).
+	\item \texttt{guardarParticion} Guarda la partición como fichero particion.bin (la simulación sobrevive a recargar la página).
+	\item \texttt{cargarParticion} Carga una partición guardada (particion.bin): REEMPLAZA la flash entera (borrado previo, como en el aparato) y RECONSTRUYE la marca desde el contenido cargado (F9-I08): la NVS simulada viaja con la flash. Si la partición trae un cartucho válido (cabecera, tamaño declarado y CRC del cuerpo), queda marca válida y Encender juega directo; si no, marca vacía y Encender abre el selector. Así no depende de la marca que hubiera en este navegador.
+	\item \texttt{\_marcaDeLaParticion} Reconstruye la marca desde el CONTENIDO de la partición (F9-I08): valida el GWC que haya al principio (cabecera, versión, tamaño declarado y CRC del cuerpo) y devuelve la marca que le corresponde. Es lo que haría el aparato si la NVS se perdiera y la flash no.
+	\item \texttt{\_textoFlash} Texto del indicador de la memoria flash (F9-I06).
+	\item \texttt{\_refrescarUI} Repinta el panel de la SD, el estado de la partición y el indicador flash.
+	\item \texttt{\_mirarUI} ¿Hay algún elemento del panel? (index.html con el selector integrado).
+	\item \texttt{inicializar} Cablea el panel de la SD y el botón Encender. Lo llama index.html al final (una vez registrados todos los módulos).
+	\item \texttt{fijarCorteSimulado} Activa o desactiva el corte simulado: la copia a la flash se aborta a mitad para probar el arranque sin marca.
+	\item \texttt{lista} Copia de la lista de cartuchos de la SD.
+	\item \texttt{indiceActual} Índice del cartucho seleccionado en la lista.
+	\item \texttt{sdMontada} Indica si hay una tarjeta SD simulada montada.
+	\item \texttt{marcaActual} Copia de la marca de validez de la partición (el equivalente de la NVS).
+	\item \texttt{tamParticion} Tamaño de la partición << cartucho >> simulada.
+	\item \texttt{bytesParticion} Contenido útil de la partición: el cartucho si hay marca válida, o la partición entera.
+	\item \texttt{copiando} Indica si hay una copia a la flash en marcha.
+	\item \texttt{seleccionar} Selecciona un cartucho de la lista, repinta el selector y carga su miniatura.
+	\item \texttt{portadas} Nombres base de los GWP (portadas) que hay en la SD, ordenados.
+	\item \texttt{leerGWP} Lee y valida la portada GWP pareja de un cartucho.
+	\item \texttt{miniaturaActual} Copia de la miniatura del cartucho seleccionado.
+	\item \texttt{cargarMiniatura} Carga la miniatura del GWP del cartucho seleccionado.
 \end{itemize}
 
 \subsection*{baseSetup.js --- la pestaña Setup}
@@ -225,19 +506,43 @@ guardado; informa además del último GWC generado. La usa
 \texttt{baseFicha} (heredar resolución y botones).
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{pintar}
-	\item \texttt{fijarResolucion}
-	\item \texttt{informarUltimos}
-	\item \texttt{datosUltimos}
-	\item \texttt{reiniciar}
-	\item \texttt{poblar}
-	\item \texttt{leer}
-	\item \texttt{verificar}
-	\item \texttt{guardar}
-	\item \texttt{hayCambios}
-	\item \texttt{botonesDelEstilo}
+	\item \textbf{Pantalla}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pintar} Construye la ficha (la primera vez) en el contenedor.
+		\item \texttt{reiniciar} Deja la ficha en blanco.
+		\item \texttt{poblar} Rellena la ficha desde un GWS ya leído (y la da por aplicada).
+	\end{itemize}
+	\item \textbf{Lectura}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{leer} Construye el JSON del GWS con lo que hay en la ficha.
+		\item \texttt{verificar} Valida la ficha con las reglas del director.
+		\item \texttt{guardar} Verifica y descarga el GWS (.json, sin los informativos del último GWC: F5-I21).
+	\end{itemize}
+	\item \textbf{Aplicar}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{hayCambios} ¿Hay cambios sin aplicar (borrador)?
+		\item \texttt{marcarAplicado} Da la ficha por aplicada (apaga el aviso).
+		\item \texttt{fijarResolucion} Pone ancho y alto (solo lectura) tras el ajuste de resolución (F5-I21).
+		\item \texttt{informarUltimos} Rellena el informativo << Último GWC calculado >>: datos en RAM y fondo en FLASH (F5-I21, A02).
+		\item \texttt{botonesDelEstilo} Números de botón posibles de un estilo.
+	\end{itemize}
+	\item \textbf{Internas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_asegurar} Garantiza que la ficha esté construida.
+		\item \texttt{\_crearElemento} Crea un elemento con clase y texto opcionales.
+		\item \texttt{\_campo} Añade una fila << caption + control (+ nota) >> a la rejilla.
+		\item \texttt{\_descargar} Descarga un texto como fichero.
+		\item \texttt{\_marcarCambios} Marca (o desmarca) la ficha como borrador con cambios sin aplicar.
+		\item \texttt{\_nombreFichero} Nombre de fichero válido a partir del nombre del setup. F5-I17 (M11): el GWS usa SU extensión, .GWS (los cartuchos la llevan en mayúsculas; el .json sigue aceptado en la carga por compatibilidad).
+		\item \texttt{\_pintarTablaBotones} Vuelca a datosBoton lo escrito en la tabla (para que sobreviva al cambio de estilo) y la vuelve a pintar con los botones del estilo elegido.
+		\item \texttt{\_pintarMensajes} Muestra errores (rojo) y avisos (ámbar) bajo la ficha.
+		\item \texttt{\_entrada} Crea un input con atributos.
+		\item \texttt{\_teclaDeFila} F5-I17 (M5): la tecla efectiva de una fila de la tabla: el nombre de cursor elegido en la lista, o la letra de la casilla cuando la lista está en << tecla >>. Sin tecla, ''.
+		\item \texttt{\_construir} Construye la ficha dentro del contenedor.
+		\item \texttt{\_limpiarUltimos} Vacía el informativo << Último GWC calculado >> (F5-I21) y OLVIDA sus bytes (reiniciar lo usa): hasta que se genera un GWC no dice nada.
+		\item \texttt{\_pintarUltimos} Pinta el informativo << Último GWC calculado >> desde los bytes guardados en el módulo: << x KB (y \%) $\cdot$ Fondo f KB (g \%) >> con la RAM y la FLASH declaradas; sin datos, << — >> (F5-I21, A02).
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{baseFicha.js --- la pestaña Cartucho}
 
@@ -248,21 +553,54 @@ verificación completa y el guardado con sus ficheros. La usan
 (sincronizar en vivo los datos con el puente).
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{pintar}
-	\item \texttt{reiniciar}
-	\item \texttt{poblar}
-	\item \texttt{ponerImagen}
-	\item \texttt{actualizarCodigoGWC}
-	\item \texttt{estado}
-	\item \texttt{datosCartucho}
-	\item \texttt{imagenesEnMemoria}
-	\item \texttt{verificar}
-	\item \texttt{guardar}
-	\item \texttt{hayCambios}
-	\item \texttt{marcarAplicado}
-	\item \texttt{ficherosGWB}
+	\item \textbf{Pantalla}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pintar} Construye la ficha (la primera vez) en el contenedor.
+		\item \texttt{reiniciar} Deja la ficha en blanco.
+		\item \texttt{poblar} Rellena campos e imágenes desde una carga.
+		\item \texttt{ponerImagen} Pone (o quita) una imagen sin avisar al director.
+		\item \texttt{actualizarCodigoGWC} F5-I17 (M1): refresca el << Último GWC >> de solo lectura (CRC + tamaños, F5-I21).
+	\end{itemize}
+	\item \textbf{Lectura}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{estado} Lee los datos de la ficha tal cual (sin completar).
+		\item \texttt{datosCartucho} Datos para guardar GWI/GWC (completados con el setup).
+		\item \texttt{imagenesEnMemoria} Las tres imágenes \{img\_s, img\_f, img\_m\}.
+	\end{itemize}
+	\item \textbf{Aplicar (F5-I12)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{hayCambios} ¿Hay cambios sin aplicar (borrador)?
+		\item \texttt{marcarAplicado} Da la ficha por aplicada (apaga el aviso).
+		\item \texttt{ficherosGWB} Los ficheros del GWB de la ficha, en memoria.
+	\end{itemize}
+	\item \textbf{Verificación y GWB}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{verificar} Comprueba que la ficha esté completa y correcta.
+		\item \texttt{guardar} Verifica y, si todo está bien, genera cartucho\_GWB.
+	\end{itemize}
+	\item \textbf{Internas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_marcarCambios} Marca (o desmarca) la ficha como borrador con cambios sin aplicar y muestra u oculta el aviso (F5-I12).
+		\item \texttt{\_asegurar} Construye la ficha si aún no existe (el director puede poblarla antes de que el usuario abra la pestaña).
+		\item \texttt{\_crearElemento} Crea un elemento con clase y texto opcionales.
+		\item \texttt{\_montarGWB} Monta el objeto GWB desde la ficha (ya verificada).
+		\item \texttt{\_pintarMensajes} Muestra errores (rojo) y avisos (ámbar) bajo la ficha.
+		\item \texttt{\_pixelesNoBN} Cuántos píxeles de la imagen NO son blanco o negro puros (solo canales RGB). 0 = blanco y negro. Sirve para avisar de antialiasing en img\_s.
+		\item \texttt{\_crearTarjetaImagen} Construye la tarjeta de una imagen: miniatura, datos y botones.
+		\item \texttt{\_cargarImagen} Carga un fichero PNG elegido por el usuario en la tarjeta, lo muestra y avisa del cambio.
+		\item \texttt{\_colocarImagen} Muestra una imagen ya cargada en su tarjeta.
+		\item \texttt{\_vaciarImagen} Quita la imagen de una tarjeta (sin avisar al director). Guardar un GWB sin img\_s es un error, pero se avisa al guardar, no aquí.
+		\item \texttt{\_refrescarBotonesImagen} Habilita/deshabilita Cargar y Borrar de una tarjeta: Borrar solo con imagen, y en img\_s ambos se bloquean si hay segmentos.
+		\item \texttt{\_miniaturaDe} Miniatura (data URL) de una imagen ya cargada: no depende de la object URL de origen, que el director puede revocar.
+		\item \texttt{\_botonesDelSetup} F5-I21: los botones que viajan en los cartuchos (GWB y GWI) son los del SETUP, con sus nombres de campo y sus datos (numero, puerto, tecla y textoPantalla — el << Texto Pantalla >>). En la ficha NO se editan: se cambian en la pestaña Setup y el Aplicar de ésta los pone en marcha. Copia profunda para que nadie toque el setup en memoria.
+		\item \texttt{\_campo} Añade una fila << caption + control (+ nota) >> a la rejilla.
+		\item \texttt{\_memoriaDelSetup} La memoria del setup vigente (solo los subcampos $\neq$ 0), que es la que viaja en el GWI generado (F5-I21: la memoria solo se edita en Setup; el GWB ya no la lleva).
+		\item \texttt{\_entrada} Crea un elemento input de un tipo, con las propiedades extra indicadas.
+		\item \texttt{\_esColor} ¿Es un color << \#RRGGBB >>?
+		\item \texttt{\_liberar} Libera la URL de objeto de una imagen cargada (si la hay).
+		\item \texttt{\_construir} Construye toda la ficha dentro de contenedor.
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{baseGenerador.js --- la pestaña Generador}
 
@@ -272,8 +610,38 @@ GWC. La usa \texttt{baseDirector}, que ejecuta la generación que
 esta pestaña declara.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{pintar}
-	\item \texttt{estado}
+	\item \textbf{Pantalla}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pintar} Construye la ficha (la primera vez) y cablea los botones.
+	\end{itemize}
+	\item \textbf{Lectura}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{estado} La selección vigente \{ destino, tipo, formato, fondo, manifiestos, manifiesto \} (null sin ficha).
+	\end{itemize}
+	\item \textbf{Internas}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_crearElemento} Crea un elemento con clase y texto opcionales.
+		\item \texttt{\_campo} Añade una fila << caption + control (+ nota) >> a la rejilla.
+		\item \texttt{\_lleno} Llena un select con las opciones [valor, texto].
+		\item \texttt{\_identificador} El nombre del cartucho como identificador C: letras, dígitos y subrayado (los espacios y el resto, a subrayado).
+		\item \texttt{\_textoH} El GWC como include/gwc.h: arrays PROGMEM TROCEADOS + su tamaño (F6-I23, antes un array unico, F6-I02). Nombre FIJO (F6-I03): el cartucho solo se menciona en los comentarios. El troceo es para el compilador AVR, que rechaza un objeto PROGMEM grande: los bytes van en arrays GWC\_0..N-1 de GWC\_TROZO bytes (16384, potencia de 2) y la tabla GWC\_TROZO\_DIR reune los punteros; cargaByte() los direcciona como memoria continua.
+		\item \texttt{\_textoConfig} Lo que cambia de un cartucho a otro, como include/config.h (F6-I24; antes, F6-I03, emitia el formato viejo con la Secuencia, sus ticks, ID\_PANTALLA y ROTACION, que la F6-I09/I10 saco del config.h: la Secuencia la manda el GWC y la pantalla vive en el gws.h). El formato es el de la plantilla: guard de inclusion, la pausa del banco y los TOPES de las tablas ajustados a lo que declara el Bloque 0 (sin ellos tablas.h caeria en el respaldo de 255 y agotaria la RAM del Mega).
+		\item \texttt{\_combinacion} Los textos de los selectores para una combinación (p. ej. << ESP + Juego >>).
+		\item \texttt{\_bytesDeFichero} Lee un fichero del directorio cargado como bytes (FileReader, que va bien en file:// y en las pruebas) (F6-I19).
+		\item \texttt{\_textoDeFichero} Lee un fichero del directorio cargado como texto (FileReader) (F6-I19).
+		\item \texttt{\_ficheroDeRuta} El File del directorio cargado para una ruta relativa a sistemas\_externos/ (F6-I19): casada EXACTA o por sufijo, para valer con el directorio entero del proyecto o con sistemas\_externos/ él solo.
+		\item \texttt{\_manifiestoElegido} El manifiesto elegido en el selector (F6-I19).
+		\item \texttt{\_textoDeManifiesto} El texto del selector para un manifiesto cargado: << descripcion — combinación, fondo X >> (F6-I19).
+		\item \texttt{\_llenaSelector} Rellena el selector de manifiestos con lo cargado (F6-I19) y ajusta el fondo según el manifiesto que quede elegido.
+		\item \texttt{\_alCargarCarpeta} El cambio del input de carpeta (F6-I19): guarda TODOS los ficheros del directorio y llena el selector con los .json de tipo GWM y version 1, descartando el resto con aviso. Sin index.json y sin peticiones: el FileList trae los ficheros y funciona igual por file:// que por http.
+		\item \texttt{\_generar} El clic del botón << Generar Programa >> (F6-I19): el Generador EMPAQUETA, no escribe código. Toma el manifiesto elegido, lo valida (GWM/1, formatoGWC y los atributos de cada entrada), lee del directorio cargado los ficheros que lista, genera los datos del cartucho en memoria y empaqueta todo en un único ZIP (sin el manifiesto: no hace falta para compilar). El fondo lo decide el manifiesto (siempre explícito). Cualquier fallo avisa y no genera nada. SIN peticiones de red: funciona por file:// y por http.
+		\item \texttt{\_generarManifiesto} El clic del botón << Generar manifiesto >> (F6-I19): deriva de las listas fijas la lista de ficheros de la combinación elegida (base común, placa y programa del tipo; en la vía GWC el módulo de carga es src/carga\_sd/, NO carga\_h, que incluye gwc.h y en esta vía no existe), comprueba que todos existan y baja el .json con TODAS las entradas obligatorias (objetos solo con su << nombre >>), para guardarlo en sistemas\_externos/.
+		\item \texttt{\_alGenerarH} El clic del botón << Generar .h >> (F6-I16): el Generador crea el fichero gwc.h del cartucho en memoria y lo descarga, SIN tocar los manifiestos ni empaquetar nada. Si no hay cartucho en memoria, avisa y no genera nada. Usa los mismos datos que el ZIP del Generador (F6-I17).
+		\item \texttt{\_pintaNota} La nota de la ficha, VIVA (F6-I19): con lista, describe el manifiesto elegido; sin lista, recuerda cargar el directorio con la combinación vigente de los selectores de abajo.
+		\item \texttt{\_ajustaFondo} El selector del fondo sigue al destino (F6-I18): con destino Mega el fondo SOLO puede ser << Sin fondo >> o paleta de 4 bits (formato 3, el que el Mega lee), así que las opciones 1 y 2 se deshabilitan y, si estaba elegida una de ellas, se cae a 3. Con destino ESP quedan todas. Con un manifiesto que fija el fondo, el selector está deshabilitado y no se toca (F6-I19).
+		\item \texttt{\_opcionesDeFondo} Las opciones para prepararGWC a partir de un valor de fondo (F6-I18): << 0 >>: sin fondo; << 1 >>, << 2 >> o << 3 >>: con fondo y su formato forzado.
+		\item \texttt{\_opcionesFondo} Las opciones del fondo según el selector << Fondo >> (para << Generar .h >> y como respaldo si un manifiesto no declara fondo) (F6-I18, F6-I19).
+	\end{itemize}
 \end{itemize}
 
 \subsection*{baseDirector.js --- la orquestación}
@@ -285,35 +653,101 @@ sirve de puente hacia el juego (el Start). Es el arranque del
 Designer: todas las pestañas pasan por él.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{inicializar}
-	\item \texttt{alSeleccionarSetup}
-	\item \texttt{alSeleccionarCartucho}
-	\item \texttt{alSeleccionarGWIZip}
-	\item \texttt{validarSetup}
-	\item \texttt{validarCartucho}
-	\item \texttt{aplicarSetup}
-	\item \texttt{aplicarBotonesCartucho}
-	\item \texttt{procesarCartucho}
-	\item \texttt{elegirJSONCartucho}
-	\item \texttt{descomponerImagen}
-	\item \texttt{construirMapaFicheros}
-	\item \texttt{leerJSON}
-	\item \texttt{cargarImagen}
-	\item \texttt{validarTamanoImgS}
-	\item \texttt{pintarFondoCartucho}
-	\item \texttt{pintarFondoNeutro}
-	\item \texttt{mostrarSprites}
-	\item \texttt{mostrarListaFicheros}
-	\item \texttt{avisar}
-	\item \texttt{avisarError}
-	\item \texttt{normalizarNumeroBoton}
-	\item \texttt{alPulsarTecla}
-	\item \texttt{alSoltarTecla}
-	\item \texttt{alAtajoTeclado}
-	\item \texttt{jugar}
-	\item \texttt{comprobarSalud}
+	\item \textbf{Utilidades y avisos}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\$} Atajo de getElementById.
+		\item \texttt{avisar} / \texttt{avisarError} Mensajes de la barra.
+		\item \texttt{\_leerJSON} Lee un .json a objeto (setup o cartucho; F5-I19).
+	\end{itemize}
+	\item \textbf{Setup}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{validarSetup} Valida el JSON del hardware.
+		\item \texttt{\_aplicarSetup} Esqueleto del estilo, canvas y botonera.
+		\item \texttt{\_fijarHardware} Hardware visible: esqueleto, canvas, botonera y panel (la parte de \_aplicarSetup sin pestañas; F5-I19: también la llama la derivación en caliente).
+		\item \texttt{\_setupDerivadoDe} F5-I19: deriva el GWS (la máquina) del cartucho cargado, heredando puertos/texto de pantalla/teclas del previo.
+	\end{itemize}
+	\item \textbf{Botonera}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_crearBotonFisico} Un botón físico: hueco, tecla, etiqueta.
+		\item \texttt{\_construirBotonera} La botonera del estilo del setup.
+		\item \texttt{\_normalizarNumeroBoton} Número o texto de pantalla $\rightarrow$ botón físico canónico.
+		\item \texttt{\_botonesInexistentes} ¿Usa el cartucho botones que la máquina no tiene? (pura).
+		\item \texttt{\_aplicarBotonesCartucho} Botones del cartucho sobre la botonera.
+		\item \texttt{\_montarBotonesSistema} Activa el trío A/B/R en modo sistema (GWI/GWC).
+		\item \texttt{\_etiquetarSistema} Etiquetas del trío según el estado: fuera de partida A/B/R; en partida Pausa/Stop y R oculto.
+		\item \texttt{\_pulsarBoton} ÚNICO despacho de un botón (ratón y teclado).
+		\item \texttt{pulsarSistema} / \texttt{lanzarJuego} Trío: fuera de partida arranca con el TIPO (0, 1, 2 = A, B, R); en partida A = SetPausa y B = SetStop (R sin función).
+	\end{itemize}
+	\item \textbf{Limpieza y dibujo}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_limpiarCartucho} Vacía el cartucho en memoria (y la autoría).
+		\item \texttt{\_limpiarTodo} Botón << Limpiar >> de la Carga (F5-I19): REINICIO total.
+		\item \texttt{\_pintarFondoNeutro} Color de "sin cartucho".
+		\item \texttt{\_pintarFondoCartucho} Img\_f escalada para LLENAR el canvas (ColorFondo/blanco sin fondo).
+	\end{itemize}
+	\item \textbf{Panel de información (F5-I7)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pintarInfo} Máquina y cartucho; en el Editor, el diseño.
+		\item \texttt{informarTamanos} Tamaños del GWI y del GWC generados, línea de deduplicación y línea de memoria (F5-I20).
+		\item \texttt{\_sumarGWI} Tamaño aproximado de un GWI cargado.
+	\end{itemize}
+	\item \textbf{Carga del cartucho (delegada en baseCartucho)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_alSeleccionarFicheros} Input multiple de la pestaña Carga (F5-I19): GWS, GWB (ZIP), GWI (ZIP) y GWC por el mismo sitio.
+		\item \texttt{\_alSeleccionarCarpeta} Input de carpeta (webkitdirectory, F5-I19).
+		\item \texttt{\_entradasAFicheros} F5-I19: aplana entradas de arrastre (ficheros y carpetas, recursivo) a una lista de File.
+		\item \texttt{\_alSoltarPanel} Zona de arrastre del panel de carga: drop.
+		\item \texttt{\_alPegarPanel} Ctrl+V con ficheros DENTRO de la pestaña Carga.
+		\item \texttt{\_cargarCartucho} Núcleo UNIFICADO (F5-I9): detector de forma por el CONTENIDO (F5-I19: sin tipo esperado; un GWS pobla Setup, el resto es cartucho).
+		\item \texttt{\_procesarCartucho} Flujo de carpeta: lectura, puente y flujo.
+	\end{itemize}
+	\item \textbf{Presentación del GWC}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_volcarAlPuente} Fondo, reglas y campos del Director al puente (compartido por GWI/GWB y GWC).
+		\item \texttt{\_procesarGWC} Binario: leerGWC + puente + presentación.
+		\item \texttt{\_fondoDeColor} Fondo plano del ColorFondo (null si es blanco).
+		\item \texttt{\_fabricarFondoColor} Canvas plano del color del Bloque 0.
+		\item \texttt{\_fabricarFondoDeBloque5} Canvas del Bloque 5 (formatos 1/2/3 y 10 PNG, F6-I18).
+		\item \texttt{\_fabricarSprite} Imagen de una máscara de 1 bit.
+	\end{itemize}
+	\item \textbf{Edición, teclado y juego}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_descomponerImagen} Arranca la autoría (según el tipo).
+		\item \texttt{\_verificarYGuardar} Delegado en baseDescomponer.
+		\item \texttt{buscarBotonPorTecla} / \texttt{alPulsarTecla} / \texttt{alSoltarTecla} Jugar con el teclado.
+		\item \texttt{\_alAtajoTeclado} Ctrl+Z / Ctrl+Y del historial.
+	\end{itemize}
+	\item \textbf{Pestañas y partida (F5-I7)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{mostrarPestanna} Cambia de vista; la barra y el panel la siguen.
+		\item \texttt{\_actualizarPestanas} Qué pestañas están disponibles.
+		\item \texttt{jugar} / \texttt{finDePartida} Entrar y salir del modo juego (finDePartida la llama el juegoDirector: ÚNICA salida).
+		\item \texttt{\_comprobarSalud} Los id del index.html, todos presentes.
+		\item \texttt{inicializar} Cablea botones, inputs, mapa y teclado.
+	\end{itemize}
+	\item \textbf{Otras funciones internas (lista completada en F5-I14)}
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{\_aplicarJSONSetup} Valida y APLICA un setup ya leído (de fichero o de la ficha de la pestaña Setup, F5-I12): limpia en cascada el cartucho y todo lo que de él depende, aplica la máquina y rellena las dos fichas. Si no es válido lanza un error y se conserva la máquina anterior.
+		\item \texttt{\_confirmarDescarteCartucho} F5-I20: confirmación SIEMPRE antes de descartar el cartucho en memoria (con su juego); se omite con GW\_DEBUG (como en Limpiar).
+		\item \texttt{\_confirmarCambioComun} F5-I21: confirmación de un cambio que afecta a otras pestañas (ajustar o rehacer); la resolución usa la ventana propia.
+		\item \texttt{\_abrirVentanaResolucion} F5-I21: LA ventana de ajuste de resolución (valores actuales, nuevos, factor de escala, si afecta; Cancelar / Ajustar resolución).
+		\item \texttt{\_aplicarAjusteResolucion} F5-I21: aplica el ajuste de resolución sin ventana (la usa la ventana y la caja D10); atómico (valida el rango antes de tocar nada).
+		\item \texttt{\_estiloIncompatible} F5-I21: ¿cabe el juego en memoria en un estilo? (solo miran las direcciones de jugador).
+		\item \texttt{\_aplicarSetupEnCaliente} F5-I21: aplica el setup de la ficha CON el cartucho en memoria, sin descartarlo.
+		\item \texttt{\_aplicarDesdeFichaSetup} Botón << Aplicar >> de la pestaña Setup (F5-I12):
+		\item \texttt{\_aplicarDesdeFichaCartucho} Botón << Aplicar >> de la pestaña Cartucho (F5-I12): con la misma img\_s aplica EN CALIENTE (F6-I18); solo cambiar img\_s reconstruye.
+		\item \texttt{\_mismaImagen} F6-I18: ¿representan dos imágenes lo mismo? (identidad o píxeles).
+		\item \texttt{\_aplicarFichaEnCaliente} F6-I18: fondo y portada en memoria sin reconstruir el cartucho.
+		\item \texttt{\_textoBytes} Bytes en texto legible, o << — >> si no hay dato.
+		\item \texttt{\_buscarBotonPorTecla} Encuentra el botón físico asociado a una tecla (si existe); F5-I17 también con las flechas del PC (ArrowLeft $\rightarrow$ cursor-izquierda\ldots{}).
+		\item \texttt{\_teclaDeEvento} F5-I17: tecla de evento normalizada (flecha PC $\rightarrow$ nombre de cursor).
+		\item \texttt{teclaValida} / \texttt{normalizarTecla} F5-I17: la tecla del botón (letra A..Z o nombre de cursor; el dígito 1/2/3 solo en el trío de sistema A/B/R); públicas desde M8 (las usan la ficha del cartucho y la carga).
+		\item \texttt{\_alPulsarTecla} Permite jugar sin ratón:
+		\item \texttt{\_alSoltarTecla} Soltar una tecla quita el resaltado de su botón.
+		\item \texttt{\_pulsarSistema} Pulsación de un botón del trío en modo sistema (F5-I10).
+		\item \texttt{\_lanzarJuego} Lanza la partida con el TIPO del botón pulsado (F5-I10):
+	\end{itemize}
 \end{itemize}
-
 
 \subsection*{juegoMotorEstados.js --- el motor de estados}
 
@@ -323,28 +757,44 @@ adicionales, desenlaces, secuencia, contadores, acompañantes y fin
 de partida. Lo llama \texttt{juegoDirector} en cada tick.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{iniciar}
-	\item \texttt{tick}
-	\item \texttt{pulsar}
-	\item \texttt{aplicarEntrada}
-	\item \texttt{combinar}
-	\item \texttt{moverJugador}
-	\item \texttt{lanzarRuta}
-	\item \texttt{muereRuta}
-	\item \texttt{decidirColision}
-	\item \texttt{prepararContadores}
-	\item \texttt{ajustarContador}
-	\item \texttt{presentarContadores}
-	\item \texttt{familiaIconos}
-	\item \texttt{sincronizarIconos}
-	\item \texttt{avanzarSecuencia}
-	\item \texttt{avanzarAdicionales}
-	\item \texttt{sincronizarAcompanantes}
-	\item \texttt{comprobarFin}
-	\item \texttt{terminada}
-	\item \texttt{contadores}
+	\item \texttt{\_esDeRuta} ¿Es este segmento un ELEMENTO DE RUTA? Los de tipo juego (1) e inicio (2): los que cuentan para la POLÍTICA de lanzamiento (si no queda ninguna viva, nace otra). El jugador (tipo 0) jamás participa.
+	\item \texttt{\_esCadena} ¿Participa este segmento en el BARRIDO de cadenas? TODO lo que no es jugador (F3-I8): además de las rutas de juego (1/2), la cadena de un desenlace puede ATRAVESAR segmentos de tipo vida o muerte (3/4) — p. ej. los tiburones enlazados 28 $\rightarrow$ 27 $\rightarrow$ 26: cada uno se enciende, se presenta y AVANZA por su siguiente como cualquier elemento de cadena; el barrido se para solo al final (sin siguiente). Sin esto, la cadena moría al pisar el primer segmento de tipo 4.
+	\item \texttt{\_debug} ¿Está la depuración activa? La llave global vive en index.html (GW\_DEBUG); aquí solo se consulta, con guarda de typeof para que nada reviente si alguien la quita.
+	\item \texttt{\_lista} La lista de segmentos en memoria, por REFERENCIA, del puente de datos comunListas. Se pide en cada uso: si se recarga el cartucho, la lista cambia y el motor nunca escribe en una lista muerta. Sin cartucho GWI cargado: lista vacía.
+	\item \texttt{\_combinar} ¿Combina este cartucho dos teclas en un mismo tick? La regla viaja por el puente (la autoría la escribió al cargar el cartucho; hoy: \{ combinar: bool \}). Ausente o sin puente: cada pulsación es un paso independiente.
+	\item \texttt{\_buscarJugador} BUSCA al jugador en la lista: el primero que se encuentre. Prioridad: (1) el segmento MARCADO como primer jugador por el diseñador (campo "primero" del GWI, F3-I3) — si alguien marcó dos a mano en el JSON, gana el primero de la lista; (2) el primer segmento de tipo jugador (tipo 0); (3) el primero con algún enlace de dirección (la red del jugador); (4) el primero de la lista, con aviso. Sin marca, la partida empieza por donde el cartucho tenga su red: la marca es la palabra del autor, la búsqueda es el salvavidas.
+	\item \texttt{\_moverJugador} Mueve al JUGADOR en una dirección: buscar el enlace que la autoría dibujó desde el segmento ACTUAL (izquierda, derecha, arriba o abajo); si existe, el actual se APAGA y el nuevo se ENCIENDE, y el nuevo pasa a ser el jugador. Si no hay enlace (el borde de la red: el bote ya está en el último hueco), no pasa nada — la pulsación se consume y el jugador se queda donde está, como en la máquina real. Nunca se tocan las coordenadas: mover es cambiar de segmento, no desplazarlo.
+	\item \texttt{\_aplicarEntrada} El paso (1) del tick: ENTRADA. Vacía la cola de pulsaciones pendientes del puente (FIFO; quien la llena es la máquina) y actúa en consecuencia. Con la regla "combinar" activa, todo el buffer se reduce a EJES (dx, dy normalizados a -1, 0 o 1) y cada eje da UN paso en su dirección; sin ella, cada pulsación es un paso en orden de llegada. Las pulsaciones de números sin movimiento se consumen y no hacen nada.
+	\item \texttt{\_lanzarRuta} LANZA una ruta nueva (F3-I5): si no queda NINGÚN elemento de ruta visible (ninguna viva), pide un número de ruta al PRNG del director (juegoDirector.aleatorio), localiza el segmento inicio de esa ruta entre los de tipo 2 (ordenados por su número de ruta) y lo ENCIENDE: la ruta nace con su primer elemento encendido. Si el cartucho no tiene inicios, aviso y no nace nada. Las rutas van encadenadas: esta política hace que la nueva nazca un tick tras morir la anterior (el tick que ve cero vivas es el que lanza); la política y las aceleraciones viajarán en el cartucho en una fase posterior.
+	\item \texttt{\_contarRutasVivas} F5-I15 (A3, A4b): cuenta las RUTAS VIVAS mirando la pantalla, no apuntando nacimientos y muertes. Es viva toda ruta encendida (juego o inicio) que no sea eslabón de un desenlace ni la tenga encendida la Secuencia. Antes cada final de recorrido restaba una (\_muereRuta) y bastaba que un segmento se apagara por otra vía (la Secuencia, dos rutas que se funden) para que el contador se quedara de más y no naciera ninguna ruta más. Se recalcula tras el barrido, antes de decidir el lanzamiento.
+	\item \texttt{\_indiceDe} Localiza el ÍNDICE de un segmento por su id (o -1).
+	\item \texttt{\_numeroDeContador} Traduce el valor de salvadoContador/muerteContador al ÍNDICE del contador interno genérico (F4-I9): '1'..'4' (o número 1-4 si alguien editó el GWI a mano) $\rightarrow$ 0..3; null $\rightarrow$ -1 (no se toca nada). Los GWI anteriores a esta iteración usaban 'vida'/ 'muerte': se mapean a los contadores 1 y 2 con aviso, para que los cartuchos viejos sigan contando mientras se reescriben.
+	\item \texttt{\_ajustarContador} Ajusta un contador interno (F4-I9): SUBE o BAJA una unidad según la DIRECCIÓN que declara el segmento de contador que lo usa (el primero que se encuentre; sin contador en pantalla, decide el mecanismo de fin por iconos: vidas descendente, muertes ascendente). Los descendentes no bajan de cero: al llegar se quedan. El contador interno nunca se corta por arriba: la presentación se queda sin dígitos pero el valor real sigue (lo necesitará el fin de partida).
+	\item \texttt{\_prepararContadores} PREPARA los contadores (F4-I9 v3): por cada segmento de tipo contador bien formado levanta su PRESENTACIÓN jerárquica — SIN COPIAS NI POSICIONES CALCULADAS: cada posición de dígito es un << 8 >> REAL del arte (agrupado por la autoría con << Hacer dígito >>/<< Hacer contador >>), y la presentación enciende las BARRAS REALES de cada posición. El contador es un FICTICIO del editor: sus posiciones son TODAS dígitos enlazados — digito\_1 (unidades, OBLIGATORIO) hasta digito\_4, y cada dígito tipo 5 resuelve sus SIETE barras por barra\_a..barra\_g. Las barras quedan marcadas en idsBarras (fuera del barrido de rutas: solo aportan su gráfico, las enciende la presentación del contador). Un contador o dígito incompleto avisa y se SALTA (sin romper la partida); el número de dígitos es el que el autor agrupó: 1 (solo unidades) hasta 4.
+	\item \texttt{filaDe} Levanta la fila de las SIETE barras de un DÍGITO (tipo 5): todas por sus enlaces barra\_a..barra\_g (el dígito es un ficticio del editor: ninguna barra es él). Devuelve null (con aviso) si falta alguna.
+	\item \texttt{\_presentaContadores} PRESENTA los contadores en pantalla (F4-I9): por cada contador, toma el valor de su contador interno, lo parte en dígitos y enciende en cada posición las BARRAS REALES de su << 8 >> que la tabla del 7 segmentos marca; el resto apagadas (nada de copias: cada posición es el dígito que el autor agrupó). Relleno de la izquierda: mientras el valor CABE en n dígitos, las posiciones sobrantes van en BLANCO (las siete apagadas); al PASAR de 10\textasciicircum{}n se presentan los ÚLTIMOS n dígitos, rellenos con ceros a la izquierda (cuenta kilométrica: 99, 00, 01...). Y la propiedad << presentar el cero >>: si el contador declara que NO lo presenta, el valor cero deja TODAS las posiciones en blanco (la zona queda vacía, como los marcadores de puntuación de las máquinas reales). Se llama al iniciar y tras cada decisión de colisión que toque un contador: nada periódico.
+	\item \texttt{\_familiaIconos} La FAMILIA de iconos de vida o muerte (F3-I11), ordenada por su número de contador (seg.contador, el que el GWI trae: 1..N en el orden de la familia). Las vidas iniciales de un mecanismo de iconos salen de CONTARLA: no hay que definirlas.
+	\item \texttt{\_ordenFamilia} Ordena una familia de iconos por su CADENA (corrección del 21-10-2026): si los iconos están enlazados por << siguiente >> (A$\rightarrow$B$\rightarrow$C), el orden de presentación ES el de la cadena — la primera muerte enciende el ÚLTIMO de la cadena (C), la segunda el anterior (B), la tercera el primero (A): << si la cadena es A$\rightarrow$B$\rightarrow$C, debe encender C y no se apaga ya nunca, luego B sin apagar C, luego A, B y C >>. La numeración de la familia (<< contador >> del diseñador) queda como RESPALDO: si la familia no forma UNA cadena completa (sin cabeza única, rota o con ciclo), se ordena por número como siempre.
+	\item \texttt{\_sincronizarIconos} SINCRONIZA las familias de iconos con sus contadores internos (F3-I11; corrección del 21-10-2026): SIN puerta de mecanismo — toda familia presente se sincroniza con su contador, conviva o no con el mecanismo de fin declarado (fin=contador e iconos de muerte pueden ir juntos). VIDA: quedan encendidos los PRIMEROS n (n = contador interno 1). MUERTE: quedan encendidos los ÚLTIMOS n (n = contador interno 2), donde n es el número de MUERTES según la DIRECCIÓN del interno: si es ASCENDENTE, su valor directo; si es DESCENDENTE (p. ej. un dígito de vidas 3$\rightarrow$0), lo RESTADO desde el valor inicial — así cada muerte enciende UNO nuevo y ninguno se apaga nunca. La decisión de una colisión (o el aterrizaje de una cadena) ajusta el contador y marca la suciedad; la sincronización ocurre junto a la presentación de los contadores numéricos, nada periódico. El ORDEN de la familia es el de su CADENA de << siguiente >> (A$\rightarrow$B$\rightarrow$C: C enciende primero) si forma una cadena completa; si no, la numeración del diseñador (ordenFamilia).
+	\item \texttt{\_setVis} Enciende o apaga un icono si cambia (marca la suciedad).
+	\item \texttt{\_avanzarAdicionales} ADICIONALES (duodécima iteración): los segmentos de tipo adicional (8) e inicioAdicional (9) viven en bucles PROPIOS entre ellos, independientes de las rutas y de las colisiones. Nacimiento (iniciar): adicional SIN siguiente = fijo encendido (p. ej. el helicóptero); adicional CON siguiente = apagado, lo enciende el bucle (el aspa inferior); inicioAdicional = nace encendido y avanza cada tick por su siguiente. Este bucle los avanza SIEMPRE (la congelación no los para: solo se para el juego) y salta los que la SECUENCIA tiene encendidos (marca animados: mientras la animación los maneja, nadie más los toca).
+	\item \texttt{\_avanzarSecuencia} SECUENCIA del cartucho (duodécima iteración): animación periódica de hasta 5 segmentos (juego/inicio/adicional) encendidos EN ORDEN, uno por tick. Se lanza cada << ticks >> + lo que dura (el contador vuelve a cero al inicio, al terminar lo que dura (el contador vuelve a cero al inicio y al terminar la animación). de rutas NO los avanza (pueden ser a la vez eslabones de cadenas — aletas compartidas: encendidos por aquí, avanzan solo cuando una cadena los enciende) y no cuentan como ruta viva para la política de lanzamiento. Suspendida SOLO mientras corre un CICLO DE MUERTE (23-10: ni las colisiones ni la congelación por desenlace salvado la paran).
+	\item \texttt{\_sincronizarAcompanantes} ACOMPAÑANTES (<< mostrar junto a >>, 13.ª iteración): el pase de sincronización del FINAL del tick — todo lo que encendió o apagó al principal se refleja en su secundario, en CUALQUIER contexto (rutas, desenlaces, Secuencia, congelación, iconos de familia): la regla es única y a prueba de mecanismos futuros. EXCEPCIÓN: el secundario encendido por la SECUENCIA (p. ej. la aleta sola en la animación de fondo): la Secuencia lo maneja y este pase no lo apaga aunque su principal esté apagado — al moverse la Secuencia al siguiente segmento, el pase vuelve a mandar. El secundario nunca altera al principal (asimétrico: como la unión, pero sin absorber).
+	\item \texttt{\_comprobarFin} Comprueba la condición de FIN DE PARTIDA (F3-I11) sobre el estado actual y marca << terminada >> si se cumple. VIDA: no queda ningún icono visible; MUERTE: están todos; CONTADOR: el interno elegido vale cero (la transición $>$0$\rightarrow$0 la detecta el tick con una foto previa). Sin mecanismo declarado, nunca termina.
+	\item \texttt{\_contarAterrizaje} La cadena ATERRIZA en un icono de la familia de vida/muerte (corrección del 21-10-2026): el icono NO se enciende aquí ni la cadena lo recorre — cuenta el desenlace UNA vez en el contador de su familia (muerte $\rightarrow$ interno 2, vida $\rightarrow$ interno 1, respetando la dirección declarada) y la SINCRONIZACIÓN enciende el que corresponda: en muerte, acumulativo desde el ÚLTIMO (1ª muerte el último icono, y no se apaga ya nunca; 2ª el penúltimo; 3ª todos: fin). Es el único conteo del desenlace cuando la cadena aterriza en la familia: la decisión no debe declarar ADEMÁS el MISMO contador o contaría doble.
+	\item \texttt{\_esIconoFamilia} ¿Es este segmento un ICONO de la familia de vida o muerte?
+	\item \texttt{\_decidirColision} La DECISIÓN de una colisión (F3-I8): el punto de colisión visible NO avanza por siguiente — decide. Se lee la bandera visible del segmento del jugador que la colisión señala: - Jugador visible: COLISIÓN POSITIVA $\rightarrow$ cadena salvado. - Jugador sin iluminar: COLISIÓN NEGATIVA $\rightarrow$ cadena muerte. Sin enlace, el elemento desaparece (regla por defecto). El contador marcado por salvadoContador/muerteContador se ajusta UNA sola vez — salvo que la cadena ATERRICE en una familia de iconos con el MISMO contador: entonces cuenta solo el aterrizaje (contar ambos sería doble). Y si aterriza en la familia, el icono NO se enciende aquí: lo presenta la sincronización (corrección del 21-10-2026).
+	\item \texttt{iniciar} Vuelve al estado inicial del juego: TODAS las banderas a false (nada encendido, nada sucio) y el JUGADOR buscado de nuevo desde cero (la partida siempre empieza por el primero que se encuentre) y ENCENDIDO en su posición: la referencia visual de que el juego está vivo. No hay ruta viva: el primer tick lanzará la primera (F3-I5). Lo llama el juegoDirector al arrancar: el reloj y el estado se reinician juntos.
+	\item \texttt{tick} Un paso del juego. Tres acciones, en este orden (F5-I15: la LIMPIEZA va antes de la entrada, como el análisis fija — así las banderas que la entrada marca al mover al jugador sobreviven al fin del tick; las lee el repintado selectivo del ESP32): 0) LIMPIEZA: apaga las banderas de cambiado de TODA la lista (con diagnóstico de cuántas apaga); 1) ENTRADA: vacía la cola de pulsaciones y mueve al jugador; 2) RUTAS: cada elemento de ruta visible AVANZA por su enlace siguiente o MUERE al final de la cadena (sin colisión); si no queda ninguna viva, nace una nueva elegida por el PRNG del director.
+	\item \texttt{rutasVivas} ¿Cuántas RUTAS hay vivas ahora? (Elementos de ruta visibles; con la política encadenada actual es 0 o 1, pero el mecanismo no lo limita). Dato de diagnóstico: la lista es el estado, pero contar las vivas ahorra buscarlas en consola. El motor gráfico no usa esto: presenta todos los visible=true.
+	\item \texttt{jugadorActual} El ÍNDICE del segmento que es el jugador ACTIVO ahora (o null si no hay). Dato de diagnóstico: la lista es el estado, pero ver quién es el jugador ahorra buscarlo en consola.
+	\item \texttt{contadores} Los CONTADORES INTERNOS actuales (F4-I9): los CUATRO genéricos, en orden (1 a 4). Por compatibilidad con la barra de estado del director (que no se toca en esta iteración), los dos primeros se exponen además como vidas/muertes.
+	\item \texttt{pruebaAleatorios} PRUEBA DEL GENERADOR (F3-I4): pide 10 números SEGUIDOS al generador del director (juegoDirector.aleatorio) y los devuelve como array (con diagnóstico bajo GW\_DEBUG). La llama el juegoDirector en las pruebas de esta iteración: dos pasadas con la semilla reiniciada entre ambas deben dar los MISMOS números (misma semilla = misma secuencia = misma partida). Tras las pruebas el director ya NO la llama (la llamada quedó comentada allí); la función se queda para poder repetir la verificación cuando se toque el generador. No toca el estado del juego: solo lee el servicio del director.
+	\item \texttt{secuenciaInfo} DIAGNÓSTICO de la SECUENCIA (23-10): estado actual del mecanismo de animación del cartucho, para la barra de estado del director. << contador >> son los ticks desde el último lanzamiento/fin (lanza al llegar a << ticks >>); << animando >> e << idActual >> dicen si hay un segmento encendido AHORA y cuál; << suspendida >> es el ciclo de muerte (23-10). Sin cartucho configurado, configurada=false y el resto a cero.
+	\item \texttt{estadoRutas} El ESTADO DE LAS RUTAS (F4-I2): cuántas hay VIVAS ahora y el máximo de simultáneas que autoriza el Director. Dato de diagnóstico para las pruebas de la política de lanzamiento (la otra rutasVivas cuenta ELEMENTOS, no rutas).
+	\item \texttt{terminada} Indica si el motor da la partida por terminada.
+	\item \texttt{congelada} Indica si la partida está congelada (animación de fin o de colisión en curso).
 \end{itemize}
-
 
 \subsection*{juegoMotorGrafico.js --- el motor gráfico}
 
@@ -353,13 +803,13 @@ segmentos visibles), escalado por vecino más cercano. Lo llama
 \texttt{juegoDirector} al arrancar y en cada tick.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{inicializar}
-	\item \texttt{tick}
-	\item \texttt{pintarFondo}
-	\item \texttt{pintarSegmento}
-	\item \texttt{pixelesDe}
+	\item \texttt{\_debug} ¿Está la depuración activa? Llave global GW\_DEBUG (index.html).
+	\item \texttt{\_pixelesDe} Píxeles de una imagen (canvas o PNG) como ImageData.
+	\item \texttt{\_pintarFondo} Presenta el FONDO FIJO: base blanca opaca (LCD apagado) y encima el arte del cartucho (img\_f), estirado para llenar el canvas siempre. El fondo viene del puente comunListas.
+	\item \texttt{\_pintarSegmento} Presenta un SEGMENTO encendido: silueta en NEGRO PURO directo (el LCD siempre dibuja negro), en su posición escalada al canvas, muestreo por vecino más cercano, caja destino recortada al lienzo. Los píxeles blancos del sprite son transparentes (solo se escribe la silueta). La escala por eje vive en el canvas (escalaX/escalaY), donde la dejó la carga.
+	\item \texttt{inicializar} INICIALIZA la pantalla: presenta el FONDO FIJO solo (arte del cartucho, sin segmentos). Lo llama el juegoDirector al arrancar; sin cartucho cargado queda la base blanca (LCD apagado) y se avisa (con depuración).
+	\item \texttt{tick} PRESENTA el estado actual: repintado completo — fondo y, encima, todos los segmentos encendidos (visible=true) en negro puro. Lee la lista del puente; nunca la escribe.
 \end{itemize}
-
 
 \subsection*{juegoDirector.js --- el reloj del simulador}
 
@@ -370,19 +820,26 @@ directores del C++ en el Mega y el ESP32 (F6-I10). Lo arranca
 \texttt{baseDirector} con el Start y mueve a los dos motores.
 
 \begin{itemize}[label=\textbf{---}]
-	\item \texttt{arrancar}
-	\item \texttt{programar}
-	\item \texttt{detener}
-	\item \texttt{enMarcha}
-	\item \texttt{tick}
-	\item \texttt{pulsar}
-	\item \texttt{pausaVigente}
-	\item \texttt{aleatorio}
-	\item \texttt{reiniciarAleatorios}
-	\item \texttt{rutaLanzada}
-	\item \texttt{maxRutasSimultaneas}
+	\item \texttt{\_reiniciarAleatorios} Reinicia el generador de aleatorios a la semilla (cada partida empieza con la misma secuencia).
+	\item \texttt{\_fijarSemilla} Cambia la semilla del generador de aleatorios (F5-I14, para probar la equivalencia GWI/GWC con varias partidas distintas). Surte efecto en el siguiente arranque.
+	\item \texttt{aleatorio} Siguiente número pseudoaleatorio del generador congruencial de 16 bits (el mismo que usa el firmware). Usa los bits altos porque el bit 0 alterna; vale para max $\leq$ 256.
+	\item \texttt{\_acelerar} ACELERACIÓN (F4-I2): cada << cada >> ticks de PARTIDA la pausa vigente baja << resta >> ms, sin bajar de << minimo >> ni subir JAMÁS de la base (un mínimo mal puesto no acelera al revés). Cuenta ticks de partida, no de reloj: el motor es determinista, la misma semilla atraviesa los mismos estados.
+	\item \texttt{\_avisarTick} Barra de estado de la partida (F3-I8): con el modo debug activo presenta vidas, muertes, diagnóstico de la Secuencia y pausa vigente tras el contador de ticks; con él apagado, solo el tick (los contadores internos siguen su curso igual).
+	\item \texttt{\_tick} El tick (F5-I10). Hace exactamente esto, ni más ni menos: 1. Finalizar activo (Stop) $\rightarrow$ función de fin y sale del bucle. Va PRIMERO y no depende de la pausa: Stop funciona en pausa. 2. Pausa inactiva $\rightarrow$ motor de estados, motor gráfico y cuenta de ticks. Si el motor marca la partida como terminada (F3-I11) $\rightarrow$ función de fin y sale del bucle. 3. Programa el siguiente tick. SIEMPRE (también en pausa): el reloj no se corta, el navegador atiende el teclado entre tick y tick.
+	\item \texttt{\_programar} Programa el siguiente tick con setTimeout (encadenado, nunca setInterval) usando la pausa vigente.
+	\item \texttt{\_detener} Cancela el temporizador del siguiente tick.
+	\item \texttt{\_enMarcha} Indica si hay una partida en marcha (hay un tick programado).
+	\item \texttt{\_finJuego} FUNCIÓN DE FIN DEL JUEGO (F5-I10): la ÚNICA salida de una partida, tanto si el motor la da por terminada (F3-I11) como si se pulsó Stop. Detiene el reloj (la pantalla queda congelada tal cual, como en las máquinas reales), deja Pausa y Finalizar a false y avisa al baseDirector, que devuelve pestañas y botones de carga y presenta el aviso según el motivo. La nueva partida es el arranque de siempre: reinicia semilla, cola, contadores e iniciar().
+	\item \texttt{\_setPausa} SetPausa (F5-I10): Pausa = NOT Pausa. Solo cambia la variable: el tick en curso termina entero y los siguientes se limitan a reprogramarse hasta reanudar (la partida continúa donde estaba). Sin partida en marcha no hace nada.
+	\item \texttt{\_setStop} SetStop (F5-I10): Finalizar = true (se ASIGNA, no se alterna: un Stop no se deshace con una segunda pulsación). El siguiente tick llama a la función de fin. Sin partida en marcha no hace nada.
+	\item \texttt{\_estaPausada} Estado de la pausa del emulador (F5-I10): lo consulta etiquetarSistema del baseDirector para la etiqueta del A.
+	\item \texttt{\_arrancar} Arranca la partida (F5-I10: con el TIPO según el botón pulsado).
+	\item \texttt{\_pulsar} Aduana de entrada: encola la pulsación de un botón. Se ignora sin partida, en pausa o con un Stop pendiente; si la cola está llena la descarta.
+	\item \texttt{\_rutaLanzada} Registra el LANZAMIENTO de una ruta: el total sube (nunca baja) y, si acaba de alcanzar un múltiplo de rutas.aumentarCada, el máximo de simultáneas sube en 1. Lo llama el motor de estados al encender el inicio de la ruta.
+	\item \texttt{\_maxRutasSimultaneas} El MÁXIMO de rutas simultáneas vigente (nace en 1). El tope real —las rutas definidas en el cartucho— lo aplica el motor al elegir candidatos (solo hay tantas rutas como inicios).
+	\item \texttt{\_pausaVigente} La PAUSA VIGENTE (ms): la del arranque o la reducida por la aceleración. Dato de diagnóstico para las pruebas.
+	\item \texttt{\_tipoDePartida} El TIPO con el que se arrancó la partida en curso (F5-I10): 0, 1 o 2 según el botón Start, Stop o Select (A/B/R en los GWS antiguos).
 \end{itemize}
-
 
 \subsection*{equivalenciaGWC.js --- la prueba de equivalencia}
 

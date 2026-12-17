@@ -6,51 +6,25 @@
 	
 	Este capítulo recoge el desarrollo que he realizado. Se divide en Fases, al final de cada una se tiene un artefacto completamente funcional que cumple una característica importante, y en cada fase varias \textbf{iteraciones} evolutivas incrementales. El desarrollo se ha realizado en este orden:
 	
-	\begin{enumerate}
-		
-		\item Fase 1: Desarrollo del generador de cartuchos
-		\begin{enumerate}
-			\item Carga de la máquina base a partir de un \texttt{JSON} de configuración general, creando un canvas.
-			\item Carga de la pantalla del cartucho a partir de un \texttt{JSON} y una imagen del fondo fijo.
-			\item Descomposición de segmentos individuales a partir de una imagen de todos los segmentos y preparar un \texttt{JSON} con el cartucho preparado
-		\end{enumerate}
-		
-		\item Fase 2: Desarrollo del motor gráfico
-		\begin{enumerate}
-			\item Preparar el director del juego
-			\item Desarrollo del motor gráfico	
-		\end{enumerate}
-
-		\item Fase 3: Desarrollo del motor de estados
-		\begin{enumerate}
-			\item Desarrollo del motor del juego.
-		\end{enumerate}
-
-		\item Fase 4: Desarrollo del director del juego
-		\begin{enumerate}
-			\item Completar el director del juego
-		\end{enumerate}
-
-		\item Fase 5: Generador de cartuchos compactos
-		\begin{enumerate}
-			\item Desarrollo del creador de cartuchos compactos
-			\item Cambiar el emulador para que pueda usar cartuchos compactos
-		\end{enumerate}
-
-		\item Fase 6: Paso al ESP32
-		\begin{enumerate}
-			\item Conversión del emulador al ESP32.
-			\item Desarrollo del selector de cartuchos en el ESP32.
-		\end{enumerate}
-	\end{enumerate}
+\begin{itemize}
+	\item \textbf{Fase ~1}: El editor gráfico de segmentos.
+	\item \textbf{Fase ~2}: El motor gráfico.
+	\item \textbf{Fase ~3}: El motor de estados.
+	\item \textbf{Fase ~4}: El director del juego.
+	\item \textbf{Fase ~5}: El cartucho compacto y su generador.
+	\item \textbf{Fase ~6}: Instalar el sistema de desarrollo en el PC.
+	\item \textbf{Fase ~7}: El desarrollo para el Arduino Mega.
+	\item \textbf{Fase ~8}: El desarrollo para el ESP32.	
+	\item \textbf{Fase ~9}: El selector de cartuchos.
+	\item \textbf{Fase 10}: La distribución del sistema a los usuarios finales.
+	\item \textbf{Fase 11}: Ampliaciones y mejoras.
+\end{itemize}
 	
-	La descripción completa de cada iteración se presenta en el apéndice A, el resumen de cada una es el que se muestra en este capítulo, para ver el detalle se debe acudir a dicho apéndice.
+
+	
+	La descripción completa de cada iteración se ha desarrollado en un documento aparte con el log completo, que está disponible como referencia de consulta, incluyendo mas detalles y los formatos completos de cartuchos, lista de funciones desarolladas, conexión de los sistemas externos, etc.
 
 \clearpage
 
 \input{capitulo5/Parachute.tex}
-\input{capitulo5/F0.tex}
-\input{capitulo5/F1.tex}
-\input{capitulo5/F2.tex}
-\input{capitulo5/F3.tex}
-\input{capitulo5/F4.tex}
+\input{capitulo5/Resumen.tex}

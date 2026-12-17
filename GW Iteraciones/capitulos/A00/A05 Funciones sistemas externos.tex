@@ -1,133 +1,169 @@
-\chapter{Los sistemas externos: m\'odulos y funciones}
+\chapter{Los sistemas externos: módulos y funciones}
 \label{sec:A05ListaFunciones}
 
 \texttt{sistemas\_externos/} es UN proyecto PlatformIO con once
 entornos (\texttt{platformio.ini}): cada entorno elige, con su filtro
-de fuentes, qu\'e programa y qu\'e m\'aquina compila, sin ning\'un
-\texttt{\#if} en el c\'odigo. El c\'odigo se reparte as\'i: las
-cabeceras de los contratos (\texttt{include/}), el n\'ucleo com\'un y
-las v\'ias de carga (\texttt{src/nucleo}, \texttt{src/carga\_h},
+de fuentes, qué programa y qué máquina compila, sin ningún
+\texttt{\#if} en el código. El código se reparte así: las
+cabeceras de los contratos (\texttt{include/}), el núcleo común y
+las vías de carga (\texttt{src/nucleo}, \texttt{src/carga\_h},
 \texttt{src/carga\_sd}), la capa de cada placa (\texttt{src/mega},
 \texttt{src/esp}) y un \texttt{main} por programa
 (\texttt{src/juego}, \texttt{src/pruebas}, \texttt{src/traza},
 \texttt{src/diagsd}, \texttt{src/pantid\_esp},
-\texttt{src/selector\_mega}). Los datos del cartucho NO son c\'odigo:
+\texttt{src/selector\_mega}). Los datos del cartucho NO son código:
 \texttt{gwc.h}, \texttt{config.h} y \texttt{gwc.gwc} los genera el
 Designer y cambian con cada cartucho; no se listan.
 
-\section*{Los comunes: contratos y n\'ucleo}
+\subsection*{Los comunes: contratos y núcleo}
 
 \textbf{Cabeceras (\texttt{include/}).} Cada una declara UN contrato;
-la implementaci\'on la elige el entorno:
+la implementación la elige el entorno:
 
-\begin{itemize}
-	\item \texttt{carga.h} --- c\'omo llegan los bytes del cartucho al
-	n\'ucleo: una implementaci\'on por v\'ia (\texttt{carga\_h}: el
-	cartucho en flash; \texttt{carga\_sd}: la tarjeta SD). Funciones:
-	\texttt{cargaTamano}, \texttt{cargaByte}, \texttt{cargaPrecachear},
-	y las de la v\'ia SD: \texttt{cargaSdListar},
-	\texttt{cargaSdAbrir}, \texttt{cargaSdMiniaturaAbrir/Fila/Cerrar}.
-	\item \texttt{plataforma.h} --- lo que el com\'un pide del
-	entorno: pantalla y botones. \texttt{pantallaIniciar},
-	\texttt{pantallaAncho/Alto/Color}, \texttt{pantallaTexto},
-	\texttt{pantallaRect}, \texttt{pantallaPixeles},
-	\texttt{ramLibre}, \texttt{botonesLeer}, \texttt{botonesDefinidos},
-	\texttt{botonPuerto}, \texttt{botonTexto}.
-	\item \texttt{grafico.h} --- el motor gr\'afico, una
-	implementaci\'on por placa: \texttt{grafIniciar},
-	\texttt{grafSegmento}, \texttt{grafPresentar}.
-	\item \texttt{director.h} --- el director, la traducci\'on de
-	\texttt{juegoDirector.js}: \texttt{dirIniciar}, \texttt{dirTick},
-	\texttt{dirPulsar}, \texttt{dirDesencolar}, \texttt{dirAleatorio},
-	\texttt{dirPausaVigente}, \texttt{dirRutaLanzada},
-	\texttt{dirMaxRutas}.
-	\item \texttt{tablas.h} --- las tablas del GWC y el estado de la
-	partida (definidas en \texttt{nucleo/cartucho.cpp}): lectura
-	(\texttt{byteEn}, \texttt{u16En}, \texttt{u32En}), validaci\'on
-	(\texttt{validarCartucho}, \texttt{parsearCartucho}) y los motores
-	(\texttt{mgIniciar}, \texttt{mgFijarSegmento},
-	\texttt{mgPresentar}, \texttt{meIniciar}, \texttt{meTick},
-	\texttt{meTerminada}).
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{carga.h} --- cómo llegan los bytes del cartucho al núcleo:
+	\begin{itemize}[label=\textbf{---}]
+		\item Implementación por vía:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{carga\_h}: el cartucho en flash.
+			\item \texttt{carga\_sd}: la tarjeta SD.
+		\end{itemize}
+		\item Funciones generales:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{cargaTamano}
+			\item \texttt{cargaByte}
+			\item \texttt{cargaPrecachear}
+		\end{itemize}
+		\item Funciones de la vía SD:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{cargaSdListar}
+			\item \texttt{cargaSdAbrir}
+			\item \texttt{cargaSdMiniaturaAbrir} / \texttt{Fila} / \texttt{Cerrar}
+		\end{itemize}
+	\end{itemize}
+	
+	\item \texttt{plataforma.h} --- lo que el común pide del entorno (pantalla y botones):
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pantallaIniciar}
+		\item \texttt{pantallaAncho} / \texttt{Alto} / \texttt{Color}
+		\item \texttt{pantallaTexto}
+		\item \texttt{pantallaRect}
+		\item \texttt{pantallaPixeles}
+		\item \texttt{ramLibre}
+		\item \texttt{botonesLeer}
+		\item \texttt{botonesDefinidos}
+		\item \texttt{botonPuerto}
+		\item \texttt{botonTexto}
+	\end{itemize}
+	
+	\item \texttt{grafico.h} --- el motor gráfico, una implementación por placa:
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{grafIniciar}
+		\item \texttt{grafSegmento}
+		\item \texttt{grafPresentar}
+	\end{itemize}
+	
+	\item \texttt{director.h} --- el director, traducción de \texttt{juegoDirector.js}:
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{dirIniciar}
+		\item \texttt{dirTick}
+		\item \texttt{dirPulsar}
+		\item \texttt{dirDesencolar}
+		\item \texttt{dirAleatorio}
+		\item \texttt{dirPausaVigente}
+		\item \texttt{dirRutaLanzada}
+		\item \texttt{dirMaxRutas}
+	\end{itemize}
+	
+	\item \texttt{tablas.h} --- las tablas del GWC y el estado de la partida (definidas en \texttt{nucleo/cartucho.cpp}):
+	\begin{itemize}[label=\textbf{---}]
+		\item Lectura:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{byteEn}
+			\item \texttt{u16En}
+			\item \texttt{u32En}
+		\end{itemize}
+		\item Validación:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{validarCartucho}
+			\item \texttt{parsearCartucho}
+		\end{itemize}
+		\item Motores:
+		\begin{itemize}[label=\textbf{---}]
+			\item \texttt{mgIniciar}
+			\item \texttt{mgFijarSegmento}
+			\item \texttt{mgPresentar}
+			\item \texttt{meIniciar}
+			\item \texttt{meTick}
+			\item \texttt{meTerminada}
+		\end{itemize}
+	\end{itemize}
+	
 	\item \texttt{comprobacion.h} --- las pantallas de texto:
-	\texttt{pruebaBotones}, \texttt{pantallaArranque},
-	\texttt{ajusteVigente}.
-	\item \texttt{gws.h} --- el setup del aparato (pines de pantalla y
-	botones), escrito a mano mientras el GWS del Generador no los
-	emita; lo leen las capas de plataforma.
-	\item \texttt{version.h} --- el n\'umero de build (manual; sube con
-	cada cambio de c\'odigo; el historial vive en
-	\texttt{Builds.md}).
+	\begin{itemize}[label=\textbf{---}]
+		\item \texttt{pruebaBotones}
+		\item \texttt{pantallaArranque}
+		\item \texttt{ajusteVigente}
+	\end{itemize}
+	
+	\item \texttt{gws.h} --- el setup del aparato (pines de pantalla y botones), escrito a mano mientras el GWS del Generador no los emita; lo leen las capas de plataforma.
+	
+	\item \texttt{version.h} --- el número de build (manual; sube con cada cambio de código; el historial vive en \texttt{Builds.md}).
 \end{itemize}
 
-\textbf{N\'ucleo (\texttt{src/nucleo/}).} Agn\'ostico de placa:
 
-\begin{itemize}
-	\item \texttt{cartucho.cpp} --- la lectura del GWC y el montaje de
-	las tablas y el estado de los segmentos, como el simulador.
-	\item \texttt{director.cpp} --- el reloj, la entrada y el azar; lo
-	que declara el GWC siempre manda, las constantes son respaldo.
-	\item \texttt{estados.cpp} --- el motor de estados completo, la
-	traducci\'on de \texttt{juegoMotorEstados.js}.
-	\item \texttt{comprobacion.cpp} --- la prueba de botones (una vez,
-	al arrancar) y la pantalla de arranque por partida.
+\textbf{Núcleo (\texttt{src/nucleo/}).} Agnóstico de placa:
+
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{cartucho.cpp} --- la lectura del GWC y el montaje de las tablas y el estado de los segmentos, como el simulador.
+	\item \texttt{director.cpp} --- el reloj, la entrada y el azar; lo que declara el GWC siempre manda, las constantes son respaldo.
+	\item \texttt{estados.cpp} --- el motor de estados completo, la traducción de \texttt{juegoMotorEstados.js}.
+	\item \texttt{comprobacion.cpp} --- la prueba de botones (una vez, al arrancar) y la pantalla de arranque por partida.
 \end{itemize}
 
-\textbf{V\'ias de carga.}
+
+\textbf{Vías de carga.}
 
 \begin{itemize}
 	\item \texttt{src/carga\_h/carga\_h.cpp} --- el cartucho en flash
-	(el \texttt{gwc.h} del Designer); el \'unico fichero que incluye
+	(el \texttt{gwc.h} del Designer); el único fichero que incluye
 	\texttt{gwc.h}. Funciona igual en el Mega (pgm\_read) y en el
 	ESP32 (flash mapeada).
 	\item \texttt{src/carga\_sd/carga\_sd.cpp} --- el cartucho y las
 	portadas GWP desde la SD (SPI por software de SdFat en el shield
-	del Mega); mismo contrato que \texttt{carga\_h}: el n\'ucleo no
+	del Mega); mismo contrato que \texttt{carga\_h}: el núcleo no
 	cambia.
 \end{itemize}
 
-\section*{El Mega (\texttt{src/mega/})}
+\subsection*{El Mega (\texttt{src/mega/})}
 
 \begin{itemize}
 	\item \texttt{plataforma\_mega.cpp} --- el shield TFT paralelo de
 	MCUFRIEND (pushColors, siempre 3 argumentos) y los botones; el
-	objeto \texttt{tft} no sale de aqu\'i.
-	\item \texttt{grafico\_mega.cpp} --- el motor gr\'afico: tiras de
-	la m\'ascara sobre el fondo (sin framebuffer en RAM).
+	objeto \texttt{tft} no sale de aquí.
+	\item \texttt{grafico\_mega.cpp} --- el motor gráfico: tiras de
+	la máscara sobre el fondo (sin framebuffer en RAM).
 \end{itemize}
 
-\section*{El ESP32 (\texttt{src/esp/})}
+\subsection*{El ESP32 (\texttt{src/esp/})}
 
 \begin{itemize}
 	\item \texttt{plataforma\_esp.cpp} --- la ILI9341 por SPI (VSPI de
-	f\'abrica, 40 MHz) y los botones; probada en el aparato (F8-I01).
+	fábrica, 40 MHz) y los botones; probada en el aparato (F8-I01).
 	\item \texttt{grafico\_esp.cpp} --- el mismo motor que el Mega con
 	la capa de pantalla cambiada (\texttt{setAddrWindow} +
-	\texttt{writePixels}); el compositor de rect\'angulos sucios queda
+	\texttt{writePixels}); el compositor de rectángulos sucios queda
 	como posibilidad (F10-I01/I02).
 \end{itemize}
 
-\section*{Los programas (un \texttt{main} por entorno)}
+\subsection*{Los programas (un \texttt{main} por entorno)}
 
-\begin{itemize}
-	\item \texttt{src/juego/main.cpp} --- el juego
-	(\texttt{juego-mega}, \texttt{juego-esp32}, \texttt{juego-sd-mega}):
-	prueba de botones, selector y partidas encadenadas.
-	\item \texttt{src/pruebas/main.cpp} --- la prueba del paracaidista
-	(\texttt{pruebas-mega}, \texttt{pruebas-esp32},
-	\texttt{pruebas-sd-mega}); agn\'ostica de placa.
-	\item \texttt{src/traza/main.cpp} --- la traza de equivalencia
-	(\texttt{traza-mega}, \texttt{traza-esp32}): reproduce una partida
-	determinista y la compara con la referencia del simulador.
-	\item \texttt{src/diagsd/main.cpp} --- el diagn\'ostico de la SD
-	(\texttt{diagsd-mega}): lista la ra\'iz, abre el cartucho y vuelca
-	cabecera y CRC.
-	\item \texttt{src/pantid\_esp/main.cpp} --- la prueba de la
-	pantalla del ESP32 (\texttt{pantid-esp32}, F8-I01): rotaciones,
-	colores y texto.
-	\item \texttt{src/selector\_mega/main.cpp} --- el banco de pruebas
-	del selector real en el Mega (\texttt{prueba\_selector\_mega},
-	F9-I09): lista sin validar, elecci\'on con los botones, miniatura
-	del GWP en streaming y el juego entero detr\'as; cuando se valide,
-	el selector se lleva a \texttt{juego-sd-mega} y este entorno
-	desaparece.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{src/juego/main.cpp} --- el juego (\texttt{juego-mega}, \texttt{juego-esp32}, \texttt{juego-sd-mega}): prueba de botones, selector y partidas encadenadas.
+	\item \texttt{src/pruebas/main.cpp} --- la prueba del paracaidista (\texttt{pruebas-mega}, \texttt{pruebas-esp32}, \texttt{pruebas-sd-mega}); agnóstica de placa.
+	\item \texttt{src/traza/main.cpp} --- la traza de equivalencia (\texttt{traza-mega}, \texttt{traza-esp32}): reproduce una partida determinista y la compara con la referencia del simulador.
+	\item \texttt{src/diagsd/main.cpp} --- el diagnóstico de la SD (\texttt{diagsd-mega}): lista la raíz, abre el cartucho y vuelca cabecera y CRC.
+	\item \texttt{src/pantid\_esp/main.cpp} --- la prueba de la pantalla del ESP32 (\texttt{pantid-esp32}, F8-I01): rotaciones, colores y texto.
+	\item \texttt{src/selector\_mega/main.cpp} --- el banco de pruebas del selector real en el Mega (\texttt{prueba\_selector\_mega}, F9-I09): lista sin validar, elección con los botones, miniatura del GWP en streaming y el juego entero detrás; cuando se valide, el selector se lleva a \texttt{juego-sd-mega} y este entorno desaparece.
 \end{itemize}
+

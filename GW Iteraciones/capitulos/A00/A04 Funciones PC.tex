@@ -1,210 +1,367 @@
-\chapter{El PC: m\'odulos y funciones del Designer}
+\chapter{El PC: módulos y funciones del Designer}
 \label{sec:A04ListaFunciones}
 
 Esta lista recoge los ficheros JavaScript de \texttt{designer/} en el
 orden en que los carga \texttt{index.html}: el puente de datos, la
-autor\'ia (\texttt{Base*}) y el juego (\texttt{Juego*}). De cada
-m\'odulo se da una nota breve de lo que hace y d\'onde se usa, y la
-lista de sus funciones p\'ublicas; el detalle de cada una vive en la
-cabecera \texttt{PROP\'OSITO} del propio fichero. Se except\'ua
-\texttt{jszip.min.js}, librer\'ia externa (JSZip 3.10.1) que no forma
+autoría (\texttt{Base*}) y el juego (\texttt{Juego*}). De cada
+módulo se da una nota breve de lo que hace y dónde se usa, y la
+lista de sus funciones públicas; el detalle de cada una vive en la
+cabecera \texttt{PROPóSITO} del propio fichero. Se exceptúa
+\texttt{jszip.min.js}, librería externa (JSZip 3.10.1) que no forma
 parte del proyecto.
 
-\section*{comunListas.js --- el puente de datos}
+\subsection*{comunListas.js --- el puente de datos}
 
-El \'unico canal entre la autor\'ia (\texttt{Base*}) y el juego
+El único canal entre la autoría (\texttt{Base*}) y el juego
 (\texttt{Juego*}): guarda el setup, las listas de segmentos, el fondo
 y las propiedades del cartucho, y la cola de pulsaciones. Lo escriben
-los m\'odulos de autor\'ia y lo leen los del juego; nada viaja por
-par\'ametros.
+los módulos de autoría y lo leen los del juego; nada viaja por
+parámetros.
 
-\texttt{cargar}, \texttt{limpiar}, \texttt{segmentos},
-\texttt{sprites}, \texttt{fondo}, \texttt{fijarFondo},
-\texttt{fijarReglas}/\texttt{reglas},
-\texttt{fijarFin}/\texttt{finDeCartucho},
-\texttt{fijarSecuencia}/\texttt{secuenciaDeCartucho},
-\texttt{fijarPausas}/\texttt{pausasDeCartucho},
-\texttt{fijarAceleracion}/\texttt{aceleracionDeCartucho},
-\texttt{fijarRutas}/\texttt{rutasDeCartucho}, \texttt{encolar},
-\texttt{colaPulsaciones}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{cargar}
+	\item \texttt{limpiar}
+	\item \texttt{segmentos}
+	\item \texttt{sprites}
+	\item \texttt{fondo}
+	\item \texttt{fijarFondo}
+	\item \texttt{fijarReglas} / \texttt{reglas}
+	\item \texttt{fijarFin} / \texttt{finDeCartucho}
+	\item \texttt{fijarSecuencia} / \texttt{secuenciaDeCartucho}
+	\item \texttt{fijarPausas} / \texttt{pausasDeCartucho}
+	\item \texttt{fijarAceleracion} / \texttt{aceleracionDeCartucho}
+	\item \texttt{fijarRutas} / \texttt{rutasDeCartucho}
+	\item \texttt{encolar}
+	\item \texttt{colaPulsaciones}
+\end{itemize}
 
-\section*{baseExtractor.js --- la extracci\'on de la imagen}
 
-La GEOMETR\'IA pura: extrae los segmentos elementales de
-\texttt{img\_s} (m\'ascara B/N, componentes conexas con
-conectividad-8, reagrupaci\'on de las uniones). Se usa solo desde
+\subsection*{baseExtractor.js --- la extracción de la imagen}
+
+La GEOMETRíA pura: extrae los segmentos elementales de
+\texttt{img\_s} (máscara B / N, componentes conexas con
+conectividad-8, reagrupación de las uniones). Se usa solo desde
 \texttt{baseDescomponer}, al descomponer un GWB.
 
-\texttt{verificarBN}, \texttt{leerImagen}, \texttt{extraerBN},
-\texttt{componentes}, \texttt{reagrupar}, \texttt{crearUnionFind},
-\texttt{buscar}, \texttt{unir}, \texttt{hex}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{verificarBN}
+	\item \texttt{leerImagen}
+	\item \texttt{extraerBN}
+	\item \texttt{componentes}
+	\item \texttt{reagrupar}
+	\item \texttt{crearUnionFind}
+	\item \texttt{buscar}
+	\item \texttt{unir}
+	\item \texttt{hex}
+\end{itemize}
 
-\section*{baseGraficos.js --- el dibujo del mapa de autor\'ia}
+\subsection*{baseGraficos.js --- el dibujo del mapa de autoría}
 
 Pinta el mapa de trabajo: el fondo (\texttt{img\_f}) y los segmentos
 presentados con el color de su tipo o de sus relaciones. Lo usa
-\texttt{baseDescomponer} para el mapa y la pantalla de la autor\'ia.
+\texttt{baseDescomponer} para el mapa y la pantalla de la autoría.
 
-\texttt{fijarFondo}, \texttt{fijarSegmentos}, \texttt{pixelesDe},
-\texttt{escalaDe}, \texttt{DibujarFondo}, \texttt{DibujarSegmento}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{fijarFondo}
+	\item \texttt{fijarSegmentos}
+	\item \texttt{pixelesDe}
+	\item \texttt{escalaDe}
+	\item \texttt{DibujarFondo}
+	\item \texttt{DibujarSegmento}
+\end{itemize}
 
-\section*{baseDescomponer.js --- la autor\'ia}
+
+\subsection*{baseDescomponer.js --- la autoría}
 
 El editor de segmentos: el mapa de objetos (seleccionar, unir,
-agrupar), el panel de propiedades, los d\'igitos y contadores, el
-historial de deshacer/rehacer, la verificaci\'on y el guardado del
-GWI. Es el coraz\'on de la pesta\~na de autor\'ia; lo arranca
+agrupar), el panel de propiedades, los dígitos y contadores, el
+historial de deshacer / rehacer, la verificación y el guardado del
+GWI. Es el corazón de la pestaña de autoría; lo arranca
 \texttt{baseDirector} al cargar un GWB o un GWI.
 
-\texttt{inicializar}, \texttt{arrancar}, \texttt{reset},
-\texttt{reconstruir}, \texttt{refrescar}, \texttt{alPulsarMapa},
-\texttt{alMoverMapa}, \texttt{alSoltarMapa}, \texttt{mostrarPanel},
-\texttt{camposDe}, \texttt{aplicarEleccion}, \texttt{unirMarcados},
-\texttt{unirGrupos}, \texttt{hacerDigito}, \texttt{hacerContador},
-\texttt{separarAgrupado}, \texttt{crearFicticio},
-\texttt{fusionarGrupos}, \texttt{registrarCambio},
-\texttt{registrarCambios}, \texttt{deshacer}, \texttt{rehacer},
-\texttt{invertirEntrada}, \texttt{reproducirCambios},
-\texttt{verificarYGuardar}, \texttt{verificarReferencias},
-\texttt{guardarGWI}, \texttt{guardarGWIEnDisco}, \texttt{formatearGWI},
-\texttt{cargarAutoria}, \texttt{cargarListas},
-\texttt{asegurarCartucho}, \texttt{sincronizarDirector},
-\texttt{sincronizarSecuencia}, \texttt{pintarMapa},
-\texttt{listaMotor}, \texttt{pintarPantallaAutoria},
-\texttt{pintarGWI}, \texttt{segId}, \texttt{resolverEnlace},
-\texttt{listar}, \texttt{segmentos}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{inicializar}
+	\item \texttt{arrancar}
+	\item \texttt{reset}
+	\item \texttt{reconstruir}
+	\item \texttt{refrescar}
+	\item \texttt{alPulsarMapa}
+	\item \texttt{alMoverMapa}
+	\item \texttt{alSoltarMapa}
+	\item \texttt{mostrarPanel}
+	\item \texttt{camposDe}
+	\item \texttt{aplicarEleccion}
+	\item \texttt{unirMarcados}
+	\item \texttt{unirGrupos}
+	\item \texttt{hacerDigito}
+	\item \texttt{hacerContador}
+	\item \texttt{separarAgrupado}
+	\item \texttt{crearFicticio}
+	\item \texttt{fusionarGrupos}
+	\item \texttt{registrarCambio}
+	\item \texttt{registrarCambios}
+	\item \texttt{deshacer}
+	\item \texttt{rehacer}
+	\item \texttt{invertirEntrada}
+	\item \texttt{reproducirCambios}
+	\item \texttt{verificarYGuardar}
+	\item \texttt{verificarReferencias}
+	\item \texttt{guardarGWI}
+	\item \texttt{guardarGWIEnDisco}
+	\item \texttt{formatearGWI}
+	\item \texttt{cargarAutoria}
+	\item \texttt{cargarListas}
+	\item \texttt{asegurarCartucho}
+	\item \texttt{sincronizarDirector}
+	\item \texttt{sincronizarSecuencia}
+	\item \texttt{pintarMapa}
+	\item \texttt{listaMotor}
+	\item \texttt{pintarPantallaAutoria}
+	\item \texttt{pintarGWI}
+	\item \texttt{segId}
+	\item \texttt{resolverEnlace}
+	\item \texttt{listar}
+	\item \texttt{segmentos}
+\end{itemize}
 
-\section*{basePack.js --- los paquetes de ficheros}
+
+\subsection*{basePack.js --- los paquetes de ficheros}
 
 Manejo unificado de los paquetes (los ZIP que empaquetan un GWB y un
 GWI): leer, construir, verificar y descargar; hoy con JSZip, pero el
 resto del programa solo habla de PACK. Lo usan \texttt{baseDirector}
 (cargar paquetes) y \texttt{baseDescomponer} (descargar el GWI).
 
-\texttt{verificarPACK}, \texttt{nombreFichero}, \texttt{esPACK},
-\texttt{leerPACK}, \texttt{construirPACK}, \texttt{guardarPACK},
-\texttt{descargarBlob}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{verificarPACK}
+	\item \texttt{nombreFichero}
+	\item \texttt{esPACK}
+	\item \texttt{leerPACK}
+	\item \texttt{construirPACK}
+	\item \texttt{guardarPACK}
+	\item \texttt{descargarBlob}
+\end{itemize}
 
-\section*{baseCartucho.js --- los formatos de cartucho}
 
-Lectura y grabaci\'on de los tres formatos (GWB, GWI y GWC) y su
-verificaci\'on (cabeceras, CRC, l\'imites de la tabla). Lo usan
+\subsection*{baseCartucho.js --- los formatos de cartucho}
+
+Lectura y grabación de los tres formatos (GWB, GWI y GWC) y su
+verificación (cabeceras, CRC, límites de la tabla). Lo usan
 \texttt{baseDescomponer} (generar y validar el GWC),
 \texttt{baseSelector} (leer y validar al elegir), \texttt{baseFicha}
-(ocupaci\'on de memoria), \texttt{baseGenerador} y las pruebas.
+(ocupación de memoria), \texttt{baseGenerador} y las pruebas.
 
-\texttt{leerCartucho}, \texttt{abrirPACK}, \texttt{validarComunes},
-\texttt{validarGWB}, \texttt{validarGWI}, \texttt{guardarGWI},
-\texttt{guardarGWB}, \texttt{verificarCartucho}, \texttt{leerGWC},
-\texttt{generarGWC}, \texttt{validarTopes}, \texttt{viajanEnGWC},
-\texttt{estadistica}, \texttt{limitarValor}, \texttt{avisosDeResolucion},
-\texttt{ocupacionMemoria}, \texttt{textoUsoMemoria}, \texttt{textoKB},
-\texttt{escalar}, \texttt{cargarImagen}, \texttt{imagenBlob},
-\texttt{revocarURLs}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{leerCartucho}
+	\item \texttt{abrirPACK}
+	\item \texttt{validarComunes}
+	\item \texttt{validarGWB}
+	\item \texttt{validarGWI}
+	\item \texttt{guardarGWI}
+	\item \texttt{guardarGWB}
+	\item \texttt{verificarCartucho}
+	\item \texttt{leerGWC}
+	\item \texttt{generarGWC}
+	\item \texttt{validarTopes}
+	\item \texttt{viajanEnGWC}
+	\item \texttt{estadistica}
+	\item \texttt{limitarValor}
+	\item \texttt{avisosDeResolucion}
+	\item \texttt{ocupacionMemoria}
+	\item \texttt{textoUsoMemoria}
+	\item \texttt{textoKB}
+	\item \texttt{escalar}
+	\item \texttt{cargarImagen}
+	\item \texttt{imagenBlob}
+	\item \texttt{revocarURLs}
+\end{itemize}
 
-\section*{baseSelector.js --- el selector de cartuchos en el PC}
 
-La l\'ogica COMPLETA del selector (F9-I07): explorar la SD, lista con
-miniatura, validar, copiar a la partici\'on de la flash, marcar y
+\subsection*{baseSelector.js --- el selector de cartuchos en el PC}
+
+La lógica COMPLETA del selector (F9-I07): explorar la SD, lista con
+miniatura, validar, copiar a la partición de la flash, marcar y
 jugar; escrita contra dos capas simuladas (SD y flash) para que el
-port al C++ del Mega (F9-I09) sea una traducci\'on directa. Es la
-pesta\~na del selector en el editor y la red de seguridad de las
+port al C++ del Mega (F9-I09) sea una traducción directa. Es la
+pestaña del selector en el editor y la red de seguridad de las
 pruebas S8 (Q1--Q10).
 
-\texttt{inicializar}, \texttt{abrir}, \texttt{cerrar},
-\texttt{estaActivo}, \texttt{pulsar}, \texttt{explorar},
-\texttt{elegir}, \texttt{encender}, \texttt{montarCarpeta},
-\texttt{cargarFicheros}, \texttt{eliminar}, \texttt{guardarParticion},
-\texttt{cargarParticion}, \texttt{limpiarFlash},
-\texttt{fijarCorteSimulado}, \texttt{lista}, \texttt{indiceActual},
-\texttt{sdMontada}, \texttt{marcaActual}, \texttt{tamParticion},
-\texttt{bytesParticion}, \texttt{copiando}, \texttt{seleccionar},
-\texttt{portadas}, \texttt{leerGWP}, \texttt{miniaturaActual},
-\texttt{cargarMiniatura}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{inicializar}
+	\item \texttt{abrir}
+	\item \texttt{cerrar}
+	\item \texttt{estaActivo}
+	\item \texttt{pulsar}
+	\item \texttt{explorar}
+	\item \texttt{elegir}
+	\item \texttt{encender}
+	\item \texttt{montarCarpeta}
+	\item \texttt{cargarFicheros}
+	\item \texttt{eliminar}
+	\item \texttt{guardarParticion}
+	\item \texttt{cargarParticion}
+	\item \texttt{limpiarFlash}
+	\item \texttt{fijarCorteSimulado}
+	\item \texttt{lista}
+	\item \texttt{indiceActual}
+	\item \texttt{sdMontada}
+	\item \texttt{marcaActual}
+	\item \texttt{tamParticion}
+	\item \texttt{bytesParticion}
+	\item \texttt{copiando}
+	\item \texttt{seleccionar}
+	\item \texttt{portadas}
+	\item \texttt{leerGWP}
+	\item \texttt{miniaturaActual}
+	\item \texttt{cargarMiniatura}
+\end{itemize}
 
-\section*{baseSetup.js --- la pesta\~na Setup}
+\subsection*{baseSetup.js --- la pestaña Setup}
 
-La ficha del GWS: los datos de la m\'aquina (nombre, descripci\'on,
-estilo, resoluci\'on, tabla de botones), su verificaci\'on y su
-guardado; informa adem\'as del \'ultimo GWC generado. La usa
-\texttt{baseDirector} (validar el setup, construir la m\'aquina) y
-\texttt{baseFicha} (heredar resoluci\'on y botones).
+La ficha del GWS: los datos de la máquina (nombre, descripción,
+estilo, resolución, tabla de botones), su verificación y su
+guardado; informa además del último GWC generado. La usa
+\texttt{baseDirector} (validar el setup, construir la máquina) y
+\texttt{baseFicha} (heredar resolución y botones).
 
-\texttt{pintar}, \texttt{fijarResolucion}, \texttt{informarUltimos},
-\texttt{datosUltimos}, \texttt{reiniciar}, \texttt{poblar},
-\texttt{leer}, \texttt{verificar}, \texttt{guardar},
-\texttt{hayCambios}, \texttt{botonesDelEstilo}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{pintar}
+	\item \texttt{fijarResolucion}
+	\item \texttt{informarUltimos}
+	\item \texttt{datosUltimos}
+	\item \texttt{reiniciar}
+	\item \texttt{poblar}
+	\item \texttt{leer}
+	\item \texttt{verificar}
+	\item \texttt{guardar}
+	\item \texttt{hayCambios}
+	\item \texttt{botonesDelEstilo}
+\end{itemize}
 
-\section*{baseFicha.js --- la pesta\~na Cartucho}
 
-La ficha del cartucho, FUENTE \'UNICA de sus datos (nombre, estilo,
-resoluci\'on, im\'agenes) y el punto donde se declara el GWB: la
-verificaci\'on completa y el guardado con sus ficheros. La usan
-\texttt{baseDirector} (pesta\~na) y \texttt{baseDescomponer}
+\subsection*{baseFicha.js --- la pestaña Cartucho}
+
+La ficha del cartucho, FUENTE úNICA de sus datos (nombre, estilo,
+resolución, imágenes) y el punto donde se declara el GWB: la
+verificación completa y el guardado con sus ficheros. La usan
+\texttt{baseDirector} (pestaña) y \texttt{baseDescomponer}
 (sincronizar en vivo los datos con el puente).
 
-\texttt{pintar}, \texttt{reiniciar}, \texttt{poblar},
-\texttt{ponerImagen}, \texttt{actualizarCodigoGWC}, \texttt{estado},
-\texttt{datosCartucho}, \texttt{imagenesEnMemoria},
-\texttt{verificar}, \texttt{guardar}, \texttt{hayCambios},
-\texttt{marcarAplicado}, \texttt{ficherosGWB}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{pintar}
+	\item \texttt{reiniciar}
+	\item \texttt{poblar}
+	\item \texttt{ponerImagen}
+	\item \texttt{actualizarCodigoGWC}
+	\item \texttt{estado}
+	\item \texttt{datosCartucho}
+	\item \texttt{imagenesEnMemoria}
+	\item \texttt{verificar}
+	\item \texttt{guardar}
+	\item \texttt{hayCambios}
+	\item \texttt{marcarAplicado}
+	\item \texttt{ficherosGWB}
+\end{itemize}
 
-\section*{baseGenerador.js --- la pesta\~na Generador}
 
-Prepara la generaci\'on para cada sistema de destino (F6-I03): la
-selecci\'on del manifiesto, el destino, el tipo y el formato del
-GWC. La usa \texttt{baseDirector}, que ejecuta la generaci\'on que
-esta pesta\~na declara.
+\subsection*{baseGenerador.js --- la pestaña Generador}
 
-\texttt{pintar}, \texttt{estado}.
+Prepara la generación para cada sistema de destino (F6-I03): la
+selección del manifiesto, el destino, el tipo y el formato del
+GWC. La usa \texttt{baseDirector}, que ejecuta la generación que
+esta pestaña declara.
 
-\section*{baseDirector.js --- la orquestaci\'on}
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{pintar}
+	\item \texttt{estado}
+\end{itemize}
 
-Orquesta m\'aquina y cartucho: cablea botones e inputs, carga y
+\subsection*{baseDirector.js --- la orquestación}
+
+Orquesta máquina y cartucho: cablea botones e inputs, carga y
 valida el setup, lanza el flujo por tipo de cartucho (GWB
-$\rightarrow$ descomposici\'on; GWI $\rightarrow$ carga directa) y
+$\rightarrow$ descomposición; GWI $\rightarrow$ carga directa) y
 sirve de puente hacia el juego (el Start). Es el arranque del
-Designer: todas las pesta\~nas pasan por \'el.
+Designer: todas las pestañas pasan por él.
 
-\texttt{inicializar}, \texttt{alSeleccionarSetup},
-\texttt{alSeleccionarCartucho}, \texttt{alSeleccionarGWIZip},
-\texttt{validarSetup}, \texttt{validarCartucho},
-\texttt{aplicarSetup}, \texttt{aplicarBotonesCartucho},
-\texttt{procesarCartucho}, \texttt{elegirJSONCartucho},
-\texttt{descomponerImagen}, \texttt{construirMapaFicheros},
-\texttt{leerJSON}, \texttt{cargarImagen}, \texttt{validarTamanoImgS},
-\texttt{pintarFondoCartucho}, \texttt{pintarFondoNeutro},
-\texttt{mostrarSprites}, \texttt{mostrarListaFicheros},
-\texttt{avisar}, \texttt{avisarError}, \texttt{normalizarNumeroBoton},
-\texttt{alPulsarTecla}, \texttt{alSoltarTecla},
-\texttt{alAtajoTeclado}, \texttt{jugar}, \texttt{comprobarSalud}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{inicializar}
+	\item \texttt{alSeleccionarSetup}
+	\item \texttt{alSeleccionarCartucho}
+	\item \texttt{alSeleccionarGWIZip}
+	\item \texttt{validarSetup}
+	\item \texttt{validarCartucho}
+	\item \texttt{aplicarSetup}
+	\item \texttt{aplicarBotonesCartucho}
+	\item \texttt{procesarCartucho}
+	\item \texttt{elegirJSONCartucho}
+	\item \texttt{descomponerImagen}
+	\item \texttt{construirMapaFicheros}
+	\item \texttt{leerJSON}
+	\item \texttt{cargarImagen}
+	\item \texttt{validarTamanoImgS}
+	\item \texttt{pintarFondoCartucho}
+	\item \texttt{pintarFondoNeutro}
+	\item \texttt{mostrarSprites}
+	\item \texttt{mostrarListaFicheros}
+	\item \texttt{avisar}
+	\item \texttt{avisarError}
+	\item \texttt{normalizarNumeroBoton}
+	\item \texttt{alPulsarTecla}
+	\item \texttt{alSoltarTecla}
+	\item \texttt{alAtajoTeclado}
+	\item \texttt{jugar}
+	\item \texttt{comprobarSalud}
+\end{itemize}
 
-\section*{juegoMotorEstados.js --- el motor de estados}
+
+\subsection*{juegoMotorEstados.js --- el motor de estados}
 
 El estado del juego vive en la lista de segmentos del puente; el tick
 decide, en orden sagrado: entrada, apagar banderas de cambio,
-adicionales, desenlaces, secuencia, contadores, acompa\~nantes y fin
+adicionales, desenlaces, secuencia, contadores, acompañantes y fin
 de partida. Lo llama \texttt{juegoDirector} en cada tick.
 
-\texttt{iniciar}, \texttt{tick}, \texttt{pulsar},
-\texttt{aplicarEntrada}, \texttt{combinar}, \texttt{moverJugador},
-\texttt{lanzarRuta}, \texttt{muereRuta}, \texttt{decidirColision},
-\texttt{prepararContadores}, \texttt{ajustarContador},
-\texttt{presentarContadores}, \texttt{familiaIconos},
-\texttt{sincronizarIconos}, \texttt{avanzarSecuencia},
-\texttt{avanzarAdicionales}, \texttt{sincronizarAcompanantes},
-\texttt{comprobarFin}, \texttt{terminada}, \texttt{contadores}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{iniciar}
+	\item \texttt{tick}
+	\item \texttt{pulsar}
+	\item \texttt{aplicarEntrada}
+	\item \texttt{combinar}
+	\item \texttt{moverJugador}
+	\item \texttt{lanzarRuta}
+	\item \texttt{muereRuta}
+	\item \texttt{decidirColision}
+	\item \texttt{prepararContadores}
+	\item \texttt{ajustarContador}
+	\item \texttt{presentarContadores}
+	\item \texttt{familiaIconos}
+	\item \texttt{sincronizarIconos}
+	\item \texttt{avanzarSecuencia}
+	\item \texttt{avanzarAdicionales}
+	\item \texttt{sincronizarAcompanantes}
+	\item \texttt{comprobarFin}
+	\item \texttt{terminada}
+	\item \texttt{contadores}
+\end{itemize}
 
-\section*{juegoMotorGrafico.js --- el motor gr\'afico}
 
-La presentaci\'on: repintado completo por estado (fondo + todos los
-segmentos visibles), escalado por vecino m\'as cercano. Lo llama
+\subsection*{juegoMotorGrafico.js --- el motor gráfico}
+
+La presentación: repintado completo por estado (fondo + todos los
+segmentos visibles), escalado por vecino más cercano. Lo llama
 \texttt{juegoDirector} al arrancar y en cada tick.
 
-\texttt{inicializar}, \texttt{tick}, \texttt{pintarFondo},
-\texttt{pintarSegmento}, \texttt{pixelesDe}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{inicializar}
+	\item \texttt{tick}
+	\item \texttt{pintarFondo}
+	\item \texttt{pintarSegmento}
+	\item \texttt{pixelesDe}
+\end{itemize}
 
-\section*{juegoDirector.js --- el reloj del simulador}
+
+\subsection*{juegoDirector.js --- el reloj del simulador}
 
 El reloj de la partida (\texttt{setTimeout} encadenado, nunca
 \texttt{setInterval}) y el generador de aleatorios (LCG de 16 bits:
@@ -212,17 +369,26 @@ misma semilla, misma partida). Es la pieza que reproducen los
 directores del C++ en el Mega y el ESP32 (F6-I10). Lo arranca
 \texttt{baseDirector} con el Start y mueve a los dos motores.
 
-\texttt{arrancar}, \texttt{programar}, \texttt{detener},
-\texttt{enMarcha}, \texttt{tick}, \texttt{pulsar},
-\texttt{pausaVigente}, \texttt{aleatorio},
-\texttt{reiniciarAleatorios}, \texttt{rutaLanzada},
-\texttt{maxRutasSimultaneas}.
+\begin{itemize}[label=\textbf{---}]
+	\item \texttt{arrancar}
+	\item \texttt{programar}
+	\item \texttt{detener}
+	\item \texttt{enMarcha}
+	\item \texttt{tick}
+	\item \texttt{pulsar}
+	\item \texttt{pausaVigente}
+	\item \texttt{aleatorio}
+	\item \texttt{reiniciarAleatorios}
+	\item \texttt{rutaLanzada}
+	\item \texttt{maxRutasSimultaneas}
+\end{itemize}
 
-\section*{equivalenciaGWC.js --- la prueba de equivalencia}
+
+\subsection*{equivalenciaGWC.js --- la prueba de equivalencia}
 
 Script de prueba (Node + Puppeteer; no forma parte del editor):
 comprueba que el juego funciona IGUAL cargando el GWI o el GWC que de
-\'el sale (F5-I13/I14), tick a tick y con varias semillas; es la
+él sale (F5-I13 / I14), tick a tick y con varias semillas; es la
 red de seguridad de cada cambio en el GWC.
 
-Se ejecuta por l\'inea de \'ordenes; no expone funciones.
+Se ejecuta por línea de órdenes; no expone funciones.

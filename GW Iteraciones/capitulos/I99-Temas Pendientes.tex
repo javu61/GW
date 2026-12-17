@@ -4,51 +4,7 @@
 
 \section*{Temas pendientes (03/12/2026)}
 
-
-Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que queda de la Fase 6.
-
-\textbf{Estado a 16/12/2026:} el paso 0 de la I27 está cerrado y la Fase 8
-(ESP32, pruebas reales I01--I05) también. El bloque vivo es la Fase 10
-(Distribución); ver el apartado \emph{La Fase 10, lo importante} más abajo.
- 
-\begin{itemize}
-	\item Paso 0 — Cerrar la I27. \textbf{RESUELTO (2026 12 16)}: 1 ✓ (avrdude confirmado; además se corrigió el avrdude.conf del paquete); 2 ✓ (estante \texttt{sistemas\_externos/binarios} + \texttt{.gitignore}: los .hex NO van al repo); 4 ✓ (Estado.md al día). El 3 (los ZIP) queda ligado a la Fase 10 (PF02).
-
-	\begin{itemize}
-		\item 1 Confirmar los parámetros de avrdude con pio run -t upload -v; si difieren, es un ajuste de una línea en elegirYsubir.bat. \textbf{Resuelto.}
-		\item 2 Decidir el estante: sistemas\_externos/binarios/ (el default del bat) o sistemas\_externos\_binarios/ (pasándolo como parámetro). Y decidir si algún .hex va al repo (si no, un .gitignore para sistemas\_externos/binarios/). \textbf{Resuelto:} estante \texttt{sistemas\_externos/binarios} + \texttt{.gitignore}.
-		\item 3 Regenerar los ZIP de los 6 paquetes para que lleven los .bat nuevos. \textbf{Ligado a la Fase 10} (PF02): el papel de los ZIP cambia con la distribución.
-		\item 4 Estado.md al día (cierre del Mega + I27). Si quieres te lo preparo yo. \textbf{Resuelto.}
-	\end{itemize}
-
-	\item Bloque ESP32 (I91/I92 ya dan el diseño). \textbf{Los puntos 1--4 RESUELTOS} (Fase 8 cerrada con las pruebas reales I01--I05); queda el 5:
-
-	\begin{itemize}
-		\item 1. Puesta en marcha del aparato (nueva iteración, previa a todo). El esqueleto src/esp/ compila pero nunca ha tocado hardware. Primera prueba: encender la pantalla del  ESP32 (identificar el controlador y el driver del fabricante, pines SPI, retroiluminación) y escribir algo — color de fondo, texto por series. Es el «hola mundo» sin el cual no se puede avanzar. De aquí saldrá el conocimiento para las iteraciones siguientes (y la decisión de librería gráfica: la del fabricante, TFT\_eSPI o SPI a pelo). \textbf{Resuelto (F8-I01).}
-	
-		\item 2. I92 «Prueba de fondo y segmento móvil» — el mínimo compositor. Es la iteración de arranque que ya tienes diseñada: el mínimo (director, reloj, pantalla, motor gráfico) con un cartucho de prueba. Dentro de ella, el orden natural:
-		\begin{itemize}
-			\item Verificar que el camino del Bloque 5 del C++ compartido (src/nucleo/cartucho.cpp, ya hecho para el Mega) sirve al ESP sin cambios.
-			\item Fondo en grafico\_esp.cpp: pintar desde flash al arrancar (en el ESP32 la flash se lee mapeada, sin pgm\_read\_byte; más cómodo que el Mega). Sin framebuffer en RAM, tal como dicta la I91.
-			\item Compositor de rectángulos sucios (el corazón de la I91): presentar/borrar sprites recalculando el rectángulo contra el fondo en flash y volcando solo la zona sucia por SPI. Los sprites no se solapan en píxeles, pero las cajas sí pueden — ahí está el diseño de la I91.
-		\end{itemize}
-		\textbf{Resuelto (I92 + Fase 8).}
-		\item 3. LaTeX al día con el código real, como hicimos con la I22/I23 en el Mega: actualizar I91/I92 (o crear una iteración de resultados si prefieres el mismo patrón) citando el C++ que entre. \textbf{Resuelto (F8-I02--I05).}
-	
-		\item 4. Traza de equivalencia en el ESP (equivalente a la traza-mega): es la prueba que te dio tanta confianza en el Mega. \textbf{Resuelto (traza-esp32, F8-I05).}
-	
-		\item 5. Vía SD en el ESP (esp\_*\_gwc): la pantalla lleva microSD. Implicaría entorno nuevo (juego-sd-esp32 o similar) y manifiestos; el carga\_sd es compartido, así que sería sobre todo plataforma y pines. \textbf{PENDIENTE:} falta soldar el conector de la SD; va detrás de F9-I10 (el selector en el ESP).
-	\end{itemize}
-	\item Después del ESP
-	\begin{itemize}
-	\item Fase 7 — el selector de cartuchos: lista de .gwc en la raíz de la SD, se elige con las teclas y carga\_sd solo cambia el nombre de fichero. Vale para Mega y ESP; es lo único que dijiste que faltaba para cerrar el Mega. \textbf{En el Mega, resuelto (F9-I09, banco prueba\_selector\_mega); queda llevarlo a juego-sd-mega. En el ESP: F9-I10.}
-	
-	\item Detalle pendiente que saldrá solo: la copia de binarios de la I27 no cubre el ESP (genera .bin y además son varios ficheros con esptool) — está como punto abierto del I27 y se abordará en la iteración ESP que toque la subida. \textbf{Resuelto:} el menu.bat llena el estante \texttt{sistemas\_externos/binarios} con los binarios de TODAS las placas y elegirYsubir.bat lista y sube sin compilar (PF04).
-	\end{itemize}
-\end{itemize}
-
-
-\subsection*{F. Foto para añadir mas adelante}
+\subsection*{F. Fotos para añadir mas adelante}
 \begin{itemize}
 	\item \textbf{F01.} Cableado del Mega.
 	\item \textbf{F02.} Pantallas reales del Mega
@@ -58,42 +14,61 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 \end{itemize}
 
 
-
-
-\subsection*{PA. El Mega}
-\begin{itemize}
-	\item nada pendiente
-\end{itemize}
-
-
-\subsection*{PB. El ESP32}
-\begin{itemize}
-	\item \textbf{ESP32:} : leer el GWC de una partición, validar el CRC y escribir por serie lo que lee; prueba el mapeo de la flash y la tabla de particiones ANTES de que llegue el hardware.
-	\item \textbf{PB02.} Bloque 5 del GWC con el fondo definitivo (RGB565 o paleta, ahora incluye el PNG solo para pruebas): implementado en el PR \#89 (F08-I02). Queda comprobar que el generador del Designer, el lector del simulador y la prueba de equivalencia del fondo están completos, y validar el fondo en el ESP32 (PB03, PB04).
-	\item \textbf{PB03.} Montar el circuito del ESP32 (placa, pantalla y botones) y primera prueba de pantalla (I91/I92): el SPI con la ILI9341; la prueba del segmento móvil, reducida por las posiciones discretas de I92. Los entornos esp32 de \texttt{plantillas/} ya tienen esqueleto (\texttt{src/esp/}, ILI9341, pioarduino 55.03.313).
-	\item \textbf{PB04.} \texttt{grafIniciar} del ESP32 con fondo y compositor, cumpliendo el contrato de I15 (rellenar sin tocar las marcas; el orden de \texttt{jugar()} ya le vale sin cambios).
-	\item \textbf{PB05.} Que el Generador tenga plantilla válida para ESP + Prueba (hoy, solo Mega + Prueba).
-	\item \textbf{PB06.} Compilar y probar \texttt{juego-esp32} con el núcleo común. Pines del \texttt{gws.h} evitando GPIO 0, 2, 12, 15, 6--11 y 34--39, como F09-I01, y medir la RAM real.
-	\item \textbf{PB07.} Selector de cartuchos completo (F09-I01); necesita PA02.
+ 
+\subsection*{PA. Común}
 	
-	\item \textbf{PB08.} Etapa Completa del Generador: el selector GWC queda fijo; empaquetar la plantilla de juego (\texttt{juego-mega} ya existe como entorno).
 	\begin{itemize}
-		\item \textbf{PB08a.} Decidir qué genera para la plantilla de juego: solo el cartucho (\texttt{gwc.gwc} o \texttt{gwc.h}) y \texttt{config.h}; el motor vive como código fuente en módulos (F07-I04).
-		
-		\item \textbf{PB08b.} En el Mega, en iteraciones pequeñas (espejo de la Fase 3): botones y estados A/B/R $\to$ segmentos de jugador movidos por teclado $\to$ rutas y secuencias $\to$ aleatorios (la tabla en PROGMEM) $\to$ colisiones $\to$ contadores y fin de juego. Cada una se prueba sola.
-		
-		\item \textbf{PB08c.} Trazas contra el simulador: el simulador de JavaScript es determinista (el azar es una tabla fija); se exporta una traza (entradas por iteración y segmentos visibles) y el motor en C++ la reproduce en el PC, y se comparan. Es la traza de equivalencia de PA04. \textbf{Resuelta} (F07-I12): la traza del Mega ya está entregada (referencia, entorno \texttt{traza-mega} y comparador); para el ESP32 bastará portar el mismo volcado.
-		
-		\item \textbf{PB08d.} Mantener el lector del GWC leyendo siempre de PROGMEM con funciones de acceso, sin copiar bloques a RAM: es lo que protege los 8~KB.
-		
-		\item \textbf{PB08e.} El \texttt{gwc.gwc}/\texttt{gwc.h} debe generarse en la carpeta GWC para que los sketch los puedan incluir.
+		\item \textbf{PA1}. En el selector de cartuchos usar las teclas de izq-der para subir y bajar en la lista, tanto en el PC como en los aparatos.
 	\end{itemize}
+
+\subsection*{PB. El Mega}
+	\begin{itemize}
+		\item nada pendiente
+	\end{itemize}
+
+\subsection*{PC. El ESP32}
+	\begin{itemize}
+		\item \textbf{PC1} : montar el lector de SD y probar el Selector de cartuchos.
+		
+		\item \textbf{PC2.} La velocidad, el juego va un poco rápido; sin pausa definida se usa el default de 500 ms. Revisar (comprobar que el ajuste de la pantalla de arranque se aplica y si el default es el adecuado).
+	\end{itemize}
+	
+\subsection*{PD. La Fase 10 (Distribución), lo importante}
+
+El siguiente gran bloque del proyecto NO es una placa nueva: es la
+distribución (F10). Hoy el sistema funciona para nosotros; falta
+conviertirlo en algo que se pueda entregar. Los cuatro puntos que lo
+componen:
+
+	\begin{itemize}
+		\item \textbf{PD1.} El Generador en dos modos: la pestaña de
+		Generación SOLO para desarrollo (modo debug/fábrica); el usuario
+		final trabaja con el editor y la carga (F10-I01: los dos mundos).
+		
+		\item \textbf{PD2.} El papel del Generador en la distribución:
+		decidir qué genera. Los ZIP de fuentes pasan a herramienta interna
+		de fábrica; el producto al usuario final son los binarios + el
+		cargador (\texttt{menu.bat} + \texttt{elegirYsubir.bat} bastan para
+		compilar los \texttt{.bin/.hex}; los ZIP ya no son necesarios para
+		compilar). Relacionado con PZ (el \texttt{gwc.h}) y PB08.
+		
+		\item \textbf{PD3.} Modo debug: los programas de pruebas y traza
+		solo se generan/compilan en desarrollo, nunca en la distribución.
+	
+		\item \textbf{PD4.} Rediseño de los \texttt{.bat} cuando el
+		diseño de la distribución esté más claro. Hecho ya: el menú
+		llena el estante \texttt{sistemas\_externos/binarios} y
+		\texttt{elegirYsubir.bat} lista y sube sin compilar.
+	\end{itemize}
+
+\subsection*{PE. Temas nuevos (16/12/2026)}
+\begin{itemize}
+
+	\item \textbf{PE1.} El selector real en las placas \textbf{F9-I09} (Mega: lista de nombres por la vía \texttt{sd}, sin copia a flash; viable según las medidas del \texttt{juego-sd-mega}: RAM al 87.5\%, flash al 15.7\%; la lista NO valida, solo saca el nombre del principio de cada fichero y el CRC se verifica al cargar; prueba anotada de pintar la miniatura del GWP en streaming y decidir por el resultado) y \textbf{F9-I10} (ESP32: falta soldar el conector de la SD).
+
+	\item \textbf{PE2.} Cierre de la prueba real de la Fase 8 en el aparato (I02--I05) con las medidas anotadas; el antirrebote del director ya corregido por último borde (2026 12 15) y probado con cable.
 \end{itemize}
 
-\subsection*{PZ. Varios}
-\begin{itemize}
-	\item Estudiar si se mantiene el gwc.h o se elimina definitivamente
-\end{itemize}
 
 \subsection*{PD. Consolidar}
 \begin{itemize}
@@ -112,7 +87,7 @@ Con la I27 probada se cierra el Mega y toca el ESP32, que es el gran bloque que 
 C5 con F5 a F7, C6 Pruebas, C7 Conclusiones, anexos y referencias; y revisar
 C1 a C4 (los anexos A3 y A4, del montaje del Mega y del ESP32, ya están
 escritos). Escribir C6 y C7 mientras se avanza en PB, y enviar borrador a los
-tutores. \textbf{Condensar el cap\'itulo 5} (las Fases, ~500 páginas al d\'ia
+tutores. \textbf{Condensar el capítulo 5} (las Fases, ~500 páginas al día
 de hoy) a unas 50: el objetivo total de la memoria son 90 páginas.
 \begin{itemize}
 	\item \textbf{PD01.} Revisar todos los LaTeX con la convención de marcas \verb+%%MEMORIA+, \verb+%%DIARIO+ y \verb+%%REVISADO+ (descrita en el README).
@@ -128,41 +103,7 @@ de hoy) a unas 50: el objetivo total de la memoria son 90 páginas.
 decisión futura.
 \end{itemize}
 
-\subsection*{La Fase 10 (Distribuci\'on), lo importante}
 
-El siguiente gran bloque del proyecto NO es una placa nueva: es la
-distribuci\'on (F10). Hoy el sistema funciona para nosotros; falta
-conviertirlo en algo que se pueda entregar. Los cuatro puntos que lo
-componen:
-
-\begin{itemize}
-\item \textbf{PF01.} El Generador en dos modos: la pesta\~na de
-Generaci\'on SOLO para desarrollo (modo debug/f\'abrica); el usuario
-final trabaja con el editor y la carga (F10-I01: los dos mundos).
-\item \textbf{PF02.} El papel del Generador en la distribuci\'on:
-decidir qu\'e genera. Los ZIP de fuentes pasan a herramienta interna
-de f\'abrica; el producto al usuario final son los binarios + el
-cargador (\texttt{menu.bat} + \texttt{elegirYsubir.bat} bastan para
-compilar los \texttt{.bin/.hex}; los ZIP ya no son necesarios para
-compilar). Relacionado con PZ (el \texttt{gwc.h}) y PB08.
-\item \textbf{PF03.} Modo debug: los programas de pruebas y traza
-solo se generan/compilan en desarrollo, nunca en la distribuci\'on.
-\item \textbf{PF04.} Redise\~no de los \texttt{.bat} cuando el
-dise\~no de la distribuci\'on est\'e m\'as claro. Hecho ya: el men\'u
-llena el estante \texttt{sistemas\_externos/binarios} y
-\texttt{elegirYsubir.bat} lista y sube sin compilar.
-\end{itemize}
-
-\subsection*{PF. Temas nuevos (16/12/2026)}
-\begin{itemize}
-	\item \textbf{PF01.} El Generador en dos modos: revisar la pestaña de Generación y cómo se activa, de forma que SOLO aparezca para desarrollo (modo debug/fábrica) y no para crear cartuchos: el usuario final trabaja con el editor y la carga (F10-I01: los dos mundos).
-	\item \textbf{PF02.} El papel del Generador en la distribución: decidir qué genera. Los ZIP de fuentes pasan a herramienta interna de fábrica (para congelar una combinación juego+programa y compilarla); el producto al usuario final son los binarios + el cargador. Relacionado con PZ (el \texttt{gwc.h}) y PB08.
-	\item \textbf{PF03.} Modo debug: los programas de pruebas y traza (\texttt{pruebas-*}, \texttt{traza-*}) solo se generan/compilan en desarrollo, no en la distribución.
-	\item \textbf{PF04.} Rediseño de los \texttt{.bat} (compilar, subir, estante de binarios, log): darle una vuelta al conjunto cuando el diseño de la distribución (F10) esté más claro. Hecho ya: el menú llena el estante \texttt{sistemas\_externos/binarios} y \texttt{elegirYsubir.bat} lista y sube sin compilar.
-	\item \textbf{PF05.} El selector real en las placas, ORDEN INTERCAMBIADO (primero el Mega): \textbf{F9-I09} (Mega: lista de nombres por la v\'ia \texttt{sd}, sin copia a flash; viable seg\'un las medidas del \texttt{juego-sd-mega}: RAM al 87.5\%, flash al 15.7\%; la lista NO valida, solo saca el nombre del principio de cada fichero y el CRC se verifica al cargar; prueba anotada de pintar la miniatura del GWP en streaming y decidir por el resultado) y \textbf{F9-I10} (ESP32: falta soldar el conector de la SD).
-	\item \textbf{PF06.} Cierre de la prueba real de la Fase 8 en el aparato (I02--I05) con las medidas anotadas; el antirrebote del director ya corregido por \'ultimo borde (2026 12 15) y probado con cable.
-	\item \textbf{PF07.} La velocidad del juego en el ESP32: va un poco r\'apido; sin pausa definida se usa el default de 500 ms. Revisar (comprobar que el ajuste de la pantalla de arranque se aplica y si el default es el adecuado).
-\end{itemize}
 
 
 

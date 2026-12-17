@@ -19,8 +19,9 @@
 //   D7  (F5-I19) Cambio de máquina EN CALIENTE: tras un setup2, cargar un GWB de estilo 4
 //       re-ajusta esqueleto, botonera, lienzo, sprites y título (y avisa de setup derivado).
 //   D8  (F5-I19) El botón «Limpiar» de la Carga REINICIA: sin setup ni cartucho, máquina
-//       oculta, pestaña Carga delante y las pestañas de datos deshabilitadas; repetido
-//       sin nada cargado es idempotente y no rompe.
+//       oculta, pestaña Carga delante y las pestañas de datos deshabilitadas; el Simulador
+//       sigue habilitado (F9-I08: nunca se deshabilita, sin Setup monta la máquina por
+//       defecto); repetido sin nada cargado es idempotente y no rompe.
 //   D9  (F5-I20) Aplicar/cargar un setup PROPAGA a la ficha de Cartucho todos los datos
 //       comunes (nombre, memoria, ColorFondo + estilo/resolución); a la inversa, la
 //       memoria del setup derivado sale del cartucho, subcampo a subcampo. Con
@@ -367,9 +368,9 @@
     ok('D8: la vista delante es la Carga',
       document.body.dataset.vista === 'vistaCarga' &&
       !document.getElementById('vistaCarga').classList.contains('oculto'), '');
-    ok('D8: Cartucho y Simulador se deshabilitan',
+    ok('D8: Cartucho se deshabilita (el Simulador NO: F9-I08, nunca se deshabilita)',
       document.getElementById('pesCartucho').disabled &&
-      document.getElementById('pesSimulador').disabled, '');
+      !document.getElementById('pesSimulador').disabled, '');
     // Segunda pulsación: sin confirmación previa (GW_DEBUG la omite) y
     // sin NADA que perder, Limpiar es idempotente y no rompe (F5-I19).
     document.getElementById('btnLimpiarCarga').click();

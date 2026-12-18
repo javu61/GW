@@ -124,7 +124,71 @@
 \definecolor{jsonorange}{rgb}{0.8,0.4,0}
 \definecolor{jsongray}{rgb}{0.4,0.4,0.4}
 
-% Definición CORRECTA del lenguaje JSON para listings
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%% FORMATO DE LOS LISTADOS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{listings}
+\lstloadlanguages{C,C++,Haskell,HTML,Java,PHP,Python}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{blue},
+	numberstyle=\tiny\color{gray},
+	stringstyle=\color{codepurple},
+	backgroundcolor=\color{backcolour},
+	basicstyle=\footnotesize\ttfamily\color{black},
+	belowcaptionskip=1\baselineskip,
+	breakatwhitespace=false,
+	breaklines=true,
+	captionpos=b,
+	escapeinside={\%*}{*)},
+	extendedchars=true,
+	inputencoding=utf8,
+	literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+	{Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+	{ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1,
+	firstnumber=1,
+	frame=single,
+	keepspaces=true,
+	numbers=left,
+	numbersep=10pt,
+	rulecolor=\color{black},
+	morecomment=[n]{(*}{*)},
+	morecomment=[n][\color{magenta}]{\%I}{\ },
+	morecomment=[n][\color{magenta}]{\%Q}{\ },
+	showspaces=false,
+	showstringspaces=false,
+	showtabs=false,
+	stepnumber=1,
+	tabsize=2,
+	title=\lstname,
+	xleftmargin=1.5cm,
+}
+\lstset{style=mystyle}
+
+% Definición de JavaScript para listings
+\lstdefinelanguage{JavaScript}{
+	keywords={break, case, catch, continue, debugger, default, delete, do, else,
+		false, finally, for, function, if, in, instanceof, new, null, return,
+		switch, this, throw, true, try, typeof, var, void, while, with},
+	sensitive=true,
+	morecomment=[l]{//},
+	morecomment=[s]{/*}{*/},
+	morestring=[b]',
+	morestring=[b]"
+}
+
+% Definición de JSON para listings
+\definecolor{jsonpurple}{rgb}{0.5,0,0.5}
+\definecolor{jsoncyan}{rgb}{0,0.6,0.6}
+\definecolor{jsonorange}{rgb}{0.8,0.4,0}
+\definecolor{jsongray}{rgb}{0.4,0.4,0.4}
+
 \lstdefinelanguage{json}{
 	stringstyle=\color{jsonpurple},
 	morestring=[b]",
@@ -147,6 +211,7 @@
 	{[}{{{\color{jsongray}{[}}}}{1}
 	{]}{{{\color{jsongray}{]}}}}{1},
 }
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% PROPIOS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 

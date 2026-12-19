@@ -147,6 +147,12 @@ void dirTick() {
   unsigned long ahora = millis();
   if (ahora - horaUltimo < pausaVig) return;   // aun no toca
   horaUltimo = ahora;
+#ifdef GW_MEDIR_TIEMPOS
+  // F8-I08: medida del periodo real (de inicio a inicio) y del trabajo del
+  // tick. Sin esta opcion el codigo es el de produccion: medir no cambia
+  // lo que se mide. El entorno tiempos-mega / tiempos-esp32 la activa.
+  const unsigned long tInicio = micros();
+#endif
   if (meTerminada()) return;             // partida acabada (F6-I15): el reloj
                                          // se detiene; jugar() sale del bucle y
                                          // el rearranque pasa por pantallaArranque
@@ -155,6 +161,18 @@ void dirTick() {
   grafPresentar();                             // el vuelco de la placa
   ticksPartida++;
   acelerar();
+#ifdef GW_MEDIR_TIEMPOS
+  // Una linea por tick: "p <inicio_us> <trabajo_us> <pausa_ms>". La pausa es
+  // la VIGENTE ya acelerada: la que regira el periodo que viene, asi la
+  // medida dice tambien que pausa aplica de verdad el aparato. micros() da
+  // la resolucion que millis() no tiene para el jitter.
+  Serial.print(F("p "));
+  Serial.print(tInicio);
+  Serial.print(' ');
+  Serial.print(micros() - tInicio);
+  Serial.print(' ');
+  Serial.println(pausaVig);
+#endif
 }
 
 uint16_t dirRutaLanzada() {

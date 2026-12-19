@@ -275,6 +275,7 @@ var Pruebas = (function () {
     ['S5', 'gwi_gwc'], 
     ['S6', 'teclas'], 
     ['S8', 'selector'], 
+    ['S9', 'tiempos'],
     ['S7', 'todas']
   ];
 

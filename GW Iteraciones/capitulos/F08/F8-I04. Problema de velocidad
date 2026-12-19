@@ -1,0 +1,104 @@
+% F7-I04: Problema de velocidad en el ESP32 (fase del ESP)
+% Requiere algorithm2  preambulo (spanish, onelanguage, ruled, vlined, linesnumbered).
+
+\section{F7-I04: Control del tiempo en el ESP32}
+\label{sec:f8I04}
+
+\subsection{Síntoma}
+\label{sec:f8I04Sintoma}
+
+Al ejecutar un cartucho en el ESP32, el juego avanzaba más deprisa que en el simulador. En el simulador el periodo por defecto entre vueltas del director es de 500\,ms y el ritmo era el esperado, por lo que la diferencia apuntaba a algo propio del aparato.
+
+\subsection{Hipótesis descartada: tabla de ajustes por máquina}
+\label{sec:f7I08Descartada}
+%%MEMORIA|DECISION||?|No crear una tabla de ajustes de velocidad base por máquina; alternativa descartada porque enmascara el fallo y obliga a recalibrar cada máquina nueva
+
+La primera idea fue crear una tabla de ajustes con la velocidad base de cada máquina (Mega, ESP32, \ldots) y compensar con ella la diferencia observada. Se descartó por un error de planteamiento: la velocidad ya está regulada por el propio sistema, que ejecuta una vuelta del bucle del director y después espera hasta que transcurre el periodo (500\,ms por defecto). Una tabla por máquina habría ocultado un fallo en la medida del tiempo y habría obligado a recalibrar con cada plataforma nueva.
+
+\subsection{Diagnóstico}
+\label{sec:f7I08Diagnostico}
+%%MEMORIA|PROBLEMA||?|El juego iba rápido en el ESP32; la causa no es la velocidad base sino el control del tiempo en la espera del bucle; lección: medir antes de ajustar
+
+Si el bucle ejecuta el director y espera hasta completar el periodo, la velocidad queda fijada por construcción. Que el juego vaya rápido solo puede deberse a que la espera no dura lo que debe. El fallo está, por tanto, en el control del tiempo y no en la velocidad base de la máquina.
+
+Causas que hay que comprobar, sin dar ninguna por cierta hasta medirla:
+\begin{itemize}
+  \item espera relativa (restar el tiempo de trabajo al periodo en cada vuelta) en lugar de fijar instantes absolutos, lo que acumula error;
+  \item unidades mezcladas (milisegundos, microsegundos o ticks) entre el simulador y el aparato;
+  \item desbordamiento del contador de tiempo en la comparación;
+  \item tratamiento del sobrepaso del periodo, en particular si se recuperan las vueltas perdidas y se ejecutan varias seguidas;
+  \item una espera que termina antes de tiempo por un valor nulo o negativo, o por una condición mal escrita.
+\end{itemize}
+%%DIARIO|Contrastar esta lista con el bucle real de sistemas_externos/src y dejar solo las causas que apliquen
+
+\subsection{Diseño de la prueba de tiempo}
+\label{sec:f7I08Prueba}
+%%MEMORIA|DECISION||?|Verificar el tiempo con una prueba propia antes de corregir: reloj inyectable para probar la política de espera en el simulador, y traza con marcas de tiempo para el aparato
+
+La corrección no se hace hasta reproducir el fallo con una prueba. El diseño tiene seis elementos:
+
+\begin{enumerate}
+  \item \textbf{Política separada del reloj.} La lógica de espera se escribe como una función que recibe el instante actual y el siguiente objetivo y devuelve cuánto hay que esperar. Así se prueba en Node con un reloj simulado y resultados deterministas, y después en el ESP32 con el reloj real.
+  \item \textbf{Traza con marcas de tiempo.} A la traza de equivalencia entre el aparato y el simulador se añade, en cada vuelta, el instante de inicio (en microsegundos) y el tiempo de trabajo del director.
+  \item \textbf{Métricas.} Periodo medio, desviación (jitter), mínimo y máximo, deriva acumulada tras $N$ vueltas (tiempo total frente a $N\,T$), número de sobrepasos y margen medio entre el trabajo y el periodo.
+  \item \textbf{Referencia externa.} El reloj que se mide es el mismo que se usa para el control, por lo que no basta por sí solo. Se contrasta cambiando un pin en cada vuelta y midiéndolo con un analizador lógico, o con el reloj del PC a través del puerto serie, válido para medias largas.
+  \item \textbf{Matriz de casos.} Periodos de 500, 100 y 50\,ms, con el juego en reposo y con redibujado pesado, en el ESP32 y en el Mega.
+  \item \textbf{Criterio de aceptación.} Error medio del periodo inferior al 0{,}5\,\% y ausencia de deriva acumulada (valor provisional, por confirmar con las primeras medidas).
+\end{enumerate}
+%%DIARIO|Crear la prueba siguiendo la convención del proyecto (un fichero en pruebas, botón y comando), por ejemplo pruebasTiempo.js
+
+\subsection{Algoritmo de espera}
+\label{sec:f7I08Algoritmo}
+%%MEMORIA|CODIGO||?|Bucle del director con instantes absolutos y política de sobrepaso que no recupera vueltas perdidas (propuesta, por contrastar con el firmware)
+
+El algoritmo~\ref{alg:f7I08Bucle} fija cada instante objetivo a partir del anterior, de modo que el error de una vuelta no se arrastra a las siguientes, y calcula el tiempo restante con una resta sin signo para que el desbordamiento del contador no afecte. Cuando el trabajo supera el periodo, no se recuperan las vueltas perdidas: se cuenta el sobrepaso y se reinicia el objetivo desde el instante actual, lo que evita las ráfagas de vueltas seguidas.
+
+\begin{algorithm}[H]
+  \caption{Bucle del director con periodo absoluto}
+  \label{alg:f7I08Bucle}
+  \KwIn{periodo $T$ en milisegundos (500 por defecto)}
+  $siguiente \leftarrow ahora()$\;
+  $sobrepasos \leftarrow 0$\;
+  \While{el juego está activo}{
+    $inicio \leftarrow ahora()$\;
+    ejecutar una vuelta del director\;
+    $trabajo \leftarrow ahora() - inicio$\;
+    $siguiente \leftarrow siguiente + T$\;
+    $restante \leftarrow siguiente - ahora()$ \tcp*{resta sin signo, módulo del contador}
+    \eIf{$restante > 0$}{
+      esperar($restante$)\;
+    }{
+      $sobrepasos \leftarrow sobrepasos + 1$\;
+      $siguiente \leftarrow ahora()$ \tcp*{no se recuperan las vueltas perdidas}
+    }
+    registrar en la traza $(inicio, trabajo)$\;
+  }
+\end{algorithm}
+%%DIARIO|Contrastar el algoritmo con el bucle real y corregirlo si difiere antes de pasarlo a la memoria
+
+\subsection{Resultados}
+\label{sec:f7I08Resultados}
+%%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en ESP32 y Mega
+%%DIARIO|Rellenar la tabla con las medidas reales; no dejar valores de ejemplo
+
+\begin{table}[H]
+  \centering
+  \caption{Medidas del periodo antes y después de la corrección}
+  \label{tab:f7I08Resultados}
+  \begin{tabular}{lllrrrr}
+    \hline
+    Máquina & Periodo (ms) & Carga & Medio (ms) & Jitter (ms) & Deriva (\%) & Sobrepasos \\
+    \hline
+    ESP32 (antes)   & 500 & reposo & -- & -- & -- & -- \\
+    ESP32 (después) & 500 & reposo & -- & -- & -- & -- \\
+    ESP32 (después) & 500 & pesada & -- & -- & -- & -- \\
+    Mega (después)  & 500 & reposo & -- & -- & -- & -- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Conclusiones y trabajo futuro}
+\label{sec:f7I08Conclusiones}
+%%MEMORIA|FUTURO||C7|Extender la prueba de tiempo a otras plataformas y automatizarla en el lanzador de pruebas
+
+La velocidad del juego depende de la espera del bucle y no de la máquina, por lo que la corrección se hace en el control del tiempo y no con ajustes por plataforma. Queda pendiente repetir la verificación en otras plataformas, incorporar la prueba de tiempo al conjunto que lanza la orden \texttt{todas} y confirmar con medidas reales el criterio de aceptación.

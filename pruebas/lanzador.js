@@ -125,6 +125,7 @@ async function _lanzar(grupo) {
   const opciones = {
     setupUrl: '__setup.json', gwiUrl: '__gwi.zip',
     ticks: Number(process.env.TICKS) || 400,
+    tiemposTicks: Number(process.env.TICKS) || 120,
     semillas: (process.env.SEMILLAS || '1,6699,48879,32767,4660').split(',').map(Number),
     sinPulsar: !!process.env.SIN_PULSAR
   };

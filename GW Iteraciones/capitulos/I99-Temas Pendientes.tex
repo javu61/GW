@@ -7,11 +7,17 @@
 \subsection*{Para la próxima sesión (2026 12 18): lo inmediato}
 \begin{itemize}
 	\item \textbf{Compilar y subir de nuevo a los aparatos}: el Mega con el build 9 (el fix del fin por VIDA, iteración~\ref{sec:F09I12}); el ESP32 igual cuando haya sesión, con el build vigente.
+	
 	\item \textbf{Hardware del ESP32}: soldar el conector de la SD y montar la placa de botones.
+	
 	\item \textbf{La sesión con el aparato (PE2, Fase 8 I02--I05)}: I02 tiempos y RAM del paracaidista (vía \texttt{h}) comparados con el Mega; I03 botones cableados + traza de equivalencia (\texttt{traza-esp32} y \texttt{compararTraza.js} contra \texttt{traza\_parachute.json}, con el desfase del primer tick esperado) y RAM sin fugas; I04 ms del pintado del fondo comparados con el Mega; I05 subir con \texttt{elegirYsubir.bat} (esptool) y ver el build en pantalla. Segunda pasada del antirrebote con la placa de botones.
+	
 	\item \textbf{Validar al arrancar el contenido de la partición} (ESP32, iteración~\ref{sec:F09I10}): la NVS guarda CRC y tamaño; el arranque debe RECALCULAR el CRC de la partición y compararlo con la marca antes de jugar (el PC ya lo hace así en \texttt{encender()}, sección~\ref{sec:F09I07}); nunca el atajo de <<si hay marca, juega>>.
+	
 	\item \textbf{El selector del Mega}: llevarlo del banco (\texttt{prueba\_selector\_mega}) a \texttt{juego-sd-mega} (cache dinámica de sprites + silenciar el diagnóstico del serie) y retirar el banco.
+	
 	\item \textbf{PC2}: definir la tabla de velocidad base por plataforma y las velocidades proporcionales a ella (el punto completo está en el bloque PC de abajo).
+	
 	\item \textbf{Recordatorio}: revisar la memoria COMPLETA (aparcada a la espera de los tutores, bloque PG) y seguir con la Fase 10, la distribución (F10-I01, los dos mundos del Generador).
 \end{itemize}
 

@@ -13,7 +13,7 @@ Al ejecutar un cartucho en el ESP32, el juego avanzaba más deprisa que en el si
 \label{sec:f7I08Descartada}
 %%MEMORIA|DECISION||?|No crear una tabla de ajustes de velocidad base por máquina; alternativa descartada porque enmascara el fallo y obliga a recalibrar cada máquina nueva
 
-La primera idea fue crear una tabla de ajustes con la velocidad base de cada máquina (Mega, ESP32, \ldots) y compensar con ella la diferencia observada. Se descartó por un error de planteamiento: la velocidad ya está regulada por el propio sistema, que ejecuta una vuelta del bucle del director y después espera hasta que transcurre el periodo (500\,ms por defecto). Una tabla por máquina habría ocultado un fallo en la medida del tiempo y habría obligado a recalibrar con cada plataforma nueva.
+La primera idea era que al ser el ESP mucho másrápidoque el mega,había que cambiar la velocidad en este. La primera solución ideada era crear una tabla de ajustes con la velocidad base de cada máquina (Mega, ESP32, \ldots) y compensar con ella la diferencia observada. Se descartó por un error de planteamiento: la velocidad ya está regulada por el propio sistema, que ejecuta una vuelta del bucle del director y después espera hasta que transcurre el periodo (500\,ms por defecto). Una tabla por máquina habría ocultado un fallo en la medida del tiempo y habría obligado a recalibrar con cada plataforma nueva.
 
 \subsection{Diagnóstico}
 \label{sec:f7I08Diagnostico}

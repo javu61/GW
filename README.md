@@ -183,7 +183,46 @@ Con expresiones regulares (Alt+R):
 
 
 
+## CAMBIOS para solucionar el tema de la velocidad:
 
+--- a/designer/juegoDirector.js
++++ b/designer/juegoDirector.js
+@@ -30,6 +30,7 @@
+   var pausaBase = 500;    // la del arranque (pausas.simulador)
+   var pausaVig = 500;     // la que se aplica AHORA (acelera)
+   var temporizador = null; // un solo reloj, siempre
++  var inicioTick = 0;      // F8-I08: instante (performance.now) en que EMPEZÓ el último tick
+   var ticks = 0;
+ 
+   // F5-I10: PAUSA y STOP del emulador (nada de esto existe en la
+@@ -158,6 +159,7 @@
+    * @returns {void}
+    */
+   function _tick() {
++    inicioTick = performance.now();   // F8-I08: la pausa se cuenta de INICIO a INICIO
+     if (Finalizar) {
+       _finJuego();
+       return;                    // sin programar el siguiente tick
+@@ -186,12 +188,16 @@
+   }
+ 
+   /**
+-   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval) usando la pausa
+-   * vigente.
++   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval). La espera es la
++   * pausa vigente menos lo que ya tardó el tick (F8-I08), de modo que el periodo de inicio a
++   * inicio es la pausa, igual que en el firmware.
+    * @returns {void}
+    */
+   function _programar() {
+-    temporizador = setTimeout(_tick, pausaVig); // encadenado, nunca setInterval; F4-I2: la VIGENTE
++    // F8-I08: como el firmware, la pausa es el periodo entre inicios de tick: se espera solo lo que
++    // falta (nunca negativo; si el tick se pasó de la pausa, el siguiente sale ya, sin ráfagas).
++    var espera = Math.max(0, pausaVig - (performance.now() - inicioTick));
++    temporizador = setTimeout(_tick, espera); // encadenado, nunca setInterval; F4-I2: la VIGENTE
+   }
+ 
+   /**
 
 
 

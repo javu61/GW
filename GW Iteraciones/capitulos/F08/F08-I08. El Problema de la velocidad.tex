@@ -1,6 +1,6 @@
 \section{Octava iteración de la Fase 8: El problema de la velocidad}\label{sec:F08I08}
 
-Nueva \textbf{Iteración de solución de problemas}. Con el mismo cartucho, el juego no avanza al mismo ritmo en el simulador del PC, en el Mega y en el ESP32. Esta iteración deja por escrito el síntoma, la lectura del código que lo explica, el diseño de la prueba que lo medirá y los ajustes que se harán según lo que salga. Las medidas todavía no están hechas: la sección~\ref{sec:F08I08Resultados} queda preparada para anotarlas.
+Nueva \textbf{Iteración de solución de problemas}. Con el mismo cartucho, el juego no avanza al mismo ritmo en el simulador del PC, en el Mega y en el ESP32. Esta iteración deja por escrito el síntoma, la lectura del código que lo explica, el diseño de la prueba que lo medirá y los ajustes que se harán según lo que salga. 
 
 %%MEMORIA|PROBLEMA||?|El juego iba más rápido en el ESP32; la causa no es la velocidad base sino la definición del periodo (de inicio a inicio en C++, de fin a inicio en JS) y el campo de pausa que el firmware no lee; lección: medir antes de ajustar
 
@@ -36,15 +36,17 @@ Es decir, con un bucle de periodo fijo el ritmo real es $\mathrm{max}(pausa, tra
 Como el director existe en dos versiones que deben hacer lo mismo, en JavaScript y en C++, se estudia cómo programa cada una la espera:
 
 \begin{itemize}
-	\item \textbf{Simulador (JS):} \texttt{\_tick} hace el trabajo (motor de estados, motor gráfico, aceleración, aviso a la barra de estado) y \emph{después} llama a \texttt{\_programar}, que arma un \texttt{setTimeout(\_tick, pausaVig)}. El periodo real es trabajo, más pausa, más el retardo propio del temporizador del navegador: siempre mayor que la pausa, y el exceso cambia con lo que cueste pintar.
+	\item \textbf{Simulador (JS):} \texttt{\_tick} hace el trabajo (motor de estados, motor gráfico, aceleración, aviso a la barra de estado) y \emph{después} arma un \texttt{setTimeout(\_tick, pausaVig)}. El periodo real es trabajo, más pausa, más el retardo propio del temporizador del navegador: siempre mayor que la pausa, y el exceso cambia con lo que cueste pintar.
+	
 	\item \textbf{Firmware (C++):} \texttt{dirTick} se llama en cada vuelta del bucle y compara \texttt{millis() - horaUltimo} con la pausa vigente. La hora se anota \emph{al empezar} el tick, antes del trabajo. El periodo es \texttt{max(pausa, trabajo)}: la pausa exacta mientras el tick quepa en ella, con un pequeño retraso si el bucle llega tarde a mirar el reloj.
 \end{itemize}
 
-La diferencia pòr tanto entre ambos sistema está clara, es de definición: \textbf{el firmware mide la pausa de inicio a inicio y el simulador de fin a inicio}. Con esta lectura, quien se desvía es el simulador, no el ESP32. 
+La diferencia entre ambos sistema está en el sistema que manejan cada uno, en JS una espera bloquearía el juego, por tanto hay que ejecutar un retardo en su lugar, en los sistemas externos es mas sencillo. Por tanto la difernecia es que \textbf{el firmware mide la pausa de inicio a inicio y el simulador de fin a inicio}. 
 
-Pero para no caer en una trampa de asumir algo por cierto sin probarlo, y aunque es muy evidente que no es el mismo comportamiento en ambos sistemas, y el simulador está mal definido, no se da ninguna causa por cierta hasta medirla.
+Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
 Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{pausas.simulador}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
+
 
 \begin{xltabular}{\textwidth}{@{} p{4.2cm} X X @{}}
 	\caption{Causas posibles contrastadas con el código.}
@@ -93,6 +95,8 @@ Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.e
 \end{xltabular}
 
 
+
+
 Se revisa además el \emph{ajuste de arranque} de la pantalla de comprobación (porcentaje sobre la pausa y sobre el mínimo de la aceleración): en el firmware nace en 0 y solo lo cambian los botones del usuario, pero hay que comprobar que el simulador lo aplica igual y que lo que muestra la pantalla coincide con lo que se aplica. También se revisa que 500~ms es un respaldo adecuado como pausa por defecto.
 
 \subsection{Diseño de la prueba de tiempo}\label{sec:F08I08Pruebas}
@@ -115,7 +119,7 @@ La prueba sigue la convención del proyecto: un fichero en \texttt{pruebas} (\te
 \subsection{El algoritmo de espera}\label{sec:F08I08Algoritmo}
 %%MEMORIA|CODIGO||?|Bucle del director con instantes absolutos y política de sobrepaso que no recupera ticks perdidos (propuesta, por contrastar con el firmware)
 
-El algoritmo~\ref{alg:F08I08Bucle} fija cada instante objetivo a partir del anterior, de modo que el error de un tick no se arrastra a los siguientes, y calcula el tiempo restante como una resta \emph{con signo} módulo el ancho del contador, para que su cambio de vuelta no afecte. Cuando el trabajo supera el periodo no se recuperan los ticks perdidos: se cuenta el sobrepaso y el objetivo se reinicia desde el instante actual, lo que evita las ráfagas de ticks seguidos.
+El algoritmo siguiente fija cada instante objetivo a partir del anterior, de modo que el error de un tick no se arrastra a los siguientes, y calcula el tiempo restante como una resta \emph{con signo} módulo el ancho del contador, para que su cambio de vuelta no afecte. Cuando el trabajo supera el periodo no se recuperan los ticks perdidos: se cuenta el sobrepaso y el objetivo se reinicia desde el instante actual, lo que evita las ráfagas de ticks seguidos.
 
 \begin{algorithm}[H]
 	\caption{Bucle del director con periodo absoluto}
@@ -180,36 +184,58 @@ Con cualquiera de ellos se mantienen tres criterios:
 	\item \textbf{La lógica no cambia.} El orden del tick y la traza de equivalencia dependen de los ticks y no del tiempo: la traza del Mega y del ESP32 debe seguir dando «IGUAL tick a tick».
 	\item \textbf{Misma definición en las dos implementaciones.} La función de la política de espera y su tratamiento de la aceleración y del ajuste de arranque se escriben igual en JS y en C++, y una prueba los compara.
 	\item \textbf{Ajuste de arranque verificado.} El porcentaje de la pantalla de comprobación se aplica igual en el simulador y en el aparato, y lo que la pantalla muestra coincide con lo que se aplica.
-	\item \textbf{Una sola corrección por vez.} Se aplica un ajuste, se repite la medida y solo entonces se pasa al siguiente.
+	\item \textbf{Una sola corrección por vez.} Si hay que aplicar cambios, se aplica un ajuste, se repite la medida y solo entonces se pasa al siguiente.
 \end{itemize}
 
-\subsection{Resultados}\label{sec:F08I08Resultados}
-%%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
-%%DIARIO|Rellenar la tabla con las medidas reales; no dejar valores de ejemplo
+\subsection{Resultado de las pruebas antes de tocar nada}
+\label{sec:F08I08ResultadosPruebas}
+%%MEMORIA|PRUEBA||?|Medidas del periodo antes  de la corrección en el simulador, el Mega y el ESP32
 
-Las medidas se anotarán aquí tras la primera vuelta de pruebas.
+Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{@{} l l l r r r r @{}}
+	\begin{tabular}{@{} l r r r r @{}}
 		\toprule
-		\textbf{Plataforma} & \textbf{Periodo} & \textbf{Carga} & \textbf{Medio} & \textbf{Jitter} & \textbf{Deriva (\%)} & \textbf{Sobrepasos} \\
+		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} & \textbf{Trabajo/tick} \\
 		\midrule
-		Simulador (antes)   & 500 & reposo & --- & --- & --- & --- \\
-		Mega (antes)        & 500 & reposo & --- & --- & --- & --- \\
-		ESP32 (antes)       & 500 & reposo & --- & --- & --- & --- \\
-		Simulador (después) & 500 & reposo & --- & --- & --- & --- \\
-		Mega (después)      & 500 & pesada & --- & --- & --- & --- \\
-		ESP32 (después)     & 500 & pesada & --- & --- & --- & --- \\
+		PC simulador & 514,13 ms & 500 ms & +2,83 \% & 14,13 ms \\
+		Mega         & 500,01 ms & 500 ms & 0,00 \%  & 46,13 ms \\
+		ESP32        & 500,00 ms & 500 ms & 0,00 \%  & 4,17 ms  \\
 		\bottomrule
 	\end{tabular}
-	\caption{Medidas del periodo entre ticks antes y después de la corrección (por completar).}
+	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma antes del cambio.}
+	\label{tab:F08I08MedidasAntes}
+\end{table}
+
+Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero uyn 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió se habñia cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
+
+
+\subsection{Cambios efectuados y resultado final}
+\label{sec:F08I08ResultadostrasCambio}
+%%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
+
+De todas formas, tras revisar el código se realzia un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, no es mucho pero se han obtenido estos resutados:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{@{} l r r r r @{}}
+		\toprule
+		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} & \textbf{Trabajo/tick} \\
+		\midrule
+		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% & 14,13 ms \\
+		PC simulador (después del fix) & 506,56 ms & 500 ms & +1.31 \% & 14,13 ms \\
+		\bottomrule
+	\end{tabular}
+	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma.}
 	\label{tab:F08I08Medidas}
 \end{table}
+
+La diferencia de tiempo entre lo previso y lo real es cercana al 2\%, siempre que la diferencia sea menor se marca como correcta en la prueba, ese 2\% es inapreciable, por lo que no hay nada que tocar realmente.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas
 
 Ante un síntoma («el ESP32 va más rápido») es fácil saltar a una solución con mucha maquinaria, como una tabla de velocidades por placa. Pero el contrato ya estaba escrito, 500~ms entre ticks en cualquier placa, y lo único necesario era comprobar si cada implementación lo cumple. La velocidad depende de la espera del bucle y no de la máquina: se mide primero, se corrige donde el contrato no se cumpla, y no se añade una pieza nueva al diseño mientras el contrato original siga siendo suficiente.
 
-Queda pendiente repetir la verificación al añadir cada plataforma nueva, incorporar la prueba de tiempo al conjunto que lanza la orden \texttt{todas} y confirmar con medidas reales el criterio de aceptación.
+Con esto en mente, hay que pensar en que si se añade otra plataforma nueva, se debería efectuar esta prueba para asegurar que se mantiene el contrato y confirmar con medidas reales el criterio de aceptación.

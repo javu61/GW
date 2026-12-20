@@ -45,7 +45,7 @@ La diferencia entre ambos sistema está en el sistema que manejan cada uno, en J
 
 Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
-Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{pausas.simulador}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
+Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{pausas.simulador}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira; la decisión final está en la subsección~\ref{sec:F08I08PausasExterno}: el campo queda libre. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
 
 
 \begin{xltabular}{\textwidth}{@{} p{4.2cm} X X @{}}
@@ -232,6 +232,11 @@ De todas formas, tras revisar el código se realiza un pequeño ajuste: en lugar
 \end{table}
 
 La diferencia de tiempo entre lo previsto y lo real es cercana al 2 \%, siempre que la diferencia sea menor, se marca como correcta en la prueba; ese 2 \% es inapreciable, por lo que no hay nada que tocar realmente.
+
+\subsection{Decisión: el campo \texttt{pausas.externo} queda libre}\label{sec:F08I08PausasExterno}
+%%MEMORIA|DECISION||?|El campo pausas.externo se suprime definitivamente y queda libre sin alterar los formatos de cartucho: no hay que regenerarlos, solo dejar de atenderlo en el código
+
+Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada: en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500~ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código. Con esto, la primera fila de la tabla~\ref{tab:F08I08Ajustes} queda resuelta así: no se lee el campo y queda libre.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas

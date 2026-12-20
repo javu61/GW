@@ -45,7 +45,7 @@ La diferencia entre ambos sistema está en el sistema que manejan cada uno, en J
 
 Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
-Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{tiempo.base}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira; la decisión final está en la subsección~\ref{sec:F08I08PausasExterno}: el campo queda libre. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
+Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{tiempo.base}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; pero en esta iteración se confirma que no influye y se decide que se retira \footnote{Ver punto \ref{sec:F08I08PausasExterno}} . La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
 
 
 \begin{xltabular}{\textwidth}{@{} p{4.2cm} X X @{}}
@@ -71,7 +71,7 @@ Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.e
 	
 	Pausa del cartucho no leída (\texttt{pausas.externo}) &
 	No aplica: el simulador usa su pausa. &
-	\textbf{Sí, sospechoso principal}: usa siempre \texttt{tiempo.base}; si ese valor difiere de la pausa prevista para el aparato, el juego corre a otro ritmo. \\
+	\textbf{Posible}: se debe usar siempr \texttt{tiempo.base}; si ese valor difiere de la pausa prevista para el aparato y se lee el valor de ese campo, el juego corre a otro ritmo. Pero tras revisar el código se descarta. \footnote{Y se elimina su uso, ver punto  \ref{sec:F08I08PausasExterno}} \\
 	\midrule
 	Espera relativa, que acumula error &
 	\textbf{Sí}: espera la pausa entera \emph{después} del trabajo, y el exceso se arrastra tick a tick. &
@@ -150,34 +150,45 @@ En el simulador, «esperar» es el retardo del \texttt{setTimeout}; en el firmwa
 
 Según lo medido, los ajustes previstos son los de la tabla~\ref{tab:F08I08Ajustes}. Ninguno depende de una tabla por placa.
 
-\begin{table}[H]
-	\centering
-	\begin{tabularx}{\textwidth}{@{} p{4.4cm} X @{}}
-		\toprule
-		\textbf{Si se mide\ldots} & \textbf{Se ajusta} \\
-		\midrule
-		El firmware no usa la pausa prevista para el aparato &
-		Leer \texttt{pausas.externo} (o retirar el campo si no tiene sentido)\footnote{Aunque no es el responsable, se suprime al no ser necesario, ver apartado \ref{sec:F08I08PausasExterno}} y hacer que ambas implementaciones apliquen la misma pausa vigente. \\
-		\addlinespace
-		Simulador: periodo mayor que la pausa (trabajo + pausa) &
-		Programar el siguiente tick a ritmo fijo (algoritmo~\ref{alg:F08I08Bucle}): el siguiente instante es el anterior más \texttt{pausaVig} y el retardo del temporizador es lo que falte, nunca negativo. Si el simulador se retrasa más de un periodo, se reajusta el reloj sin ráfaga de recuperación. La pausa del juego mantiene el reloj. \\
-		\addlinespace
-		Firmware: periodo algo mayor que la pausa por llegar tarde al reloj &
-		Avanzar la referencia en múltiplos exactos de la pausa (\texttt{horaUltimo += pausaVig}) en lugar de anotar la hora de la vuelta, con reajuste si el retraso supera un periodo. Solo si la desviación medida lo justifica. \\
-		\addlinespace
-		Alguna plataforma: trabajo por tick cercano o superior a la pausa &
-		No es un fallo del reloj sino un límite de capacidad: se anota como límite de esa placa y del cartucho (la pausa mínima que admite) y se estudia aparte. \\
-		\addlinespace
-		Pausa a 0 por la aceleración &
-		Garantizar un mínimo de pausa en las dos implementaciones. \\
-		\addlinespace
-		Todas cumplen, pero el cartucho de ejemplo «se siente» distinto &
-		Afinar la pausa declarada del cartucho a la sensación buscada: el contrato es que la pausa \emph{es} el periodo. \\
-		\bottomrule
-	\end{tabularx}
+\begin{xltabular}{\textwidth}{@{} p{4.4cm} X @{}}
 	\caption{Ajustes según lo que se mida.}
-	\label{tab:F08I08Ajustes}
-\end{table}
+	\label{tab:F08I08Ajustes} \\
+	\toprule
+	\textbf{Si se mide\ldots} & \textbf{Se ajusta} \\
+	\midrule
+	\endfirsthead
+	
+	\multicolumn{2}{c}{\tablename\ \thetable\ -- \textit{Continuación de la página anterior}} \\
+	\toprule
+	\textbf{Si se mide\ldots} & \textbf{Se ajusta} \\
+	\midrule
+	\endhead
+	
+	\midrule
+	\multicolumn{2}{r}{\textit{Continúa en la página siguiente\ldots}} \\
+	\endfoot
+	
+	\bottomrule
+	\endlastfoot
+	
+	El firmware no usa la pausa prevista para el aparato &
+	Evitar \texttt{pausas.externo}.\footnote{Aunque no es el responsable, se suprime al no ser necesario, ver apartado \ref{sec:F08I08PausasExterno}} \\
+	\addlinespace
+	Simulador: periodo mayor que la pausa (trabajo + pausa) &
+	Programar el siguiente tick a ritmo fijo (algoritmo~\ref{alg:F08I08Bucle}): el siguiente instante es el anterior más \texttt{pausaVig} y el retardo del temporizador es lo que falte, nunca negativo. Si el simulador se retrasa más de un periodo, se reajusta el reloj sin ráfaga de recuperación. La pausa del juego mantiene el reloj. \\
+	\addlinespace
+	Firmware: periodo algo mayor que la pausa por llegar tarde al reloj &
+	Avanzar la referencia en múltiplos exactos de la pausa (\texttt{horaUltimo += pausaVig}) en lugar de anotar la hora de la vuelta, con reajuste si el retraso supera un periodo. Solo si la desviación medida lo justifica. \\
+	\addlinespace
+	Alguna plataforma: trabajo por tick cercano o superior a la pausa &
+	No es un fallo del reloj sino un límite de capacidad: se anota como límite de esa placa y del cartucho (la pausa mínima que admite) y se estudia aparte. \\
+	\addlinespace
+	Pausa a 0 por la aceleración &
+	Garantizar un mínimo de pausa en las dos implementaciones. \\
+	\addlinespace
+	Todas cumplen, pero el cartucho de ejemplo «se siente» distinto &
+	Afinar la pausa declarada del cartucho a la sensación buscada: el contrato es que la pausa \emph{es} el periodo. \\
+\end{xltabular}
 
 Con cualquiera de ellos se mantienen tres criterios:
 \begin{itemize}
@@ -191,7 +202,7 @@ Con cualquiera de ellos se mantienen tres criterios:
 \label{sec:F08I08ResultadosPruebas}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes  de la corrección en el simulador, el Mega y el ESP32
 
-Tras las mediciones efectuadas en los aparatos, las medidas obtenidas han sido:
+Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
 
 \begin{table}[H]
 	\centering
@@ -208,35 +219,36 @@ Tras las mediciones efectuadas en los aparatos, las medidas obtenidas han sido:
 	\label{tab:F08I08MedidasAntes}
 \end{table}
 
-Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco más lento en el simulador realmente, pero un 3 \% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vio se había cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de Start.
+Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero uyn 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió se habñia cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
 
 
 \subsection{Cambios efectuados y resultado final}
 \label{sec:F08I08ResultadostrasCambio}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
 
-De todas formas, tras revisar el código se realiza un pequeño ajuste: en lugar de llamar a una función que calcule y lance la espera, se incluyen esas dos líneas de código en el cuerpo del bucle, lo que ahorra una llamada; no es mucho, pero se han obtenido estos resultados:
+Aunque se ha visto que el sistema funciona, se debe ajustar para que use el ciclo definido, primero se leer el tiempo actual, se ejecuta el tick, y se espera al final, usando una espera no bloqueante, esto es lo único que será diferente en los dos sistemas, js y C++, por loq ue ya no se lee el tiempo de final a inicio, sino que en ambos sistemas se lee el tiempo de inicio a fin del bucle, igual en ambos sistemas. 
+
+También se realiza un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, aunque no es mucho lo que se gana. El resultado final que se ha obtenido son estos:
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{@{} l r r r r @{}}
+	\begin{tabular}{@{} l r r r @{}}
 		\toprule
-		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} & \textbf{Trabajo/tick} \\
+		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} \\
 		\midrule
-		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% & 14,13 ms \\
-		PC simulador (después del fix) & 506,56 ms & 500 ms & +1,31 \% & 14,13 ms \\
+		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% \\
+		PC simulador (después del fix) & 506,56 ms & 500 ms & +1.31 \% \\
 		\bottomrule
 	\end{tabular}
 	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma.}
 	\label{tab:F08I08Medidas}
 \end{table}
 
-La diferencia de tiempo entre lo previsto y lo real es cercana al 2 \%, siempre que la diferencia sea menor, se marca como correcta en la prueba; ese 2 \% es inapreciable, por lo que no hay nada que tocar realmente.
+La diferencia de tiempo entre previsto y real es cercana al 2\%, por lo que en el test de velocidad, siempre que la diferencia sea menor se marca como correcta en la prueba, ya que ese 2\% es inapreciable, por lo que no hay nada que tocar realmente.
 
-\subsection{Se suprime \texttt{pausas.externo}}
+\subsection{Se suprime pausas.externo}
 \label{sec:F08I08PausasExterno}
-%%MEMORIA|DECISION||?|El campo pausas.externo se suprime definitivamente y queda libre sin alterar los formatos de cartucho: no hay que regenerarlos, solo dejar de atenderlo en el código
-Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada, en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500~ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código.
+Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada, en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas

@@ -191,7 +191,7 @@ Con cualquiera de ellos se mantienen tres criterios:
 \label{sec:F08I08ResultadosPruebas}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes  de la corrección en el simulador, el Mega y el ESP32
 
-Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
+Tras las mediciones efectuadas en los aparatos, las medidas obtenidas han sido:
 
 \begin{table}[H]
 	\centering
@@ -208,14 +208,14 @@ Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
 	\label{tab:F08I08MedidasAntes}
 \end{table}
 
-Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero uyn 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió se habñia cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
+Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco más lento en el simulador realmente, pero un 3 \% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vio se había cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de Start.
 
 
 \subsection{Cambios efectuados y resultado final}
 \label{sec:F08I08ResultadostrasCambio}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
 
-De todas formas, tras revisar el código se realzia un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, no es mucho pero se han obtenido estos resutados:
+De todas formas, tras revisar el código se realiza un pequeño ajuste: en lugar de llamar a una función que calcule y lance la espera, se incluyen esas dos líneas de código en el cuerpo del bucle, lo que ahorra una llamada; no es mucho, pero se han obtenido estos resultados:
 
 \begin{table}[H]
 	\centering
@@ -224,14 +224,14 @@ De todas formas, tras revisar el código se realzia un pequeño ajuste, en lugar
 		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} & \textbf{Trabajo/tick} \\
 		\midrule
 		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% & 14,13 ms \\
-		PC simulador (después del fix) & 506,56 ms & 500 ms & +1.31 \% & 14,13 ms \\
+		PC simulador (después del fix) & 506,56 ms & 500 ms & +1,31 \% & 14,13 ms \\
 		\bottomrule
 	\end{tabular}
 	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma.}
 	\label{tab:F08I08Medidas}
 \end{table}
 
-La diferencia de tiempo entre lo previso y lo real es cercana al 2\%, siempre que la diferencia sea menor se marca como correcta en la prueba, ese 2\% es inapreciable, por lo que no hay nada que tocar realmente.
+La diferencia de tiempo entre lo previsto y lo real es cercana al 2 \%, siempre que la diferencia sea menor, se marca como correcta en la prueba; ese 2 \% es inapreciable, por lo que no hay nada que tocar realmente.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas

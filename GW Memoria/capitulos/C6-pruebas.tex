@@ -31,7 +31,7 @@
 	\section{Las suites de pruebas}
 	\label{sec:pruebas-suites}
 	
-	Las 49 pruebas actuales se organizan en siete suites. La tabla~\ref{tab:pruebas-suites} las resume; a continuación se detalla qué protege cada una.
+	Las 51 pruebas actuales se organizan en ocho suites. La tabla~\ref{tab:pruebas-suites} las resume; a continuación se detalla qué protege cada una.
 	
 	\begin{table}[H]
 		\centering
@@ -46,6 +46,7 @@
 			gwi\_gwc  & \texttt{pruebasGWI\_GWC.js}  & 10 & Equivalencia entre un GWI y el GWC generado \\
 			teclas    & \texttt{pruebasTeclas.js}    & 3  & Teclas del simulador por botón y por estilo \\
 			selector  & \texttt{pruebasSelector.js}  & 10 & Selector de cartuchos (SD y flash simuladas) \\
+			tiempos   & \texttt{pruebasTiempo.js}   & 2  & Periodo real del bucle y error medio frente a la pausa \\
 			\bottomrule
 		\end{tabularx}
 		\caption{Suites de pruebas del diseñador.}
@@ -82,6 +83,10 @@
 	
 	Atacan el módulo del selector con una tarjeta SD simulada (ficheros en memoria) y la partición de flash como un vector de bytes. Cubren la lista (filtrado, orden, nombres), la elección y copia por bloques a la partición con su marca, la recuperación tras un corte de alimentación simulado (la partición queda sin marca, de modo que al arrancar nunca se entra en un cartucho a medias), el juego desde la partición, el borrado de la flash, los dos estados del simulador (con y sin editor), la carga de una imagen de partición, las tres máquinas del simulador completo, las portadas GWP y la navegación con los botones. Como el selector se probó en el aparato después, esta suite se convirtió en la red que detecta las regresiones de cada corrección de la vuelta de pruebas reales.
 	
+	\subsection{Tiempos del bucle}
+
+	La suite \texttt{tiempos} mide con el reloj real el periodo entre ticks del simulador sin tocar el código de producción: envuelve \texttt{setTimeout} solo para registrar cada programación y deja que el temporizador original haga su trabajo. \texttt{TI medida} es una fila informativa con la línea base (periodo medio, jitter, mínimo y máximo, deriva, sobrepasos y trabajo medio); \texttt{TI criterio} exige que el error medio del periodo esté dentro del 2~\% de la pausa, margen de consola que absorbe la latencia del temporizador del navegador. Mide con el cartucho de pruebas, descarta los ticks iniciales de cada partida y rearranca la partida cuando esta termina. En el aparato, los entornos \texttt{tiempos-mega} y \texttt{tiempos-esp32} activan \texttt{GW\_MEDIR\_TIEMPOS} y vuelcan por el puerto serie el periodo y el trabajo de cada tick, que \texttt{metricasTiempo.js} convierte en las mismas métricas.
+	
 	\section{Ejecución}
 	\label{sec:pruebas-ejecucion}
 	
@@ -97,7 +102,7 @@
 	\subsection{Por línea de órdenes}
 	\label{sec:pruebas-consola}
 	
-	Todas las suites pueden lanzarse sin abrir ningún navegador visible con \texttt{pruebas\textbackslash Lanzar.bat <suite>}, donde \texttt{<suite>} es \texttt{motor}, \texttt{director}, \texttt{editor}, \texttt{generales}, \texttt{gwi\_gwc}, \texttt{teclas}, \texttt{selector} o \texttt{todas}. La orden \texttt{todas} las ejecuta una tras otra y termina con un resumen por suite.
+	Todas las suites pueden lanzarse sin abrir ningún navegador visible con \texttt{pruebas\textbackslash Lanzar.bat <suite>}, donde \texttt{<suite>} es \texttt{motor}, \texttt{director}, \texttt{editor}, \texttt{generales}, \texttt{gwi\_gwc}, \texttt{teclas}, \texttt{selector}, \texttt{tiempos} o \texttt{todas}. La orden \texttt{todas} las ejecuta una tras otra y termina con un resumen por suite.
 	
 	El mecanismo es una cadena corta de piezas:
 	
@@ -143,6 +148,7 @@
 			\texttt{pruebas-mega}, \texttt{pruebas-esp32} & El paracaidista sobre la base común: lectura del GWC, montaje de tablas y juego, con medidas de tiempo y de RAM libre. \\
 			\texttt{pruebas-sd-mega}      & Lo mismo con el cartucho leído de la tarjeta SD. \\
 			\texttt{traza-mega}, \texttt{traza-esp32} & Equivalencia con el simulador (sección \ref{sec:pruebas-equivalencia}). \\
+			\texttt{tiempos-mega}, \texttt{tiempos-esp32} & El juego con \texttt{GW\_MEDIR\_TIEMPOS}: vuelca por serie el periodo y el trabajo de cada tick para medir el cumplimiento del periodo del bucle. \\
 			\texttt{juego-mega}, \texttt{juego-esp32}, \texttt{juego-sd-mega} & El programa de juego definitivo, no de prueba. \\
 			\texttt{diagsd-mega}          & Diagnóstico de la SD: lista la raíz, abre \texttt{juego.gwc} y vuelca los primeros bytes y el CRC. \\
 			\texttt{pantid-esp32}         & Identificación y medida de la pantalla ILI9341 del ESP32. \\
@@ -162,7 +168,7 @@
 	
 	Las suites del diseñador se ejecutan en unos minutos (las pruebas de juego son las más lentas). A lo largo del proyecto se han detectado varios fallos que afectaban a temas anteriores, principalmente por falta de constancia, no pasar las pruebas al final de cada iteración sino al final de cada fase. En el estado final no hay fallos conocidos.
 		
-	Las suites no sustituyen a las pruebas en el aparato: validan la lógica y los formatos, pero no los tiempos, la memoria libre ni el cableado, que solo el aparato real puede medir. Por eso las dos clases se mantienen y se comparan entre sí mediante la traza de equivalencia.
+	Las suites no sustituyen a las pruebas en el aparato: validan la lógica y los formatos; la memoria libre y el cableado solo los mide el aparato real, y los tiempos se contrastan con los entornos \texttt{tiempos-mega} y \texttt{tiempos-esp32}. Por eso las dos clases se mantienen y se comparan entre sí mediante la traza de equivalencia.
 	
 	Las pruebas en el aparato han sido superadas tanto en el Mega como en el ESP32 (fondo pintado, traza, lectura de la SD y selector).
 	

@@ -17,9 +17,11 @@
 // PRUEBAS (grupo «tiempos»)
 //   T1 medida       N periodos con reloj real: medio, jitter, mín/máx, deriva, sobrepasos y
 //                   trabajo medio. La fila es INFORMATIVA (siempre OK): es la línea base.
-//   T1 criterio     Error medio del periodo dentro del 0,5 % de la pausa (criterio provisional
-//                   de F8-I08). ANTES de la corrección puede fallar (el periodo es trabajo +
-//                   pausa); DESPUÉS debe pasar. Es la red de regresión del arreglo.
+//   T1 criterio     Error medio del periodo dentro del 2 % de la pausa (margen de CONSOLA de
+//                   F8-I08: red de regresión, no referencia metrológica; la latencia del
+//                   setTimeout del navegador no se puede eliminar por JS). ANTES de la
+//                   corrección falla (el periodo es trabajo + pausa); DESPUÉS pasa. Es la red
+//                   de regresión del arreglo.
 //
 // USO
 //   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
@@ -43,7 +45,7 @@
   const U = Pruebas.util;
 
   const DESCARTAR = 5;       // ticks iniciales fuera de la medida en cada partida (arranque y CLS)
-  const TOLERANCIA = 0.5;    // % de error medio admitido (criterio provisional de F8-I08)
+  const TOLERANCIA = 2;      // % de error medio admitido: margen de consola de F8-I08 (ver T1 criterio)
   const ESPERA_MAX = 240000; // tope de seguridad de la espera (ms)
   const REARRANCASES_MAX = 20;
 
@@ -150,7 +152,7 @@
       ' ms · mín/máx=' + m.min.toFixed(1) + '/' + m.max.toFixed(1) +
       ' ms · deriva=' + m.deriva.toFixed(2) + ' % · sobrepasos=' + m.sobrepasos +
       ' · trabajo medio=' + m.trabajoMedio.toFixed(2) + ' ms');
-    ok('T1: error medio del periodo dentro del ' + TOLERANCIA + ' % (criterio provisional F8-I08)',
+    ok('T1: error medio del periodo dentro del ' + TOLERANCIA + ' % (margen de consola F8-I08)',
       Math.abs(m.error) <= TOLERANCIA, 'error=' + m.error.toFixed(2) + ' % (desvio medio ' +
       m.desvio.toFixed(2) + ' ms sobre pausa ' + m.pausaMedia.toFixed(0) + ' ms)');
     Pruebas.datos.tiempos = { metricas: m, cortes: cortes, registro: reg };

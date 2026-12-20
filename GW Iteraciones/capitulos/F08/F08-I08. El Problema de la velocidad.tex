@@ -45,7 +45,7 @@ La diferencia entre ambos sistema está en el sistema que manejan cada uno, en J
 
 Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
-Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{tiempo.base}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; pero en esta iteración se confirma que no influye y se decide que se retira \footnote{Ver punto \ref{sec:F08I08PausasExterno}} . La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
+Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{pausas.simulador}\footnote{El nombre es poco significativo, por lo que se cambia <<pausas.simulador>> por <<tiempo.base>>}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; pero en esta iteración se confirma que no influye y se decide que se retira \footnote{Ver punto \ref{sec:F08I08PausasExterno}} . La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
 
 
 \begin{xltabular}{\textwidth}{@{} p{4.2cm} X X @{}}
@@ -71,7 +71,7 @@ Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.e
 	
 	Pausa del cartucho no leída (\texttt{pausas.externo}) &
 	No aplica: el simulador usa su pausa. &
-	\textbf{Posible}: se debe usar siempr \texttt{tiempo.base}; si ese valor difiere de la pausa prevista para el aparato y se lee el valor de ese campo, el juego corre a otro ritmo. Pero tras revisar el código se descarta. \footnote{Y se elimina su uso, ver punto  \ref{sec:F08I08PausasExterno}} \\
+	\textbf{Posible}: se debe usar siempr \texttt{tiempo.base}; si ese valor difiere de la pausa prevista para el aparato y se lee el valor de ese campo, el juego corre a otro ritmo. Pero tras revisar el código se descarta. \footnote{Y se elimina su uso, ver punto \ref{sec:F08I08PausasExterno}} \\
 	\midrule
 	Espera relativa, que acumula error &
 	\textbf{Sí}: espera la pausa entera \emph{después} del trabajo, y el exceso se arrastra tick a tick. &
@@ -226,7 +226,7 @@ Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un
 \label{sec:F08I08ResultadostrasCambio}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
 
-Aunque se ha visto que el sistema funciona, se debe ajustar para que use el ciclo definido, primero se leer el tiempo actual, se ejecuta el tick, y se espera al final, usando una espera no bloqueante, esto es lo único que será diferente en los dos sistemas, js y C++, por loq ue ya no se lee el tiempo de final a inicio, sino que en ambos sistemas se lee el tiempo de inicio a fin del bucle, igual en ambos sistemas. 
+Aunque se ha visto que el sistema funciona, se debe ajustar para que use el ciclo definido, primero se leer el tiempo actual, se ejecuta el tick, y se espera al final, usando una espera no bloqueante, esto es lo único que será diferente en los dos sistemas, js y C++, por lo que ya no se lee el tiempo de inicio a inicio, sino que en ambos sistemas se lee el tiempo de fin a inicio del bucle, igual en ambos lenguajes.
 
 También se realiza un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, aunque no es mucho lo que se gana. El resultado final que se ha obtenido son estos:
 
@@ -237,14 +237,16 @@ También se realiza un pequeño ajuste, en lugar de llamar a una función que ca
 		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} \\
 		\midrule
 		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% \\
-		PC simulador (después del fix) & 506,56 ms & 500 ms & +1.31 \% \\
+		PC simulador (después del fix) & 506,56 ms & 500 ms & +1,31 \% \\
 		\bottomrule
 	\end{tabular}
 	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma.}
 	\label{tab:F08I08Medidas}
 \end{table}
 
-La diferencia de tiempo entre previsto y real es cercana al 2\%, por lo que en el test de velocidad, siempre que la diferencia sea menor se marca como correcta en la prueba, ya que ese 2\% es inapreciable, por lo que no hay nada que tocar realmente.
+La diferencia de tiempo entre previsto y real es cercana al 2\%, por lo que en el test de velocidad, siempre que la diferencia sea menor se marca como correcta en la prueba, ya que ese 2\% es inapreciable.
+
+El simulador se corrigió y el resto (6,56 ms) es probablemente latencia del temporizador.
 
 \subsection{Se suprime pausas.externo}
 \label{sec:F08I08PausasExterno}

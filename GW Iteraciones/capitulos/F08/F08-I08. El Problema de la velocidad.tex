@@ -41,9 +41,9 @@ Como el director existe en dos versiones que deben hacer lo mismo, en JavaScript
 	\item \textbf{Firmware (C++):} \texttt{dirTick} se llama en cada vuelta del bucle y compara \texttt{millis() - horaUltimo} con la pausa vigente. La hora se anota \emph{al empezar} el tick, antes del trabajo. El periodo es \texttt{max(pausa, trabajo)}: la pausa exacta mientras el tick quepa en ella, con un pequeño retraso si el bucle llega tarde a mirar el reloj.
 \end{itemize}
 
-La diferencia entre ambos sistema está en el sistema que manejan cada uno, en JS una espera bloquearía el juego, por tanto hay que ejecutar un retardo en su lugar, en los sistemas externos es mas sencillo. Por tanto la difernecia es que \textbf{el firmware mide la pausa de inicio a inicio y el simulador de fin a inicio}. 
+La diferencia entre ambos sistemas está en el lenguaje que manejan cada uno, en JS una espera bloquearía el juego, por tanto hay que ejecutar un retardo en su lugar, en los sistemas externos es mas sencillo. Por tanto la diferencia es que \textbf{el firmware mide la pausa de inicio a inicio y el simulador de fin a inicio}. 
 
-Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
+Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velocidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
 Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{pausas.simulador}\footnote{El nombre es poco significativo, por lo que se cambia <<pausas.simulador>> por <<tiempo.base>>}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; pero en esta iteración se confirma que no influye y se decide que se retira \footnote{Ver punto \ref{sec:F08I08PausasExterno}} . La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
 
@@ -202,7 +202,7 @@ Con cualquiera de ellos se mantienen tres criterios:
 \label{sec:F08I08ResultadosPruebas}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes  de la corrección en el simulador, el Mega y el ESP32
 
-Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
+Tras las pruebas efectuadas en los aparatos las medidas obtenidas han sido:
 
 \begin{table}[H]
 	\centering
@@ -219,14 +219,14 @@ Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
 	\label{tab:F08I08MedidasAntes}
 \end{table}
 
-Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero uyn 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió se habñia cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
+Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero un 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió esa aceleración se había cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
 
 
 \subsection{Cambios efectuados y resultado final}
 \label{sec:F08I08ResultadostrasCambio}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
 
-Aunque se ha visto que el sistema funciona, se debe ajustar para que use el ciclo definido, primero se leer el tiempo actual, se ejecuta el tick, y se espera al final, usando una espera no bloqueante, esto es lo único que será diferente en los dos sistemas, js y C++, por lo que ya no se lee el tiempo de inicio a inicio, sino que en ambos sistemas se lee el tiempo de fin a inicio del bucle, igual en ambos lenguajes.
+Aunque se ha visto que el sistema funciona, se debe ajustar para que use el ciclo definido, primero se lee el tiempo actual, se ejecuta el tick, y se espera al final, usando una espera no bloqueante, esto es lo único que será diferente en los dos sistemas, js y C++, por lo que ya no se lee el tiempo de inicio a inicio, sino que en ambos sistemas se lee el tiempo de fin a inicio del bucle, igual en ambos lenguajes.
 
 También se realiza un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, aunque no es mucho lo que se gana. El resultado final que se ha obtenido son estos:
 
@@ -251,6 +251,11 @@ El simulador se corrigió y el resto (6,56 ms) es probablemente latencia del tem
 \subsection{Se suprime pausas.externo}
 \label{sec:F08I08PausasExterno}
 Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada, en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código.
+
+\subsection{Se ejecutan todas las pruebas}
+\label{sec:F08I08PruebaFinal}
+
+Para finalizar se vuelven a lanzar todas las pruebas completas, para verificar que todo sigue funcionando, pasando todas las pruebas sin problemas.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas

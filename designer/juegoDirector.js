@@ -153,9 +153,10 @@ var juegoDirector = (function () {
    *   2. Pausa inactiva → motor de estados, motor gráfico y cuenta
    *      de ticks. Si el motor marca la partida como terminada
    *      (F3-I11) → función de fin y sale del bucle.
-   *   3. Programa el siguiente tick. SIEMPRE (también en pausa): el
-   *      reloj no se corta, el navegador atiende el teclado entre
-   *      tick y tick.
+   *   3. Espera lo que falte de la pausa vigente y programa el siguiente
+   *      tick. SIEMPRE (también en pausa): el reloj no se corta, el
+   *      navegador atiende el teclado entre tick y tick. (F8-I08: la
+   *      pausa se cuenta de inicio a inicio, como en el firmware.)
    * @returns {void}
    */
   function _tick() {
@@ -184,16 +185,6 @@ var juegoDirector = (function () {
         return;
       }
     }
-    _programar();
-  }
-
-  /**
-   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval). La espera es la
-   * pausa vigente menos lo que ya tardó el tick (F8-I08), de modo que el periodo de inicio a
-   * inicio es la pausa, igual que en el firmware.
-   * @returns {void}
-   */
-  function _programar() {
     // F8-I08: como el firmware, la pausa es el periodo entre inicios de tick: se espera solo lo que
     // falta (nunca negativo; si el tick se pasó de la pausa, el siguiente sale ya, sin ráfagas).
     var espera = Math.max(0, pausaVig - (performance.now() - inicioTick));

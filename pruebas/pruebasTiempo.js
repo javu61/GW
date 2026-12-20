@@ -15,9 +15,9 @@
 //   acumulada y sobrepasos.
 //
 // PRUEBAS (grupo «tiempos»)
-//   T1 medida       N periodos con reloj real: medio, jitter, mín/máx, deriva, sobrepasos y
+//   TI medida       N periodos con reloj real: medio, jitter, mín/máx, deriva, sobrepasos y
 //                   trabajo medio. La fila es INFORMATIVA (siempre OK): es la línea base.
-//   T1 criterio     Error medio del periodo dentro del 2 % de la pausa (margen de CONSOLA de
+//   TI criterio     Error medio del periodo dentro del 2 % de la pausa (margen de CONSOLA de
 //                   F8-I08: red de regresión, no referencia metrológica; la latencia del
 //                   setTimeout del navegador no se puede eliminar por JS). ANTES de la
 //                   corrección falla (el periodo es trabajo + pausa); DESPUÉS pasa. Es la red
@@ -36,7 +36,7 @@
 //
 // FUNCIONES
 //   _metricas       Métricas de la tabla a partir de los ticks registrados y sus cortes.
-//   _pruebaTiempos  Monta la medición, arranca la partida y devuelve las dos filas T1.
+//   _pruebaTiempos  Monta la medición, arranca la partida y devuelve las dos filas TI.
 // =============================================================================================
 'use strict';
 
@@ -45,7 +45,7 @@
   const U = Pruebas.util;
 
   const DESCARTAR = 5;       // ticks iniciales fuera de la medida en cada partida (arranque y CLS)
-  const TOLERANCIA = 2;      // % de error medio admitido: margen de consola de F8-I08 (ver T1 criterio)
+  const TOLERANCIA = 2;      // % de error medio admitido: margen de consola de F8-I08 (ver TI criterio)
   const ESPERA_MAX = 240000; // tope de seguridad de la espera (ms)
   const REARRANCASES_MAX = 20;
 
@@ -141,18 +141,18 @@
     }
     const m = reg.length > DESCARTAR + 2 ? _metricas(reg, cortes, DESCARTAR) : null;
     if (!m || m.n < 10) {
-      ok('T1: la partida dio ticks con reloj real', false,
+      ok('TI: la partida dio ticks con reloj real', false,
         'medida insuficiente: ' + reg.length + ' ticks, ' + (m ? m.n : 0) + ' periodos');
       return out;
     }
-    ok('T1: medida del periodo con reloj real (carga: reposo, ' + m.n + ' periodos, ' +
+    ok('TI: medida del periodo con reloj real (carga: reposo, ' + m.n + ' periodos, ' +
       m.partidas + (m.partidas === 1 ? ' partida' : ' partidas') + ', pausa ' +
       m.pausaMedia.toFixed(0) + ' ms)',
       true, 'medio=' + m.media.toFixed(2) + ' ms · jitter=' + m.jitter.toFixed(2) +
       ' ms · mín/máx=' + m.min.toFixed(1) + '/' + m.max.toFixed(1) +
       ' ms · deriva=' + m.deriva.toFixed(2) + ' % · sobrepasos=' + m.sobrepasos +
       ' · trabajo medio=' + m.trabajoMedio.toFixed(2) + ' ms');
-    ok('T1: error medio del periodo dentro del ' + TOLERANCIA + ' % (margen de consola F8-I08)',
+    ok('TI: error medio del periodo dentro del ' + TOLERANCIA + ' % (margen de consola F8-I08)',
       Math.abs(m.error) <= TOLERANCIA, 'error=' + m.error.toFixed(2) + ' % (desvio medio ' +
       m.desvio.toFixed(2) + ' ms sobre pausa ' + m.pausaMedia.toFixed(0) + ' ms)');
     Pruebas.datos.tiempos = { metricas: m, cortes: cortes, registro: reg };
@@ -160,7 +160,7 @@
   }
 
   Pruebas.registrar([
-    { id: 'tiempos', grupo: 'tiempos', nombre: 'T1 periodo real del simulador',
+    { id: 'tiempos', grupo: 'tiempos', nombre: 'TI periodo real del simulador',
       necesita: 'gwi', destructiva: true, ejecutar: _pruebaTiempos }
   ]);
 })();

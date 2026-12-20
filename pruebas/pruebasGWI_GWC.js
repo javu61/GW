@@ -72,7 +72,7 @@
     if (variante) {
       j.rutas = { aumentarCada: 3 };
       j.aceleracion = { cada: 5, resta: 20, minimo: 100 };
-      j.pausas = { simulador: 300, externo: 250 };
+      j.tiempo = { base: 300 };
       j.combinar = true;
     }
     const pantalla = {
@@ -89,8 +89,7 @@
       if (!U.igual(U.nz(a), U.nz(b)))
         d.push(etiqueta + ': GWI=' + JSON.stringify(a) + ' GWC=' + JSON.stringify(b));
     };
-    cmpVal('tiempo.base', j.pausas && j.tiempo.base, l.pausas && l.tiempo.base);
-    cmpVal('pausas.externo', j.pausas && j.pausas.externo, l.pausas && l.pausas.externo);
+    cmpVal('tiempo.base', j.tiempo && j.tiempo.base, l.tiempo && l.tiempo.base);
     cmpVal('aceleracion', j.aceleracion, l.aceleracion);
     cmpVal('rutas.aumentarCada', j.rutas && j.rutas.aumentarCada, l.rutas && l.rutas.aumentarCada);
     cmpVal('fin.mecanismo', j.fin && j.fin.mecanismo, l.fin && l.fin.mecanismo);
@@ -154,13 +153,13 @@
     const json = JSON.parse(await zip.file(nombre).async('string'));
     json.rutas = { aumentarCada: 3 };
     json.aceleracion = { cada: 5, resta: 20, minimo: 100 };
-    json.pausas = { simulador: 300, externo: 250 };
+    json.tiempo = { base: 300 };
     json.combinar = true;
     json.ColorFondo = '#336699';
-    // Al cargar un GWI, pausas, aceleración y rutas se RECONSTRUYEN desde las propiedades del
+    // Al cargar un GWI, tiempo base, aceleración y rutas se RECONSTRUYEN desde las propiedades del
     // segmento «cartucho» (autoria.cambios): hay que declararlas ahí, no solo arriba.
     const cartucho = json.autoria.cambios.find(c => c.tipo === 'cartucho').segmento;
-    const nuevas = { pausaSim: 300, pausaEsp: 250, accCada: 5, accResta: 20, accMinimo: 100, aumentarCada: 3 };
+    const nuevas = { tiempoBase: 300, accCada: 5, accResta: 20, accMinimo: 100, aumentarCada: 3 };
     for (const [campo, valor] of Object.entries(nuevas)) {
       json.autoria.ultimoOp += 1;
       json.autoria.cambios.push({ n: json.autoria.ultimoOp, relacionados: 0, segmento: cartucho,
@@ -241,7 +240,7 @@
     }
     // Empezar del cartucho tal cual (para que la ficha traiga su código) y
     // cargar de nuevo una copia con un cambio declarado en la autoría
-    // (pausaSim): al cargar se reconstruye desde ahí y el Bloque 1 sale
+    // (tiempoBase): al cargar se reconstruye desde ahí y el Bloque 1 sale
     // distinto, de modo que generar produce un CRC diferente al declarado.
     const setup = await U.traerBytes(opc.setupUrl || 'pruebas/cartuchos/setup2.json');
     await _cargarGWI(setup, bytes);
@@ -252,11 +251,11 @@
     const nombreJson = Object.keys(zip.files).find(n => /^[^/]+\.json$/.test(n));
     const json = JSON.parse(await zip.file(nombreJson).async('string'));
     const segCartucho = json.autoria.cambios.find(c => c.tipo === 'cartucho').segmento;
-    const pausaSim = (json.pausas && json.tiempo.base) || 0;
-    const nuevoValor = pausaSim === 499 ? 501 : 499;
+    const tiempoBase = (json.tiempo && json.tiempo.base) || 0;
+    const nuevoValor = tiempoBase === 499 ? 501 : 499;
     json.autoria.ultimoOp += 1;
     json.autoria.cambios.push({ n: json.autoria.ultimoOp, relacionados: 0,
-      segmento: segCartucho, pausaSim: nuevoValor, antes: { pausaSim: pausaSim } });
+      segmento: segCartucho, tiempoBase: nuevoValor, antes: { tiempoBase: tiempoBase } });
     zip.file(nombreJson, JSON.stringify(json, null, 2));
     await U.cargarEn('ficheroCartucho',
       [U.fichero('cartucho.zip', await zip.generateAsync({ type: 'uint8array' }))], 3500);

@@ -114,7 +114,7 @@
 //   _finDelCartucho         Mecanismo de fin de la ficha.
 //   secuenciaDelCartucho / sincronizarSecuencia
 //                          La Secuencia de la ficha.
-//   pausasDelCartucho / aceleracionDelCartucho / rutasDelCartucho
+//   tiempoDelCartucho / aceleracionDelCartucho / rutasDelCartucho
 //                          Pausas, aceleración y política de rutas.
 //   _sincronizarDirector    Copia los campos del panel a la ficha.
 //
@@ -186,7 +186,7 @@
 //   _cartuchoDe                   El segmento de CARTUCHO vigente, o null (F3-I11).
 //   _secuenciaDelCartucho         La SECUENCIA como PROPIEDAD DEL CARTUCHO (duodécima iteración):
 //   _sincronizarSecuencia         ESCRIBE la Secuencia en el PUENTE (corrección del 23-10-2026):
-//   _pausasDelCartucho            Las PAUSAS como PROPIEDAD DEL CARTUCHO (F4-I2):
+//   _tiempoDelCartucho           El TIEMPO BASE como PROPIEDAD DEL CARTUCHO (F4-I2):
 //   _aceleracionDelCartucho       La ACELERACIÓN como PROPIEDAD DEL CARTUCHO (F4-I2):
 //   _rutasDelCartucho             La política de RUTAS como PROPIEDAD DEL CARTUCHO (F4-I2):
 //   _asegurarCartucho             ASEGURA que existe el segmento de CARTUCHO (F3-I11):
@@ -316,7 +316,7 @@ const baseDescomponer = (() => {
     'finJuego', 'finContador',
     'secTicks', 'sec_1', 'sec_2', 'sec_3', 'sec_4', 'sec_5',
     // F4-I2: campos de la ficha del Director.
-    'pausaSim', 'pausaEsp',
+    'tiempoBase',
     'accCada', 'accResta', 'accMinimo',
     'aumentarCada'];
   const INVERSO = {
@@ -1184,11 +1184,11 @@ const baseDescomponer = (() => {
       finJuego: null, finContador: null,
       secTicks: null, sec_1: null, sec_2: null, sec_3: null,
       sec_4: null, sec_5: null,
-      // F4-I2 (ficha del Director): pausas por plataforma,
+      // F4-I2 (ficha del Director): tiempo base,
       // aceleración y política de rutas. null = el GWI no
       // lo declara (el motor usa sus valores por defecto:
       // 500 ms, sin acelerar, máximo de simultáneas 1).
-      pausaSim: null, pausaEsp: null,
+      tiempoBase: null,
       accCada: null, accResta: null, accMinimo: null,
       aumentarCada: null
     };
@@ -1381,7 +1381,7 @@ const baseDescomponer = (() => {
     // el editor y pulsar Start SIN recargar el GWI dejaba el puente
     // en null: las animaciones no se lanzaban nunca.
     _sincronizarSecuencia();
-    _sincronizarDirector();   // F4-I2: pausas/aceleración/rutas en vivo
+    _sincronizarDirector();   // F4-I2: tiempo base/aceleración/rutas en vivo
   }
 
   /**
@@ -2637,20 +2637,16 @@ const baseDescomponer = (() => {
   }
 
   /**
-   * Las PAUSAS como PROPIEDAD DEL CARTUCHO (F4-I2): las dos
-   * velocidades de reloj, { simulador, externo }. null = el GWI
-   * no lo declara (el Director mantiene su 500 histórico).
-   * @returns {?Object} Configuración de pausas, o null.
+   * El TIEMPO BASE como PROPIEDAD DEL CARTUCHO (F4-I2): { base }.
+   * null = el GWI no lo declara (el Director mantiene su 500 histórico).
+   * @returns {?Object} Configuración de tiempo base, o null.
    */
-  function _pausasDelCartucho() {
+  function _tiempoDelCartucho() {
     const cart = _cartuchoDe();
     if (!cart) return null;
     const p = cart.prop;
-    if (p.pausaSim === null && p.pausaEsp === null) return null;
-    return {
-      simulador: (p.pausaSim === null) ? null : p.pausaSim,
-      externo: (p.pausaEsp === null) ? null : p.pausaEsp
-    };
+    if (p.tiempoBase === null) return null;
+    return { base: p.tiempoBase };
   }
 
   /**
@@ -2695,8 +2691,8 @@ const baseDescomponer = (() => {
    */
   function _sincronizarDirector() {
     if (typeof comunListas === 'undefined') return;
-    if (typeof comunListas.fijarPausas === 'function') {
-      comunListas.fijarPausas(_pausasDelCartucho());
+    if (typeof comunListas.fijarTiempo === 'function') {
+      comunListas.fijarTiempo(_tiempoDelCartucho());
     }
     if (typeof comunListas.fijarAceleracion === 'function') {
       comunListas.fijarAceleracion(_aceleracionDelCartucho());
@@ -3664,7 +3660,7 @@ const baseDescomponer = (() => {
         panel.appendChild(fila);
       }
 
-      // ---- F4-I2: la ficha del DIRECTOR (pausas, aceleración y
+      // ---- F4-I2: la ficha del DIRECTOR (tiempo base, aceleración y
       // política de rutas). Los campos numéricos
       // comparten comportamiento: entero positivo, historial
       // (deshacer/rehacer) y refresco con reconstrucción, que
@@ -3709,14 +3705,10 @@ const baseDescomponer = (() => {
       // PAUSAS por plataforma (F4-I2).
       const subP = document.createElement('div');
       subP.className = 'subPanel';
-      subP.textContent = 'Pausas del reloj (ms): la del simulador ' +
-        '(PC) y la del sistema externo (ESP32). ' +
-        'Sin valor: 500 ms, el histórico.';
+      subP.textContent = 'Tiempo base del reloj (ms). Sin valor: 500 ms, el histórico.';
       panel.appendChild(subP);
-      campoNumero('Pausa simulador', 'pausaSim',
-        'Milisegundos entre ticks en el simulador de PC.', 1, 999);
-      campoNumero('Pausa externo', 'pausaEsp',
-        'Milisegundos entre ticks en el ESP32.', 1, 999);
+      campoNumero('Tiempo base', 'tiempoBase',
+        'Milisegundos entre ticks del director.', 1, 999);
 
       // ACELERACIÓN (F4-I2): los tres valores o ninguno.
       const subA = document.createElement('div');
@@ -5376,7 +5368,7 @@ const baseDescomponer = (() => {
       // que el fin y la Secuencia. Solo si están definidos: un
       // GWI sin ellos se comporta como siempre (500 ms, sin
       // acelerar, una ruta a la vez).
-      pausas: _pausasDelCartucho() || undefined,
+      tiempo: _tiempoDelCartucho() || undefined,
       aceleracion: _aceleracionDelCartucho() || undefined,
       rutas: _rutasDelCartucho() || undefined,
       sprites: sprites.map(s => ({

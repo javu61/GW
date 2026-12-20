@@ -53,8 +53,7 @@ Hay un límite en el \textbf{tamaño de la pantalla}: para que sea visible debe 
 		\midrule
 		\texttt{valorInicial} & Valor de arranque del contador y órdenes vida/muerte & 0 & 255 & 255 \\
 		\texttt{secTicks} & Ticks entre lanzamientos de la Secuencia & 1 & 99 & 255 \\
-		\texttt{pausaSim} & Pausa del simulador (ms) & 1 & 999 & 65534 \\
-		\texttt{pausaEsp} & Pausa del sistema externo (ms) & 1 & 999 & 65534 \\
+		\texttt{tiempoBase} & Tiempo base (ms) & 1 & 999 & 65534 \\
 		\texttt{accCada} & Ticks entre reducciones de la aceleración & 1 & 99 & 65534 \\
 		\texttt{accResta} & Reducción de la aceleración (ms) & 1 & 999 & 65534 \\
 		\texttt{accMinimo} & Pausa mínima de la aceleración (ms) & 0 & 999 & 65534 \\
@@ -120,7 +119,7 @@ Hay algunos detalles que considerar al limitar el manejo de estos valores máxim
 \begin{itemize}
 	\item El atributo \texttt{max} del HTML no impide escribir a mano un valor mayor (solo gobierna las flechas del campo y la validación de formulario). Hoy los manejadores \texttt{change} recortan por abajo (\texttt{Math.max(minimo, ...)}) pero no por arriba, así que un valor teclado puede quedar en la propiedad sin recortar. Cada punto incluye el recorte superior en el manejador, no solo el atributo.
 	\item El recorte superior en el manejador (escribir un valor mayor lo trunca al máximo, con su aviso) es la opción utilizada en el manejo del interfaz.
-	\item Un GWI editado a mano con \texttt{pausaSim} de 5000 debe ser válido y generable. El paso a GWC verifica que los límites del formato (255 y 65534) no se sobrepasen como red de seguridad, pero los valores en memoria se limitan a los máximos definidos para el GWI (con su aviso), y lo hace de forma redundante con el guardado: decisión de diseño del apartado anterior.
+	\item Un GWI editado a mano con \texttt{tiempoBase} de 5000 debe ser válido y generable. El paso a GWC verifica que los límites del formato (255 y 65534) no se sobrepasen como red de seguridad, pero los valores en memoria se limitan a los máximos definidos para el GWI (con su aviso), y lo hace de forma redundante con el guardado: decisión de diseño del apartado anterior.
 	\item La limpieza de mensajes cubre la zona de la ficha y también la barra superior \texttt{\#estado}.
 \end{itemize}
 
@@ -132,11 +131,11 @@ Hay algunos detalles que considerar al limitar el manejo de estos valores máxim
 	\textbf{Módulo} & \textbf{\#} & \textbf{Qué se hará} & \textbf{Prueba / estado} \\
 	\midrule
 	\endhead
-	baseCartucho & M1 & Nueva tabla de límites (\texttt{campo} $\rightarrow$ \texttt{min}/\texttt{maxGWI}/\texttt{maxGWC}) y funciones \texttt{revisarValores(tipo, valores)} y \texttt{limitarValor(valor, maximo, minimo)}; \texttt{limitarValor} informa de cada valor recortado & Caja con \texttt{pausaSim} 5000: la memoria queda en 999 y aparece el aviso \\
+	baseCartucho & M1 & Nueva tabla de límites (\texttt{campo} $\rightarrow$ \texttt{min}/\texttt{maxGWI}/\texttt{maxGWC}) y funciones \texttt{revisarValores(tipo, valores)} y \texttt{limitarValor(valor, maximo, minimo)}; \texttt{limitarValor} informa de cada valor recortado & Caja con \texttt{tiempoBase} 5000: la memoria queda en 999 y aparece el aviso \\
 	\midrule
-	\makecell[tl]{baseCartucho\\baseDirector} & M2 & Llamar a \texttt{revisarValores} tras cargar cada fichero del cartucho (GWB/GWI/GWC) y al validar el setup (GWS) & Cargar un GWS a mano con \texttt{puerto} 65000: queda 99 con aviso; cargar un GWI a mano con \texttt{pausaSim} 5000: queda 999 con aviso \\
+	\makecell[tl]{baseCartucho\\baseDirector} & M2 & Llamar a \texttt{revisarValores} tras cargar cada fichero del cartucho (GWB/GWI/GWC) y al validar el setup (GWS) & Cargar un GWS a mano con \texttt{puerto} 65000: queda 99 con aviso; cargar un GWI a mano con \texttt{tiempoBase} 5000: queda 999 con aviso \\
 	\midrule
-	\makecell[tl]{baseCartucho\\baseSetup} & M3 & Llamar a \texttt{revisarValores} antes de guardar GWI y GWC (baseCartucho) y GWS (baseSetup); el filtro del GWC aplica máximo GWI y máximo de tamaño de campo & Guardar el GWC de un GWI a mano con \texttt{pausaSim} 5000: el GWC lleva 999 y la equivalencia en memoria sigue verde \\
+	\makecell[tl]{baseCartucho\\baseSetup} & M3 & Llamar a \texttt{revisarValores} antes de guardar GWI y GWC (baseCartucho) y GWS (baseSetup); el filtro del GWC aplica máximo GWI y máximo de tamaño de campo & Guardar el GWC de un GWI a mano con \texttt{tiempoBase} 5000: el GWC lleva 999 y la equivalencia en memoria sigue verde \\
 	\midrule
 	\makecell[tl]{baseSetup\\baseDirector} & M4 & GWS: \texttt{puerto} limitado a 0--99 (hoy sin validación), \texttt{tecla} ampliada a \texttt{A..Z} + \texttt{0..9} (hoy solo letra en \texttt{validarSetup}) & Puerto 65000 queda 99; la tecla «5» se acepta y «AA» se rechaza \\
 	\midrule
@@ -146,7 +145,7 @@ Hay algunos detalles que considerar al limitar el manejo de estos valores máxim
 	\midrule
 	Editor & R2 & Campo «Ticks entre lanzamientos» de la Secuencia: \texttt{max} pasa de 999 a 99 (cuenta ticks), con recorte en el manejador & Escribir 100 deja 99 \\
 	\midrule
-	Editor & R3 & Campos de 2 bytes del panel del reloj (construidos por \texttt{campoNumero}): \texttt{pausaSim}, \texttt{pausaEsp}, \texttt{accResta} y \texttt{accMinimo} (milisegundos) pasan de 9999 a 999; \texttt{accCada} y \texttt{aumentarCada} (ticks/lanzamientos) pasan de 9999 a 99. Recorte en el manejador en todos & Escribir 1000 deja 999 en las pausas; escribir 100 deja 99 en las cuentas de ticks \\
+	Editor & R3 & Campos de 2 bytes del panel del reloj (construidos por \texttt{campoNumero}): \texttt{tiempoBase}, \texttt{accResta} y \texttt{accMinimo} (milisegundos) pasan de 9999 a 999; \texttt{accCada} y \texttt{aumentarCada} (ticks/lanzamientos) pasan de 9999 a 99. Recorte en el manejador en todos & Escribir 1000 deja 999 en el tiempo base; escribir 100 deja 99 en las cuentas de ticks \\
 	\midrule
 	Editor & R4 & La zona de mensajes no conserva errores viejos: al aplicar la ficha del cartucho con éxito (y al generar) lo mostrado corresponde al estado actual, en la ficha y en \texttt{\#estado}. \textbf{Punto condicional}: solo se corrige si la prueba reproduce la retención & Prueba: forzar un error, aplicar bien, y comprobar que no queda error anterior visible \\
 	\bottomrule
@@ -161,7 +160,7 @@ Los mensajes viven hoy en la barra superior \texttt{\#estado} (\texttt{baseDirec
 \subsection{Pruebas}
 \label{sec:F05I16Pruebas}
 
-En la suite del editor (\texttt{pruebas/pruebasEditor.js}, Playwright): una caja por bloque de campos, cada una escribe un valor fuera de rango en el campo real del panel y comprueba el valor que queda tras el \texttt{change} (255 en \texttt{valorInicial}; 99 en \texttt{secTicks}, \texttt{accCada} y \texttt{aumentarCada}; 999 en \texttt{pausaSim}, \texttt{pausaEsp}, \texttt{accResta} y \texttt{accMinimo}), y que el aviso de recorte es visible. Para R4, la caja fuerza un error de ficha, aplica con éxito y comprueba ficha y \texttt{\#estado}. Para M2/M3, cargas de ficheros ajustados a mano (GWI con \texttt{pausaSim} 5000, GWS con puerto 65000 y teclas con dígitos): memoria limitada, aviso en pantalla y GWC guardado dentro del formato. Para M5, cargas a mano con resoluciones fuera de rango (GWS 100$\times$100, GWI 4000$\times$2000): el fichero NO se carga y se conserva el anterior. En la suite \texttt{pruebasGWI\_GWC} la equivalencia con los ficheros limitados debe seguir en verde. Al cierre se re-lanzan las cuatro suites (\texttt{pruebasMotor}, \texttt{pruebasDirector}, \texttt{pruebasEditor}, \texttt{pruebasGWI\_GWC}); no hace falta red de seguridad de partidas: los límites no tocan el orden del tick.
+En la suite del editor (\texttt{pruebas/pruebasEditor.js}, Playwright): una caja por bloque de campos, cada una escribe un valor fuera de rango en el campo real del panel y comprueba el valor que queda tras el \texttt{change} (255 en \texttt{valorInicial}; 99 en \texttt{secTicks}, \texttt{accCada} y \texttt{aumentarCada}; 999 en \texttt{tiempoBase}, \texttt{accResta} y \texttt{accMinimo}), y que el aviso de recorte es visible. Para R4, la caja fuerza un error de ficha, aplica con éxito y comprueba ficha y \texttt{\#estado}. Para M2/M3, cargas de ficheros ajustados a mano (GWI con \texttt{tiempoBase} 5000, GWS con puerto 65000 y teclas con dígitos): memoria limitada, aviso en pantalla y GWC guardado dentro del formato. Para M5, cargas a mano con resoluciones fuera de rango (GWS 100$\times$100, GWI 4000$\times$2000): el fichero NO se carga y se conserva el anterior. En la suite \texttt{pruebasGWI\_GWC} la equivalencia con los ficheros limitados debe seguir en verde. Al cierre se re-lanzan las cuatro suites (\texttt{pruebasMotor}, \texttt{pruebasDirector}, \texttt{pruebasEditor}, \texttt{pruebasGWI\_GWC}); no hace falta red de seguridad de partidas: los límites no tocan el orden del tick.
 
 \subsection{Ampliación posible: tabla de resoluciones usuales}
 \label{sec:F05I16Resoluciones}

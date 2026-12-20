@@ -192,7 +192,7 @@ Con expresiones regulares (Alt+R):
 --- a/designer/juegoDirector.js
 +++ b/designer/juegoDirector.js
 @@ -30,6 +30,7 @@
-   var pausaBase = 500;    // la del arranque (TiempoBase)
+   var pausaBase = 500;    // la del arranque (tiempo.base)
    var pausaVig = 500;     // la que se aplica AHORA (acelera)
    var temporizador = null; // un solo reloj, siempre
 +  var inicioTick = 0;      // F8-I08: instante (performance.now) en que EMPEZÓ el último tick

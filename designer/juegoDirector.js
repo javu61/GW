@@ -26,7 +26,6 @@ var juegoDirector = (function () {
   // el GWI no lo declara: el comportamiento histórico). La pausa
   // VIGENTE puede bajar durante la partida con la aceleración
   // (cada «cada» ticks − «resta» ms, sin bajar de «minimo»);
-  // el ESP32 leerá pausas.externo con el mismo mecanismo.
   var pausaBase = 500;    // la del arranque (tiempo.base)
   var pausaVig = 500;     // la que se aplica AHORA (acelera)
   var temporizador = null; // un solo reloj, siempre
@@ -278,14 +277,14 @@ var juegoDirector = (function () {
     ticks = 0;
     Pausa = false;       // F5-I10: una partida nueva nunca nace pausada
     Finalizar = false;   // ni con el Stop pendiente
-    // F4-I2: pausas del CARTUCHO (tiempo.base; 500 ms si el
+    // F4-I2: tiempo base del CARTUCHO (tiempo.base; 500 ms si el
     // GWI no lo declara: el comportamiento histórico) y contado-
     // res de la política de rutas — partida nueva, todo a cero.
-    var cfgP = (typeof comunListas !== 'undefined' &&
-      typeof comunListas.pausasDeCartucho === 'function')
-      ? comunListas.pausasDeCartucho() : null;
-    pausaBase = (cfgP && Number(cfgP.simulador) > 0)
-      ? Number(cfgP.simulador) : 500;
+    var cfgT = (typeof comunListas !== 'undefined' &&
+      typeof comunListas.tiempoDeCartucho === 'function')
+      ? comunListas.tiempoDeCartucho() : null;
+    pausaBase = (cfgT && Number(cfgT.base) > 0)
+      ? Number(cfgT.base) : 500;
     pausaVig = pausaBase;
     rutasLanzadas = 0;
     maxSimultaneas = 1;

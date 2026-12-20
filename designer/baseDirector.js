@@ -1806,7 +1806,7 @@ var baseDirector = (function () {
    *  - reglas: hoy solo «combinar» (dos teclas en un mismo tick, F3-I1);
    *    NO sube al GWI (queda como AMPLIACIÓN futura): viene del setup.
    *  - fin (F3-I11): propiedad del cartucho, al nivel superior del GWI.
-   *  - secuencia y, F4-I2, pausas, aceleración y rutas: igual que el fin.
+   *  - secuencia y, F4-I2, tiempo base, aceleración y rutas: igual que el fin.
    * @param {HTMLImageElement|HTMLCanvasElement} fondo - El fondo del cartucho.
    * @param {boolean} combinar - Regla «combinar» del cartucho.
    * @param {Object} datos - JSON del cartucho o GWC leído (mismos campos).
@@ -1817,7 +1817,7 @@ var baseDirector = (function () {
     comunListas.fijarReglas({ combinar: combinar });
     comunListas.fijarFin(datos.fin || null);
     comunListas.fijarSecuencia(datos.secuencia || null);
-    comunListas.fijarPausas(datos.pausas || null);
+    comunListas.fijarTiempo(datos.tiempo || null);
     comunListas.fijarAceleracion(datos.aceleracion || null);
     comunListas.fijarRutas(datos.rutas || null);
   }
@@ -1907,7 +1907,7 @@ var baseDirector = (function () {
       codigoGWC: leido.codigo,
       fin: leido.fin || undefined,
       secuencia: leido.secuencia || undefined,
-      pausas: leido.pausas, aceleracion: leido.aceleracion,
+      tiempo: leido.tiempo, aceleracion: leido.aceleracion,
       rutas: leido.rutas,
       sprites: leido.sprites, segmentos: leido.segmentos
     };

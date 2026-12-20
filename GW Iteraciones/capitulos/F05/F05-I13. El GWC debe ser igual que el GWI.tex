@@ -37,7 +37,7 @@ Aunque no todos son errores, se presenta en este punto todas las diferencias ent
 		& \textbf{GWC:} Se escribía \texttt{1} si faltaba \\
 		& \textbf{Efecto:} Varias rutas a la vez \\
 		\midrule
-		\multicolumn{2}{l}{\textbf{Dato:} \texttt{tiempo.base} y \texttt{pausas.externo}} \\
+		\multicolumn{2}{l}{\textbf{Dato:} \texttt{tiempo.base} y el campo reservado} \\
 		& \textbf{GWI:} Sin declarar si el cartucho no las define \\
 		& \textbf{GWC:} Se escribía \texttt{500} si faltaban \\
 		& \textbf{Efecto:} Mismo comportamiento hoy (500\,ms), pero datos distintos: el ESP32 no sabría si \texttt{500} es declarado o inventado \\
@@ -71,7 +71,7 @@ Y aunque no son errores, sino particularidades del formato, enumero estas otras 
 El principio se cumple con tres cambios de formato. Los dos primeros no cambian el tamaño del fichero:
 
 \begin{enumerate}
-	\item \textbf{Lo no declarado viaja como nulo.} En el Bloque 1, \texttt{tiempo.base}, \texttt{pausas.externo} y \texttt{rutas.aumentarCada} se escriben con \texttt{0xFFFF} cuando el GWI no los declara (como ya se hacía con la aceleración y el fin). El lector devuelve entonces \texttt{null}, igual que el GWI. Quien consume el dato aplica el valor por defecto (500~ms, sin aumento de rutas), igual con GWI y con GWC. El GWC deja de decidir por su cuenta.
+	\item \textbf{Lo no declarado viaja como nulo.} En el Bloque 1, \texttt{tiempo.base}, el campo reservado y \texttt{rutas.aumentarCada} se escriben con \texttt{0xFFFF} cuando el GWI no los declara (como ya se hacía con la aceleración y el fin). El lector devuelve entonces \texttt{null}, igual que el GWI. Quien consume el dato aplica el valor por defecto (500~ms, sin aumento de rutas), igual con GWI y con GWC. El GWC deja de decidir por su cuenta.
 
 	\item \textbf{Orden de los iconos en el registro del segmento.} El byte «valor inicial» del registro de 32 bytes pasa a llamarse «valor inicial u orden»: en un segmento de tipo contador sigue siendo su valor inicial; en un icono de vida o de muerte es su orden en la familia (1..N), y el lector lo devuelve como \texttt{contador}. En el resto de tipos vale 0. No se amplía el registro: ese byte no tenía uso en vida y muerte.
 

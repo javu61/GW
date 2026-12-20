@@ -45,7 +45,7 @@ La diferencia entre ambos sistema está en el sistema que manejan cada uno, en J
 
 Parece que esto provoca el error y el simulador va mas despacio de lo que debe y eso engaña en los externos, pero no haría que en el Mega y el ESP sean diferentes las velcoidades, pues usan el mismo código (literalmente es el mismo fuente). Todo esto me lleva a probar los tiempos por si hay algún problema que no veo, y aunque no es exactamente el mismo comportamiento en ambos sistemas, no debería haber diferencias.
 
-Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{tiempo.base}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
+Hay además una pista más concreta: el cartucho lleva un campo \texttt{pausas.externo} que el firmware no lee, porque usa siempre \texttt{tiempo.base}. Si ese campo existía precisamente para el aparato, es el sospechoso principal de que el ESP32 corra con una pausa distinta de la prevista; esta iteración decide si se usa o se retira; la decisión final está en la subsección~\ref{sec:F08I08PausasExterno}: el campo queda libre. La tabla~\ref{tab:F08I08Causas} contrasta con el código real la lista completa de causas posibles.
 
 
 \begin{xltabular}{\textwidth}{@{} p{4.2cm} X X @{}}
@@ -191,7 +191,7 @@ Con cualquiera de ellos se mantienen tres criterios:
 \label{sec:F08I08ResultadosPruebas}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes  de la corrección en el simulador, el Mega y el ESP32
 
-Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
+Tras las mediciones efectuadas en los aparatos, las medidas obtenidas han sido:
 
 \begin{table}[H]
 	\centering
@@ -208,14 +208,14 @@ Tras las mediciones efectuadas en los aparatos, las medidas obtenidas ha sido:
 	\label{tab:F08I08MedidasAntes}
 \end{table}
 
-Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco mas lento en el simulador realmente, pero uyn 3\% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vió se habñia cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de start.
+Tras esto, se aprecia que la velocidad en los tres sistemas es casi la misma, un poco más lento en el simulador realmente, pero un 3 \% de velocidad no se puede apreciar. Por tanto ha sido solo un error de apreciación, o quizá en la prueba donde se vio se había cambiado por error la velocidad en la pantalla de selección, pulsando izquierda en lugar de Start.
 
 
 \subsection{Cambios efectuados y resultado final}
 \label{sec:F08I08ResultadostrasCambio}
 %%MEMORIA|PRUEBA||?|Medidas del periodo antes y después de la corrección en el simulador, el Mega y el ESP32
 
-De todas formas, tras revisar el código se realzia un pequeño ajuste, en lugar de llamar a una función que calcule y lance la espera, se incluye esas dos lineas de código en el cuerpo del bucle, lo que ahorra una llamada, no es mucho pero se han obtenido estos resutados:
+De todas formas, tras revisar el código se realiza un pequeño ajuste: en lugar de llamar a una función que calcule y lance la espera, se incluyen esas dos líneas de código en el cuerpo del bucle, lo que ahorra una llamada; no es mucho, pero se han obtenido estos resultados:
 
 \begin{table}[H]
 	\centering
@@ -224,18 +224,19 @@ De todas formas, tras revisar el código se realzia un pequeño ajuste, en lugar
 		\textbf{Plataforma} & \textbf{Periodo medio} & \textbf{Pausa aplicada} & \textbf{Error} & \textbf{Trabajo/tick} \\
 		\midrule
 		PC simulador (antes del fix) & 514,13 ms & 500 ms & +2,83 \% & 14,13 ms \\
-		PC simulador (después del fix) & 506,56 ms & 500 ms & +1.31 \% & 14,13 ms \\
+		PC simulador (después del fix) & 506,56 ms & 500 ms & +1,31 \% & 14,13 ms \\
 		\bottomrule
 	\end{tabular}
 	\caption{Medidas del periodo entre ticks y tiempo de trabajo por plataforma.}
 	\label{tab:F08I08Medidas}
 \end{table}
 
-La diferencia de tiempo entre lo previso y lo real es cercana al 2\%, siempre que la diferencia sea menor se marca como correcta en la prueba, ese 2\% es inapreciable, por lo que no hay nada que tocar realmente.
+La diferencia de tiempo entre lo previsto y lo real es cercana al 2 \%, siempre que la diferencia sea menor, se marca como correcta en la prueba; ese 2 \% es inapreciable, por lo que no hay nada que tocar realmente.
 
-\subsection{Se suprime pausas.externo}
+\subsection{Se suprime \texttt{pausas.externo}}
 \label{sec:F08I08PausasExterno}
-Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada, en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código.
+%%MEMORIA|DECISION||?|El campo pausas.externo se suprime definitivamente y queda libre sin alterar los formatos de cartucho: no hay que regenerarlos, solo dejar de atenderlo en el código
+Se suprime definitivamente el campo \texttt{pausas.externo}, que no sirve realmente de nada, en esta iteración se ve la conclusión correcta, el tiempo no depende del aparato en que se ejecute el juego si este puede procesar el bucle en menos de 500~ms, por tanto ese campo pensado para ajustar no es necesario y se elimina. Para evitar discrepancias, \textbf{se marca como libre sin alterar los formatos de los cartuchos}, de esta manera no hay que volverlos a generar, solo dejar de manejar ese campo en el código.
 
 \subsection{Conclusiones y trabajo futuro}\label{sec:F08I08Conclusiones}
 %%MEMORIA|FUTURO||C7|Incorporar la prueba de tiempo a la orden todas y repetirla en las plataformas nuevas

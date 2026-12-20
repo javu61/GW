@@ -558,6 +558,13 @@ El siguiente código muestra la inicialización del mapeo de memoria en Flash ex
 \subsection{Resultado Final}
 Ejecución del motor a 60 tics por segundo con renderizado suavizado por DMA, acceso \textit{zero-copy} a los cartuchos desde la memoria Flash del ESP32 y un consumo de RAM interna inferior al 10\%.
 
+\subsection{Temporización del bucle: la pausa es el periodo (iteración F8-I08)}
+\label{sec:fase8-temporizacion}
+
+En la última iteración de la fase, con el mismo cartucho, el juego parecía avanzar a distinto ritmo en el simulador del PC, en el Mega y en el ESP32. La causa no era la potencia de cada placa sino la definición del periodo: el firmware mide el tick de \emph{inicio a inicio} y el simulador lo programaba de \emph{fin a inicio} (trabajo + pausa + latencia del temporizador). Con un bucle de periodo fijo el ritmo real es $\max(\text{pausa}, \text{trabajo})$, de modo que una placa rápida nunca supera la pausa declarada. Se descartó la idea de una tabla de velocidades por plataforma y se midió antes de corregir: la suite \texttt{tiempos} y los entornos \texttt{tiempos-mega} y \texttt{tiempos-esp32} (capítulo de Pruebas) mostraron que Mega y ESP32 cumplían el contrato (500,01 y 500,00~ms con pausa de 500~ms) y que solo el simulador se desviaba (514,13~ms, +2,83~\%).
+
+Tras ajustar la espera del simulador al mismo criterio de inicio a inicio, su error medio bajó al 1,31~\%, residual de la latencia del \texttt{setTimeout} del navegador, y el criterio de aceptación de la prueba de consola se fijó en el 2~\%. El campo de cartucho \texttt{pausas.externo}, que el firmware nunca leía, se retiró sin alterar el formato GWC, y se reejecutaron todas las pruebas sin fallos.
+
 % ==============================================================================
 \section{Fase 9: Selector de Cartuchos e Interfaz de Gestión desde Tarjeta SD}
 \label{sec:fase9}

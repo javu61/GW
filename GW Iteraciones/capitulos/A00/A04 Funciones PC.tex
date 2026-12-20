@@ -27,8 +27,8 @@ parámetros.
 	\item \texttt{finDeCartucho} El mecanismo de fin del cartucho cargado (\{ mecanismo, contador \} o null). Lo lee el motor al iniciar la partida.
 	\item \texttt{fijarSecuencia} Guarda la SECUENCIA del cartucho cargado (animación periódica): \{ ticks: periodo en ticks, segmentos: [hasta 5 ids] \} o null.
 	\item \texttt{secuenciaDeCartucho} La secuencia del cartucho cargado (\{ ticks, segmentos \} o null). La lee el motor al iniciar la partida.
-	\item \texttt{fijarPausas} Guarda las PAUSAS del cartucho cargado (F4-I2): \{ simulador: ms, externo: ms \} o null.
-	\item \texttt{pausasDeCartucho} Las pausas del cartucho cargado (\{ simulador, externo \} o null). Las lee el Director al arrancar y al programar ticks.
+	\item \texttt{fijarTiempo} Guarda el TIEMPO BASE del cartucho cargado (F4-I2): \{ base: ms \} o null.
+	\item \texttt{tiempoDeCartucho} El tiempo base del cartucho cargado (\{ base \} o null). Lo lee el Director al arrancar y al programar ticks.
 	\item \texttt{fijarAceleracion} Guarda la ACELERACIÓN del cartucho cargado (F4-I2): \{ cada, resta, minimo \} o null.
 	\item \texttt{aceleracionDeCartucho} La aceleración del cartucho cargado (\{ cada, resta, minimo \} o null). La lee el Director en cada tick de partida.
 	\item \texttt{fijarRutas} Guarda la política de RUTAS del cartucho cargado (F4-I2): \{ aumentarCada: N \} o null.

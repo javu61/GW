@@ -45,7 +45,7 @@ Esta fase ha sido muy corta realmente, pues solo había dos cambios a realizar q
 		recargar el GWI la ficha los recupera. & OK \\
 		\hline
 		5 & Puente & Los cuatro pares de accesos del puente
-		(\texttt{fijarPausas}/\texttt{pausasDeCartucho} y equivalentes) devuelven
+		(\texttt{fijarTiempo}/\texttt{tiempoDeCartucho} y equivalentes) devuelven
 		lo fijado, y \texttt{limpiar()} los anula al recargar el cartucho. & OK \\
 		\hline
 		6 & Puente & \texttt{baseDirector} escribe los cuatro campos al cargar
@@ -57,8 +57,7 @@ Esta fase ha sido muy corta realmente, pues solo había dos cambios a realizar q
 		«Pausa: 500 ms» junto a \textit{tick}, contadores y Secuencia. & OK \\
 		\hline
 		8 & Director & Con \texttt{tiempo.base = 480} la partida arranca a
-		480 ms y la barra lo refleja; \texttt{pausas.externo} queda reservado
-		para el ESP32. & OK \\
+		480 ms y la barra lo refleja; el campo reservado no se usa. & OK \\
 		\hline
 		9 & Director & Con aceleración \{cada: 2, resta: 10, mínimo: 460\} sobre
 		una pausa de 480, la pausa vigente baja 480 $\rightarrow$ 470

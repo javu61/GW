@@ -66,14 +66,13 @@ var comunListas = (function () {
   var secuenciaCartucho = null;
 
   /**
-   * PAUSAS del cartucho (F4-I2): las velocidades de reloj por
-   * plataforma, { simulador: ms, externo: ms }. PROPIEDAD del
-   * cartucho (campo «pausas» del GWI): la escribe la carga
-   * (fijarPausas) y la lee el Director al arrancar y en cada
-   * programación de tick. Ausente o sin pausa: 500 ms (el
+   * TIEMPO BASE del cartucho (F4-I2): { base: ms }. PROPIEDAD del
+   * cartucho (campo «tiempo» del GWI): la escribe la carga
+   * (fijarTiempo) y la lee el Director al arrancar y en cada
+   * programación de tick. Ausente o sin declarar: 500 ms (el
    * comportamiento histórico).
    */
-  var pausasCartucho = null;
+  var tiempoCartucho = null;
   /**
    * ACELERACIÓN del cartucho (F4-I2): { cada: ticks, resta: ms,
    * minimo: ms } — cada «cada» ticks de partida la pausa vigente
@@ -144,7 +143,7 @@ var comunListas = (function () {
     reglas = null;
     finCartucho = null;
     secuenciaCartucho = null;
-    pausasCartucho = null;
+    tiempoCartucho = null;
     aceleracionCartucho = null;
     rutasCartucho = null;
     pulsaciones = [];
@@ -216,24 +215,23 @@ var comunListas = (function () {
     return secuenciaCartucho;
   }
   /**
-   * Guarda las PAUSAS del cartucho cargado (F4-I2):
-   * { simulador: ms, externo: ms } o null.
-   * @param {?Object} cfg - Pausas del cartucho (o null).
+   * Guarda el TIEMPO BASE del cartucho cargado (F4-I2): { base: ms } o null.
+   * @param {?Object} cfg - Tiempo base del cartucho (o null).
    * @returns {void}
    * @since 4.2
    */
-  function fijarPausas(cfg) {
-    pausasCartucho = cfg || null;
+  function fijarTiempo(cfg) {
+    tiempoCartucho = cfg || null;
   }
 
   /**
-   * Las pausas del cartucho cargado ({ simulador, externo } o
-   * null). Las lee el Director al arrancar y al programar ticks.
-   * @returns {?Object} Configuración de pausas, o null.
+   * El tiempo base del cartucho cargado ({ base } o null). Lo lee el
+   * Director al arrancar y al programar ticks.
+   * @returns {?Object} Configuración de tiempo base, o null.
    * @since 4.2
    */
-  function pausasDeCartucho() {
-    return pausasCartucho;
+  function tiempoDeCartucho() {
+    return tiempoCartucho;
   }
 
   /**
@@ -331,8 +329,8 @@ var comunListas = (function () {
     finDeCartucho: finDeCartucho,
     fijarSecuencia: fijarSecuencia,
     secuenciaDeCartucho: secuenciaDeCartucho,
-    fijarPausas: fijarPausas,
-    pausasDeCartucho: pausasDeCartucho,
+    fijarTiempo: fijarTiempo,
+    tiempoDeCartucho: tiempoDeCartucho,
     fijarAceleracion: fijarAceleracion,
     aceleracionDeCartucho: aceleracionDeCartucho,
     fijarRutas: fijarRutas,

@@ -82,7 +82,8 @@ static bool validarCartuchoAhora() {
  */
 static uint16_t nuloA0(uint16_t v) { return (uint16_t)((v == 0xFFFF) ? 0 : v); }
 
-ConfigCartucho configCartucho = {0, 0, 0, 0, 0, 0, 255, 0};
+// tiempoBase, aceleracion (3), rutas, fin (2): el campo reservado no va en la struct
+ConfigCartucho configCartucho = {0, 0, 0, 0, 0, 255, 0};
 
 // ---------- La lectura por bloques (F6-I17) ----------
 //
@@ -132,8 +133,8 @@ static bool procesarBloque_0(uint32_t tam, uint32_t contenido,
  */
 static bool procesarBloque_1(uint32_t tam, uint32_t contenido) {
   if (tam != TAM_BLOQUE1) return false;
-  configCartucho.pausaSimulador = nuloA0(u16En(contenido + 0));
-  configCartucho.pausaExterna   = nuloA0(u16En(contenido + 2));
+  configCartucho.tiempoBase    = nuloA0(u16En(contenido + 0));
+  // campo de contenido +2 RESERVADO (F8-I08): no se lee ni se guarda
   configCartucho.acelCada       = nuloA0(u16En(contenido + 4));
   configCartucho.acelResta      = nuloA0(u16En(contenido + 6));
   configCartucho.acelMinimo     = nuloA0(u16En(contenido + 8));

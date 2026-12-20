@@ -90,8 +90,8 @@ extern FondoCartucho fondoCartucho;
 // cartucho manda. Los campos 0xFFFF del formato (nulos) llegan aqui como
 // 0; los respaldos los pone cada consumidor (el director, F6-I10).
 struct ConfigCartucho {
-  uint16_t pausaSimulador;                    // 0 = no declarada (respaldo 500 ms)
-  uint16_t pausaExterna;                      // 0 = no declarada (el ESP, F6-I91)
+  uint16_t tiempoBase;                        // 0 = no declarado (respaldo 500 ms)
+  // El campo siguiente del Bloque 1 queda RESERVADO (F8-I08): no se lee.
   uint16_t acelCada, acelResta, acelMinimo;   // 0 = sin aceleracion (F4-I2)
   uint16_t rutasCada;                         // 0 = regla historica (max 1, F4-I2)
   uint8_t  finMecanismo;                      // 255 = sin fin declarado (I11)

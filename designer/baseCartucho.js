@@ -647,7 +647,7 @@ var baseCartucho = (function () {
 
   // Campos del nivel superior del GWI que solo se escriben si existen
   // (un GWI sin ellos usa los valores por defecto del motor).
-  const CAMPOS_OPCIONALES_GWI = ['fin', 'secuencia', 'pausas', 'aceleracion', 'rutas'];
+  const CAMPOS_OPCIONALES_GWI = ['fin', 'secuencia', 'tiempo', 'aceleracion', 'rutas'];
 
   /** Línea JSON de un campo simple: `  "clave": valor`. */
   function _lineaDeCampo(clave, valor) {
@@ -1557,25 +1557,22 @@ var baseCartucho = (function () {
       if (!(Number(propsFicha.accResta) >= 1)) {
         hallazgos.errores.push('La reducción de la aceleración debe ser 1 ms o más.');
       }
-      const pausaBase = (propsFicha.pausaSim !== null) ? Number(propsFicha.pausaSim) : 500;
+      const pausaBase = (propsFicha.tiempoBase !== null) ? Number(propsFicha.tiempoBase) : 500;
       if (Number(propsFicha.accMinimo) >= pausaBase) {
         hallazgos.avisos.push('La pausa mínima (' + propsFicha.accMinimo + ' ms) no es menor que la ' +
-          'pausa del simulador (' + pausaBase + ' ms): la aceleración no ' +
+          'tiempo base (' + pausaBase + ' ms): la aceleración no ' +
           'tendrá efecto en PC.');
       }
     }
-    if (propsFicha.pausaSim !== null && !(Number(propsFicha.pausaSim) >= 1)) {
-      hallazgos.errores.push('La pausa del simulador debe ser 1 ms o más.');
-    }
-    if (propsFicha.pausaEsp !== null && !(Number(propsFicha.pausaEsp) >= 1)) {
-      hallazgos.errores.push('La pausa del sistema externo debe ser 1 ms o más.');
+    if (propsFicha.tiempoBase !== null && !(Number(propsFicha.tiempoBase) >= 1)) {
+      hallazgos.errores.push('El tiempo base debe ser 1 ms o más.');
     }
     if (propsFicha.aumentarCada !== null && !(Number(propsFicha.aumentarCada) >= 1)) {
       hallazgos.errores.push('El Nº para aumentar rutas debe ser 1 o más.');
     }
     // El GWC guarda estos campos en 2 bytes (0xFFFF es «sin valor»): un
     // valor mayor se recortaría sin avisar.
-    const campos16 = { pausaSim: 'La pausa del simulador', pausaEsp: 'La pausa del sistema externo',
+    const campos16 = { tiempoBase: 'El tiempo base',
       accCada: 'Los ticks entre reducciones', accResta: 'La reducción de la aceleración',
       accMinimo: 'La pausa mínima', aumentarCada: 'El Nº para aumentar rutas' };
     for (const [campo, texto] of Object.entries(campos16)) {
@@ -1640,8 +1637,7 @@ var baseCartucho = (function () {
   const PANTALLA_MIN = { ancho: 320, alto: 240 };   // fuera de este rango:
   const PANTALLA_MAX = { ancho: 1024, alto: 600 };  // solo aviso, no recorte
   const TABLA_LIMITES = [
-    { campo: 'tiempo.base', ruta: ['pausas', 'simulador'], min: 1, maxGWI: 999, maxGWC: 65534 },
-    { campo: 'pausas.externo', ruta: ['pausas', 'externo'], min: 1, maxGWI: 999, maxGWC: 65534 },
+    { campo: 'tiempo.base', ruta: ['tiempo', 'base'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'aceleracion.cada', ruta: ['aceleracion', 'cada'], min: 1, maxGWI: 99, maxGWC: 65534 },
     { campo: 'aceleracion.resta', ruta: ['aceleracion', 'resta'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'aceleracion.minimo', ruta: ['aceleracion', 'minimo'], min: 0, maxGWI: 999, maxGWC: 65534 },
@@ -2122,7 +2118,7 @@ var baseCartucho = (function () {
    * direcciones de los demás) y la cabecera al final, sobre los bytes ya
    * montados, con el CRC del resto. DETERMINISTA: sin
    * azar y con recorridos en orden fijo.
-   * @param {Object} json - GWI montado (listas, fin, secuencia, pausas,
+   * @param {Object} json - GWI montado (listas, fin, secuencia, tiempo base,
    *        aceleración y rutas al nivel superior).
    * @param {Array<{id:string, imagen:object}>} spritesConImagen - Sprites
    *        del editor con su imagen en memoria (para las máscaras).
@@ -2223,14 +2219,14 @@ var baseCartucho = (function () {
 
   /**
    * Bloque 1 Configuración: los 8 valores uint16 del cartucho, siempre
-   * presentes y deterministas (F5-I13): pausas (2), aceleración (3), rutas (1)
+   * presentes y deterministas (F5-I13): tiempo base (1) y reservado (1), aceleración (3), rutas (1)
    * y fin (2). El valor 08 (reglas) pasó al Bloque 0 en F5-I14 y queda libre. Lo que el GWI no declara viaja como NULO (0xFFFF),
    * nunca como un valor por defecto inventado.
    * @param {Object} json - GWI montado.
    * @returns {Uint8Array} El Bloque 1 completo.
    */
   function _montarConfiguracion(json) {
-    const pausas = json.pausas || {};
+    const tiempo = json.tiempo || {};
     const aceleracion = json.aceleracion || null;
     const rutas = json.rutas || {};
     const fin = json.fin || {};
@@ -2240,7 +2236,7 @@ var baseCartucho = (function () {
       // por defecto inventado: el GWC y el GWI dan la misma partida. El valor por
       // defecto (500 ms, «sin aumento de rutas»…) lo aplica quien lee, igual en los dos.
       ..._u16LE(_numeroODefecto(tiempo.base, NULO16_GWC)),
-      ..._u16LE(_numeroODefecto(pausas.externo, NULO16_GWC)),
+      ..._u16LE(NULO16_GWC), // reservado (F8-I08): no se usa ni se lee
       ..._u16LE(aceleracion ? Number(aceleracion.cada) || 1 : NULO16_GWC),
       ..._u16LE(aceleracion ? Number(aceleracion.resta) || 0 : NULO16_GWC),
       ..._u16LE(aceleracion ? Number(aceleracion.minimo) || 0 : NULO16_GWC),
@@ -2745,7 +2741,7 @@ var baseCartucho = (function () {
     return mecanismo;
   }
 
-  /** Bloque 1: pausas, aceleración, política de rutas y fin (8 uint16; nulo = no declarado). */
+  /** Bloque 1: tiempo base, reservado, aceleración, política de rutas y fin (8 uint16; nulo = no declarado). */
   function _leerConfiguracionGWC(bytes, lector, posicion) {
     const config = _abrirBloqueGWC(bytes, lector, posicion, BLOQUE_CONFIG_GWC, 'Configuración');
     if (config.tam < TAM_CONTENIDO_CONFIG_GWC) {
@@ -2768,10 +2764,8 @@ var baseCartucho = (function () {
 
     return {
       // Nulo = el GWI no lo declaraba (F5-I13): se devuelve null, como el GWI.
-      pausas: (valor(0) === NULO16_GWC && valor(1) === NULO16_GWC) ? null : {
-        simulador: (valor(0) !== NULO16_GWC) ? valor(0) : null,
-        externo: (valor(1) !== NULO16_GWC) ? valor(1) : null
-      },
+      // El campo 1 está reservado (F8-I08): no se lee ni se devuelve.
+      tiempo: (valor(0) === NULO16_GWC) ? null : { base: valor(0) },
       aceleracion: aceleracionCompleta
         ? { cada: aceleracionCada, resta: aceleracionResta, minimo: aceleracionMinimo } : null,
       rutas: (valor(5) !== NULO16_GWC) ? { aumentarCada: valor(5) } : null,
@@ -3008,7 +3002,7 @@ var baseCartucho = (function () {
    *            fondoImagen:?{formato:number, ancho:number, alto:number,
    *            numColores:number, paleta:Uint8Array, datos:Uint8Array,
    *            total:number},
-   *            pausas:Object, aceleracion:?Object, rutas:Object,
+   *            tiempo:Object, aceleracion:?Object, rutas:Object,
    *            fin:?Object, sprites:Array, segmentos:Array,
    *            secuencia:?Object, checksum:number, codigo:string}} Las
    *            listas y la configuración (codigo: el «#HHHH#» de la cabecera;
@@ -3035,7 +3029,7 @@ var baseCartucho = (function () {
       resolucion: { ancho: generales.ancho, alto: generales.alto },
       fondo: generales.fondo,
       fondoImagen: fondoImagen,
-      pausas: configuracion.pausas,
+      tiempo: configuracion.tiempo,
       aceleracion: configuracion.aceleracion,
       rutas: configuracion.rutas,
       combinar: generales.combinar,

@@ -90,8 +90,8 @@ static uint16_t ticksPartida = 0;
  * la pantalla de comprobacion la muestra escalada al valor elegido.
  */
 uint16_t dirPausaBase() {
-  return (configCartucho.pausaSimulador > 0)
-    ? configCartucho.pausaSimulador : 500;   // el respaldo historico (F4-I2)
+  return (configCartucho.tiempoBase > 0)
+    ? configCartucho.tiempoBase : 500;   // el respaldo historico (F4-I2)
 }
 
 // ---------- La politica de rutas (F4-I2) ----------

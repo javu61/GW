@@ -15,6 +15,7 @@ $scripts = [ordered]@{
     'gwi_gwc'   = 'pruebasGWI_GWC.ps1'
     'teclas'    = 'pruebasTeclas.ps1'
     'selector'  = 'pruebasSelector.ps1'
+    'tiempos'   = 'pruebasTiempo.ps1'
 }
 $codigos = [ordered]@{}
 foreach ($g in $scripts.Keys) {

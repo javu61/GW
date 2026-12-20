@@ -22,12 +22,12 @@ var juegoDirector = (function () {
   'use strict';
 
   // F4-I2: la pausa YA NO es constante — la lee el Director del
-  // puente al ARRANCAR (pausas.simulador del cartucho; 500 ms si
+  // puente al ARRANCAR (tiempo.base del cartucho; 500 ms si
   // el GWI no lo declara: el comportamiento histórico). La pausa
   // VIGENTE puede bajar durante la partida con la aceleración
   // (cada «cada» ticks − «resta» ms, sin bajar de «minimo»);
   // el ESP32 leerá pausas.externo con el mismo mecanismo.
-  var pausaBase = 500;    // la del arranque (pausas.simulador)
+  var pausaBase = 500;    // la del arranque (tiempo.base)
   var pausaVig = 500;     // la que se aplica AHORA (acelera)
   var temporizador = null; // un solo reloj, siempre
   var inicioTick = 0;      // F8-I08: instante (performance.now) en que EMPEZÓ el último tick
@@ -278,7 +278,7 @@ var juegoDirector = (function () {
     ticks = 0;
     Pausa = false;       // F5-I10: una partida nueva nunca nace pausada
     Finalizar = false;   // ni con el Stop pendiente
-    // F4-I2: pausas del CARTUCHO (pausas.simulador; 500 ms si el
+    // F4-I2: pausas del CARTUCHO (tiempo.base; 500 ms si el
     // GWI no lo declara: el comportamiento histórico) y contado-
     // res de la política de rutas — partida nueva, todo a cero.
     var cfgP = (typeof comunListas !== 'undefined' &&

@@ -1640,7 +1640,7 @@ var baseCartucho = (function () {
   const PANTALLA_MIN = { ancho: 320, alto: 240 };   // fuera de este rango:
   const PANTALLA_MAX = { ancho: 1024, alto: 600 };  // solo aviso, no recorte
   const TABLA_LIMITES = [
-    { campo: 'pausas.simulador', ruta: ['pausas', 'simulador'], min: 1, maxGWI: 999, maxGWC: 65534 },
+    { campo: 'tiempo.base', ruta: ['pausas', 'simulador'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'pausas.externo', ruta: ['pausas', 'externo'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'aceleracion.cada', ruta: ['aceleracion', 'cada'], min: 1, maxGWI: 99, maxGWC: 65534 },
     { campo: 'aceleracion.resta', ruta: ['aceleracion', 'resta'], min: 1, maxGWI: 999, maxGWC: 65534 },
@@ -2239,7 +2239,7 @@ var baseCartucho = (function () {
       // F5-I13: lo que el GWI NO declara viaja como NULO (0xFFFF), no como un valor
       // por defecto inventado: el GWC y el GWI dan la misma partida. El valor por
       // defecto (500 ms, «sin aumento de rutas»…) lo aplica quien lee, igual en los dos.
-      ..._u16LE(_numeroODefecto(pausas.simulador, NULO16_GWC)),
+      ..._u16LE(_numeroODefecto(tiempo.base, NULO16_GWC)),
       ..._u16LE(_numeroODefecto(pausas.externo, NULO16_GWC)),
       ..._u16LE(aceleracion ? Number(aceleracion.cada) || 1 : NULO16_GWC),
       ..._u16LE(aceleracion ? Number(aceleracion.resta) || 0 : NULO16_GWC),

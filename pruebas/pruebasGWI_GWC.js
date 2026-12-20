@@ -89,7 +89,7 @@
       if (!U.igual(U.nz(a), U.nz(b)))
         d.push(etiqueta + ': GWI=' + JSON.stringify(a) + ' GWC=' + JSON.stringify(b));
     };
-    cmpVal('pausas.simulador', j.pausas && j.pausas.simulador, l.pausas && l.pausas.simulador);
+    cmpVal('tiempo.base', j.pausas && j.tiempo.base, l.pausas && l.tiempo.base);
     cmpVal('pausas.externo', j.pausas && j.pausas.externo, l.pausas && l.pausas.externo);
     cmpVal('aceleracion', j.aceleracion, l.aceleracion);
     cmpVal('rutas.aumentarCada', j.rutas && j.rutas.aumentarCada, l.rutas && l.rutas.aumentarCada);
@@ -252,7 +252,7 @@
     const nombreJson = Object.keys(zip.files).find(n => /^[^/]+\.json$/.test(n));
     const json = JSON.parse(await zip.file(nombreJson).async('string'));
     const segCartucho = json.autoria.cambios.find(c => c.tipo === 'cartucho').segmento;
-    const pausaSim = (json.pausas && json.pausas.simulador) || 0;
+    const pausaSim = (json.pausas && json.tiempo.base) || 0;
     const nuevoValor = pausaSim === 499 ? 501 : 499;
     json.autoria.ultimoOp += 1;
     json.autoria.cambios.push({ n: json.autoria.ultimoOp, relacionados: 0,

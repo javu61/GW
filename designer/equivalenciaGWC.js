@@ -123,8 +123,8 @@ function jsonDelGWI(zip) {
     const nz = (o) => (o === undefined ? null : o);
     const nn = (v) => (v === undefined || v === null) ? null : Number(v);
     // Configuración: «sin declarar» en el GWI debe seguir siendo «sin declarar» en el GWC.
-    if (!igual(nz(j.pausas && j.pausas.simulador), nz(l.pausas && l.pausas.simulador)))
-      d.push('pausas.simulador: GWI=' + JSON.stringify(j.pausas && j.pausas.simulador) + ' GWC=' + JSON.stringify(l.pausas && l.pausas.simulador));
+    if (!igual(nz(j.pausas && j.tiempo.base), nz(l.pausas && l.tiempo.base)))
+      d.push('tiempo.base: GWI=' + JSON.stringify(j.pausas && j.tiempo.base) + ' GWC=' + JSON.stringify(l.pausas && l.tiempo.base));
     if (!igual(nz(j.pausas && j.pausas.externo), nz(l.pausas && l.pausas.externo)))
       d.push('pausas.externo: GWI=' + JSON.stringify(j.pausas && j.pausas.externo) + ' GWC=' + JSON.stringify(l.pausas && l.pausas.externo));
     if (!igual(nz(j.aceleracion), nz(l.aceleracion))) d.push('aceleracion: GWI=' + JSON.stringify(j.aceleracion) + ' GWC=' + JSON.stringify(l.aceleracion));

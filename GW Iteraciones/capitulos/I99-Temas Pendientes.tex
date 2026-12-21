@@ -12,7 +12,7 @@
 	
 	\item \textbf{La sesión con el aparato (PE2, Fase 8 I02--I05)}: I02 tiempos y RAM del paracaidista (vía \texttt{h}) comparados con el Mega; I03 botones cableados + traza de equivalencia (\texttt{traza-esp32} y \texttt{compararTraza.js} contra \texttt{traza\_parachute.json}, con el desfase del primer tick esperado) y RAM sin fugas; I04 ms del pintado del fondo comparados con el Mega; I05 subir con \texttt{elegirYsubir.bat} (esptool) y ver el build en pantalla. Segunda pasada del antirrebote con la placa de botones.
 	
-	\item \textbf{Validar al arrancar el contenido de la partición} (ESP32, iteración~\ref{sec:F09I10}): la NVS guarda CRC y tamaño; el arranque debe RECALCULAR el CRC de la partición y compararlo con la marca antes de jugar (el PC ya lo hace así en \texttt{encender()}, sección~\ref{sec:F09I07}); nunca el atajo de <<si hay marca, juega>>.
+	\item \textbf{Validar al arrancar el contenido de la partición} (ESP32, iteración~\ref{sec:F09I10}): la NVS guarda CRC y tamaño y se comparan con la cabecera del GWC de la partición; si coinciden se confía en la marca y, si no, se recalcula el CRC y se actualiza la marca, incluso después de una subida con \texttt{esptool}. Si la validación falla, al selector; nunca se juega solo porque exista la marca.
 	
 	\item \textbf{El selector del Mega}: llevarlo del banco (\texttt{prueba\_selector\_mega}) a \texttt{juego-sd-mega} (cache dinámica de sprites + silenciar el diagnóstico del serie) y retirar el banco.
 	
@@ -46,7 +46,7 @@
 
 \subsection*{PC. El ESP32}
 	\begin{itemize}
-		\item Validar al arrancar el contenido de la partición en el ESP32, no solo la marca: la NVS guarda CRC y tamaño, y el arranque debe RECALCULAR el CRC de la partición y compararlo con la marca antes de jugar (el PC ya lo hace así en \texttt{encender()}, iteración~\ref{sec:F09I07}); si no coincide, al selector. El diseño ya lo contempla (sección~\ref{sec:F09I02NVS}); no implementar el atajo de <<si hay marca, juega>>.
+		\item Validar al arrancar el contenido de la partición en el ESP32, no solo la marca: la NVS guarda CRC y tamaño y se comparan con la cabecera del GWC; si coinciden se confía en la marca y, si no, se recalcula el CRC y se actualiza la marca, incluso tras \texttt{esptool}. Si la validación falla, al selector; no implementar el atajo de <<si hay marca, juega>>.
 		
 		\item \textbf{PC1}: montar el lector de SD, la prueba de tiempos de copia y probar el Selector de cartuchos.
 		
@@ -85,13 +85,15 @@ componen (revisar en el latex por si falta algo):
 		\item \textbf{HECHO (F10-I02):} el modo \textbf{?gen} y el renombrado a
 		\texttt{GeneradorGW.html}. Las iteraciones F10-I02--I08 ya están
 		redactadas en LaTeX; I03--I08 quedan pendientes.
+		\item \textbf{Revisión de nombre:} mantener \texttt{GeneradorGW.html} y valorar llamar «Fábrica» al rótulo visible de la pestaña interna, para evitar confusión con el Generador.
 		\item \textbf{Pendiente para I07:} limpieza del Generador antiguo: retirar \texttt{sistemas\_externos\_fuentes/}
 		y los manifiestos GWM cuando la distribución de binarios esté implementada;
 		conservar las fuentes de \texttt{sistemas\_externos/}. Alcance en la iteración~\ref{sec:F10I07}.
-		\item \textbf{Pendiente (I03):} el botón de exportar el .hex para el Mega y las pruebas de ida y vuelta.
-		\item \textbf{Pendiente (I05, opcional):} la región fija de juego en el Mega, en caso de que se quiera hacer.
-		\item \textbf{Pendiente (I06):} el publicar.bat, el lista.txt y el subir.bat.
-		\item \textbf{Pendiente (I08):} probar el ZIP en un Windows limpio.
+		\item \textbf{Pendiente (I03):} exportación GWC y límite de la partición ESP32; el HEX se traslada a I05.
+		\item \textbf{Pendiente (I05, opcional):} la región fija del Mega y, si se adopta, la exportación HEX después de medir el enlace; si el Mega se entrega con SD, no hace falta HEX.
+		\item \textbf{Antes de I06:} decidir una o dos configuraciones oficiales por placa (pantalla y pines de botones); el resto queda de fábrica.
+		\item \textbf{Pendiente (I06):} publicar.bat, lista.txt y subir.bat; el firmware de I04 debe exponer la versión de particiones; LEEME con aviso SmartScreen/Antivirus y arrastre de .gwc/.hex si es sencillo.
+		\item \textbf{Pendiente (I08):} probar el ZIP en un Windows limpio y ejecutar \texttt{Lanzar.bat todas} completo, que debe pasar antes del cierre.
 		
 	\end{itemize}
 

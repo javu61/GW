@@ -1,0 +1,43 @@
+\section{Tercera iteración de la Fase 10: Exportación GWC y límites por destino}\label{sec:F10I03}
+
+\textbf{Iteración de análisis y desarrollo pendiente:} define la salida GWC que necesita el usuario final y el aviso de capacidad del ESP32. La exportación HEX se traslada a la iteración~\ref{sec:F10I05}, porque depende de la región del Mega que todavía hay que definir y medir.
+
+\subsection{El producto GWC}\label{sec:F10I03Producto}
+
+El editor ya puede guardar y descargar el GWC de un cartucho. Para la distribución hay que dejar clara esa vía, sin pasar por los paquetes de fuentes del Generador:
+
+\begin{itemize}
+\item \textbf{GWC:} el cartucho completo, con su cabecera \texttt{GWC1}, sus bloques y su CRC. Es el fichero que se escribe en la partición \texttt{cartucho} del ESP32 y el que se puede guardar como copia de seguridad.
+\item Si el Mega se entrega con tarjeta SD, el mismo GWC por la vía \texttt{sd} es suficiente; no hace falta generar un HEX para él.
+\end{itemize}
+
+\subsection{Límite por destino}\label{sec:F10I03Limites}
+
+La partición \texttt{cartucho} del ESP32 tiene una capacidad definida en \texttt{partitions\_selector.csv} (0x130000 bytes en el esquema actual). El editor debe avisar cuando el GWC no quepa en ella, distinguiendo el ajuste exacto del exceso de un byte.
+
+Ese aviso no impide exportar el GWC para otros destinos: simplemente evita que el usuario lo suba a una partición que no puede contenerlo. La capacidad de la región del Mega no se fija en esta iteración; se comprobará en la~\ref{sec:F10I05} cuando el mapa del enlazador defina esa región.
+
+\subsection{Pruebas}\label{sec:F10I03Pruebas}
+
+\begin{itemize}
+\item \textbf{Ida y vuelta GWC:} generar un cartucho, leer el \texttt{.gwc} descargado con el lector del proyecto y comparar cabecera, bloques, tamaño y CRC con el cartucho en memoria.
+\item \textbf{Límite ESP32:} un cartucho que ocupe exactamente la partición se acepta y uno que la supere en un byte muestra el aviso, sin escribir nada en el aparato.
+\item \textbf{Límite Mega:} se añade en I05 con la capacidad real de la región, una vez medida.
+\item \textbf{Integridad:} un GWC corrupto es rechazado por su CRC.
+\item \textbf{Compatibilidad:} un GWC antiguo sin campos nuevos sigue cargando con los valores por defecto, sin errores de lectura.
+\end{itemize}
+
+Estas pruebas pueden ser de consola o de navegador, pero deben formar parte de la suite regular y no depender de los manifiestos GWM que se retirarán en la iteración~\ref{sec:F10I07}.
+
+\subsection{Criterios de aceptación}\label{sec:F10I03Criterios}
+
+\begin{itemize}
+\item El usuario puede obtener un \texttt{.gwc} válido sin usar la pestaña Generador.
+\item El editor avisa si el cartucho no cabe en la partición del ESP32 y las pruebas de límite pasan.
+\item Las pruebas de ida y vuelta pasan con cartuchos pequeños, grandes y con fondo.
+\item La exportación no modifica el formato GWC ni obliga a recompilar el programa base.
+\end{itemize}
+
+\subsection{Estado}\label{sec:F10I03Estado}
+
+Pendiente de implementación. El código de I02 no añade la exportación ni el límite por destino. El HEX y sus pruebas de ida y vuelta quedan en I05, si se adopta la región del Mega.

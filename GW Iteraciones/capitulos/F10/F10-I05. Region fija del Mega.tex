@@ -1,6 +1,6 @@
-\section{Quinta iteración de la Fase 10: Región fija del Mega (opcional)}\label{sec:F10I05}
+\section{Quinta iteración de la Fase 10: Región fija del Mega y exportación HEX (opcional)}\label{sec:F10I05}
 
-\textbf{Iteración de análisis pendiente:} estudia si el Mega puede tener un programa base único y un juego intercambiable en una región fija de la flash. No es un cambio obligatorio para cerrar la distribución si el Mega se entrega con tarjeta SD; queda condicionado a la medición del enlace y a la decisión de la iteración~\ref{sec:F10I01Mega}.
+\textbf{Iteración de análisis pendiente:} estudia si el Mega puede tener un programa base único y un juego intercambiable en una región fija de la flash. La exportación HEX pertenece a esta iteración, después de medir el enlace y definir la región; no se genera en I03. Si el Mega se entrega con tarjeta SD, la región y el HEX pueden quedarse aparcados.
 
 \subsection{La región}\label{sec:F10I05Region}
 
@@ -12,10 +12,16 @@ La región tendría:
 \item Una dirección alineada a la página de flash del ATmega2560 y una capacidad entera de páginas.
 \item Una cabecera de 16 bytes con la marca del juego, la capacidad y un byte reservado.
 \item A continuación, el GWC completo, con su cabecera \texttt{GWC1} y su CRC.
-\item Relleno \texttt{0xFF} hasta completar la última página, generado por la exportación de la iteración~\ref{sec:F10I03}.
+\item Relleno \texttt{0xFF} hasta completar la última página, generado por la exportación HEX de esta iteración.
 \end{itemize}
 
 El firmware debe distinguir el tamaño real del GWC de la capacidad de la región y, si el juego supera los 64\,KB, usar lecturas lejanas con \texttt{pgm\_get\_far\_address} y \texttt{pgm\_read\_byte\_far}. Hay que comprobar que la vía \texttt{carga\_h} ya lo hace antes de dar por válido el diseño.
+
+\subsection{Exportación HEX}\label{sec:F10I05Hex}
+
+Una vez definido el mapa, el editor generará los registros Intel HEX de la región, no del programa base: cuenta de bytes, dirección, tipo de registro, datos y suma de comprobación. Emitirá registros de dirección extendida cuando sea necesario y completará con \texttt{0xFF} hasta la última página.
+
+Las pruebas comprobarán que, al leer de nuevo el HEX generado, se reconstruyan exactamente la cabecera, el GWC y el relleno, incluidos los casos de página y de dirección extendida. También comprobarán el límite de capacidad: ajuste exacto y exceso de un byte.
 
 \subsection{Subida sin tocar el programa}\label{sec:F10I05Subida}
 
@@ -29,7 +35,7 @@ La prueba decisiva es comprobar en el aparato que una subida parcial deja intact
 
 \subsection{Mega con tarjeta SD}\label{sec:F10I05SD}
 
-Si el programa base con la biblioteca de la SD y su búfer cabe, el mismo binario puede decidir en el arranque entre la tarjeta y la región, igual que el ESP32. Si no cabe, habrá dos programas base: uno con tarjeta y otro con región. La decisión debe tomarse con \texttt{pio run -t size} y con la medida de memoria real, no con una estimación.
+Si el programa base con la biblioteca de la SD y su búfer cabe, el mismo binario puede decidir en el arranque entre la tarjeta y la región, igual que el ESP32. Si no cabe, habrá dos programas base: uno con tarjeta y otro con región. La decisión debe tomarse con \texttt{pio run -t size} y con la medida de memoria real, no con una estimación. Si se elige solo SD, no se necesita exportación HEX.
 
 \subsection{Pruebas y estado}\label{sec:F10I05Pruebas}
 
@@ -40,4 +46,4 @@ Si el programa base con la biblioteca de la SD y su búfer cabe, el mismo binari
 \item Cambio de juego sin recompilar el programa base y comprobación de que el resto de la flash no se altera.
 \end{itemize}
 
-\textbf{Estado:} pendiente y opcional. No se ha implementado en I02; si la distribución se cierra primero con SD, esta iteración puede quedar aparcada sin bloquear la fase.
+\textbf{Estado:} pendiente y opcional. No se ha implementado en I02; si la distribución se cierra primero con SD, esta iteración y su HEX pueden quedar aparcados sin bloquear la fase.

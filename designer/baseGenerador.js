@@ -37,7 +37,7 @@
 // LOS MANIFIESTOS SALEN DEL DIRECTORIO (F6-I19)
 //   Los manifiestos son los .json de la raíz de sistemas_externos/ y se
 //   cargan como el resto de ficheros del Designer: «Cargar directorio» abre el
-//   selector de directorios (el input oculto carpetaGenerador de GeneradorGW.html)
+//   selector de directorios (el input oculto carpetaGenerador de generadorGW.html)
 //   y lee TODOS los .json del directorio, quedándose SOLO con los que
 //   declaran tipo "GWM" y version 1 (los mismos campos de identidad que el
 //   resto de cartuchos); el resto se descarta, con aviso de cuántos. Ya no
@@ -765,7 +765,7 @@ const baseGenerador = (function () {
    * Construye la ficha (la primera vez) en el contenedor y cablea los
    * botones: los de la barra (Cargar directorio, Generar Programa, Generar .h) y el
    * de Generar manifiesto de la ficha (F6-I19); el input de carpeta
-   * carpetaGenerador vive en GeneradorGW.html.
+   * carpetaGenerador vive en generadorGW.html.
    * @param {HTMLElement} contenedor - El #fichaGenerador de la vista.
    * @returns {void}
    */
@@ -817,7 +817,7 @@ const baseGenerador = (function () {
     raiz.appendChild(btnMan);
     contenedor.appendChild(raiz);
 
-    // Cableado de los botones de la barra (GeneradorGW.html) y del input de carpeta.
+    // Cableado de los botones de la barra (generadorGW.html) y del input de carpeta.
     const btn = document.getElementById('btnGeneradorGenerar');
     if (btn) btn.addEventListener('click', _generar);
     const btnH = document.getElementById('btnGeneradorH');

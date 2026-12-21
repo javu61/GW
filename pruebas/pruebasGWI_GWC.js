@@ -55,7 +55,7 @@
 //   _pruebaJuego                Pruebas de juego (ejemplo y completa).
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat gwi_gwc      (opciones: ver lanzador.js)
 //   Variables: SEMILLAS=1,6699  TICKS=400  SIN_PULSAR=1  GRABAR=fich  COMPARAR=fich
 // ================================================================================================

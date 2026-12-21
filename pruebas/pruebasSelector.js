@@ -5,7 +5,7 @@
 //   File en memoria, como ya hace el Generador) y la capaFlash como el Uint8Array de la
 //   partición. Necesitan una máquina cargada (la resolución y el estilo de la máquina mandan en
 //   la validación, F5-I13) y los cartuchos de ejemplo del proyecto (pruebas/cartuchos), que
-//   leen por URL: GeneradorGW.html debe abrirse por un servidor local.
+//   leen por URL: generadorGW.html debe abrirse por un servidor local.
 //
 // PRUEBAS (grupo «selector», F9-I07)
 //   Q1  La lista: filtrado (no .gwc, ocultos, tamaño cero), ordenación alfabética y SOLO
@@ -43,7 +43,7 @@
 //       en la lista, Start (6) elige, Select cierra y el Stop (7) ya no mueve la lista
 //       (PA1, F9-I11). El trío conserva las teclas del setup (Z/X/C en setup2).
 //
-// Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+// Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //   pruebas\Lanzar.bat selector
 // ================================================================================================
 'use strict';

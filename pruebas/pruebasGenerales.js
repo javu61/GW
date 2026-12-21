@@ -27,7 +27,7 @@
 //   _pruebaFondoGWC           Prueba «G4 Bloque 5 Fondo (F6-I18)».
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat generales
 // ================================================================================================
 'use strict';
@@ -265,12 +265,33 @@
     return out;
   }
 
+  function _pruebaLimitesDestino() {
+    const out = [];
+    const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
+    const capacidad = baseDescomponer.TAM_PARTICION_ESP32;
+    const exacto = baseDescomponer.limiteESP32(capacidad);
+    ok('G5: el GWC que ocupa exactamente la partición ESP32 cabe',
+      exacto.cabe && exacto.exceso === 0 && baseDescomponer.avisoLimiteESP32(capacidad) === null,
+      JSON.stringify(exacto));
+    const exceso = baseDescomponer.limiteESP32(capacidad + 1);
+    ok('G5: el exceso de un byte avisa del límite ESP32',
+      !exceso.cabe && exceso.exceso === 1 &&
+      /partición ESP32/.test(baseDescomponer.avisoLimiteESP32(capacidad + 1) || ''),
+      JSON.stringify(exceso));
+    const menor = baseDescomponer.limiteESP32(capacidad - 1);
+    ok('G5: un GWC menor que la partición también cabe',
+      menor.cabe && menor.exceso === 0 && baseDescomponer.avisoLimiteESP32(capacidad - 1) === null,
+      JSON.stringify(menor));
+    return out;
+  }
+
   Pruebas.registrar([
     { id: 'crcLector', grupo: 'generales', nombre: 'G1 CRC y lector del GWC', ejecutar: () => _pruebaCrcYLector() },
     { id: 'colorFondo', grupo: 'generales', nombre: 'G2 ColorFondo en el GWC', ejecutar: () => _pruebaColorFondo() },
     { id: 'colorFondoFicha', grupo: 'generales', nombre: 'G3 ColorFondo (ficha y GWB)', destructiva: true,
       ejecutar: (o) => _pruebaColorFondoFicha(o) },
-    { id: 'fondoGWC', grupo: 'generales', nombre: 'G4 Bloque 5 Fondo (F6-I18)', ejecutar: () => _pruebaFondoGWC() }
+    { id: 'fondoGWC', grupo: 'generales', nombre: 'G4 Bloque 5 Fondo (F6-I18)', ejecutar: () => _pruebaFondoGWC() },
+    { id: 'limitesDestino', grupo: 'generales', nombre: 'G5 Límites por destino (F10-I03)', ejecutar: () => _pruebaLimitesDestino() }
   ]);
 })();
 

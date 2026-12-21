@@ -17,9 +17,9 @@ NOTA: Los ficheros binarios no se deben tocar a mano: los *.gwc (cartuchos compa
 Directorio  GW Memoria        : Memoria del proyecto
 Directorio  GW Iteraciones    : Diario del desarrollo
 
-Fichero     GeneradorGW.html        : Carga del entorno
+Fichero     generadorGW.html        : Carga del entorno
 Directorio  designer          : Módulos javaScript
-  Ficheros    base*           : Editor de cartuchos (baseGenerador: pestaña Generador)
+  Ficheros    base*           : Editor de cartuchos (baseGenerador: pestaña Fábrica)
   Ficheros    juego*          : Emulador para ejecutar el juego
   Fichero     equivalenciaGWC.js : Cotejo del GWC con el simulador (traza de equivalencia)
   Fichero     comunListas.js  : Enlace entre módulos Base y Juego
@@ -43,8 +43,8 @@ Directorio  sistemas_externos/binarios    : El estante de binarios compilados
 # PRUEBAS:
 -  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza
   de dos formas con el MISMO código: el botón de la pestaña «Pruebas» (visible solo con
-  GW_DEBUG) o un comando de consola. GeneradorGW.html debe abrirse por servidor local (http).
-- La pestaña Generador solo se muestra en `GeneradorGW.html?gen`; sin `?gen`, el editor de cartuchos no la muestra.
+  GW_DEBUG) o un comando de consola. generadorGW.html debe abrirse por servidor local (http).
+- La pestaña Fábrica solo se muestra en `generadorGW.html?gen`; sin `?gen`, el editor de cartuchos no la muestra.
 
 -  Ficheros de pruebas (directorio pruebas):
     pruebas.js           Ejecutor: catálogo, botones y panel «Desde consola»
@@ -96,7 +96,7 @@ Directorio  sistemas_externos/binarios    : El estante de binarios compilados
   <script src="designer/baseCartucho.js"></script>        <!-- Manejo de Cartuchos -->
   <script src="designer/baseSetup.js"></script>           <!-- La ficha de la pestaña Setup (no depende de nadie). -->
   <script src="designer/baseFicha.js"></script>           <!-- La ficha de la pestaña Cartucho (no depende de nadie). -->
-  <script src="designer/baseGenerador.js"></script>       <!-- La pestaña Generador (manifiestos GWM) -->
+  <script src="designer/baseGenerador.js"></script>       <!-- La pestaña Fábrica (manifiestos GWM) -->
   <script src="designer/baseDirector.js"></script>
   <script src="designer/juegoMotorEstados.js"></script>
   <script src="designer/juegoMotorGrafico.js"></script>

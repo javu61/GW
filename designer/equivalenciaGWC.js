@@ -103,7 +103,7 @@ function jsonDelGWI(zip) {
       return real(f, ms, ...a);
     };
   });
-  await pg.goto('file://' + RAIZ + '/GeneradorGW.html');
+  await pg.goto('file://' + RAIZ + '/generadorGW.html');
   await pg.setInputFiles('#ficheroCartucho', SETUP);
   await pg.waitForTimeout(400);
 

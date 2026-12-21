@@ -33,8 +33,12 @@ Estas pruebas pueden ser de consola o de navegador, pero deben formar parte de l
 \subsection{Criterios de aceptación}\label{sec:F10I03Criterios}
 
 \begin{itemize}
-\item El usuario puede obtener un \texttt{.gwc} válido sin usar la pestaña Generador.
+\item El usuario puede obtener un \texttt{.gwc} válido sin usar la pestaña Fábrica.
 \item El editor avisa si el cartucho no cabe en la partición del ESP32 y las pruebas de límite pasan.
 \item Las pruebas de ida y vuelta pasan con cartuchos pequeños, grandes y con fondo.
 \item La exportación no modifica el formato GWC ni obliga a recompilar el programa base.
 \end{itemize}
+
+\subsection{Estado}\label{sec:F10I03Estado}
+
+Implementado: se añade el aviso no bloqueante de capacidad del ESP32 al montar el GWC y las pruebas G5 de ajuste exacto, exceso de un byte y tamaño menor. La exportación HEX y sus pruebas quedan en I05, si se adopta la región del Mega.

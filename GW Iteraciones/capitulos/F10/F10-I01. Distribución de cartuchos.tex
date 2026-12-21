@@ -38,7 +38,7 @@ Las decisiones que salen de aquí:
 \begin{enumerate}
 	\item \textbf{Un solo programa por configuración oficial de hardware.} Para cada configuración oficial (plataforma, pantalla y pines de botones) desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F10I01Esp}).
 	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F10I01Mega}).
-	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
+	\item \textbf{El usuario solo ve el editor.} La pestaña Fábrica solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
 	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F10I01Zip}).
 	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa; se añadirá el aviso de si el cartucho cabe en la partición del ESP32. La capacidad de la región del Mega se comprobará en I05, cuando esté definida.
 \end{enumerate}
@@ -124,8 +124,8 @@ Con la vía \texttt{sd} el Mega ya lee el cartucho de la tarjeta. Si el programa
 
 \begin{itemize}
 	\item \textbf{El usuario} abre el editor, define su juego y guarda el GWC (para el ESP32) o lo exporta como \texttt{.hex} (para el Mega sin tarjeta). No necesita nada más.
-	\item \textbf{La pestaña Generador} (manifiestos, C++, \texttt{.h}, paquete de desarrollo) pasa a ser solo de uso interno. No se muestra salvo que la página se abra con el parámetro \texttt{?gen} en la dirección: \texttt{GeneradorGW.html?gen}. Es un modo para evitar tropiezos y no una protección: nadie va a ocultar nada que ya está en el navegador.
-	\item \textbf{El nombre:} \texttt{index.html} pasa a llamarse \texttt{GeneradorGW.html}, porque el programa es el generador gráfico de cartuchos. Hay que actualizar lo que lo cita: el lanzador y el servidor de las pruebas, el \texttt{README} y la documentación. Las pruebas del Generador se abren con \texttt{?gen}. Para no confundir los nombres, la pestaña interna convendría llamarla <<Fábrica>>.
+	\item \textbf{La pestaña Fábrica} (manifiestos, C++, \texttt{.h}, paquete de desarrollo) pasa a ser solo de uso interno. No se muestra salvo que la página se abra con el parámetro \texttt{?gen} en la dirección: \texttt{generadorGW.html?gen}. Es un modo para evitar tropiezos y no una protección: nadie va a ocultar nada que ya está en el navegador.
+	\item \textbf{El nombre:} \texttt{index.html} pasa a llamarse \texttt{generadorGW.html}, porque el programa es el generador gráfico de cartuchos. Hay que actualizar lo que lo cita: el lanzador y el servidor de las pruebas, el \texttt{README} y la documentación. Las pruebas del Generador se abren con \texttt{?gen}. Para no confundir los nombres, la pestaña interna convendría llamarla <<Fábrica>>.
 \end{itemize}
 
 El paquete de desarrollo actual (fuentes y \textit{scripts}) se conserva como función de fábrica, útil para pasarlo a un colaborador, pero deja de ser un producto para el usuario.
@@ -161,7 +161,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \begin{itemize}
 	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F10I01Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I10}.
 	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I09}.
-	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Generador condicionada al parámetro y el cambio de nombre del fichero principal.
+	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Fábrica condicionada al parámetro y el cambio de nombre del fichero principal.
 	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.\footnote{idea de uso: que subir.bat acepte arrastrar un .gwc o un .hex encima y lo suba, sin menú, mucho más cómodo para el usuario.}
 	\item \textbf{No cambia:} el formato GWC, los motores, el director ni el selector en el PC.
 \end{itemize}
@@ -170,7 +170,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 
 \begin{itemize}
 	\item \textbf{Exportación GWC y límites:} pruebas de ida y vuelta del GWC y del aviso de capacidad de la partición del ESP32 (I03). La generación y las pruebas del \texttt{.hex} quedan condicionadas a la región definida en I05.
-	\item \textbf{Pestaña Generador:} sin \texttt{?gen} no existe, con \texttt{?gen} sí, y el resto del editor no cambia.
+	\item \textbf{Pestaña Fábrica:} sin \texttt{?gen} no existe, con \texttt{?gen} sí, y el resto del editor no cambia.
 	\item \textbf{En el ESP32:} las cuatro filas de la tabla de arranque; un cartucho subido por cable se juega sin marca previa; uno corrupto en la partición no se ejecuta.
 	\item \textbf{En el Mega:} subir el programa base, después solo la región con otro juego y comprobar que el programa sigue funcionando y que el juego cambió. Sin juego cargado, mensaje claro.
 	\item \textbf{El ZIP:} la única prueba válida es en un Windows limpio, sin herramientas, siguiendo solo el \texttt{LEEME}.

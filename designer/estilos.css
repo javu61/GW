@@ -1,5 +1,5 @@
 /* estilos.css - Simulador Game & Watch
- * Cargado por GeneradorGW.html con <link>. Funciona con file:// (el <link>
+ * Cargado por generadorGW.html con <link>. Funciona con file:// (el <link>
  * a hojas locales NO está afectado por el bloqueo CORS de los módulos).
  *
  * Distribución en TRES PESTAÑAS (F5-I7): Simulador (la máquina), Editor
@@ -88,7 +88,7 @@ h1 { font-size: 1.2rem; margin: 0 0 14px 0; }
 }
 
 /* Cada estilo de máquina (2, 4 o 5 botones) es un DISEÑO INDEPENDIENTE
- * con su propio esqueleto en GeneradorGW.html; solo se muestra el activo. */
+ * con su propio esqueleto en generadorGW.html; solo se muestra el activo. */
 
 /* Fila de juego: laterales flanqueando la pantalla, centrados en altura.
  * Las estructuras de ambos lados son ESPEJO (mismas dimensiones), así

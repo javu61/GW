@@ -4,7 +4,7 @@
 //   Cargan cartuchos por los inputs del diseñador, como si el usuario los eligiera, y comprueban
 //   en qué estado queda el diseñador. TODAS sustituyen el cartucho cargado (el botón avisa).
 //   Necesitan los cartuchos de ejemplo del proyecto (pruebas/cartuchos (setup2.json, cartucho_GWI.zip
-//   y cartucho_GWB.zip), que leen por URL: GeneradorGW.html debe abrirse por un servidor local.
+//   y cartucho_GWB.zip), que leen por URL: generadorGW.html debe abrirse por un servidor local.
 //
 // PRUEBAS (grupo «director»)
 //   D5  (F5-I19) Un GWC sin máquina previa NO carga y da un error claro. Requiere la página
@@ -35,7 +35,7 @@
 //       segmentos; cancelar conserva todo.
 //   D11 (A02) El fondo del GWC en el emulador: un GWC con Bloque 5 reconstruye la
 //       img_f YA escalada y la pinta; el ColorFondo del Bloque 0 queda debajo.
-//   D12 (F6-I19) La pestaña Generador en DOS partes: se habilita con un
+//   D12 (F6-I19) La pestaña Fábrica en DOS partes: se habilita con un
 //       cartucho editable (como el Editor); arriba «Manifiestos» (el selector
 //       de los manifiestos cargados, deshabilitado sin lista) y abajo
 //       «Manifiesto nuevo» (el botón Generar manifiesto y los CUATRO
@@ -72,7 +72,7 @@
 //                        D10: F5-I21; D11: A02; D12 y D13: F6-I19; D14: F6-I18).
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat director
 // ================================================================================================
 'use strict';
@@ -508,7 +508,7 @@
     return out;
   }
 
-  // F6-I19: la pestaña Generador en DOS partes (los manifiestos cargados
+  // F6-I19: la pestaña Fábrica en DOS partes (los manifiestos cargados
   // arriba y el manifiesto nuevo abajo) y los cuatro botones. Sin lista
   // cargada, el selector de manifiestos está deshabilitado y la nota
   // recuerda Cargar directorio y Generar manifiesto; con un manifiesto
@@ -518,11 +518,11 @@
     const ok = (n, c, x) => out.push([n, !!c, x === undefined ? '' : String(x)]);
     // Con un setup sin cartucho editable, la pestaña no está disponible.
     await U.cargarEn('ficheroCartucho', [U.fichero('setup2.json', await U.traerBytes('pruebas/cartuchos/setup2.json'))], 500);
-    ok('D12: con solo el setup, la pestaña Generador está deshabilitada',
+    ok('D12: con solo el setup, la pestaña Fábrica está deshabilitada',
       document.getElementById('pesGenerador').disabled);
     // Con un GWI editable, se habilita y la ficha trae sus controles.
     await U.cargarEn('ficheroCartucho', [U.fichero('cartucho_GWI.zip', await U.traerBytes('pruebas/cartuchos/cartucho_GWI.zip'))], 3000);
-    ok('D12: con un GWI editable, la pestaña Generador está habilitada',
+    ok('D12: con un GWI editable, la pestaña Fábrica está habilitada',
       !document.getElementById('pesGenerador').disabled);
     document.getElementById('pesGenerador').click();
     ok('D12: la vista Generador queda delante',
@@ -1069,7 +1069,7 @@
     { id: 'pd09', grupo: 'director', nombre: 'D9 aplicar propaga datos comunes y confirma (F5-I20)', destructiva: true, ejecutar: () => _pruebaD9() },
     { id: 'pd10', grupo: 'director', nombre: 'D10 ajuste de resolución (F5-I21)', destructiva: true, ejecutar: () => _pruebaD10() },
     { id: 'pd11', grupo: 'director', nombre: 'D11 fondo del GWC en el emulador (A02)', destructiva: true, ejecutar: () => _pruebaD11() },
-    { id: 'pd12', grupo: 'director', nombre: 'D12 la pestaña Generador en dos partes (F6-I19)', destructiva: true, ejecutar: () => _pruebaD12() },
+    { id: 'pd12', grupo: 'director', nombre: 'D12 la pestaña Fábrica en dos partes (F6-I19)', destructiva: true, ejecutar: () => _pruebaD12() },
     { id: 'pd13', grupo: 'director', nombre: 'D13 generación Mega + Prueba + h con el manifiesto del directorio (F6-I19)', destructiva: true, ejecutar: () => _pruebaD13() },
     { id: 'pd14', grupo: 'director', nombre: 'D14 fondo y portada sin limpiar (F6-I18)', destructiva: true, ejecutar: () => _pruebaD14() }
   ]);

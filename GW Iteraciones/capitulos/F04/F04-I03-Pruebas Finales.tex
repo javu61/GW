@@ -29,7 +29,7 @@ Esta fase ha sido muy corta realmente, pues solo había dos cambios a realizar q
 		\endlastfoot % Cierre definitivo al final de toda la tabla
 		
 		1 & Ficha & La ficha del cartucho (clic en zona vacía) muestra los campos
-		de pausas, aceleración, \texttt{N\textsuperscript{o}~ para aumentar rutas} y 
+		de tiempoDeCiclo, aceleración, \texttt{N\textsuperscript{o}~ para aumentar rutas} y 
 		la casilla Combinar, con los valores del cartucho o vacíos si no los trae. & OK \\
 		\hline
 		2 & Ficha & Los campos numéricos validan entero positivo; la
@@ -40,7 +40,7 @@ Esta fase ha sido muy corta realmente, pues solo había dos cambios a realizar q
 		3 & Ficha & Las ediciones viajan en el historial: deshacer y rehacer
 		retiran y repone los cuatro bloques como acciones atómicas. & OK \\
 		\hline
-		4 & Ficha & Al guardar, \texttt{pausas}, \texttt{aceleracion},
+		4 & Ficha & Al guardar, \texttt{tiempoDeCiclo}, \texttt{aceleracion},
 		\texttt{rutas} y \texttt{teclado} viajan al nivel superior del GWI; al
 		recargar el GWI la ficha los recupera. & OK \\
 		\hline
@@ -52,7 +52,7 @@ Esta fase ha sido muy corta realmente, pues solo había dos cambios a realizar q
 		el GWI; con un GWI viejo que traiga \texttt{combinar} plana, el puente
 		recibe \texttt{teclado.combinar} (respaldo de compatibilidad). & OK \\
 		\hline
-		7 & Director & Un cartucho sin \texttt{pausas} arranca a 500 ms
+		7 & Director & Un cartucho sin \texttt{tiempoDeCiclo} arranca a 500 ms
 		(comportamiento histórico) y la barra con \texttt{GW\_DEBUG} presenta
 		«Pausa: 500 ms» junto a \textit{tick}, contadores y Secuencia. & OK \\
 		\hline

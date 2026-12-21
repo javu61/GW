@@ -218,10 +218,7 @@ Es necesario disponer de varios datos generales sobre el juego, velocidades, ace
 	\caption{Bloque de Configuración general del juego.}
 \end{table}
 
-Cada campo contiene
-el valor que se definió en el diseñador y, si no se hizo, el valor \sout{por
-defecto ya definido en el GWI} \textbf{nulo}\footnote{ver \ref{sec:F05I13}}: así viajan las pausas (00, 01), la aceleración (02--04) si el GWI no lleva el bloque, el aumento de rutas (05) y el fin (06--07) si no se declara. De esta manera el campo viaja siempre, sea cual
-sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tabla completa de defectos del lector está en \ref{sec:F05I13}) lo aplica quien lee el cartucho, igual en el navegador que en el ESP32:
+Cada campo contiene el valor que se definió en el diseñador y, si no se hizo, el valor \sout{por defecto ya definido en el GWI} \textbf{nulo}\footnote{ver \ref{sec:F05I13}}: así viajan tiempoDeCiclo \footnote{Se cambió pausas simulador/externo por tiempoDeCiclo, ver sección \ref{sec:F08I08}} (00), la aceleración (02--04) si el GWI no lleva el bloque, el aumento de rutas (05) y el fin (06--07) si no se declara. De esta manera el campo viaja siempre, sea cual sea su origen; el valor por defecto (500 ms, «sin aumento de rutas»…; la tabla completa de defectos del lector está en \ref{sec:F05I13}) lo aplica quien lee el cartucho, igual en el navegador que en el ESP32:
 
 \begin{table}[H]
 	\centering

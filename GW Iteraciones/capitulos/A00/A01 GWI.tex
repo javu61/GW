@@ -52,7 +52,7 @@ Los campos incluidos en el json son:
 		\texttt{combinar} & booleano & OPCIONAL (F03-I1): la regla «combinar» del juego (dos acciones de teclas en un mismo tick). Solo viaja si está activa; de aquí toma el GWC el bit de Reglas del Bloque 0 \\
 		\texttt{fin} & objeto & OPCIONAL: \texttt{\{mecanismo, contador\}} con \texttt{mecanismo} en \texttt{vida}, \texttt{muerte} o \texttt{contador} (contador solo con el tercero, 1--4). Propiedad del cartucho, no un segmento \\
 		\texttt{secuencia} & objeto & OPCIONAL: \texttt{\{ticks, segmentos\}}: animación periódica, hasta 5 segmentos lanzados en orden, uno por tick \\
-		\texttt{pausas} & objeto & OPCIONAL: \texttt{\{simulador, externo\}} en ms; ausente o sin pausa: 500 ms \\
+		\texttt{tiempoDeCiclo} & número & OPCIONAL: Tiempo que dura un ciclo del director (un tick) en ms; ausente o sin valor usará por defecto 500 ms \\
 		\texttt{aceleracion} & objeto & OPCIONAL: \texttt{\{cada, resta, minimo\}}: cada \texttt{cada} ticks la pausa vigente baja \texttt{resta} ms sin pasar de \texttt{minimo} \\
 		\texttt{rutas} & objeto & OPCIONAL: \texttt{\{aumentarCada\}}: cada N rutas lanzadas el máximo de rutas simultáneas sube en 1 (ausente: máximo 1) \\
 		\texttt{sprites} & array & Los sprites, ver más abajo \\
@@ -67,14 +67,8 @@ Los campos incluidos en el json son:
 \footnotetext[\value{fnA02GWIuno}]{Este campo se incluyó en la Fase 5 para tener emparejados GWI y GWC.}
 \footnotetext[\value{fnA02GWIdos}]{Este campo se incluyó en la Fase 5 para tener todos los datos necesarios para poder generar el GWC completo tras cargar el GWI sin necesidad de informar nada manualmente.}
 
-Al serializar, los campos se escriben SIEMPRE en este orden (los
-opcionales solo si viajan): \texttt{tipo}, \texttt{version},
-\texttt{codigoGWC}?, \texttt{nombre}, \texttt{descripcion}?, \texttt{estilo},
-\texttt{resolucion}, \texttt{ColorFondo}?, \texttt{memoria}?,
-\texttt{imagenes}, \texttt{combinar}?, \texttt{fin}?, \texttt{secuencia}?,
-\texttt{pausas}?, \texttt{aceleracion}?, \texttt{rutas}?,
-\texttt{botones}, \texttt{sprites}, \texttt{segmentos},
-\texttt{autoria}.
+Al serializar, los campos se escriben SIEMPRE en este orden (los opcionales solo si viajan): \texttt{tipo}, \texttt{version}, \texttt{codigoGWC}?, \texttt{nombre}, \texttt{descripcion}?, \texttt{estilo}, \texttt{resolucion}, \texttt{ColorFondo}?, \texttt{memoria}?, \texttt{imagenes}, \texttt{combinar}?, \texttt{fin}?, \texttt{secuencia}?,
+\texttt{tiempoDeCiclo}?, \texttt{botones}, \texttt{sprites}, \texttt{segmentos}, \texttt{autoria}.
 
 \begin{lstlisting}[
 	language=json, 
@@ -92,7 +86,7 @@ opcionales solo si viajan): \texttt{tipo}, \texttt{version},
 	"imagenes": { "img_m": "parachute_m.png", "img_f": "parachute_f.png", "img_s": "parachute_s.png" },
 	"combinar": true,
 	"fin": { "mecanismo": "vida", "contador": null },
-	"pausas": { "simulador": 500, "externo": 500 },
+	"tiempoDeCiclo": 500,
 	"aceleracion": { "cada": 10, "resta": 10, "minimo": 100 },
 	"rutas": { "aumentarCada": 3 },
 	"botones": [

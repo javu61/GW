@@ -186,47 +186,43 @@ Con expresiones regulares (Alt+R):
 
 
 
+## NOTAS. Código para convertir una imagen en B/N
 
-## CAMBIOS para solucionar el tema de la velocidad:
+const c = document.createElement('canvas');
+c.width = img.width; c.height = img.height;
+const g = c.getContext('2d');
+g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // fondo blanco antes de dibujar
+g.drawImage(img, 0, 0);
 
---- a/designer/juegoDirector.js
-+++ b/designer/juegoDirector.js
-@@ -30,6 +30,7 @@
-   var pausaBase = 500;    // la del arranque (tiempo.base)
-   var pausaVig = 500;     // la que se aplica AHORA (acelera)
-   var temporizador = null; // un solo reloj, siempre
-+  var inicioTick = 0;      // F8-I08: instante (performance.now) en que EMPEZÓ el último tick
-   var ticks = 0;
- 
-   // F5-I10: PAUSA y STOP del emulador (nada de esto existe en la
-@@ -158,6 +159,7 @@
-    * @returns {void}
-    */
-   function _tick() {
-+    inicioTick = performance.now();   // F8-I08: la pausa se cuenta de INICIO a INICIO
-     if (Finalizar) {
-       _finJuego();
-       return;                    // sin programar el siguiente tick
-@@ -186,12 +188,16 @@
-   }
- 
-   /**
--   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval) usando la pausa
--   * vigente.
-+   * Programa el siguiente tick con setTimeout (encadenado, nunca setInterval). La espera es la
-+   * pausa vigente menos lo que ya tardó el tick (F8-I08), de modo que el periodo de inicio a
-+   * inicio es la pausa, igual que en el firmware.
-    * @returns {void}
-    */
-   function _programar() {
--    temporizador = setTimeout(_tick, pausaVig); // encadenado, nunca setInterval; F4-I2: la VIGENTE
-+    // F8-I08: como el firmware, la pausa es el periodo entre inicios de tick: se espera solo lo que
-+    // falta (nunca negativo; si el tick se pasó de la pausa, el siguiente sale ya, sin ráfagas).
-+    var espera = Math.max(0, pausaVig - (performance.now() - inicioTick));
-+    temporizador = setTimeout(_tick, espera); // encadenado, nunca setInterval; F4-I2: la VIGENTE
-   }
- 
-   /**
+const d = g.getImageData(0, 0, c.width, c.height);
+const p = d.data;
+for (let i = 0; i < p.length; i += 4) {
+  //Calcula la luminosidad del punto a partir de su RGB
+  const lum = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+
+  //Calcula según umbral: si es 250 «cualquier punto que no sea blanco es negro». Con 128 se obtiene el borde «medio» del antialias.
+  //Bordes limpios: los bordes suavizados de una imagen tienen grises intermedios. 
+  //                Con el umbral alto (250) las figuras salen un píxel más gruesas; con el bajo, más finas. 
+  //                Ajústar con un deslizador y dejar que se vea el resultado antes de extraer.
+  const v = lum < 128 ? 0 : 255;          
+  p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
+}
+g.putImageData(d, 0, 0);
+c.toBlob(b => { /* descargar o guardar */ }, 'image/png');
+
+## NOTAS. Reducir a 16 colores
+Se ejecuta en 4 pasos:
+1- Compatibilidad con el dispositivo: convertir primero cada color a RGB565 (5-6-5 bits) y asigna los píxeles a esos valores. 
+   Así lo que se ve en el navegador es lo que saldrá en la pantalla del sistema externo.
+2- Calcular la paleta de 16 colores (la parte que más cuesta): el método habitual es median cut, unas 60–80 líneas.
+   - Cuenta los colores con 5 bits por canal (32 768 casillas).
+   - Parte la «caja» de colores por el canal más ancho, por la mediana, hasta tener 16 cajas.
+   - El color medio de cada caja es una entrada de la paleta.
+3- Asignar cada píxel al color más cercano de la paleta: son 16 comparaciones por píxel. 
+   Basta con la distancia en RGB (mejor con pesos 2, 4, 3 para R, G y B).
+4- Tramado opcional (Floyd–Steinberg): ~15 líneas. Reparte el error de cada píxel a los vecinos. 
+   Sin él, los degradados salen en bandas; con él, se ven más suaves y más «granulados».
+
 
 
 

@@ -134,7 +134,7 @@ var Pruebas = (function () {
       sprites: comunListas.sprites().slice(), segmentos: comunListas.segmentos().slice(),
       fondo: comunListas.fondo(), reglas: comunListas.reglas(),
       fin: comunListas.finDeCartucho(), secuencia: comunListas.secuenciaDeCartucho(),
-      tiempo: comunListas.tiempoDeCartucho(), aceleracion: comunListas.aceleracionDeCartucho(),
+      tiempoDeCiclo: comunListas.tiempoDeCartucho(), aceleracion: comunListas.aceleracionDeCartucho(),
       rutas: comunListas.rutasDeCartucho()
     };
     return function restaurar() {
@@ -143,7 +143,7 @@ var Pruebas = (function () {
       comunListas.fijarReglas(s.reglas);
       comunListas.fijarFin(s.fin);
       comunListas.fijarSecuencia(s.secuencia);
-      comunListas.fijarTiempo(s.tiempo);
+      comunListas.fijarTiempo(s.tiempoDeCiclo);
       comunListas.fijarAceleracion(s.aceleracion);
       comunListas.fijarRutas(s.rutas);
     };

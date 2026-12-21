@@ -566,6 +566,41 @@ var baseCartucho = (function () {
     }
   }
 
+  function normalizarGWI(json) {
+    if (!json || json.tipo !== 'GWI') return json;
+    const valor = (json.tiempoDeCiclo === undefined || json.tiempoDeCiclo === null) ? 500 : Number(json.tiempoDeCiclo);
+    delete json.pausas;
+    delete json.tiempo;
+    json.tiempoDeCiclo = valor;
+    const aut = json.autoria;
+    if (!aut) return json;
+    const limpiar = (o) => {
+      if (!o || typeof o !== 'object') return;
+      delete o.tiempoBase;
+      delete o.pausaSim;
+      delete o.pausaEsp;
+    };
+    if (Array.isArray(aut.cambios)) {
+      aut.cambios = aut.cambios.filter((c) => {
+        if (!c || typeof c !== 'object') return true;
+        const antes = c.antes && typeof c.antes === 'object' ? c.antes : null;
+        const legacy = ['tiempoBase', 'pausaSim', 'pausaEsp'];
+        const tocado = legacy.some(k => k in c || (antes && k in antes));
+        if (antes && c.tiempoDeCiclo !== undefined && antes.tiempoDeCiclo === undefined && antes.tiempoBase !== undefined) {
+          antes.tiempoDeCiclo = antes.tiempoBase;
+        }
+        limpiar(c);
+        limpiar(antes);
+        if (!tocado) return true;
+        return !Object.keys(c).every(k => ['n', 'relacionados', 'segmento', 'antes', 'auto'].includes(k));
+      });
+    }
+    if (aut.props && typeof aut.props === 'object') {
+      for (const p of Object.values(aut.props)) limpiar(p);
+    }
+    return json;
+  }
+
   /**
    * Lectura COMPLETA de un cartucho JSON (GWB o GWI): mapa de ficheros,
    * JSON prioritario, validación DESPACHADA por tipo y las imágenes
@@ -585,6 +620,7 @@ var baseCartucho = (function () {
     const mapa = _construirMapaFicheros(ficheros);
     const elegido = await _elegirJSONCartucho(mapa);
     const json = elegido.json;
+    normalizarGWI(json);
 
     // Validación despachada por tipo (F5-I9): la específica se ejecuta
     // SIEMPRE (validarGWB/validarGWI llaman al contrato común al
@@ -647,7 +683,7 @@ var baseCartucho = (function () {
 
   // Campos del nivel superior del GWI que solo se escriben si existen
   // (un GWI sin ellos usa los valores por defecto del motor).
-  const CAMPOS_OPCIONALES_GWI = ['fin', 'secuencia', 'tiempo', 'aceleracion', 'rutas'];
+  const CAMPOS_OPCIONALES_GWI = ['fin', 'secuencia', 'tiempoDeCiclo', 'aceleracion', 'rutas'];
 
   /** Línea JSON de un campo simple: `  "clave": valor`. */
   function _lineaDeCampo(clave, valor) {
@@ -1557,22 +1593,22 @@ var baseCartucho = (function () {
       if (!(Number(propsFicha.accResta) >= 1)) {
         hallazgos.errores.push('La reducción de la aceleración debe ser 1 ms o más.');
       }
-      const pausaBase = (propsFicha.tiempoBase !== null) ? Number(propsFicha.tiempoBase) : 500;
+      const pausaBase = (propsFicha.tiempoDeCiclo !== null) ? Number(propsFicha.tiempoDeCiclo) : 500;
       if (Number(propsFicha.accMinimo) >= pausaBase) {
-        hallazgos.avisos.push('La pausa mínima (' + propsFicha.accMinimo + ' ms) no es menor que la ' +
-          'tiempo base (' + pausaBase + ' ms): la aceleración no ' +
+        hallazgos.avisos.push('La pausa mínima (' + propsFicha.accMinimo + ' ms) no es menor que el ' +
+          'tiempo de ciclo (' + pausaBase + ' ms): la aceleración no ' +
           'tendrá efecto en PC.');
       }
     }
-    if (propsFicha.tiempoBase !== null && !(Number(propsFicha.tiempoBase) >= 1)) {
-      hallazgos.errores.push('El tiempo base debe ser 1 ms o más.');
+    if (propsFicha.tiempoDeCiclo !== null && !(Number(propsFicha.tiempoDeCiclo) >= 1)) {
+      hallazgos.errores.push('El tiempo de ciclo debe ser 1 ms o más.');
     }
     if (propsFicha.aumentarCada !== null && !(Number(propsFicha.aumentarCada) >= 1)) {
       hallazgos.errores.push('El Nº para aumentar rutas debe ser 1 o más.');
     }
     // El GWC guarda estos campos en 2 bytes (0xFFFF es «sin valor»): un
     // valor mayor se recortaría sin avisar.
-    const campos16 = { tiempoBase: 'El tiempo base',
+    const campos16 = { tiempoDeCiclo: 'El tiempo de ciclo',
       accCada: 'Los ticks entre reducciones', accResta: 'La reducción de la aceleración',
       accMinimo: 'La pausa mínima', aumentarCada: 'El Nº para aumentar rutas' };
     for (const [campo, texto] of Object.entries(campos16)) {
@@ -1637,7 +1673,7 @@ var baseCartucho = (function () {
   const PANTALLA_MIN = { ancho: 320, alto: 240 };   // fuera de este rango:
   const PANTALLA_MAX = { ancho: 1024, alto: 600 };  // solo aviso, no recorte
   const TABLA_LIMITES = [
-    { campo: 'tiempo.base', ruta: ['tiempo', 'base'], min: 1, maxGWI: 999, maxGWC: 65534 },
+    { campo: 'tiempoDeCiclo', ruta: ['tiempoDeCiclo'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'aceleracion.cada', ruta: ['aceleracion', 'cada'], min: 1, maxGWI: 99, maxGWC: 65534 },
     { campo: 'aceleracion.resta', ruta: ['aceleracion', 'resta'], min: 1, maxGWI: 999, maxGWC: 65534 },
     { campo: 'aceleracion.minimo', ruta: ['aceleracion', 'minimo'], min: 0, maxGWI: 999, maxGWC: 65534 },
@@ -2226,7 +2262,7 @@ var baseCartucho = (function () {
    * @returns {Uint8Array} El Bloque 1 completo.
    */
   function _montarConfiguracion(json) {
-    const tiempo = json.tiempo || {};
+    const tiempoDeCiclo = json.tiempoDeCiclo;
     const aceleracion = json.aceleracion || null;
     const rutas = json.rutas || {};
     const fin = json.fin || {};
@@ -2235,7 +2271,7 @@ var baseCartucho = (function () {
       // F5-I13: lo que el GWI NO declara viaja como NULO (0xFFFF), no como un valor
       // por defecto inventado: el GWC y el GWI dan la misma partida. El valor por
       // defecto (500 ms, «sin aumento de rutas»…) lo aplica quien lee, igual en los dos.
-      ..._u16LE(_numeroODefecto(tiempo.base, NULO16_GWC)),
+      ..._u16LE(_numeroODefecto(tiempoDeCiclo, NULO16_GWC)),
       ..._u16LE(NULO16_GWC), // reservado (F8-I08): no se usa ni se lee
       ..._u16LE(aceleracion ? Number(aceleracion.cada) || 1 : NULO16_GWC),
       ..._u16LE(aceleracion ? Number(aceleracion.resta) || 0 : NULO16_GWC),
@@ -2765,7 +2801,7 @@ var baseCartucho = (function () {
     return {
       // Nulo = el GWI no lo declaraba (F5-I13): se devuelve null, como el GWI.
       // El campo 1 está reservado (F8-I08): no se lee ni se devuelve.
-      tiempo: (valor(0) === NULO16_GWC) ? null : { base: valor(0) },
+      tiempoDeCiclo: (valor(0) === NULO16_GWC) ? null : valor(0),
       aceleracion: aceleracionCompleta
         ? { cada: aceleracionCada, resta: aceleracionResta, minimo: aceleracionMinimo } : null,
       rutas: (valor(5) !== NULO16_GWC) ? { aumentarCada: valor(5) } : null,
@@ -3002,7 +3038,7 @@ var baseCartucho = (function () {
    *            fondoImagen:?{formato:number, ancho:number, alto:number,
    *            numColores:number, paleta:Uint8Array, datos:Uint8Array,
    *            total:number},
-   *            tiempo:Object, aceleracion:?Object, rutas:Object,
+   *            tiempoDeCiclo:?number, aceleracion:?Object, rutas:Object,
    *            fin:?Object, sprites:Array, segmentos:Array,
    *            secuencia:?Object, checksum:number, codigo:string}} Las
    *            listas y la configuración (codigo: el «#HHHH#» de la cabecera;
@@ -3029,7 +3065,7 @@ var baseCartucho = (function () {
       resolucion: { ancho: generales.ancho, alto: generales.alto },
       fondo: generales.fondo,
       fondoImagen: fondoImagen,
-      tiempo: configuracion.tiempo,
+      tiempoDeCiclo: configuracion.tiempoDeCiclo,
       aceleracion: configuracion.aceleracion,
       rutas: configuracion.rutas,
       combinar: generales.combinar,
@@ -3046,6 +3082,7 @@ var baseCartucho = (function () {
 
   return {
     leerCartucho: leerCartucho,                // Lectura (GWB / GWI: el tipo lo decide el contenido; F5-I19)
+    normalizarGWI: normalizarGWI,
     abrirPACK: abrirPACK,
     validarComunes: validarComunes,            // Validación despachada por tipo (F5-I9), exportada para prueba aislada
     validarGWB: validarGWB,

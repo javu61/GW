@@ -18,17 +18,19 @@ Esto último no tiene sentido para un usuario final: no tiene por qué saber qu�
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{p{2.6cm}p{5.0cm}p{5.0cm}}
+	\begin{tabularx}{\textwidth}{@{} p{1.9cm} X p{6.0cm} @{}}
 		\toprule
 		& \textbf{Fábrica (desarrollador)} & \textbf{Distribución (usuario)} \\
 		\midrule
 		Qué usa & El editor gráfico completo, con la pestaña del Generador, manifiestos, fuentes, \texttt{compilar.bat}, PlatformIO. & El editor gráfico de cartuchos y un cargador. \\
+		\midrule
 		Qué recibe & Nada: lo produce. & Un ZIP con los binarios, el cargador y los cartuchos de ejemplo. \\
-		Qué sabe hacer & Generar, compilar, probar y empaquetar. & Crear su juego, y subir el programa o su juego al aparato. \\
+		\midrule
+		Qué hace & Generar, compilar, probar y empaquetar. & Crear su juego, y subir el programa o su juego al aparato. \\
 		\bottomrule
-	\end{tabular}
+	\end{tabularx}
 	\caption{Los dos mundos y lo que toca cada uno.}
-	\label{tab:F09I11Mundos}
+	\label{tab:F10I01Mundos}
 \end{table}
 
 Las decisiones que salen de aquí:
@@ -38,6 +40,7 @@ Las decisiones que salen de aquí:
 	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F10I01Mega}).
 	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
 	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F10I01Zip}).
+	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa,se añadirá también si el cartucho cabe en la región del Mega o en la partición del ESP32.
 \end{enumerate}
 
 Los entornos de prueba de desarrollo (\texttt{pruebas-esp32}, \texttt{traza-esp32} y los equivalentes del Mega) no desaparecen: siguen en la fábrica y con la vía \texttt{h}, porque comparan trazas y no se distribuyen.
@@ -60,7 +63,7 @@ El mismo binario sirve con y sin tarjeta SD. Al arrancar decide:
 		\bottomrule
 	\end{tabularx}
 	\caption{El arranque del ESP32 con un solo programa.}
-	\label{tab:F09I11Arranque}
+	\label{tab:F10I01Arranque}
 \end{table}
 
 
@@ -68,7 +71,7 @@ Con tarjeta y cartucho en la partición, el botón Select (sección~\ref{sec:F09
 
 \subsubsection{Validar el contenido de la partición, no la marca}
 
-El diseño de la iteración~\ref{sec:F09I02} decide qué jugar con la marca de la NVS (sección~\ref{sec:F09I02NVS}). Si el juego llega por flash la marca no se escribe, por lo que el arranque \textbf{debe validar el contenido de la partición}: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. La marca queda como un atajo para no recalcular el CRC cada vez. Es exactamente lo que hace en el simulador la reconstrucción de la marca al cargar un \texttt{particion.bin} (sección~\ref{sec:F09I08}). Con ello un cartucho llegado desde la SD o por flash se tratan del mismo modo.
+El diseño de la iteración~\ref{sec:F09I02} decide qué jugar con la marca de la NVS (sección~\ref{sec:F09I02NVS}). Si el juego llega por flash la marca no se escribe, por lo que el arranque \textbf{debe validar el contenido de la partición}: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. La marca queda como un atajo para no recalcular el CRC cada vez. Es exactamente lo que hace en el simulador la reconstrucción de la marca al cargar un \texttt{particion.bin} (sección~\ref{sec:F09I08}). Con ello un cartucho llegado desde la SD o por flash se trata del mismo modo.
 
 \subsubsection{Subir el juego sin tocar el programa}
 
@@ -151,7 +154,7 @@ La fábrica llena una carpeta de binarios en cada compilación, con el nombre de
 	\item El paquete lleva la versión del esquema de particiones. Si el aparato tiene un programa con otra tabla, el cargador avisa antes de escribir un juego en un offset incorrecto.
 \end{itemize}
 
-Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que el usuario no instala Python ni PlatformIO. Sí necesita el driver USB de su placa (CH340 o CP210x), que se indica en el \texttt{LEEME}.
+Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que el usuario no instala Python ni PlatformIO. Sí necesita el driver USB de su placa (CH340 o CP210x), que se indica en el \texttt{LEEME}. Como los \textbf{.exe} pueden saltar a SmartScreen o al antivirus, se añadirá un aviso en el \texttt{LEEME}.
 
 \subsection{Impacto en el resto del sistema}\label{sec:F10I01Impacto}
 
@@ -159,7 +162,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I10}.
 	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I09}.
 	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Generador condicionada al parámetro y el cambio de nombre del fichero principal.
-	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.
+	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.\footnote{idea de uso: que subir.bat acepte arrastrar un .gwc o un .hex encima y lo suba, sin menú, mucho más cómodo para el usuario.}
 	\item \textbf{No cambia:} el formato GWC, los motores, el director ni el selector en el PC.
 \end{itemize}
 

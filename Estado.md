@@ -1,6 +1,6 @@
 # Estado del proyecto — nota de retomación
 
-* Última actualización: 2026 12 20. Para abrir una sesión nueva, leer este fichero y `GW Iteraciones/capitulos/I99-Temas Pendientes.tex`. El detalle de cada iteración (decisiones, medidas, códigos) está en los capítulos LaTeX de `GW Iteraciones/` (compilar `iteraciones.pdf`), no aquí; el histórico de esta nota se conserva en el historial de git.
+* Última actualización: 2026 12 21. Para abrir una sesión nueva, leer este fichero y `GW Iteraciones/capitulos/I99-Temas Pendientes.tex`. El detalle de cada iteración (decisiones, medidas, códigos) está en los capítulos LaTeX de `GW Iteraciones/` (compilar `iteraciones.pdf`), no aquí; el histórico de esta nota se conserva en el historial de git.
 
 ## Estado actual (2026 12 20)
 - F8-I08 CERRADA (PRs #175–#181 mergeados): el simulador contaba la pausa mal (periodo de INICIO a INICIO en `juegoDirector.js`); los aparatos cumplieron el contrato (Mega 500,01 ms / ESP32 500,00 ms con pausa 500 ms). Conclusión: no hace falta tabla de velocidades por plataforma.
@@ -16,4 +16,4 @@
 - F8-I08: decidir retirar/marcar resueltos los `%%DIARIO` de F08-I08 (líneas 117 y 147); registrar el jitter del simulador en la consola del test (hoy solo error/desvío); el trabajo/tick del «después del fix» en la tabla LaTeX repite el valor del antes (no medido por separado); recompilar `iteraciones.pdf`.
 - Firmware: decidir build 10 + entrada en `Builds.md` y recompilar/subir a Mega y ESP.
 - I99: PC2 (velocidad base por plataforma) contradice la conclusión de F8-I08 → cerrar o aparcar; PF1 suites S1–S7 y prueba D13 por verificar; PG memoria (borrador a tutores 2026 12 17) pendiente de revisión; `%%DIARIO` históricos abiertos en F01-I02:212, F01-I06:263, F07-I13:99 y F07-I16:271.
-- Siguiente bloque grande: Fase 10 distribución (I99 PD).
+- Fase 10 distribución: pendiente retirar `sistemas_externos_fuentes/` y los manifiestos GWM (conservar las fuentes de `sistemas_externos/`), renombrar `index.html` a `GeneradorGW.html` y desglosar F10-I01 en iteraciones (I99 PD).

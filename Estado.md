@@ -2,6 +2,10 @@
 
 * Última actualización: 2026 12 21. Para abrir una sesión nueva, leer este fichero y `GW Iteraciones/capitulos/I99-Temas Pendientes.tex`. El detalle de cada iteración (decisiones, medidas, códigos) está en los capítulos LaTeX de `GW Iteraciones/` (compilar `iteraciones.pdf`), no aquí; el histórico de esta nota se conserva en el historial de git.
 
+## Pausa temporal (2026 12 21)
+- ESP32 aparcado por el fallo de montaje de la SD; de momento se continúa solo con el Mega.
+- Punto de reanudación: F10-I04 y el PR #189 (mergeado). El arreglo posterior de detección de la SD no está en `main` y requerirá un PR nuevo desde `main`; revisar FAT32, cableado y tabla de particiones antes de dar el fallo por resuelto.
+
 ## Estado actual (2026 12 21)
 - F8-I08 CERRADA (PRs #175–#181 mergeados): el simulador contaba la pausa mal (periodo de INICIO a INICIO en `juegoDirector.js`); los aparatos cumplieron el contrato (Mega 500,01 ms / ESP32 500,00 ms con pausa 500 ms). Conclusión: no hace falta tabla de velocidades por plataforma.
 - `pausas.externo` eliminado; la pausa del cartucho pasa a `tiempo.base` (GWC Bloque 1 campo 00; campo 01 reservado sin leer; tamaño y versión GWC intactos). JSON GWI/GWB: `tiempo: { base }`.

@@ -61,9 +61,11 @@ convertirlo en algo que se pueda entregar. Los puntos que lo
 componen (revisar en el latex por si falta algo):
 
 	\begin{itemize}
-		\item El Generador en dos modos: la pestaña de
-		Generación SOLO para desarrollo (modo debug/fábrica); el usuario
-		final trabaja con el editor y la carga (F10-I01: los dos mundos).
+		\item \textbf{HECHO (F10-I02):} el Generador tiene dos modos: la pestaña de
+		Generación SOLO para desarrollo (modo fábrica); el usuario
+		final trabaja con el editor y la carga. La entrada es
+		\texttt{GeneradorGW.html} y el modo fábrica se abre con
+		\texttt{?gen}. Detalle en la iteración~\ref{sec:F10I02}.
 		
 		\item El papel del Generador en la distribución:
 		decidir qué genera. Los ZIP de fuentes pasan a herramienta interna
@@ -80,14 +82,16 @@ componen (revisar en el latex por si falta algo):
 		llena el estante \texttt{sistemas\_externos/binarios} y
 		\texttt{elegirYsubir.bat} lista y sube sin compilar.
 		
-		\item El modo \textbf{?gen} y el renombrado a GeneradorGW.html.
-		\item Limpieza del Generador antiguo: retirar \texttt{sistemas\_externos\_fuentes/}
+		\item \textbf{HECHO (F10-I02):} el modo \textbf{?gen} y el renombrado a
+		\texttt{GeneradorGW.html}. Las iteraciones F10-I02--I08 ya están
+		redactadas en LaTeX; I03--I08 quedan pendientes.
+		\item \textbf{Pendiente para I07:} limpieza del Generador antiguo: retirar \texttt{sistemas\_externos\_fuentes/}
 		y los manifiestos GWM cuando la distribución de binarios esté implementada;
-		conservar las fuentes de \texttt{sistemas\_externos/}.
-		\item El botón de exportar el .hex para el Mega.
-		\item La región fija de juego en el Mega, en caso de que se quiera hacer.
-		\item El publicar.bat, el lista.txt y el subir.bat.
-		\item Probar el ZIP en un Windows limpio.
+		conservar las fuentes de \texttt{sistemas\_externos/}. Alcance en la iteración~\ref{sec:F10I07}.
+		\item \textbf{Pendiente (I03):} el botón de exportar el .hex para el Mega y las pruebas de ida y vuelta.
+		\item \textbf{Pendiente (I05, opcional):} la región fija de juego en el Mega, en caso de que se quiera hacer.
+		\item \textbf{Pendiente (I06):} el publicar.bat, el lista.txt y el subir.bat.
+		\item \textbf{Pendiente (I08):} probar el ZIP en un Windows limpio.
 		
 	\end{itemize}
 

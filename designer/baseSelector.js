@@ -48,7 +48,7 @@
 //
 // DEPENDENCIAS: baseCartucho (rutinas del GWC), baseDirector (avisar, montarGWC, datos de la
 // máquina y enganche de pulsaciones). Script clásico (sin módulos, compatible file://). Se
-// carga tras baseCartucho.js; su inicializar() lo llama index.html al final.
+// carga tras baseCartucho.js; su inicializar() lo llama GeneradorGW.html al final.
 // ====================================================================================================
 
 var baseSelector = (function () {
@@ -78,7 +78,7 @@ var baseSelector = (function () {
   const TAM_PORTADA = PORTADA_ANCHO * PORTADA_ALTO * 2;   // 153600 bytes
   const TAM_GWP = TAM_CABECERA + 5 + TAM_MINIATURA + 5 + TAM_PORTADA;  // 184344
 
-  /** ¿Está la depuración activa? Llave global GW_DEBUG (index.html). */
+  /** ¿Está la depuración activa? Llave global GW_DEBUG (GeneradorGW.html). */
   function _debug() {
     return typeof GW_DEBUG !== 'undefined' && GW_DEBUG;
   }
@@ -1097,12 +1097,12 @@ var baseSelector = (function () {
     if (ui.infoFlash) ui.infoFlash.textContent = _textoFlash();
   }
 
-  /** ¿Hay algún elemento del panel? (index.html con el selector integrado). */
+  /** ¿Hay algún elemento del panel? (GeneradorGW.html con el selector integrado). */
   function _mirarUI() {
     const faltan = Object.keys(IDS_UI).filter(k => !document.getElementById(IDS_UI[k]));
     if (faltan.length === Object.keys(IDS_UI).length) return false;   // sin panel: solo módulo
     if (faltan.length > 0) {
-      console.error('[selector] index.html desactualizado: faltan los ids ' +
+      console.error('[selector] GeneradorGW.html desactualizado: faltan los ids ' +
         faltan.map(i => '"' + i + '"').join(', ') + '.');
       return false;
     }
@@ -1112,7 +1112,7 @@ var baseSelector = (function () {
   }
 
   /**
-   * Cablea el panel de la SD y el botón Encender. Lo llama index.html al
+   * Cablea el panel de la SD y el botón Encender. Lo llama GeneradorGW.html al
    * final (una vez registrados todos los módulos).
    * @returns {void}
    */

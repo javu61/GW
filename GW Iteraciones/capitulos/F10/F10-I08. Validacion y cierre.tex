@@ -1,0 +1,51 @@
+\section{Octava iteración de la Fase 10: Validación y cierre}\label{sec:F10I08}
+
+\textbf{Iteración de análisis y desarrollo pendiente:} valida el sistema de distribución completo en un entorno limpio y cierra la documentación de la fase. No es una iteración de retoques del editor: comprueba que lo entregado por fábrica puede usarlo una persona sin conocimientos de compilación.
+
+\subsection{Validación en Windows limpio}\label{sec:F10I08Windows}
+
+En una máquina Windows sin Node.js, PlatformIO ni las herramientas de desarrollo del proyecto:
+
+\begin{enumerate}
+\item Desempaquetar el ZIP versionado generado por \texttt{publicar.bat}.
+\item Seguir únicamente \texttt{LEEME.txt} para instalar el driver USB si hace falta y localizar el puerto.
+\item Instalar el programa base en el ESP32 y comprobar que arranca con el mensaje previsto cuando no hay tarjeta ni juego.
+\item Subir un \texttt{.gwc} de ejemplo con el cargador y ejecutar el cartucho sin recompilar nada.
+\item Si se adopta la región del Mega, subir el programa base y después un \texttt{.hex} de juego, comprobando que el programa base sigue intacto.
+\item Repetir la operación con un cartucho corrupto o una tarjeta vacía y comprobar que el aparato muestra el error previsto, sin quedar bloqueado.
+\end{enumerate}
+
+\subsection{Validación de regresión}\label{sec:F10I08Regresion}
+
+Antes de dar por cerrada la fase se ejecutan, como mínimo:
+
+\begin{itemize}
+\item Las suites del editor y del director, incluida la comprobación de los modos sin \texttt{?gen} y con \texttt{?gen}.
+\item Las pruebas de exportación GWC/HEX de la iteración~\ref{sec:F10I03}, si se ha implementado la vía HEX.
+\item Las pruebas de firmware en los aparatos, con los casos de arranque de la iteración~\ref{sec:F10I04}.
+\item La comprobación de que las fuentes de \texttt{sistemas\_externos/} compilan después de la limpieza de I07.
+\end{itemize}
+
+\subsection{Cierre documental}\label{sec:F10I08Documental}
+
+Al terminar:
+
+\begin{itemize}
+\item Se actualizan \texttt{Estado.md} y \texttt{I99-Temas Pendientes.tex} con el estado real de cada iteración.
+\item Se compila \texttt{iteraciones.pdf} y se revisa que los enlaces entre F10 y las fases anteriores no queden rotos.
+\item La memoria del proyecto recibe el resumen por fases de la Fase 10, sin copiar el detalle de cada iteración; el detalle queda en este capítulo.
+\item Se deciden los puntos que queden abiertos: región del Mega, configuraciones oficiales de aparato, drivers USB y comprobación de integridad del cargador.
+\end{itemize}
+
+\subsection{Criterios de cierre}\label{sec:F10I08Cierre}
+
+\begin{itemize}
+\item Un usuario sin herramientas de desarrollo puede instalar el sistema y cambiar de juego usando solo el ZIP.
+\item El editor normal no muestra el Generador; el modo fábrica sigue disponible para desarrollo.
+\item No quedan dependencias activas de los archivos retirados en I07.
+\item La documentación de la fase refleja lo implementado y deja explícitos los puntos aplazados.
+\end{itemize}
+
+\subsection{Estado}\label{sec:F10I08Estado}
+
+Pendiente. Es la iteración de cierre de la Fase 10 y no forma parte de los cambios de I02.

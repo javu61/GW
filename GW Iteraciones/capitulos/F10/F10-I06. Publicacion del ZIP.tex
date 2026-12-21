@@ -1,0 +1,52 @@
+\section{Sexta iteración de la Fase 10: Publicación del ZIP}\label{sec:F10I06}
+
+\textbf{Iteración de análisis y desarrollo pendiente:} convierte la carpeta de binarios en un paquete publicable para el usuario final. El producto ya no es un ZIP de fuentes para compilar, sino un ZIP versionado con firmware, cargador, herramientas y cartuchos de ejemplo, como se describió en la iteración~\ref{sec:F10I01Zip}.
+
+\subsection{Contenido del paquete}\label{sec:F10I06Contenido}
+
+La fábrica reúne en una carpeta el resultado de cada compilación y genera un ZIP con el número de \texttt{GW\_BUILD}. La estructura prevista es:
+
+\begin{verbatim}
+	GW-aparato-vNN/
+	subir.bat          el cargador, con menú
+	LEEME.txt          instrucciones mínimas, sin jerga
+	lista.txt          contenido generado al empaquetar
+	herramientas/      avrdude.exe + avrdude.conf, esptool.exe
+	firmware/esp32/    programa, bootloader y particiones
+	firmware/mega/     programa base y juegos .hex
+	cartuchos/         los .gwc de ejemplo
+\end{verbatim}
+
+El número de versión sale de \texttt{GW\_BUILD}; no se escribe a mano en el nombre del paquete. \texttt{lista.txt} se genera al empaquetar, una línea por elemento, con descripción, plataforma, fichero y dirección cuando corresponda. Las direcciones de las particiones se derivan de \texttt{partitions\_selector.csv}, no se copian manualmente al \texttt{.bat}.
+
+\subsection{El cargador}\label{sec:F10I06Cargador}
+
+\texttt{subir.bat} presenta un menú numerado con las acciones disponibles: instalar el sistema en el ESP32 una vez, subir un juego al ESP32, subir el programa base o un juego al Mega. Lee \texttt{lista.txt} con \texttt{for /f}, pide el puerto COM o lo detecta y ejecuta el comando correspondiente con las herramientas incluidas.
+
+Al terminar debe mostrar un mensaje claro de éxito o de error y, si procede, el consejo habitual para el ESP32: cambiar de cable o pulsar BOOT. El usuario no necesita Python, PlatformIO ni los fuentes del Generador; solo el driver USB de su placa, indicado en \texttt{LEEME.txt}.
+
+\subsection{Publicación}\label{sec:F10I06Publicacion}
+
+El script \texttt{publicar.bat} será el punto único que:
+
+\begin{enumerate}
+\item Comprueba que los binarios corresponden al build que se va a publicar.
+\item Genera \texttt{lista.txt} a partir de los ficheros reales y de la tabla de particiones.
+\item Copia las herramientas y el firmware en la estructura del paquete.
+\item Crea el ZIP versionado y verifica que no falta ningún fichero declarado.
+\end{enumerate}
+
+Opcionalmente, \texttt{lista.txt} puede incluir un CRC por fichero para detectar una descarga incompleta; es una mejora posterior, no un requisito para cerrar la fase.
+
+\subsection{Pruebas}\label{sec:F10I06Pruebas}
+
+\begin{itemize}
+\item El ZIP se abre y contiene exactamente lo declarado en \texttt{lista.txt}, con el número de build correcto.
+\item El cargador muestra las acciones disponibles y detecta errores de puerto sin dejar una ventana rota.
+\item En un Windows limpio, sin Node.js ni PlatformIO, se siguen solo las instrucciones de \texttt{LEEME.txt} para instalar el sistema y subir un juego.
+\item La versión del esquema de particiones se comprueba antes de escribir en el ESP32.
+\end{itemize}
+
+\subsection{Estado}\label{sec:F10I06Estado}
+
+Pendiente. No se ha creado \texttt{publicar.bat}, \texttt{lista.txt} ni el nuevo \texttt{subir.bat} en I02. La prueba válida final es la del Windows limpio de la iteración~\ref{sec:F10I08}.

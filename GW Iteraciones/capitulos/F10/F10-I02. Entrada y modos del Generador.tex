@@ -1,0 +1,57 @@
+\section{Segunda iteración de la Fase 10: Entrada y modos del Generador}\label{sec:F10I02}
+
+\textbf{Iteración de desarrollo:} implanta la entrada única \texttt{GeneradorGW.html} y separa el modo de usuario del modo fábrica. No cambia el formato GWC, los cartuchos ni los motores; solo cambia cómo se abre el editor y cuándo se muestra la pestaña del Generador.
+
+\subsection{La decisión}\label{sec:F10I02Decision}
+
+El programa principal pasa de \texttt{index.html} a \texttt{GeneradorGW.html}, porque el nombre describe lo que es: el generador gráfico de cartuchos. La pestaña \textbf{Generador} deja de ser parte de la vista normal y solo se muestra cuando la página se abre con el parámetro \texttt{?gen}:
+
+\begin{itemize}
+\item \texttt{GeneradorGW.html}: editor de cartuchos para el usuario; la pestaña Generador está oculta y deshabilitada.
+\item \texttt{GeneradorGW.html?gen}: modo fábrica para desarrollo; la pestaña Generador está disponible y conserva las comprobaciones de estado de las iteraciones anteriores.
+\end{itemize}
+
+El parámetro no es una protección: el código sigue estando en el navegador. Sirve para evitar tropiezos y para dejar claro qué parte del programa es de fábrica y cuál es de uso final, como se acordó en la iteración~\ref{sec:F10I01Gen}.
+
+\subsection{Cambios realizados}\label{sec:F10I02Cambios}
+
+\begin{itemize}
+\item Se renombra \texttt{index.html} como \texttt{GeneradorGW.html} y la pestaña Generador arranca con la clase \texttt{oculto}.
+\item \texttt{designer/baseDirector.js} añade \texttt{\_modoFabrica()}, que lee el parámetro \texttt{gen} con \texttt{URLSearchParams}. Sin él, cualquier intento de abrir \texttt{vistaGenerador} vuelve al Simulador; con él, la vista se comporta como antes.
+\item \texttt{\_actualizarPestanas()} oculta y deshabilita \texttt{pesGenerador} fuera del modo fábrica y mantiene deshabilitados sus botones de generación. Al inicializar se actualizan las pestañas antes de mostrar el Simulador.
+\item Se actualizan las referencias funcionales en \texttt{baseSelector.js}, \texttt{equivalenciaGWC.js}, el lanzador y el servidor de pruebas, \texttt{pruebas.js}, \texttt{Servidor.bat} y \texttt{README.md}.
+\item El lanzador de la suite \texttt{director} abre primero la página sin \texttt{?gen} y comprueba que la pestaña está oculta; después la abre con \texttt{?gen} y comprueba que no lo está. Las pruebas D12 y D13 del Generador se ejecutan en modo fábrica.
+\end{itemize}
+
+\subsection{Comportamiento resultante}\label{sec:F10I02Comportamiento}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{5.2cm}X p{4.2cm}}
+\toprule
+\textbf{Acceso} & \textbf{Pestaña Generador} & \textbf{Vista inicial} \\
+\midrule
+\texttt{GeneradorGW.html} & Oculta y deshabilitada & Simulador \\
+\texttt{GeneradorGW.html?gen} & Visible y sujeta a las condiciones habituales & Simulador \\
+\bottomrule
+\end{tabularx}
+\caption{Dos modos de entrada del editor.}
+\label{tab:F10I02Modos}
+\end{table}
+
+En ambos casos el Simulador sigue siendo la vista inicial; el modo fábrica no cambia el cartucho cargado ni el setup. La pestaña Pruebas conserva su condición propia de depuración y de servidor local.
+
+\subsection{Verificación}\label{sec:F10I02Verificacion}
+
+\begin{itemize}
+\item \texttt{node --check} sobre los módulos JavaScript modificados y \texttt{git diff --check}.
+\item Suite \texttt{director}: pasa la comprobación de los dos modos y las pruebas D1--D14, incluidas D12 y D13 del Generador.
+\item Suite \texttt{generales}: pasa G1--G4, que comprueban el lector GWC, el Bloque~0 y el Bloque~5.
+\end{itemize}
+
+No se ha ejecutado la suite completa ni se han tocado los aparatos. La validación en un entorno Windows limpio queda para la iteración~\ref{sec:F10I08}.
+
+\subsection{Relación con las iteraciones siguientes}\label{sec:F10I02Siguientes}
+
+Esta iteración solo fija la entrada y los modos. La exportación de GWC y HEX se desarrolla en la iteración~\ref{sec:F10I03}; el firmware del ESP32 en la~\ref{sec:F10I04}; la región del Mega en la~\ref{sec:F10I05}; la publicación en la~\ref{sec:F10I06}; la retirada del Generador antiguo en la~\ref{sec:F10I07}.

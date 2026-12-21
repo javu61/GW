@@ -29,7 +29,7 @@
 // hardware futuras.
 //
 // Diagnóstico con llave: los mensajes solo aparecen si la
-// variable global GW_DEBUG (index.html) está activa.
+// variable global GW_DEBUG (GeneradorGW.html) está activa.
 //
 // Script clásico (sin módulos, compatible file://). Carga tras
 // juegoMotorEstados.js y antes de juegoDirector.js.
@@ -39,7 +39,7 @@ var juegoMotorGrafico = (function () {
   'use strict';
 
   /**
-   * ¿Está la depuración activa? Llave global GW_DEBUG (index.html).
+   * ¿Está la depuración activa? Llave global GW_DEBUG (GeneradorGW.html).
    * @returns {boolean} true si hay que escribir diagnóstico.
    * @since 2.6
    */

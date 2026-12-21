@@ -1,9 +1,9 @@
 @echo off
 rem ============================================================================
-rem servidor.bat - Sirve el proyecto por http y abre index.html en el navegador.
+rem servidor.bat - Sirve el proyecto por http y abre GeneradorGW.html en el navegador.
 rem   servidor.bat [puerto]        (por defecto 8080; si esta ocupado, prueba los siguientes)
 rem Las cargas de cartuchos y las pruebas que leen ficheros del proyecto necesitan
-rem http: abrir index.html con doble clic, file://, no vale.
+rem http: abrir GeneradorGW.html con doble clic, file://, no vale.
 rem Requiere Node.js: si "node" no se reconoce en el PATH, busca el ejecutable
 rem en las ubicaciones de instalacion habituales.
 rem ============================================================================

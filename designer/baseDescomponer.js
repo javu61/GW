@@ -316,7 +316,7 @@ const baseDescomponer = (() => {
     'finJuego', 'finContador',
     'secTicks', 'sec_1', 'sec_2', 'sec_3', 'sec_4', 'sec_5',
     // F4-I2: campos de la ficha del Director.
-    'tiempoBase',
+    'tiempoDeCiclo',
     'accCada', 'accResta', 'accMinimo',
     'aumentarCada'];
   const INVERSO = {
@@ -1184,11 +1184,11 @@ const baseDescomponer = (() => {
       finJuego: null, finContador: null,
       secTicks: null, sec_1: null, sec_2: null, sec_3: null,
       sec_4: null, sec_5: null,
-      // F4-I2 (ficha del Director): tiempo base,
+      // F4-I2 (ficha del Director): tiempo de ciclo,
       // aceleración y política de rutas. null = el GWI no
       // lo declara (el motor usa sus valores por defecto:
       // 500 ms, sin acelerar, máximo de simultáneas 1).
-      tiempoBase: null,
+      tiempoDeCiclo: null,
       accCada: null, accResta: null, accMinimo: null,
       aumentarCada: null
     };
@@ -2637,16 +2637,15 @@ const baseDescomponer = (() => {
   }
 
   /**
-   * El TIEMPO BASE como PROPIEDAD DEL CARTUCHO (F4-I2): { base }.
+   * El TIEMPO DE CICLO como PROPIEDAD DEL CARTUCHO (F4-I2): ms.
    * null = el GWI no lo declara (el Director mantiene su 500 histórico).
-   * @returns {?Object} Configuración de tiempo base, o null.
+   * @returns {?number} Tiempo de ciclo en milisegundos, o null.
    */
   function _tiempoDelCartucho() {
     const cart = _cartuchoDe();
     if (!cart) return null;
     const p = cart.prop;
-    if (p.tiempoBase === null) return null;
-    return { base: p.tiempoBase };
+    return p.tiempoDeCiclo ?? null;
   }
 
   /**
@@ -3702,12 +3701,12 @@ const baseDescomponer = (() => {
         panel.appendChild(fila);
       };
 
-      // PAUSAS por plataforma (F4-I2).
+      // Tiempo de ciclo (F4-I2).
       const subP = document.createElement('div');
       subP.className = 'subPanel';
-      subP.textContent = 'Tiempo base del reloj (ms). Sin valor: 500 ms, el histórico.';
+      subP.textContent = 'Tiempo de ciclo del reloj (ms). Sin valor: 500 ms, el histórico.';
       panel.appendChild(subP);
-      campoNumero('Tiempo base', 'tiempoBase',
+      campoNumero('Tiempo de ciclo', 'tiempoDeCiclo',
         'Milisegundos entre ticks del director.', 1, 999);
 
       // ACELERACIÓN (F4-I2): los tres valores o ninguno.
@@ -5368,7 +5367,7 @@ const baseDescomponer = (() => {
       // que el fin y la Secuencia. Solo si están definidos: un
       // GWI sin ellos se comporta como siempre (500 ms, sin
       // acelerar, una ruta a la vez).
-      tiempo: _tiempoDelCartucho() || undefined,
+      tiempoDeCiclo: _tiempoDelCartucho() ?? undefined,
       aceleracion: _aceleracionDelCartucho() || undefined,
       rutas: _rutasDelCartucho() || undefined,
       sprites: sprites.map(s => ({
@@ -5548,6 +5547,10 @@ const baseDescomponer = (() => {
    * @returns {boolean} true si arrancó bien.
    */
   function arrancar(imgS, cartucho, autoria) {
+    if (cartucho && cartucho.tipo === 'GWI') {
+      if (autoria) cartucho.autoria = autoria;
+      if (typeof baseCartucho.normalizarGWI === 'function') baseCartucho.normalizarGWI(cartucho);
+    }
     const error = baseExtractor.verificarBN(imgS);
     if (error) {
       baseDirector.avisarError('Descomposición fallida: ' + error);
@@ -5580,6 +5583,17 @@ const baseDescomponer = (() => {
       componerPantalla = false;            // GWB fresco: solo fondo
     }
     _asegurarCartucho();          // F3-I11: la ficha del cartucho SIEMPRE existe
+    if (cartucho && cartucho.tipo === 'GWI') {
+      const valor = (cartucho.tiempoDeCiclo === undefined || cartucho.tiempoDeCiclo === null)
+        ? 500 : Number(cartucho.tiempoDeCiclo);
+      for (const f of ficticios) {
+        const p = props.get(f.id);
+        if (p && p.tipo === 'cartucho') {
+          p.tiempoDeCiclo = valor;
+          break;
+        }
+      }
+    }
     _reconstruir();
     if (autoria) _verificarReferencias();   // colgantes al entrar, aviso
     _refrescar();

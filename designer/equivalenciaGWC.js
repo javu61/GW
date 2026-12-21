@@ -57,12 +57,17 @@ function jsonDelGWI(zip) {
 
 (async () => {
   const json = jsonDelGWI(GWI);
+  if (json.tipo === 'GWI') {
+    json.tiempoDeCiclo = (json.tiempoDeCiclo === undefined || json.tiempoDeCiclo === null) ? 500 : Number(json.tiempoDeCiclo);
+    delete json.pausas;
+    delete json.tiempo;
+  }
   const VARIANTE = !!process.env.VARIANTE;
   const COMPLETO = !!process.env.COMPLETO;
   if (VARIANTE || COMPLETO) {
     json.rutas = { aumentarCada: 3 };
     json.aceleracion = { cada: 5, resta: 20, minimo: 100 };
-    json.tiempo = { base: 300 };
+    json.tiempoDeCiclo = 300;
     json.combinar = true;
     json.ColorFondo = '#336699';
   }
@@ -74,7 +79,7 @@ function jsonDelGWI(zip) {
     // Al cargar un GWI, tiempo base, aceleración y rutas se RECONSTRUYEN desde las propiedades del
     // segmento «cartucho» (autoria.cambios): hay que declararlas ahí, no solo arriba.
     const cartucho = json.autoria.cambios.find(c => c.tipo === 'cartucho').segmento;
-    const nuevas = { tiempoBase: 300, accCada: 5, accResta: 20, accMinimo: 100, aumentarCada: 3 };
+    const nuevas = { tiempoDeCiclo: 300, accCada: 5, accResta: 20, accMinimo: 100, aumentarCada: 3 };
     for (const [campo, valor] of Object.entries(nuevas)) {
       json.autoria.ultimoOp += 1;
       json.autoria.cambios.push({ n: json.autoria.ultimoOp, relacionados: 0, segmento: cartucho,
@@ -123,8 +128,8 @@ function jsonDelGWI(zip) {
     const nz = (o) => (o === undefined ? null : o);
     const nn = (v) => (v === undefined || v === null) ? null : Number(v);
     // Configuración: «sin declarar» en el GWI debe seguir siendo «sin declarar» en el GWC.
-    if (!igual(nz(j.tiempo && j.tiempo.base), nz(l.tiempo && l.tiempo.base)))
-      d.push('tiempo.base: GWI=' + JSON.stringify(j.tiempo && j.tiempo.base) + ' GWC=' + JSON.stringify(l.tiempo && l.tiempo.base));
+    if (!igual(nz(j.tiempoDeCiclo), nz(l.tiempoDeCiclo)))
+      d.push('tiempoDeCiclo: GWI=' + JSON.stringify(j.tiempoDeCiclo) + ' GWC=' + JSON.stringify(l.tiempoDeCiclo));
     if (!igual(nz(j.aceleracion), nz(l.aceleracion))) d.push('aceleracion: GWI=' + JSON.stringify(j.aceleracion) + ' GWC=' + JSON.stringify(l.aceleracion));
     if (!igual(nz(j.rutas && j.rutas.aumentarCada), nz(l.rutas && l.rutas.aumentarCada)))
       d.push('rutas.aumentarCada: GWI=' + JSON.stringify(j.rutas && j.rutas.aumentarCada) + ' GWC=' + JSON.stringify(l.rutas && l.rutas.aumentarCada));

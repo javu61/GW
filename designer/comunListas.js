@@ -66,8 +66,8 @@ var comunListas = (function () {
   var secuenciaCartucho = null;
 
   /**
-   * TIEMPO BASE del cartucho (F4-I2): { base: ms }. PROPIEDAD del
-   * cartucho (campo «tiempo» del GWI): la escribe la carga
+   * TIEMPO DE CICLO del cartucho (F4-I2): valor en ms. PROPIEDAD del
+   * cartucho (campo «tiempoDeCiclo» del GWI): la escribe la carga
    * (fijarTiempo) y la lee el Director al arrancar y en cada
    * programación de tick. Ausente o sin declarar: 500 ms (el
    * comportamiento histórico).
@@ -215,19 +215,19 @@ var comunListas = (function () {
     return secuenciaCartucho;
   }
   /**
-   * Guarda el TIEMPO BASE del cartucho cargado (F4-I2): { base: ms } o null.
-   * @param {?Object} cfg - Tiempo base del cartucho (o null).
+   * Guarda el TIEMPO DE CICLO del cartucho cargado (F4-I2): ms o null.
+   * @param {?number} cfg - Tiempo de ciclo del cartucho (o null).
    * @returns {void}
    * @since 4.2
    */
   function fijarTiempo(cfg) {
-    tiempoCartucho = cfg || null;
+    tiempoCartucho = (cfg === undefined || cfg === null) ? null : cfg;
   }
 
   /**
-   * El tiempo base del cartucho cargado ({ base } o null). Lo lee el
+   * El tiempo de ciclo del cartucho cargado (ms o null). Lo lee el
    * Director al arrancar y al programar ticks.
-   * @returns {?Object} Configuración de tiempo base, o null.
+   * @returns {?number} Tiempo de ciclo en milisegundos, o null.
    * @since 4.2
    */
   function tiempoDeCartucho() {

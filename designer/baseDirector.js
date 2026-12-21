@@ -1817,7 +1817,7 @@ var baseDirector = (function () {
     comunListas.fijarReglas({ combinar: combinar });
     comunListas.fijarFin(datos.fin || null);
     comunListas.fijarSecuencia(datos.secuencia || null);
-    comunListas.fijarTiempo(datos.tiempo || null);
+    comunListas.fijarTiempo(datos.tiempoDeCiclo ?? null);
     comunListas.fijarAceleracion(datos.aceleracion || null);
     comunListas.fijarRutas(datos.rutas || null);
   }
@@ -1907,7 +1907,7 @@ var baseDirector = (function () {
       codigoGWC: leido.codigo,
       fin: leido.fin || undefined,
       secuencia: leido.secuencia || undefined,
-      tiempo: leido.tiempo, aceleracion: leido.aceleracion,
+      tiempoDeCiclo: leido.tiempoDeCiclo, aceleracion: leido.aceleracion,
       rutas: leido.rutas,
       sprites: leido.sprites, segmentos: leido.segmentos
     };

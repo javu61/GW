@@ -4970,6 +4970,32 @@ const baseDescomponer = (() => {
     basePack.descargarBlob(blob, _nombreFichero(setup.nombre, '.GWS'));
   }
 
+  const TAM_PARTICION_ESP32 = 0x130000;
+
+  function limiteESP32(tamano) {
+    const t = Math.max(0, Number(tamano) || 0);
+    return {
+      tamano: t,
+      capacidad: TAM_PARTICION_ESP32,
+      cabe: t <= TAM_PARTICION_ESP32,
+      exceso: Math.max(0, t - TAM_PARTICION_ESP32)
+    };
+  }
+
+  function avisoLimiteESP32(tamano) {
+    const l = limiteESP32(tamano);
+    if (l.cabe) return null;
+    return 'Aviso: el GWC (' + l.tamano.toLocaleString('es-ES') +
+      ' bytes) no cabe en la partición ESP32 (' + l.capacidad.toLocaleString('es-ES') +
+      ' bytes; exceso ' + l.exceso.toLocaleString('es-ES') +
+      '). No se podrá escribir en ella; otros destinos no se ven afectados.';
+  }
+
+  function avisarLimiteESP32(tamano) {
+    const aviso = avisoLimiteESP32(tamano);
+    if (aviso) baseDirector.avisar(aviso);
+  }
+
   /**
    * El botón «Generar GWS+GWB+GWI+GWC» (F5-I6; F5-I17 M9 le añade el
    * GWS y el nombre): verifica el cartucho con la
@@ -5033,6 +5059,7 @@ const baseDescomponer = (() => {
     };
     const gwc = baseCartucho.generarGWC(json, sprites, pantalla,
       conFondo ? baseDirector.imagenFondo() : null, formatoFondo);
+    avisarLimiteESP32(gwc.bytes.length);
     const viaja = baseCartucho.viajanEnGWC(json);
     const indiceDeSegmento = new Map(viaja.segmentos.map((s, i) => [s.id, i]));
     const secuencia = (((json.secuencia || {}).segmentos) || [])
@@ -5686,6 +5713,9 @@ const baseDescomponer = (() => {
     generarGWIyGWC: generarGWIyGWC,
     generarGWCcartucho: generarGWCcartucho,       // F9-I05: el «Guardar GWC» del Cartucho
     prepararGWC: prepararGWC,                     // F6-I04: el Generador pide el GWC para su destino
+    limiteESP32: limiteESP32,
+    avisoLimiteESP32: avisoLimiteESP32,
+    TAM_PARTICION_ESP32: TAM_PARTICION_ESP32,
     deshacer: deshacer,
     rehacer: rehacer,
     cargarAutoria: cargarAutoria,

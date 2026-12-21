@@ -24,7 +24,7 @@
 //                   de regresión del arreglo.
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat tiempos
 //   Opciones: TICKS=n (periodos a medir, defecto 120). GRABAR=fichero guarda la medida en crudo
 //   (Pruebas.datos.tiempos) para compararla con la de después de corregir.

@@ -28,7 +28,7 @@
 //   _pruebaT3            Prueba «T3 teclas del cartucho» (destructiva).
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat teclas
 // ================================================================================================
 'use strict';

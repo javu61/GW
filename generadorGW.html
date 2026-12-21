@@ -33,7 +33,7 @@
   <!-- Pestañas (F5-I12). F9-I08: el SIMULADOR es la primera y arranca
        delante (funciona sin Setup: Encender + el selector de cartuchos);
        las pestañas del editor de cartuchos (Carga, Setup, Cartucho,
-       Editor, Sprites, Generador) están OCULTAS tras el botón «Abrir
+       Editor, Sprites, Fábrica) están OCULTAS tras el botón «Abrir
        editor», que las muestra y las vuelve a esconder. Cada una se
        activa cuando hay los datos que necesita (actualizarPestanas). -->
   <nav id="pestanas">
@@ -45,7 +45,7 @@
       <button id="pesCartucho" disabled>Cartucho</button>
       <button id="pesEditor" disabled>Editor</button>
       <button id="pesSprites" disabled>Segmentos y Sprites</button>
-      <button id="pesGenerador" class="oculto" disabled>Generador</button>
+      <button id="pesGenerador" class="oculto" disabled>Fábrica</button>
     </span>
     <button id="pesPruebas" class="oculto" disabled>Pruebas</button>
   </nav>
@@ -279,7 +279,7 @@
   <script src="designer/baseSetup.js"></script> <!-- La ficha de la pestaña Setup (F5-I12, no depende de nadie). -->
   <script src="designer/baseFicha.js"></script> <!-- La ficha de la pestaña Cartucho (no depende de nadie). -->
   <script src="designer/baseGenerador.js"></script>
-  <!-- La ficha de la pestaña Generador (F6-I03, no depende de nadie). -->
+  <!-- La ficha de la pestaña Fábrica (F6-I03, no depende de nadie). -->
   <script src="designer/baseDirector.js"></script>
   <script src="designer/juegoMotorEstados.js"></script>
   <script src="designer/juegoMotorGrafico.js"></script>

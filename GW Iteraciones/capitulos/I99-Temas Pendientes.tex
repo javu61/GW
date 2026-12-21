@@ -64,7 +64,7 @@ componen (revisar en el latex por si falta algo):
 		\item \textbf{HECHO (F10-I02):} el Generador tiene dos modos: la pestaña de
 		Generación SOLO para desarrollo (modo fábrica); el usuario
 		final trabaja con el editor y la carga. La entrada es
-		\texttt{GeneradorGW.html} y el modo fábrica se abre con
+		\texttt{generadorGW.html}, con rótulo visible «Fábrica», y el modo fábrica se abre con
 		\texttt{?gen}. Detalle en la iteración~\ref{sec:F10I02}.
 		
 		\item El papel del Generador en la distribución:
@@ -83,13 +83,14 @@ componen (revisar en el latex por si falta algo):
 		\texttt{elegirYsubir.bat} lista y sube sin compilar.
 		
 		\item \textbf{HECHO (F10-I02):} el modo \textbf{?gen} y el renombrado a
-		\texttt{GeneradorGW.html}. Las iteraciones F10-I02--I08 ya están
-		redactadas en LaTeX; I03--I08 quedan pendientes.
-		\item \textbf{Revisión de nombre:} mantener \texttt{GeneradorGW.html} y valorar llamar «Fábrica» al rótulo visible de la pestaña interna, para evitar confusión con el Generador.
+		\texttt{generadorGW.html}. Las iteraciones F10-I02--I08 ya están
+		redactadas en LaTeX; I03--I04 tienen código añadido y I05--I08 quedan pendientes.
+		\item \textbf{HECHO (nombre):} se mantiene \texttt{generadorGW.html} y el rótulo visible de la pestaña interna es «Fábrica», para evitar confusión con el Generador.
 		\item \textbf{Pendiente para I07:} limpieza del Generador antiguo: retirar \texttt{sistemas\_externos\_fuentes/}
 		y los manifiestos GWM cuando la distribución de binarios esté implementada;
 		conservar las fuentes de \texttt{sistemas\_externos/}. Alcance en la iteración~\ref{sec:F10I07}.
-		\item \textbf{Pendiente (I03):} exportación GWC y límite de la partición ESP32; el HEX se traslada a I05.
+		\item \textbf{CÓDIGO AÑADIDO (I03):} exportación GWC y límite de la partición ESP32, con G5 en verde; el HEX se traslada a I05.
+		\item \textbf{CÓDIGO AÑADIDO (I04):} entorno ESP32 con SD, partición, marca NVS y versión del esquema; compilación PlatformIO y validación en aparato pendientes.
 		\item \textbf{Pendiente (I05, opcional):} la región fija del Mega y, si se adopta, la exportación HEX después de medir el enlace; si el Mega se entrega con SD, no hace falta HEX.
 		\item \textbf{Antes de I06:} decidir una o dos configuraciones oficiales por placa (pantalla y pines de botones); el resto queda de fábrica.
 		\item \textbf{Pendiente (I06):} publicar.bat, lista.txt y subir.bat; el firmware de I04 debe exponer la versión de particiones; LEEME con aviso SmartScreen/Antivirus y arrastre de .gwc/.hex si es sencillo.

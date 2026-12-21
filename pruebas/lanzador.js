@@ -3,7 +3,7 @@
 // PROPÓSITO
 //   Lo usan los cinco ficheros de pruebas (pruebasMotor.js, pruebasDirector.js, pruebasEditor.js,
 //   pruebasGenerales.js y pruebasGWI_GWC.js): sirven el proyecto por un servidor local, abren
-//   GeneradorGW.html en Chromium, ejecutan en la página las pruebas de un grupo (las mismas que los
+//   generadorGW.html en Chromium, ejecutan en la página las pruebas de un grupo (las mismas que los
 //   botones de la pestaña «Pruebas», definidas en pruebas/pruebas.js y en cada fichero de
 //   pruebas) y las muestran por consola. Termina con «RESULTADO: OK» o «RESULTADO: ERROR» y con
 //   código de salida 0 o 1.
@@ -38,7 +38,7 @@ const MIME = {
 
 /**
  * Servidor estático de una carpeta (solo 127.0.0.1). Lo usa el lanzador de pruebas y
- * pruebas/servidor.js (el servidor.bat que abre GeneradorGW.html por http en el navegador).
+ * pruebas/servidor.js (el servidor.bat que abre generadorGW.html por http en el navegador).
  * @param {string} raiz - Carpeta a servir.
  * @param {Object} [sustitutos] - URL → fichero ajeno a la carpeta (para las copias de pruebas).
  * @param {number} [puerto=0] - Puerto pedido; 0 = el primero libre que asigne el sistema.
@@ -48,7 +48,7 @@ function _servidor(raiz, sustitutos, puerto) {
   return new Promise((resolver, rechazar) => {
     const s = http.createServer((rq, rs) => {
       const p = decodeURIComponent(rq.url.split('?')[0]);
-      const f = sustitutos[p] || path.join(raiz, p === '/' ? 'GeneradorGW.html' : p);
+      const f = sustitutos[p] || path.join(raiz, p === '/' ? 'generadorGW.html' : p);
       if (!sustitutos[p] && !path.resolve(f).startsWith(raiz)) { rs.writeHead(403); return rs.end(); }
       fs.readFile(f, (e, d) => {
         if (e) { rs.writeHead(404); return rs.end(); }
@@ -122,16 +122,18 @@ async function _lanzar(grupo) {
   let fallos = 0;
   const urlBase = 'http://127.0.0.1:' + srv.address().port;
   if (grupo === 'director') {
-    await pg.goto(urlBase + '/GeneradorGW.html');
+    await pg.goto(urlBase + '/generadorGW.html');
     const normalOculto = await pg.locator('#pesGenerador').evaluate(el => el.classList.contains('oculto'));
-    console.log((normalOculto ? 'OK    ' : 'FALLO ') + 'I02: sin ?gen la pestaña Generador está oculta');
+    console.log((normalOculto ? 'OK    ' : 'FALLO ') + 'I02: sin ?gen la pestaña Fábrica está oculta');
     if (!normalOculto) fallos++;
   }
-  await pg.goto(urlBase + '/GeneradorGW.html?gen');
+  await pg.goto(urlBase + '/generadorGW.html?gen');
   if (grupo === 'director') {
     const fabricaVisible = await pg.locator('#pesGenerador').evaluate(el => !el.classList.contains('oculto'));
-    console.log((fabricaVisible ? 'OK    ' : 'FALLO ') + 'I02: con ?gen la pestaña Generador no está oculta');
-    if (!fabricaVisible) fallos++;
+    console.log((fabricaVisible ? 'OK    ' : 'FALLO ') + 'I02: con ?gen la pestaña Fábrica no está oculta');
+    const rotuloFabrica = (await pg.locator('#pesGenerador').textContent()).trim() === 'Fábrica';
+    console.log((rotuloFabrica ? 'OK    ' : 'FALLO ') + 'I02: el rótulo visible es Fábrica');
+    if (!fabricaVisible || !rotuloFabrica) fallos++;
   }
 
   const lista = await pg.evaluate((g) => Pruebas.listar(g), grupo);

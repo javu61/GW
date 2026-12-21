@@ -1,8 +1,9 @@
 // carga.h (F6-I08): como llegan los datos del cartucho al codigo comun.
 // SE USA EN: lo incluyen el nucleo y los main; las implementaciones son
-// carga_h (el cartucho en flash) y carga_sd (la tarjeta SD).
-// Una implementacion por fuente: comun/carga_h (el .h en flash, la actual)
-// y comun/carga_sd (la SD del shield o la particion de datos, pendiente).
+// carga_h (el cartucho en flash), carga_sd (la tarjeta SD) y carga_esp
+// (SD y partición en el ESP32).
+// Una implementacion por fuente: carga_h (el .h en flash), carga_sd (la SD
+// del shield) y carga_esp (SD y particion en el ESP32).
 // Solo declara. El fichero gwc.h lo incluye UNICAMENTE el modulo de carga
 // (F6-I08): asi el cartucho va una sola vez a la flash.
 
@@ -33,10 +34,10 @@ uint8_t  cargaByte(uint32_t posicion);
 void cargaPrecachear(uint32_t dir, uint32_t tam);
 
 /**
- * La via del cartucho (F6-I26): "h" (de la flash, el gwc.h) o "sd" (de la
- * tarjeta). La declara cada modulo de carga: version.h no la lleva, asi
+ * La via del cartucho (F6-I26): "h" (de la flash, el gwc.h), "sd" (de la
+ * tarjeta) o "f" (de la partición del ESP32). La declara cada modulo de carga: version.h no la lleva, asi
  * nunca puede estar desactualizada.
- * @return "h" o "sd".
+ * @return "h", "sd" o "f".
  */
 const char* cargaVia();
 

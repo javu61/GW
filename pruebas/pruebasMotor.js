@@ -23,7 +23,7 @@
 //                         Las pruebas de cada punto; cada una monta sus cartuchos de laboratorio.
 //
 // USO
-//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (generadorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat motor
 // ================================================================================================
 'use strict';

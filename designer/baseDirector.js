@@ -1,7 +1,7 @@
 'use strict';
 
 // baseDirector.js
-// SE USA EN: GeneradorGW.html (el arranque del Designer); todas las pestañas pasan por él.
+// SE USA EN: generadorGW.html (el arranque del Designer); todas las pestañas pasan por él.
 // ====================================================================================================
 //
 // PROPÓSITO
@@ -93,7 +93,7 @@
 //   _actualizarPestanas       Qué pestañas están disponibles.
 //   jugar / finDePartida     Entrar y salir del modo juego (finDePartida
 //                            la llama el juegoDirector: ÚNICA salida).
-//   _comprobarSalud           Los id del GeneradorGW.html, todos presentes.
+//   _comprobarSalud           Los id del generadorGW.html, todos presentes.
 //   inicializar              Cablea botones, inputs, mapa y teclado.
 //
 // JS puro, script clásico sin módulos ES (compatible con file://).
@@ -239,7 +239,7 @@ var baseDirector = (function () {
 
   // ---------------- Catálogo de estilos de máquina ----------------
   // El setup declara el ESTILO de carcasa. Cada estilo es un DISEÑO
-  // INDEPENDIENTE: tiene su propio esqueleto en GeneradorGW.html ("esqueleto")
+  // INDEPENDIENTE: tiene su propio esqueleto en generadorGW.html ("esqueleto")
   // y sus propios contenedores de botones. Añadir un estilo nuevo es
   // añadir un diseño completo, sin tocar los demás.
   // El trío de sistema 6-7-8 (A/B/R, como GAME A / GAME B / TIME en las
@@ -2614,7 +2614,7 @@ var baseDirector = (function () {
   }
 
   /**
-   * Comprobación de salud: si falta algún elemento del GeneradorGW.html,
+   * Comprobación de salud: si falta algún elemento del generadorGW.html,
    * se avisa EN consola y en pantalla cuál es, en vez de reventar con
    * un TypeError críptico.
    * @returns {boolean} true si el index tiene todo lo necesario.
@@ -2636,7 +2636,7 @@ var baseDirector = (function () {
       .concat(BOTONES_CARGA, BOTONES_SETUP, BOTONES_CARTUCHO, BOTONES_AUTORIA);
     const faltan = necesarios.filter(id => _$(id) === null);
     if (faltan.length > 0) {
-      const msg = 'GeneradorGW.html desactualizado: faltan los elementos con id ' +
+      const msg = 'generadorGW.html desactualizado: faltan los elementos con id ' +
         faltan.map(i => '"' + i + '"').join(', ') + '.';
       console.error(msg);
       if (_$('estado')) avisarError(msg);

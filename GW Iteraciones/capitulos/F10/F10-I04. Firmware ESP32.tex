@@ -1,6 +1,6 @@
 \section{Cuarta iteración de la Fase 10: Firmware del ESP32}\label{sec:F10I04}
 
-\textbf{Iteración de análisis y desarrollo pendiente:} un solo programa para el ESP32 que decida en el arranque entre la tarjeta SD y la partición de flash, según lo que exista y sea válido. Continúa el selector de la iteración~\ref{sec:F09I10} y materializa la decisión de la iteración~\ref{sec:F10I01Esp}.
+\textbf{Iteración de análisis y desarrollo pendiente:} un solo programa para cada configuración oficial del ESP32 que decida en el arranque entre la tarjeta SD y la partición de flash, según lo que exista y sea válido. Continúa el selector de la iteración~\ref{sec:F09I10} y materializa la decisión de la iteración~\ref{sec:F10I01Esp}.
 
 \subsection{Comportamiento de arranque}\label{sec:F10I04Arranque}
 
@@ -17,7 +17,7 @@ Con tarjeta y cartucho en la partición, el botón Select conserva la función d
 
 \subsection{Validación del contenido}\label{sec:F10I04Validacion}
 
-La marca de la NVS es solo un atajo para evitar recalcular el CRC en cada arranque. La decisión de fondo es validar el contenido de la partición: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. Si la marca existe pero el contenido no es válido, el arranque no debe jugar el cartucho; debe volver al selector o mostrar el mensaje de error correspondiente.
+La marca de la NVS guarda el CRC y el tamaño y se compara con la cabecera del GWC de la partición, incluso tras una subida con \texttt{esptool}: si coinciden se confía en ella y, si no, se recalcula el CRC y se actualiza la marca. La decisión de fondo es validar el contenido de la partición: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. Si la marca existe pero el contenido no es válido, el arranque no debe jugar el cartucho; debe volver al selector o mostrar el mensaje de error correspondiente.
 
 Este comportamiento reproduce lo que ya hace el simulador al reconstruir la marca al cargar un \texttt{particion.bin} (iteración~\ref{sec:F09I08}) y el criterio anotado en \texttt{I99-Temas Pendientes.tex}. La marca no se escribe al subir un juego por cable; el contenido validado es el que manda.
 
@@ -31,11 +31,16 @@ La partición \texttt{cartucho} está definida en \texttt{partitions\_selector.c
 
 El programa base, el bootloader y la tabla de particiones se instalan una sola vez. El cargador debe comprobar que la tabla del aparato es compatible antes de escribir y debe informar de errores de puerto, de tamaño o de verificación.
 
+\subsection{Versión del esquema de particiones}\label{sec:F10I04Version}
+
+El firmware debe exponer la versión del esquema de particiones que lleva instalado, por ejemplo en su estado de arranque. No será solo un dato del ZIP: I06 necesita leerla del aparato y compararla con la versión empaquetada antes de escribir un juego, y avisar si no coinciden.
+
 \subsection{Plan de desarrollo}\label{sec:F10I04Plan}
 
 \begin{enumerate}
 \item Incorporar la decisión de arranque y la validación de contenido al firmware del ESP32, reutilizando la lógica común ya probada en el PC.
 \item Adaptar la carga desde la partición y el selector para que los cartuchos de SD y de flash se traten por el mismo camino.
+\item Exponer la versión del esquema de particiones desde el firmware para que el cargador de I06 pueda compararla antes de escribir.
 \item Preparar el cargador y las pruebas de aparato: cuatro casos de arranque, cartucho corrupto, cambio de juego con Select y recuperación sin tarjeta.
 \item Actualizar \texttt{Builds.md} y incrementar \texttt{GW\_BUILD} cuando el firmware quede modificado; la decisión de build 10 queda pendiente hasta entonces.
 \end{enumerate}
@@ -46,6 +51,7 @@ El programa base, el bootloader y la tabla de particiones se instalan una sola v
 \item En el PC, las pruebas de validación de partición y de reconstrucción de la marca deben seguir en verde.
 \item En el aparato, los cuatro casos de la tabla de arranque se comprueban con tarjeta presente, ausente, vacía y corrupta.
 \item Un cartucho escrito por \texttt{esptool} se juega sin necesidad de marca previa; uno corrupto no se ejecuta.
+\item El firmware reporta la versión del esquema de particiones y el cargador avisa si no coincide con la del paquete.
 \item El programa base no se recompila al cambiar de cartucho y la partición no invade el espacio del firmware.
 \end{itemize}
 

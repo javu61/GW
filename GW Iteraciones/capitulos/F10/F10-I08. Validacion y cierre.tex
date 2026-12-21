@@ -21,7 +21,8 @@ Antes de dar por cerrada la fase se ejecutan, como mínimo:
 
 \begin{itemize}
 \item Las suites del editor y del director, incluida la comprobación de los modos sin \texttt{?gen} y con \texttt{?gen}.
-\item Las pruebas de exportación GWC/HEX de la iteración~\ref{sec:F10I03}, si se ha implementado la vía HEX.
+\item Las pruebas de exportación GWC de la iteración~\ref{sec:F10I03} y, si se adopta la región del Mega, las de HEX de la~\ref{sec:F10I05}.
+\item La ejecución completa de \texttt{Lanzar.bat todas}, que debe terminar en OK antes de dar por cerrada la fase; no basta con las suites parciales.
 \item Las pruebas de firmware en los aparatos, con los casos de arranque de la iteración~\ref{sec:F10I04}.
 \item La comprobación de que las fuentes de \texttt{sistemas\_externos/} compilan después de la limpieza de I07.
 \end{itemize}
@@ -34,7 +35,7 @@ Al terminar:
 \item Se actualizan \texttt{Estado.md} y \texttt{I99-Temas Pendientes.tex} con el estado real de cada iteración.
 \item Se compila \texttt{iteraciones.pdf} y se revisa que los enlaces entre F10 y las fases anteriores no queden rotos.
 \item La memoria del proyecto recibe el resumen por fases de la Fase 10, sin copiar el detalle de cada iteración; el detalle queda en este capítulo.
-\item Se deciden los puntos que queden abiertos: región del Mega, configuraciones oficiales de aparato, drivers USB y comprobación de integridad del cargador.
+\item Se deciden los puntos que queden abiertos: región del Mega, drivers USB y comprobación de integridad del cargador. Las configuraciones oficiales de aparato ya deben estar decididas antes de I06.
 \end{itemize}
 
 \subsection{Criterios de cierre}\label{sec:F10I08Cierre}

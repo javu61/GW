@@ -1,4 +1,4 @@
-\section{Primera iteración de la Fase 10: Un solo programa por plataforma y la distribución}\label{sec:F10I01}
+\section{Primera iteración de la Fase 10: Un solo programa por configuración oficial y la distribución}\label{sec:F10I01}
 
 \textbf{Iteración de análisis:} deja decidido cómo llega el sistema a un usuario final y cómo se separa lo que usa el desarrollador de lo que usa el usuario. No toca código; fija los requisitos de los desarrollos pendientes del ESP32 (sección~\ref{sec:F09I10}) y del Mega (sección~\ref{sec:F09I09}) y la tarea de empaquetado.
 
@@ -36,11 +36,11 @@ Esto último no tiene sentido para un usuario final: no tiene por qué saber qu�
 Las decisiones que salen de aquí:
 
 \begin{enumerate}
-	\item \textbf{Un solo programa por plataforma.} Desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F10I01Esp}).
+	\item \textbf{Un solo programa por configuración oficial de hardware.} Para cada configuración oficial (plataforma, pantalla y pines de botones) desaparece la pareja \texttt{h}/\texttt{sd} como producto distribuido. El programa se adapta en el arranque a lo que encuentra (sección~\ref{sec:F10I01Esp}).
 	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F10I01Mega}).
 	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
 	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F10I01Zip}).
-	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa, se añadirá también si el cartucho cabe en la región del Mega o en la partición del ESP32.
+	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa; se añadirá el aviso de si el cartucho cabe en la partición del ESP32. La capacidad de la región del Mega se comprobará en I05, cuando esté definida.
 \end{enumerate}
 
 Los entornos de prueba de desarrollo (\texttt{pruebas-esp32}, \texttt{traza-esp32} y los equivalentes del Mega) no desaparecen: siguen en la fábrica y con la vía \texttt{h}, porque comparan trazas y no se distribuyen.
@@ -69,9 +69,9 @@ El mismo binario sirve con y sin tarjeta SD. Al arrancar decide:
 
 Con tarjeta y cartucho en la partición, el botón Select (sección~\ref{sec:F09I03}) sigue abriendo el selector, de modo que el usuario cambia de juego sin quitar la tarjeta.
 
-\subsubsection{Validar el contenido de la partición, no la marca}
+\subsubsection{Validar el contenido de la partición y contrastar la marca}
 
-El diseño de la iteración~\ref{sec:F09I02} decide qué jugar con la marca de la NVS (sección~\ref{sec:F09I02NVS}). Si el juego llega por flash la marca no se escribe, por lo que el arranque \textbf{debe validar el contenido de la partición}: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. La marca queda como un atajo para no recalcular el CRC cada vez. Es exactamente lo que hace en el simulador la reconstrucción de la marca al cargar un \texttt{particion.bin} (sección~\ref{sec:F09I08}). Con ello un cartucho llegado desde la SD o por flash se trata del mismo modo.
+El diseño de la iteración~\ref{sec:F09I02} decide qué jugar con la marca de la NVS (sección~\ref{sec:F09I02NVS}). Si el juego llega por flash la marca no se escribe, por lo que el arranque \textbf{debe validar el contenido de la partición}: cabecera \texttt{GWC1}, tamaño declarado y CRC del cuerpo. La marca guarda el CRC y el tamaño y se compara con la cabecera del GWC: si coinciden se usa como atajo y, si no, se recalcula el CRC y se actualiza la marca. Es exactamente lo que hace en el simulador la reconstrucción de la marca al cargar un \texttt{particion.bin} (sección~\ref{sec:F09I08}). Con ello un cartucho llegado desde la SD o por flash se trata del mismo modo.
 
 \subsubsection{Subir el juego sin tocar el programa}
 
@@ -169,7 +169,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \subsection{Pruebas previstas}\label{sec:F10I01Pruebas}
 
 \begin{itemize}
-	\item \textbf{Generación del \texttt{.hex}:} un generador de registros Intel HEX se prueba haciendo el camino de vuelta (leer el \texttt{.hex} generado y comparar los bytes con el GWC, con relleno de página y registros de dirección extendida).
+	\item \textbf{Exportación GWC y límites:} pruebas de ida y vuelta del GWC y del aviso de capacidad de la partición del ESP32 (I03). La generación y las pruebas del \texttt{.hex} quedan condicionadas a la región definida en I05.
 	\item \textbf{Pestaña Generador:} sin \texttt{?gen} no existe, con \texttt{?gen} sí, y el resto del editor no cambia.
 	\item \textbf{En el ESP32:} las cuatro filas de la tabla de arranque; un cartucho subido por cable se juega sin marca previa; uno corrupto en la partición no se ejecuta.
 	\item \textbf{En el Mega:} subir el programa base, después solo la región con otro juego y comprobar que el programa sigue funcionando y que el juego cambió. Sin juego cargado, mensaje claro.
@@ -179,7 +179,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \subsection{Criterios de aceptación}\label{sec:F10I01Criterios}
 
 \begin{itemize}
-	\item Un solo programa por plataforma sirve para subir cualquier juego y no se recompila para cambiar de cartucho.
+	\item Un solo programa por configuración oficial de hardware sirve para subir cualquier juego compatible y no se recompila para cambiar de cartucho.
 	\item El ESP32 decide solo entre selector y flash según la tarjeta.
 	\item Un usuario sin herramientas de desarrollo puede subir el sistema y un juego usando solo el ZIP.
 	\item Sin el parámetro, el Generador no aparece.
@@ -190,7 +190,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \begin{itemize}
 	\item \textbf{Capacidad de la región del Mega:} valor definitivo según lo que quede libre tras el enlace.
 	\item \textbf{Un solo programa en el Mega con SD y región:} depende de la memoria medida.
-	\item \textbf{Configuraciones oficiales de aparato:} los estilos de 2, 4 y 5 botones y las pantallas posibles multiplican los programas; conviene fijar pocas configuraciones distribuidas y dejar el resto a la fábrica.
+	\item \textbf{Configuraciones oficiales de aparato:} deben resolverse ANTES de I06, porque determinan los binarios empaquetados: una o dos configuraciones oficiales por placa (pantalla y pines de botones) y el resto, de fábrica. I08 solo valida lo empaquetado.
 	\item \textbf{Comprobación de integridad en el cargador:} un CRC por fichero en \texttt{lista.txt}, opcional.
 	\item \textbf{Drivers USB:} incluir el instalador o solo indicar dónde bajarlo.
 \end{itemize}

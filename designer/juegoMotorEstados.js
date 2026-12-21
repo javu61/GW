@@ -91,7 +91,7 @@
 // poder repetir la verificación cuando se toque el generador.
 //
 // Diagnóstico con llave: los mensajes de consola solo aparecen si
-// la variable global GW_DEBUG (definida en index.html) está
+// la variable global GW_DEBUG (definida en GeneradorGW.html) está
 // activa; con ella apagada el motor corre en silencio.
 //
 // Script clásico (sin módulos, compatible file://). Carga tras
@@ -452,7 +452,7 @@ var juegoMotorEstados = (function () {
 
   /**
    * ¿Está la depuración activa? La llave global vive en
-   * index.html (GW_DEBUG); aquí solo se consulta, con guarda de
+   * GeneradorGW.html (GW_DEBUG); aquí solo se consulta, con guarda de
    * typeof para que nada reviente si alguien la quita.
    * @returns {boolean} true si hay que escribir diagnóstico.
    * @since 2.5

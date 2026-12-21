@@ -4,7 +4,7 @@
 //   Es el ÚNICO sitio que sabe lanzar pruebas. Las pruebas viven cada una en su fichero
 //   (pruebasMotor.js, pruebasDirector.js, pruebasGenerales.js, pruebasGWI_GWC.js), se REGISTRAN
 //   aquí y se lanzan de dos formas con el MISMO código:
-//     - desde la pestaña «Pruebas» (solo por http y con GW_DEBUG, index.html): un botón por
+//     - desde la pestaña «Pruebas» (solo por http y con GW_DEBUG, GeneradorGW.html): un botón por
 //       prueba; si la página se abre con doble clic (file://) la pestaña queda oculta;
 //     - desde la consola: «pruebas\Lanzar.bat motor» abre la página con Playwright y llama a
 //       ejecutar() de este módulo (el lanzador común es pruebas/lanzador.js).
@@ -34,7 +34,7 @@
 //                              línea por grupo (título + un botón por prueba, salvo las
 //                              soloConsola) y el panel de comandos. Por file:// la página no
 //                              cambia: aviso en consola (F12) y la pestaña sigue oculta.
-//                              Público: lo llama index.html tras cargar los ficheros de
+//                              Público: lo llama GeneradorGW.html tras cargar los ficheros de
 //                              pruebas.
 //   util                       Utilidades que comparten los ficheros de pruebas:
 //     igual / nz / nn            Comparación JSON y normalización de lo indefinido a null.
@@ -49,7 +49,7 @@
 //   datos                      Datos que una prueba deja para el lanzador de Node (partidas).
 //
 // USO
-//   Pestaña: abrir index.html por servidor local con GW_DEBUG = true y entrar en Pruebas.
+//   Pestaña: abrir GeneradorGW.html por servidor local con GW_DEBUG = true y entrar en Pruebas.
 //   Consola: ver el README.md (lista de comandos).
 // ================================================================================================
 'use strict';
@@ -89,7 +89,7 @@ var Pruebas = (function () {
 
   /**
    * Lee un fichero del proyecto por URL relativa.
-   * @param {string} url - Ruta relativa a index.html (p. ej. 'setup4.json').
+   * @param {string} url - Ruta relativa a GeneradorGW.html (p. ej. 'setup4.json').
    * @returns {Promise<Uint8Array>}
    * @throws {Error} Si no se puede leer (la página abierta con doble clic no lo permite).
    */
@@ -98,7 +98,7 @@ var Pruebas = (function () {
     try { r = await fetch(url); } catch (e) { r = null; causa = e && e.message; }
     if (!r || !r.ok) throw new Error('No se pudo leer «' + url + '» (' +
       (r ? 'HTTP ' + r.status : causa || 'sin respuesta') + ') desde ' + location.href +
-      ': index.html debe abrirse por un servidor local (http) cuya raíz sea la carpeta del proyecto');
+      ': GeneradorGW.html debe abrirse por un servidor local (http) cuya raíz sea la carpeta del proyecto');
     return new Uint8Array(await r.arrayBuffer());
   }
 
@@ -320,8 +320,8 @@ var Pruebas = (function () {
   /**
    * Construye los botones de la pestaña (agrupados) y quita el oculto a la pestaña
    * si GW_DEBUG está activo y la página está por http. Con debug apagado, sin los
-   * elementos de index.html o por file:// (aviso y pestaña oculta) no hace nada.
-   * Lo llama index.html después de cargar todos los ficheros de pruebas.
+   * elementos de GeneradorGW.html o por file:// (aviso y pestaña oculta) no hace nada.
+   * Lo llama GeneradorGW.html después de cargar todos los ficheros de pruebas.
    * @returns {void}
    */
   function inicializar() {
@@ -333,7 +333,7 @@ var Pruebas = (function () {
       return;
     }
     if (!(_$(ID_PESTANA) && _$(ID_BARRA) && _$(ID_SALIDA))) {
-      console.error('[Pruebas] index.html desactualizado: faltan ' + ID_PESTANA +
+      console.error('[Pruebas] GeneradorGW.html desactualizado: faltan ' + ID_PESTANA +
         ', ' + ID_BARRA + ' o ' + ID_SALIDA + '.');
       return;
     }

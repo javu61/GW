@@ -1,0 +1,48 @@
+\section{Séptima iteración de la Fase 10: Retirada del Generador antiguo}\label{sec:F10I07}
+
+\textbf{Iteración de análisis y desarrollo pendiente:} elimina los restos del sistema de distribución anterior cuando el nuevo sistema de binarios esté implementado y probado. La limpieza no se hace en I02: primero deben funcionar la exportación, el firmware y la publicación.
+
+\subsection{Qué se retira}\label{sec:F10I07Retira}
+
+Una vez la distribución de binarios esté operativa, se retirarán:
+
+\begin{itemize}
+\item El directorio \texttt{sistemas\_externos\_fuentes/}, con los ZIP y las fuentes generadas que ya no se usan como producto de distribución.
+\item Los manifiestos GWM y la selección de manifiestos del Generador, cuando dejen de ser necesarios para generar los paquetes de fábrica.
+\item Las referencias y pruebas que dependan de esos manifiestos o de \texttt{plantillas/}, incluida la antigua prueba D13 si sigue pidiendo \texttt{plantillas/mega\_prueba\_h/manifest.json}.
+\item Las entradas de documentación que describan el ZIP de fuentes como producto para el usuario final.
+\end{itemize}
+
+No se editarán a mano los binarios ni las fuentes generadas: si algo debe cambiar, se regenera desde el Designer o desde el programa que lo produce.
+
+\subsection{Qué se conserva}\label{sec:F10I07Conserva}
+
+\begin{itemize}
+\item \texttt{sistemas\_externos/} y sus fuentes del firmware, que son la base de los programas que se compilan en fábrica.
+\item Los entornos de pruebas y traza que siguen usando la vía \texttt{h} para comparar comportamientos.
+\item El Generador como función interna de fábrica, accesible con \texttt{?gen}, hasta que se decida retirarlo por completo.
+\item Los cartuchos y formatos GWC/GWI/GWB, que no cambian por esta limpieza.
+\end{itemize}
+
+\subsection{Orden y seguridad}\label{sec:F10I07Orden}
+
+\begin{enumerate}
+\item Implementar y probar I03--I06 con las suites en verde.
+\item Adaptar las pruebas que dependían de manifiestos para que no los necesiten.
+\item Retirar primero las referencias y después los directorios, revisando que no queda ninguna dependencia funcional.
+\item Ejecutar de nuevo las suites y la validación del ZIP en Windows limpio.
+\item Actualizar \texttt{Estado.md} y \texttt{I99-Temas Pendientes.tex} para reflejar la limpieza.
+\end{enumerate}
+
+\subsection{Criterios de aceptación}\label{sec:F10I07Criterios}
+
+\begin{itemize}
+\item No queda código, prueba o documentación activa que dependa de \texttt{sistemas\_externos\_fuentes/} o de los manifiestos GWM retirados.
+\item Las fuentes de \texttt{sistemas\_externos/} siguen en el repositorio y compilan.
+\item El editor normal y el modo fábrica siguen funcionando con \texttt{GeneradorGW.html}.
+\item La distribución de binarios no necesita los archivos eliminados.
+\end{itemize}
+
+\subsection{Estado}\label{sec:F10I07Estado}
+
+Pendiente y condicionado a I03--I06. La anotación de esta limpieza ya está recogida en \texttt{Estado.md} y en \texttt{I99-Temas Pendientes.tex}; este documento fija el alcance para no borrar nada prematuramente.

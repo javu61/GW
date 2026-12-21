@@ -1,0 +1,43 @@
+\section{Quinta iteración de la Fase 10: Región fija del Mega (opcional)}\label{sec:F10I05}
+
+\textbf{Iteración de análisis pendiente:} estudia si el Mega puede tener un programa base único y un juego intercambiable en una región fija de la flash. No es un cambio obligatorio para cerrar la distribución si el Mega se entrega con tarjeta SD; queda condicionado a la medición del enlace y a la decisión de la iteración~\ref{sec:F10I01Mega}.
+
+\subsection{La región}\label{sec:F10I05Region}
+
+La idea es reservar una zona alta de la flash, por debajo del bootloader, para el juego. El cartucho compilado se declararía en una sección propia y se colocaría con \texttt{-Wl,--section-start=.gwjuego=}\textit{dirección}. La dirección definitiva no se fija por intuición: debe salir del mapa del enlazador y dejar suficiente margen para el programa base.
+
+La región tendría:
+
+\begin{itemize}
+\item Una dirección alineada a la página de flash del ATmega2560 y una capacidad entera de páginas.
+\item Una cabecera de 16 bytes con la marca del juego, la capacidad y un byte reservado.
+\item A continuación, el GWC completo, con su cabecera \texttt{GWC1} y su CRC.
+\item Relleno \texttt{0xFF} hasta completar la última página, generado por la exportación de la iteración~\ref{sec:F10I03}.
+\end{itemize}
+
+El firmware debe distinguir el tamaño real del GWC de la capacidad de la región y, si el juego supera los 64\,KB, usar lecturas lejanas con \texttt{pgm\_get\_far\_address} y \texttt{pgm\_read\_byte\_far}. Hay que comprobar que la vía \texttt{carga\_h} ya lo hace antes de dar por válido el diseño.
+
+\subsection{Subida sin tocar el programa}\label{sec:F10I05Subida}
+
+El programa base se compila una vez con la región reservada y vacía. Cada juego se publica como un \texttt{.hex} que solo contiene esa región y se sube con la opción que no borra el chip:
+
+\begin{verbatim}
+	avrdude -c wiring -p atmega2560 -b 115200 -D -U flash:w:juego.hex:i
+\end{verbatim}
+
+La prueba decisiva es comprobar en el aparato que una subida parcial deja intacto el resto del programa y que, al cambiar el \texttt{.hex}, cambia el juego sin recompilar ni borrar el bootloader.
+
+\subsection{Mega con tarjeta SD}\label{sec:F10I05SD}
+
+Si el programa base con la biblioteca de la SD y su búfer cabe, el mismo binario puede decidir en el arranque entre la tarjeta y la región, igual que el ESP32. Si no cabe, habrá dos programas base: uno con tarjeta y otro con región. La decisión debe tomarse con \texttt{pio run -t size} y con la medida de memoria real, no con una estimación.
+
+\subsection{Pruebas y estado}\label{sec:F10I05Pruebas}
+
+\begin{itemize}
+\item Mapa del enlazador con la dirección y el tamaño definitivos de la región.
+\item Prueba de ida y vuelta del \texttt{.hex} generado y de su carga en el Mega.
+\item Arranque sin juego, con juego válido y con juego corrupto.
+\item Cambio de juego sin recompilar el programa base y comprobación de que el resto de la flash no se altera.
+\end{itemize}
+
+\textbf{Estado:} pendiente y opcional. No se ha implementado en I02; si la distribución se cierra primero con SD, esta iteración puede quedar aparcada sin bloquear la fase.

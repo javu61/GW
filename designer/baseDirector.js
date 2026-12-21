@@ -1,7 +1,7 @@
 'use strict';
 
 // baseDirector.js
-// SE USA EN: index.html (el arranque del Designer); todas las pestañas pasan por él.
+// SE USA EN: GeneradorGW.html (el arranque del Designer); todas las pestañas pasan por él.
 // ====================================================================================================
 //
 // PROPÓSITO
@@ -93,7 +93,7 @@
 //   _actualizarPestanas       Qué pestañas están disponibles.
 //   jugar / finDePartida     Entrar y salir del modo juego (finDePartida
 //                            la llama el juegoDirector: ÚNICA salida).
-//   _comprobarSalud           Los id del index.html, todos presentes.
+//   _comprobarSalud           Los id del GeneradorGW.html, todos presentes.
 //   inicializar              Cablea botones, inputs, mapa y teclado.
 //
 // JS puro, script clásico sin módulos ES (compatible con file://).
@@ -239,7 +239,7 @@ var baseDirector = (function () {
 
   // ---------------- Catálogo de estilos de máquina ----------------
   // El setup declara el ESTILO de carcasa. Cada estilo es un DISEÑO
-  // INDEPENDIENTE: tiene su propio esqueleto en index.html ("esqueleto")
+  // INDEPENDIENTE: tiene su propio esqueleto en GeneradorGW.html ("esqueleto")
   // y sus propios contenedores de botones. Añadir un estilo nuevo es
   // añadir un diseño completo, sin tocar los demás.
   // El trío de sistema 6-7-8 (A/B/R, como GAME A / GAME B / TIME en las
@@ -2258,7 +2258,13 @@ var baseDirector = (function () {
    * @param {string} id - Id de la vista (p. ej. «vistaSimulador»).
    * @returns {void}
    */
+  function _modoFabrica() {
+    return typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('gen');
+  }
+
   function mostrarPestanna(id) {
+    if (id === 'vistaGenerador' && !_modoFabrica()) id = 'vistaSimulador';
     pestanaVista = id;
     const botones = {
       vistaCarga: 'pesCarga',
@@ -2401,15 +2407,17 @@ var baseDirector = (function () {
    * @returns {void}
    */
   function _actualizarPestanas() {
+    const fabrica = _modoFabrica();
     const soloSimulador = cartucho !== null && cartucho.tipo === 'GWC';
     _$('pesCarga').disabled = enJuego;      // F5-I19: la carga, siempre disponible (menos en partida)
     _$('pesSetup').disabled = enJuego;
     _$('pesCartucho').disabled = enJuego || !setupGWS;
     _$('pesEditor').disabled = enJuego || !setupGWS || !editable || soloSimulador;
     _$('pesSprites').disabled = enJuego || !setupGWS || !editable || soloSimulador;
-    _$('pesGenerador').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I03: genera con autoría, como el Editor
-    _$('btnGeneradorGenerar').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I04
-    _$('btnGeneradorH').disabled = enJuego || !setupGWS || !editable || soloSimulador;   // F6-I16
+    _$('pesGenerador').classList.toggle('oculto', !fabrica);
+    _$('pesGenerador').disabled = !fabrica || enJuego || !setupGWS || !editable || soloSimulador;
+    _$('btnGeneradorGenerar').disabled = !fabrica || enJuego || !setupGWS || !editable || soloSimulador;   // F6-I04
+    _$('btnGeneradorH').disabled = !fabrica || enJuego || !setupGWS || !editable || soloSimulador;   // F6-I16
     // F9-I05/F9-I06: en modo independiente el Simulador SIEMPRE está
     // disponible (sin Setup entra con la máquina por defecto; Encender
     // y el selector trabajan sobre la flash simulada). En modo editor
@@ -2606,7 +2614,7 @@ var baseDirector = (function () {
   }
 
   /**
-   * Comprobación de salud: si falta algún elemento del index.html,
+   * Comprobación de salud: si falta algún elemento del GeneradorGW.html,
    * se avisa EN consola y en pantalla cuál es, en vez de reventar con
    * un TypeError críptico.
    * @returns {boolean} true si el index tiene todo lo necesario.
@@ -2628,7 +2636,7 @@ var baseDirector = (function () {
       .concat(BOTONES_CARGA, BOTONES_SETUP, BOTONES_CARTUCHO, BOTONES_AUTORIA);
     const faltan = necesarios.filter(id => _$(id) === null);
     if (faltan.length > 0) {
-      const msg = 'index.html desactualizado: faltan los elementos con id ' +
+      const msg = 'GeneradorGW.html desactualizado: faltan los elementos con id ' +
         faltan.map(i => '"' + i + '"').join(', ') + '.';
       console.error(msg);
       if (_$('estado')) avisarError(msg);
@@ -2713,6 +2721,7 @@ var baseDirector = (function () {
     _$('btnRehacer').addEventListener('click', () => baseDescomponer.rehacer());
     baseDescomponer.inicializar();                 // el clic del mapa, cableado por baseDescomponer.js
     baseSetup.pintar(_$('fichaSetup'));                  // F5-I12: la ficha del setup, desde el arranque
+    _actualizarPestanas();
     mostrarPestanna('vistaSimulador');                   // F9-I05: se arranca EN el Simulador (independiente)
     document.addEventListener('keydown', _alPulsarTecla);
     document.addEventListener('keyup', _alSoltarTecla);

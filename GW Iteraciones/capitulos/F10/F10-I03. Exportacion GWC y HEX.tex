@@ -1,0 +1,54 @@
+\section{Tercera iteración de la Fase 10: Exportación GWC y HEX}\label{sec:F10I03}
+
+\textbf{Iteración de análisis y desarrollo pendiente:} define la salida que necesita el usuario final: el \texttt{.gwc} para el ESP32 y el \texttt{.hex} para la región del Mega. La iteración~\ref{sec:F10I02} ya dejó la entrada y los modos; este documento no afirma que la exportación HEX esté implementada.
+
+\subsection{Los dos productos}\label{sec:F10I03Productos}
+
+El editor ya puede guardar y descargar el GWC de un cartucho. Para la distribución hay que dejar dos vías claras, sin pasar por los paquetes de fuentes del Generador:
+
+\begin{itemize}
+\item \textbf{GWC:} el cartucho completo, con su cabecera \texttt{GWC1}, sus bloques y su CRC. Es el fichero que se escribe en la partición \texttt{cartucho} del ESP32 y el que se puede guardar como copia de seguridad.
+\item \textbf{HEX para el Mega:} los registros Intel HEX de la región reservada, con la cabecera del juego y el GWC. No contiene el programa base: se sube con \texttt{avrdude} sin borrar el chip, como se describe en la iteración~\ref{sec:F10I01Mega}.
+\end{itemize}
+
+La vía HEX solo tiene sentido si la región fija de la iteración~\ref{sec:F10I05} se adopta. Si el Mega se queda con la tarjeta SD, el GWC por la vía \texttt{sd} es suficiente y la exportación HEX puede aplazarse.
+
+\subsection{Generación del HEX}\label{sec:F10I03Generacion}
+
+El generador debe construir los registros Intel HEX a partir de los bytes definitivos de la región, no reinterpretar el \texttt{.gwc} como texto. Para cada registro:
+
+\begin{enumerate}
+\item Escribir la cuenta de bytes, la dirección de 16 bits, el tipo de registro y los datos.
+\item Calcular la suma de comprobación de modo que la suma de todos los bytes del registro, incluida la comprobación, sea cero módulo 256.
+\item Emitir los registros de dirección extendida cuando la región supere los 64\,KB, y reiniciar la dirección de datos dentro de cada página si el formato del enlazador lo exige.
+\item Completar con \texttt{0xFF} hasta la última página de la región, sin alterar el programa base.
+\end{enumerate}
+
+La cabecera de 16 bytes de la región lleva la marca, la capacidad y el byte reservado; a continuación va el GWC. El lector del firmware debe usar el tamaño declarado en la cabecera GWC y no la capacidad de la región, como ya se señaló en la iteración~\ref{sec:F10I01Mega}.
+
+\subsection{Pruebas de ida y vuelta}\label{sec:F10I03Pruebas}
+
+La prueba principal no se limita a comprobar que se descarga un fichero: debe demostrar que los bytes recuperados son los mismos:
+
+\begin{itemize}
+\item \textbf{GWC:} generar un cartucho, leer el \texttt{.gwc} descargado con el lector del proyecto y comparar cabecera, bloques, tamaño y CRC con el cartucho en memoria.
+\item \textbf{HEX:} generar la región, parsear los registros generados y reconstruir los bytes; comparar con la región original, incluida la cabecera y el relleno \texttt{0xFF}.
+\item \textbf{Límites:} cartuchos que terminen justo en una página, regiones que crucen los 64\,KB y registros de dirección extendida.
+\item \textbf{Integridad:} un byte cambiado en el \texttt{.hex} debe ser detectado por la suma de comprobación; un GWC corrupto debe ser rechazado por su CRC.
+\item \textbf{Compatibilidad:} un GWC antiguo sin campos nuevos sigue cargando con los valores por defecto, sin errores de lectura.
+\end{itemize}
+
+Estas pruebas pueden ser de consola o de navegador, pero deben formar parte de la suite regular y no depender de los manifiestos GWM que se retirarán en la iteración~\ref{sec:F10I07}.
+
+\subsection{Criterios de aceptación}\label{sec:F10I03Criterios}
+
+\begin{itemize}
+\item El usuario puede obtener un \texttt{.gwc} válido sin usar la pestaña Generador.
+\item El \texttt{.hex} del Mega reconstruye exactamente la región declarada y no incluye el programa base.
+\item Las pruebas de ida y vuelta pasan con cartuchos pequeños, grandes y con fondo.
+\item La exportación no modifica el formato GWC ni obliga a recompilar el programa base del Mega.
+\end{itemize}
+
+\subsection{Estado}\label{sec:F10I03Estado}
+
+Pendiente de implementación. El código de I02 no añade el botón ni el generador HEX; al desarrollarse I03 habrá que ajustar aquí las pruebas y los criterios si el diseño definitivo cambia.

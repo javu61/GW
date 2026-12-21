@@ -27,7 +27,7 @@
 //   _pruebaFondoGWC           Prueba «G4 Bloque 5 Fondo (F6-I18)».
 //
 // USO
-//   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat generales
 // ================================================================================================
 'use strict';

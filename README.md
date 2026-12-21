@@ -17,7 +17,7 @@ NOTA: Los ficheros binarios no se deben tocar a mano: los *.gwc (cartuchos compa
 Directorio  GW Memoria        : Memoria del proyecto
 Directorio  GW Iteraciones    : Diario del desarrollo
 
-Fichero     index.html        : Carga del entorno
+Fichero     GeneradorGW.html        : Carga del entorno
 Directorio  designer          : Módulos javaScript
   Ficheros    base*           : Editor de cartuchos (baseGenerador: pestaña Generador)
   Ficheros    juego*          : Emulador para ejecutar el juego
@@ -43,7 +43,8 @@ Directorio  sistemas_externos/binarios    : El estante de binarios compilados
 # PRUEBAS:
 -  Una prueba, un sitio: la lógica de cada prueba está en un solo fichero y se lanza
   de dos formas con el MISMO código: el botón de la pestaña «Pruebas» (visible solo con
-  GW_DEBUG) o un comando de consola. index.html debe abrirse por servidor local (http).
+  GW_DEBUG) o un comando de consola. GeneradorGW.html debe abrirse por servidor local (http).
+- La pestaña Generador solo se muestra en `GeneradorGW.html?gen`; sin `?gen`, el editor de cartuchos no la muestra.
 
 -  Ficheros de pruebas (directorio pruebas):
     pruebas.js           Ejecutor: catálogo, botones y panel «Desde consola»

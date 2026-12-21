@@ -4,7 +4,7 @@
 //   Cargan cartuchos por los inputs del diseñador, como si el usuario los eligiera, y comprueban
 //   en qué estado queda el diseñador. TODAS sustituyen el cartucho cargado (el botón avisa).
 //   Necesitan los cartuchos de ejemplo del proyecto (pruebas/cartuchos (setup2.json, cartucho_GWI.zip
-//   y cartucho_GWB.zip), que leen por URL: index.html debe abrirse por un servidor local.
+//   y cartucho_GWB.zip), que leen por URL: GeneradorGW.html debe abrirse por un servidor local.
 //
 // PRUEBAS (grupo «director»)
 //   D5  (F5-I19) Un GWC sin máquina previa NO carga y da un error claro. Requiere la página
@@ -72,7 +72,7 @@
 //                        D10: F5-I21; D11: A02; D12 y D13: F6-I19; D14: F6-I18).
 //
 // USO
-//   Pestaña «Pruebas» (index.html por servidor local con GW_DEBUG) o, en consola:
+//   Pestaña «Pruebas» (GeneradorGW.html por servidor local con GW_DEBUG) o, en consola:
 //     pruebas\Lanzar.bat director
 // ================================================================================================
 'use strict';

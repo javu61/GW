@@ -3,7 +3,7 @@
 * Última actualización: 2026 12 21. Para abrir una sesión nueva, leer este fichero y `GW Iteraciones/capitulos/I99-Temas Pendientes.tex`. El detalle de cada iteración (decisiones, medidas, códigos) está en los capítulos LaTeX de `GW Iteraciones/` (compilar `iteraciones.pdf`), no aquí; el histórico de esta nota se conserva en el historial de git.
 
 ## Pausa temporal (2026 12 21)
-- ESP32 aparcado por el fallo de montaje de la SD; de momento se continúa solo con el Mega.
+- ESP32 aparcado por el fallo de montaje de la SD, todo parado a la espera de seguir exactamente por donde estamos, revisando el desarrollo de F10-I04.
 - Punto de reanudación: F10-I04 y el PR #189 (mergeado). El arreglo posterior de detección de la SD no está en `main` y requerirá un PR nuevo desde `main`; revisar FAT32, cableado y tabla de particiones antes de dar el fallo por resuelto.
 
 ## Estado actual (2026 12 21)

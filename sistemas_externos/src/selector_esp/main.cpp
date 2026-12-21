@@ -12,7 +12,7 @@
 
 #define LISTA_MAX 8
 
-static char ficheros[LISTA_MAX][32];
+static char ficheros[LISTA_MAX][256];
 static char juegos[LISTA_MAX][13];
 static uint8_t nFicheros = 0;
 static int8_t marcado = -1;
@@ -60,7 +60,10 @@ static void juego() {
 }
 
 static const char* nombreDe(uint8_t i) {
-  return juegos[i][0] ? juegos[i] : ficheros[i];
+  if (juegos[i][0]) return juegos[i];
+  const char* nombre = ficheros[i];
+  const char* barra = strrchr(nombre, '/');
+  return barra ? barra + 1 : nombre;
 }
 
 static void pintarLista() {
@@ -100,7 +103,7 @@ static void explorar() {
   Serial.print(nFicheros);
   Serial.println(F(" cartuchos"));
   if (nFicheros == 0) {
-    if (cargaEspSDDisponible()) aviso("SD sin cartuchos validos", "Se ignora la tarjeta");
+    if (cargaEspSDDisponible()) aviso("SD sin GWC validos", "Revisa /cartuchos o la raiz");
     else aviso("Sin tarjeta y sin juego cargado", "Pon una SD o sube un juego");
     return;
   }
@@ -159,7 +162,8 @@ void setup() {
   Serial.println(F("Prueba teclas"));
   pruebaBotones();
   if (!cargaEspInicializar()) Serial.println(F("ESP32: particion o NVS no disponibles"));
-  nFicheros = cargaEspSDDisponible() ? cargaEspListar(ficheros, juegos, LISTA_MAX) : 0;
+  bool sdOK = cargaEspSDDisponible();
+  nFicheros = sdOK ? cargaEspListar(ficheros, juegos, LISTA_MAX) : 0;
   if (nFicheros == 0) {
     if (cargaEspArrancarFlash() && validarCartucho() && parsearCartucho()) {
       cartuchoValidado = true;
@@ -167,7 +171,8 @@ void setup() {
       Serial.println(F("Arranque desde la particion"));
     } else {
       cargaEspInvalidarMarca();
-      aviso("Sin tarjeta y sin juego cargado", "Pon una SD o sube un juego");
+      if (sdOK) aviso("SD sin GWC validos", "Revisa /cartuchos o la raiz");
+      else aviso("Sin tarjeta y sin juego cargado", "Pon una SD o sube un juego");
     }
   }
 }

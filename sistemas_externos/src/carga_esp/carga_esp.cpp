@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <SD.h>
 #include <SPI.h>
+#include <stdio.h>
 #include <esp_partition.h>
 #include <nvs_flash.h>
 #include <nvs.h>
@@ -12,6 +13,7 @@
 #include <version.h>
 
 #define ESP_SD_CS 13
+#define ESP_RUTA_MAX 256
 #define ESP_CACHE_TAM 4096
 #define ESP_PRECACHE_MAX (256UL * 1024UL)
 
@@ -50,7 +52,7 @@ static const esp_partition_t* obtenerParticion() {
 }
 
 static bool sdDisponible() {
-  if (!sdIntentado) {
+  if (!sdIntentado || !sdOK) {
     sdIntentado = true;
     sdOK = SD.begin(ESP_SD_CS);
     if (!sdOK) Serial.println(F("SD ESP32: no se pudo montar"));
@@ -289,44 +291,71 @@ bool cargaEspCopiarSD(const char* nombre) {
   return true;
 }
 
-uint8_t cargaEspListar(char ficheros[][32], char juegos[][13], uint8_t max) {
-  if (!sdDisponible()) return 0;
-  File raiz = SD.open("/");
-  if (!raiz) return 0;
-  uint8_t n = 0;
+static bool formarRuta(const char* directorio, const char* nombre, char* destino, size_t tam) {
+  if (!nombre || !*nombre) return false;
+  if (nombre[0] == '/') {
+    if (strlen(nombre) >= tam) return false;
+    strcpy(destino, nombre);
+    return true;
+  }
+  if (strchr(nombre, '/')) {
+    if (strlen(nombre) + 2 > tam) return false;
+    destino[0] = '/';
+    strcpy(destino + 1, nombre);
+    return true;
+  }
+  int escrito;
+  if (strcmp(directorio, "/") == 0) escrito = snprintf(destino, tam, "/%s", nombre);
+  else escrito = snprintf(destino, tam, "%s/%s", directorio, nombre);
+  return escrito > 0 && (size_t)escrito < tam;
+}
+
+static bool prepararEntrada(File& entrada, const char* directorio, char* ruta, char* juego) {
+  uint8_t buffer[512];
+  if (!entrada.seek(0)) return false;
+  size_t leidos = entrada.read(buffer, sizeof(buffer));
+  uint32_t tamDeclarado = 0;
+  uint16_t crcDeclarado = 0;
+  bool valido = leidos >= 14 && parsearCabecera(buffer, &tamDeclarado, &crcDeclarado) &&
+    entrada.size() == tamDeclarado;
+  const esp_partition_t* p = obtenerParticion();
+  if (valido && p && tamDeclarado > p->size) valido = false;
+  uint16_t crcReal = 0;
+  if (valido) valido = crcSD(entrada, tamDeclarado, &crcReal) && crcReal == crcDeclarado;
+  if (!valido || !formarRuta(directorio, entrada.name(), ruta, ESP_RUTA_MAX)) return false;
+  juego[0] = 0;
+  if (leidos >= 19 + 49 && buffer[14] == 0 && buffer[15] == 49 &&
+      buffer[16] == 0 && buffer[17] == 0 && buffer[18] == 0) {
+    uint8_t j = 0;
+    for (uint8_t k = 0; k < 12; k++) {
+      char c = buffer[19 + k];
+      if (c == 0 || c < 0x20 || c > 0x7E) break;
+      juego[j++] = c;
+    }
+    juego[j] = 0;
+  }
+  return true;
+}
+
+static bool listarDirectorio(const char* directorio, char ficheros[][ESP_RUTA_MAX],
+                             char juegos[][13], uint8_t max, uint8_t* n) {
+  File raiz = SD.open(directorio);
+  if (!raiz) return false;
   File entrada = raiz.openNextFile();
-  while (entrada && n < max) {
+  while (entrada && *n < max) {
     if (!entrada.isDirectory()) {
       const char* nombre = entrada.name();
-      size_t len = strlen(nombre);
-      if (len >= 4 && len < 32 && strcasecmp(nombre + len - 4, ".gwc") == 0) {
-        uint8_t buffer[512];
-        entrada.seek(0);
-        size_t leidos = entrada.read(buffer, sizeof(buffer));
-        uint32_t tamDeclarado = 0;
-        uint16_t crcDeclarado = 0;
-        const esp_partition_t* p = obtenerParticion();
-        bool valido = leidos >= 14 && p && parsearCabecera(buffer, &tamDeclarado, &crcDeclarado) &&
-          entrada.size() == tamDeclarado && tamDeclarado <= p->size;
-        uint16_t crcReal = 0;
-        if (valido) valido = crcSD(entrada, tamDeclarado, &crcReal) && crcReal == crcDeclarado;
-        if (valido) {
-          char nombreJuego[13] = {0};
-          if (leidos >= 19 + 49 && buffer[14] == 0 && buffer[15] == 49 &&
-              buffer[16] == 0 && buffer[17] == 0 && buffer[18] == 0) {
-            uint8_t j = 0;
-            for (uint8_t k = 0; k < 12; k++) {
-              char c = buffer[19 + k];
-              if (c == 0 || c < 0x20 || c > 0x7E) break;
-              nombreJuego[j++] = c;
-            }
-            nombreJuego[j] = 0;
-          }
-          strncpy(ficheros[n], nombre, 31);
-          ficheros[n][31] = 0;
-          strncpy(juegos[n], nombreJuego, 12);
-          juegos[n][12] = 0;
-          n++;
+      size_t len = nombre ? strlen(nombre) : 0;
+      if (len >= 4 && strcasecmp(nombre + len - 4, ".gwc") == 0) {
+        char ruta[ESP_RUTA_MAX];
+        char juego[13];
+        if (prepararEntrada(entrada, directorio, ruta, juego)) {
+          strcpy(ficheros[*n], ruta);
+          strcpy(juegos[*n], juego);
+          (*n)++;
+        } else {
+          Serial.print(F("SD: GWC no valido: "));
+          Serial.println(nombre);
         }
       }
     }
@@ -334,5 +363,16 @@ uint8_t cargaEspListar(char ficheros[][32], char juegos[][13], uint8_t max) {
     entrada = raiz.openNextFile();
   }
   raiz.close();
+  return true;
+}
+
+uint8_t cargaEspListar(char ficheros[][ESP_RUTA_MAX], char juegos[][13], uint8_t max) {
+  if (!sdDisponible() || max == 0) return 0;
+  uint8_t n = 0;
+  bool abrioCartuchos = listarDirectorio("/cartuchos", ficheros, juegos, max, &n);
+  if (!abrioCartuchos || n == 0) {
+    if (!listarDirectorio("/", ficheros, juegos, max, &n))
+      Serial.println(F("SD ESP32: no se pudo abrir la raiz"));
+  }
   return n;
 }

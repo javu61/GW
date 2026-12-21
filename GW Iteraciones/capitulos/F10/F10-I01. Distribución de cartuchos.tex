@@ -40,7 +40,7 @@ Las decisiones que salen de aquí:
 	\item \textbf{El juego se separa del programa.} En el ESP32 el juego es el GWC que se escribe en su partición; en el Mega es una región de la flash a una dirección fija que se puede reescribir sin tocar el resto (sección~\ref{sec:F10I01Mega}).
 	\item \textbf{El usuario solo ve el editor.} La pestaña Generador solo es accesible en modo desarrollo (sección~\ref{sec:F10I01Gen}).
 	\item \textbf{La distribución es un ZIP de binarios y un cargador}, no un paquete de fuentes (sección~\ref{sec:F10I01Zip}).
-	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa,se añadirá también si el cartucho cabe en la región del Mega o en la partición del ESP32.
+	\item \textbf{Límite por destino}: el editor ya muestra el porcentaje de memoria que se usa, se añadirá también si el cartucho cabe en la región del Mega o en la partición del ESP32.
 \end{enumerate}
 
 Los entornos de prueba de desarrollo (\texttt{pruebas-esp32}, \texttt{traza-esp32} y los equivalentes del Mega) no desaparecen: siguen en la fábrica y con la vía \texttt{h}, porque comparan trazas y no se distribuyen.
@@ -159,7 +159,7 @@ Los ejecutables de \texttt{avrdude} y \texttt{esptool} son autónomos, así que 
 \subsection{Impacto en el resto del sistema}\label{sec:F10I01Impacto}
 
 \begin{itemize}
-	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F09I11Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I10}.
+	\item \textbf{Firmware del ESP32:} el arranque de la tabla~\ref{tab:F10I01Arranque} y la validación del contenido de la partición, a incluir en el desarrollo de la sección~\ref{sec:F09I10}.
 	\item \textbf{Firmware del Mega:} la sección y la región reservada, la cabecera con la marca, el tamaño tomado del GWC y las lecturas lejanas. Se desarrolla, si se hace, a partir de la sección~\ref{sec:F09I09}.
 	\item \textbf{Designer:} el botón de exportar para el Mega, la pestaña Generador condicionada al parámetro y el cambio de nombre del fichero principal.
 	\item \textbf{Fábrica:} el paso de publicación, la generación de \texttt{lista.txt} y el \texttt{subir.bat}.\footnote{idea de uso: que subir.bat acepte arrastrar un .gwc o un .hex encima y lo suba, sin menú, mucho más cómodo para el usuario.}

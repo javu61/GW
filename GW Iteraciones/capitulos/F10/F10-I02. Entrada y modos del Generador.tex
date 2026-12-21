@@ -1,3 +1,4 @@
+%%REVISADO|21/12/2026
 \section{Segunda iteración de la Fase 10: Entrada y modos del Generador}\label{sec:F10I02}
 
 \textbf{Iteración de desarrollo:} implanta la entrada única \texttt{GeneradorGW.html} y separa el modo de usuario del modo fábrica. No cambia el formato GWC, los cartuchos ni los motores; solo cambia cómo se abre el editor y cuándo se muestra la pestaña del Generador.
@@ -28,12 +29,12 @@ El parámetro no es una protección: el código sigue estando en el navegador. S
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{p{5.2cm}X p{4.2cm}}
+\begin{tabularx}{\textwidth}{p{5.2cm}X}
 \toprule
-\textbf{Acceso} & \textbf{Pestaña Generador} & \textbf{Vista inicial} \\
+\textbf{Acceso} & \textbf{Pestaña Generador} \\
 \midrule
-\texttt{GeneradorGW.html} & Oculta y deshabilitada & Simulador \\
-\texttt{GeneradorGW.html?gen} & Visible y sujeta a las condiciones habituales & Simulador \\
+\texttt{GeneradorGW.html} & Oculta y deshabilitada  \\
+\texttt{GeneradorGW.html?gen} & Visible y sujeta a las condiciones habituales \\
 \bottomrule
 \end{tabularx}
 \caption{Dos modos de entrada del editor.}
@@ -50,8 +51,8 @@ En ambos casos el Simulador sigue siendo la vista inicial; el modo fábrica no c
 \item Suite \texttt{generales}: pasa G1--G4, que comprueban el lector GWC, el Bloque~0 y el Bloque~5.
 \end{itemize}
 
-No se ha ejecutado la suite completa ni se han tocado los aparatos. La validación en un entorno Windows limpio queda para la iteración~\ref{sec:F10I08}.
+No se ha ejecutado la suite completa ni se han tocado los aparatos. La validación completa en un entorno Windows limpio queda para el final de esta la fase.
 
 \subsection{Relación con las iteraciones siguientes}\label{sec:F10I02Siguientes}
 
-Esta iteración solo fija la entrada y los modos. La exportación de GWC y los límites por destino se desarrollan en la iteración~\ref{sec:F10I03}; el firmware del ESP32 en la~\ref{sec:F10I04}; la región del Mega y, si se adopta, la exportación HEX en la~\ref{sec:F10I05}; la publicación en la~\ref{sec:F10I06}; la retirada del Generador antiguo en la~\ref{sec:F10I07}.
+Esta iteración solo fija la entrada y los modos. En las siguientes iteraciones se desarrolla la exportación de GWC y los límites por destino, el firmware del ESP32 y la región del Mega (y si se adopta, la exportación HEX), la publicación, y la retirada por completo del Generador antiguo.
